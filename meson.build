@@ -74,6 +74,8 @@ py_sources = files(
   'gtk_utils.py',
   'harmony.py',
   'harmony_view.py',
+  'hymnal.py',
+  'hymnal_window.py',
   'i18n.py',
   'imagery_bridge.py',
   'imagery_reader.py',

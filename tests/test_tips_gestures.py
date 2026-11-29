@@ -28,6 +28,14 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 #: focus reveals, wheel forwarding) and rightly appear in no list. The ones
 #: this list exists to catch are the other kind.
 EXPECTED_GESTURE_SITES = {
+    # Two key controllers. The window's own: Esc goes back from a hymn to
+    # the list and then closes, Ctrl+F returns to the search, the keys every
+    # window of the app answers; and on a hymn too long for one screen,
+    # Space, Page Down and the arrows turn its pages — what a page-turner
+    # pedal sends, and what the page's own arrow buttons say. The search field's: Down steps from the
+    # field into the list, as in any list with a search above it. Nothing a
+    # reader has to be told, so onboarding.GESTURES is unchanged.
+    'hymnal_window.py': 2,
     # One click gesture, plus the two key controllers the study menu's pages
     # need: Right opens a page, Left and Escape come back. Standard menu
     # keys, and the chevron on the row says the page is there — nothing a
