@@ -11925,3 +11925,6 @@ msgstr "Página {n} de {total}"
 msgctxt "hymn"
 msgid "Pause"
 msgstr "Pausa"
+
+msgid "Melody"
+msgstr "Melodía"

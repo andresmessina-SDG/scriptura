@@ -40,8 +40,9 @@ BOOK_NAMES = {
 
 @functools.cache
 def hymns() -> tuple[dict, ...]:
-    """Every hymn, in the order the list shows them: by title, ignoring a
-    leading quote or bracket and case. Empty if the data cannot be read."""
+    """Every hymn, in the order the list shows them: by title, ignoring
+    case, a leading quote or bracket, and "A", "An" or "The"; a title that
+    begins with a number comes last. Empty if the data cannot be read."""
     try:
         with open(_DATA_FILE, encoding='utf-8') as f:
             data = json.load(f)
@@ -52,7 +53,8 @@ def hymns() -> tuple[dict, ...]:
     for h in items:
         h['_title'] = fold(h['title'])
         h['_first'] = fold(h.get('first', ''))
-    items.sort(key=lambda h: (h['_title'].lstrip(' \'"[('), h['id']))
+    items.sort(key=lambda h: (h['_title'][:1].isdigit(),
+                              re.sub(r'^(a|an|the) ', '', h['_title']), h['id']))
     return tuple(items)
 
 
@@ -142,16 +144,111 @@ def ref_parts(ref: dict) -> tuple[str, str]:
     return ref['book'], ref['label'].rsplit(' ', 1)[-1]
 
 
+@functools.cache
+def _melodies() -> dict:
+    try:
+        with open(os.path.join(os.path.dirname(_DATA_FILE), 'melodies.json'), encoding='utf-8') as f:
+            return dict(json.load(f)['melodies'])
+    except (OSError, ValueError, KeyError):
+        _log.exception('the melodies cannot be read')
+        return {}
+
+
+def melody(h: dict) -> dict | None:
+    """A hymn's melody (engraving.py sets it), or None: Watts and Olney print
+    no tunes, and three of Open Hymnal's are under copyright."""
+    return _melodies().get(h['id'])
+
+
+#: The metres a hymnal calls by name.
+_NAMED_METRES = {'8 6 8 6': 'C.M.', '8 8 8 8': 'L.M.', '6 6 8 6': 'S.M.'}
+
+
+def metre_text(metre: str) -> str:
+    """A metre as a hymnal prints it: "7 6 7 6 7 6 7 6" is "7.6.7.6.D"
+    (double), "8 6 8 6" is "C.M.", and a word after it stays."""
+    m = re.match(r'^([\d ]+?)(?:\s+(\D.*))?$', metre.strip())
+    if m is None:
+        return re.sub(r'\.\s+(?=[A-Z]\.)', '.', metre)      # "C. M." → "C.M."
+    feet, rest = m.group(1).split(), m.group(2) or ''
+    half, double = len(feet) // 2, ''
+    if len(feet) >= 8 and len(feet) % 2 == 0 and feet[:half] == feet[half:]:
+        feet, double = feet[:half], 'D'
+    name = _NAMED_METRES.get(' '.join(feet))
+    text = name + double + ('.' if double else '') if name else \
+        '.'.join(feet) + ('.' + double if double else '')
+    return f'{text} {rest}'.strip()
+
+
+def _rhyme(line: str) -> tuple[str, str] | None:
+    """What a line rhymes on, roughly: its last word's last vowel sound and
+    the consonants after it."""
+    words = re.findall(r"[a-z]+", fold(line))
+    if not words:
+        return None
+    w = words[-1]
+    w = re.sub(r'gh(?=t?$)', '', w)                # night, high, though
+    if len(w) > 3 and re.search(r'[aeiouy][^aeiouy]+e$', w):
+        w = w[:-1]                                  # a silent e
+    m = re.match(r'^(.*?)([aeiouy]+)([^aeiouy]*)$', w)
+    if m is None:
+        return None
+    vowel, tail = m.group(2), m.group(3)
+    if vowel in ('y', 'ie') and not tail:
+        vowel = 'i' if not re.search('[aeiou]', m.group(1)) else 'e'
+    vowel = {'ee': 'e', 'ea': 'e', 'ie': 'e', 'ei': 'e', 'ai': 'a', 'ay': 'a',
+             'ey': 'a', 'oa': 'o', 'oe': 'o', 'ou': 'o', 'oo': 'u', 'ue': 'u',
+             'eau': 'u', 'ui': 'u', 'y': 'i'}.get(vowel, vowel)
+    tail = re.sub(r'(.)\1', r'\1', tail)            # bless, less
+    tail = re.sub(r'^w$', '', tail)                 # know, go
+    return vowel, {'s': 'z', 'ck': 'k', 'c': 'k', 'm': 'n'}.get(tail, tail)
+
+
+def _rhymes(a: str, b: str) -> float:
+    ra, rb = _rhyme(a), _rhyme(b)
+    if ra is None or rb is None:
+        return 0.0
+    if ra == rb:
+        return 1.0
+    # an eye rhyme or a half rhyme ("love"/"move", "God"/"word")
+    return 0.5 if ra[1] == rb[1] and ra[1] else 0.0
+
+
+def indents(h: dict) -> list[list[int]]:
+    """How far each line of each stanza is set in, 0, 1 or 2. Olney prints
+    its own. The other books print none, and there a line is set in to show
+    the rhyme: every other line of a four where the alternate lines rhyme,
+    none where they rhyme in couplets. All the stanzas of a hymn agree."""
+    stanzas = h['stanzas']
+    if h['book'] == 'olney':
+        return [[min(2, (len(l) - len(l.lstrip(' '))) // 2) for l in st] for st in stanzas]
+    size = max(set(map(len, stanzas)), key=list(map(len, stanzas)).count)
+    alike = [st for st in stanzas if len(st) == size]
+    pattern = [0] * size
+    for at in range(0, size - 3, 4):
+        def score(i: int, j: int) -> float:
+            return sum(_rhymes(st[at + i], st[at + j]) for st in alike) / len(alike)
+        alternate = max(score(1, 3), (score(0, 2) + score(1, 3)) / 2)
+        couplets = (score(0, 1) + score(2, 3)) / 2
+        if alternate > couplets and alternate >= 0.4:
+            pattern[at + 1] = pattern[at + 3] = 1
+    return [pattern if len(st) == size else [0] * len(st) for st in stanzas]
+
+
 def plain_text(h: dict) -> str:
     """The hymn as plain text, for the clipboard: title, the words with a
-    blank line between stanzas, the refrain once after the first, and the
-    notice the hymn must carry when it has one."""
+    blank line between stanzas, the refrain once after the first (or before
+    it, where it is sung first), and the notice the hymn must carry when it
+    has one."""
     out = [h['title'], '']
+    refrain = ['   ' + line for line in h.get('refrain', [])]
+    if refrain and h.get('refrain_first'):
+        out += refrain + ['']
     for i, stanza in enumerate(h['stanzas']):
         out += [f'{i + 1}. ' + stanza[0].strip()] + \
             ['   ' + line.strip() for line in stanza[1:]]
-        if i == 0 and h.get('refrain'):
-            out += [''] + ['   ' + line for line in h['refrain']]
+        if i == 0 and refrain and not h.get('refrain_first'):
+            out += [''] + refrain
         out.append('')
     byline = ', '.join(x for x in (h.get('author', ''), h.get('year', '')) if x)
     if byline:

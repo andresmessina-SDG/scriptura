@@ -524,6 +524,14 @@ def open_hymnal() -> list[dict]:
 
         groups = _w_groups(body)
         full = max((len(g) for g in groups), default=0)
+        # A refrain sung before the first stanza too stands before it in the
+        # music: lines of one voice, then the stanzas' first numbered line.
+        first_full = next((i for i, g in enumerate(groups) if len(g) == full), 0)
+        opening: list[tuple[str, bool]] = []
+        if full > 1 and first_full and re.match(r'\s*1\.', groups[first_full][0]):
+            for g in groups[:first_full]:
+                opening += _syllables(g[0])
+            groups = groups[first_full:]
         counts = _metre_counts(meta['metre'])
         syl: list[list[tuple[str, bool]]] = [[] for _ in range(full)]
         refrain_syl: list[tuple[str, bool]] = []
@@ -598,6 +606,9 @@ def open_hymnal() -> list[dict]:
                 if m and i and int(m.group(1)) != num:
                     streams.append((num, part))
                     part, num = [], int(m.group(1))
+                elif m and i:
+                    # the stanza's number again where its second half begins
+                    sy = (_strip_number([sy]) or [('', False)])[0]
                 part.append(sy)
             streams.append((num, part))
         numbered: list[tuple[int, list[str]]] = []
@@ -608,6 +619,13 @@ def open_hymnal() -> list[dict]:
             # The refrain is sung after every stanza, so the metre counts it:
             # cut the stanza with the refrain after it, then part them.
             combo = st + refrain_syl
+            # (and the one before it, where the book sings it first)
+            cuts = _cut(opening + st, counts, alleluia) if opening else None
+            if cuts and len(opening) in cuts:
+                at = cuts.index(len(opening))
+                refrain = _lines(opening, cuts[:at + 1])
+                numbered.append((num, _lines(opening + st, cuts[at:])))
+                continue
             cuts = _cut(combo, counts, alleluia)
             if cuts is None and refrain_syl:
                 cuts = _cut(st, counts, alleluia)
@@ -644,6 +662,10 @@ def open_hymnal() -> list[dict]:
                 refrain = theirs
         if refrain_syl and not refrain:
             refrain = _lines(refrain_syl, _phrases(refrain_syl))
+        if opening and not refrain:
+            # After the stanzas it is only named ("To Refrain"), or sung
+            # again: the same words once are the refrain.
+            refrain = _lines(opening, _cut(opening, counts, alleluia) or _phrases(opening))
         if fell_back:
             note('cut by sense', f'{where} [{meta["metre"] or "no metre"}]')
         for i, (n, ls) in enumerate(numbered):
@@ -668,6 +690,12 @@ def open_hymnal() -> list[dict]:
             if m and not block:
                 num = int(m.group(1))
             block.append(w[m.end():] if m else w)
+        # A hymn set to two strains can have the refrain written out in some
+        # stanzas and not in others: it is the refrain in all of them.
+        for i, (n, ls) in enumerate(numbered):
+            if refrain and len(ls) > len(refrain) and ls[-len(refrain):] == refrain:
+                numbered[i] = (n, ls[:-len(refrain)])
+
         # order by number only where the numbers are the stanzas' own: a
         # score that sets two tunes numbers each part from 1 again
         nums = [n for n, _ls in numbered]
@@ -678,8 +706,11 @@ def open_hymnal() -> list[dict]:
         stanzas = [ls for _n, ls in numbered
                    if ls and not re.match(r'(?i)insert appropriate', ls[0])]
 
-        words = re.search(r'Words:\s*(.*?)(?=\s+(?:Music|Setting|Tune|copyright):|$)', credits, re.I)
-        music = re.search(r'Music:\s*(.*?)(?=\s+(?:Setting|copyright):|$)', credits, re.I)
+        # "Music and Setting: 'Binghamton' …" credits the tune as "Music:" does
+        words = re.search(r'Words:\s*(.*?)(?=\s+(?:(?:Music|Music and Setting|Setting|Tune|copyright):|Music \')|$)',
+                          credits, re.I)
+        music = re.search(r"Music(?: and Setting)?(?::| (?='))\s*(.*?)(?=\s+Setting:|$)",
+                          re.split(r'\bcopyright:', credits)[0], re.I)
         rights = credits.split('copyright:', 1)[1].strip() if 'copyright:' in credits else ''
         author, year, credit = _person(words.group(1)) if words else ('', '', '')
         tr = re.search(r'\b(?:Translation|Translated|Tr\.)\s*(?:by\s+)?(?:composite\s+(?:of\s+)?)?'
@@ -692,7 +723,7 @@ def open_hymnal() -> list[dict]:
         tune, tune_by = '', ''
         if music:
             mt = music.group(1).strip()
-            tm = re.match(r"^'([^']+)'(?:\s+or\s+'[^']+')?\s*(.*)$", mt)
+            tm = re.match(r"^'([^']+)'(?:,?\s+or\s+'[^']+')*,?\s*(.*)$", mt)
             if tm:
                 # the book's own note stays: "Ein Feste Burg (Rhythmic)" and
                 # "(Isorhythmic)" are two tunes for one text
@@ -713,7 +744,7 @@ def open_hymnal() -> list[dict]:
             tune=tune, tune_by=tune_by,
             metre=meta['metre'], topic=meta['topic'],
             refs=refs_from(meta['scripture'], where) if meta['scripture'] else [],
-            stanzas=stanzas, refrain=refrain,
+            stanzas=stanzas, refrain=refrain, refrain_first=bool(opening),
             notice=notice,
             source=f'Open Hymnal Project, {rev.group(1)} revision' if rev else 'Open Hymnal Project'))
         if not stanzas:
@@ -817,7 +848,7 @@ def watts() -> list[dict]:
         kind, num, rest = hm.group(1), hm.group(2), hm.group(3).strip()
         label = {'PSALM': 'Psalm', 'HYMN': 'Hymn', 'DOXOLOGY': 'Doxology'}[kind] + ' ' + num
         if rest:
-            label += ', ' + rest.lower().replace('part', 'part')
+            label += ', ' + rest.lower().strip(' .')
         where = f'Watts {section} {head}'
         refs: list[dict] = []
         if kind == 'PSALM':
@@ -845,7 +876,7 @@ def watts() -> list[dict]:
         rec = _record(
             book='watts', key=key, title=_first_line_title(stanzas[0][0]),
             author='Isaac Watts', year='', label=f'{book_name} · {label}',
-            metre=metre.replace(',', ' '), subject='. '.join(x.rstrip('.') for x in subject) if subject else '',
+            metre=metre.replace(',', ' '), subject=' '.join(subject).rstrip('.'),    # its lines as the book wraps them
             refs=refs, stanzas=stanzas, source='Isaac Watts, The Psalms and Hymns (CCEL)')
         if pauses:
             rec['pauses'] = pauses
@@ -965,7 +996,7 @@ def _record(*, book: str, key: str, title: str, author: str, year: str,
             stanzas: list[list[str]], tune: str = '', tune_by: str = '',
             metre: str = '', topic: str = '', subject: str = '',
             label: str = '', credit: str = '', translator: str = '', refs: list[dict] | None = None,
-            refrain: list[str] | None = None, notice: str = '',
+            refrain: list[str] | None = None, refrain_first: bool = False, notice: str = '',
             source: str = '') -> dict:
     """One hymn. `stanzas` are lists of lines; a line may start with spaces,
     two per level of indent the book gives it. `notice` is the copyright
@@ -982,16 +1013,86 @@ def _record(*, book: str, key: str, title: str, author: str, year: str,
     }
     for k, v in (('label', label), ('credit', credit), ('translator', translator), ('subject', subject), ('tune', tune),
                  ('tune_by', tune_by), ('metre', metre), ('topic', topic),
-                 ('refs', refs), ('refrain', refrain), ('notice', notice),
+                 ('refs', refs), ('refrain', refrain), ('refrain_first', refrain_first),
+                 ('notice', notice),
                  ('source', source)):
         if v:
             rec[k] = v
     return rec
 
 
+#: Words that begin with an apostrophe for the letters they drop, where any
+#: other at the head of a word opens a quotation.
+_ELIDED = re.compile(r"(?i)(?:tis|twas|twere|twill|twould|twixt|tween|gainst|neath|mid|midst|"
+                     r"mong|mongst|scape|scapes|scaped|stablished|rase|til|till|fore|round|bove|cause|er|em|stead|ve|way|st|t|m)\b")
+
+#: The scans' own slips, as the book they were typed from must have had them.
+_SLIPS = {"'All this,\" says he": '"All this," says he', "''": '"'}
+
+#: Where a hyphen and a space are a dash, not a word the music divides.
+_DASHES = re.compile(r'(?<=\w)\\?- (?=(?:Source|strangely|through|grace free|sweet)\b)')
+
+
+def _typeset(text: str) -> str:
+    """Print's marks for the typewriter's: curly quotes and apostrophes, and
+    a dash for the hyphen that stands for one. No word is changed."""
+    text = text.replace('`', "'")
+    for slip, right in _SLIPS.items():
+        text = text.replace(slip, right)
+    # "heavy\\- hearted": a word with its own hyphen, divided under the music
+    text = _DASHES.sub('—', text)
+    text = _hyphens(text)
+    # a dash: "--", a hyphen after a stop (",- He"), or one that ends a line
+    text = re.sub(r'\s*--+\s*', '—', text)
+    text = re.sub(r'(?<=[,;:.!?])\s?-\s*', '—', text)
+    text = re.sub(r'(?<=\w)-$', '—', text)
+    text = re.sub(r'\s-\s', '—', text)
+    out = []
+    for i, c in enumerate(text):
+        opens = (i == 0 or text[i - 1] in ' ([—"' or (c == '"' and text[i - 1] in "'‘")) \
+            and i + 1 < len(text) and not text[i + 1].isspace()
+        if c == '"':
+            out.append('“' if opens else '”')
+        elif c == "'":
+            if opens and not _ELIDED.match(text[i + 1:]):
+                note('opening quote', text)
+                out.append('‘')
+            else:
+                out.append('’')
+        else:
+            out.append(c)
+    return ''.join(out)
+
+
+def _hyphens(text: str) -> str:
+    """A word's own hyphen where the music divides the word at it
+    ("loving\\- kindness" in the score's code is "loving-kindness")."""
+    text = re.sub(r'(?<=\w)\\-(?=\w)', '—', text)
+    text = re.sub(r'(?<=\w)\\?- (?=[a-z])', '-', text)
+    return text.replace('\\-', '-')
+
+
+def _set_type(h: dict) -> None:
+    """_typeset() on every text of a hymn, except that words under copyright
+    stay as their notice requires, "not altered", to the mark."""
+    keys = ['title', 'author', 'credit', 'translator', 'subject', 'tune', 'tune_by', 'label']
+    if h.get('notice'):
+        h['stanzas'] = [[_hyphens(line) for line in st] for st in h['stanzas']]
+    else:
+        keys.append('first')
+        h['stanzas'] = [[_typeset(line) for line in st] for st in h['stanzas']]
+        if h.get('refrain'):
+            h['refrain'] = [_typeset(line) for line in h['refrain']]
+    for k in keys:
+        if h.get(k):
+            h[k] = _typeset(h[k])
+
+
 def main() -> None:
     hymns = open_hymnal() + watts() + olney()
     _checked(hymns)
+    for h in hymns:
+        _set_type(h)
     print(len(hymns), 'hymns')
     for kind, items in REPORT.items():
         print(f'\n{kind}: {len(items)}')
