@@ -57,6 +57,9 @@
  *   cap's, cast from the paper the way the ink is (today_page.
  *   set_appearance). It is scoped to that page: it does NOT become a third
  *   chrome colour, and nothing in the chrome may reach for it.
+ *   And a second (2026-12-03): the Hymnal, typography on the reading paper
+ *   too, counts in that gold: a stanza's number, the letter over its hymns in
+ *   the index, and the letter the list is at. Scoped to that window.
  * Glyph-vs-icon rule: a typographic glyph used as an icon (f*, אΩ, the serif
  *   presentation "V") is sanctioned only when the concept is linguistic/
  *   typographic and no standard metaphor exists; otherwise use a symbolic
@@ -3384,4 +3387,231 @@ button.harmony-beside:checked:hover {
 .card-preview {
     border-radius: 4px;
     box-shadow: 0 0 0 1px alpha(@borders, 0.6), 0 2px 8px alpha(black, 0.08);
+}
+
+/* ── The Hymnal (hymnal_window.py) ────────────────────────────────────────
+   One book: an index to find a hymn in, then the hymn, both on the reader's
+   paper in its ink and serif, which the window's own provider lays over
+   these rules. The index is a printed one: no rules and no boxes, the title
+   roman, the first line italic, the letter hanging to the left in the drop
+   cap's gold (the law above), the matched letters bold. The hymn page is a
+   music stand, at the size the stand chose to show the whole hymn at once
+   (hymnal_window.plan) and the leading for that face; the measures here are
+   mirrored there. It is set as a leaf of a printed hymnal: the title in the
+   regular weight with nothing between it and the words but a phrase of the
+   tune, and who wrote what at the foot. The verses, which go to the Bible,
+   are ink with a line under them. */
+.hymnal-head {
+    padding: 28px 24px 6px;
+}
+/* The line to search on begins where the titles do: a letter's 2.5em. */
+.hymnal-search-line {
+    margin-left: 2.5em;
+    padding-bottom: 4px;
+    border-bottom: 1px solid alpha(currentColor, 0.25);
+}
+.hymnal-search-line:focus-within {
+    border-bottom-color: alpha(currentColor, 0.6);
+}
+.hymnal-search {
+    min-height: 44px;
+    margin-left: -7px;         /* the hidden icon's, so that the text is at the edge */
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    outline: none;
+    color: inherit;
+    font-size: 1.75em;
+}
+.hymnal-search > image:first-child {
+    opacity: 0;
+    margin: 0;
+    -gtk-icon-size: 1px;
+}
+.hymnal-search > text > placeholder {
+    font-style: italic;
+    opacity: 0.5;
+}
+.hymnal-count {
+    font-style: italic;
+    opacity: 0.65;
+}
+/* A and Z stand over the titles' edge and the authors'. */
+.hymnal-letters {
+    margin: 10px -11px 8px calc(2.5em - 11px);
+}
+.hymnal-letters > button {
+    min-width: 0;
+    min-height: 24px;
+    padding: 4px 0;
+    color: inherit;
+    font-weight: 400;
+    opacity: 0.6;
+}
+.hymnal-letters > button:hover,
+.hymnal-letters > button:focus-visible {
+    opacity: 1;
+}
+.hymnal-letters > button:disabled {
+    opacity: 0.25;
+}
+.hymnal-letters > button.now {
+    font-weight: 600;
+    opacity: 1;
+}
+.hymnal-list {
+    background: none;
+    color: inherit;
+    padding: 0 24px;
+}
+.hymnal-list > row {
+    padding: 0;
+    border-radius: 6px;
+}
+.hymnal-row {
+    min-height: 37px;
+}
+.hymnal-letter {
+    min-width: 1.923em;        /* 2.5em of the row's */
+    font-size: 1.3em;
+}
+.hymnal-row-title {
+    font-size: 1.15em;
+}
+.hymnal-incipit {
+    margin-left: 20px;
+    opacity: 0.45;             /* closed: the mark of a hymn with its tune */
+}
+.hymnal-incipit.open {
+    opacity: 1;
+}
+.hymnal-row-meta {
+    margin-left: 24px;
+    opacity: 0.65;
+}
+.hymnal-empty {
+    padding: 64px 12px;
+    font-size: 1.15em;
+    font-style: italic;
+    opacity: 0.7;
+}
+
+.hymn-page {
+    padding: 4px 32px 0;       /* hymnal_window._TOP, _SIDE */
+}
+.hymn-kicker {
+    font-style: italic;
+    font-weight: 400;
+    opacity: 0.7;
+}
+.hymn-where {
+    font-feature-settings: "tnum";
+}
+.hymn-foot label.hymn-where {
+    opacity: 0.9;              /* where a page ends: read from the stand */
+}
+/* Words | Melody: which page this is, named, as quiet as the bar's icons */
+.hymn-switch button {
+    font-weight: normal;
+    background: none;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+.hymn-switch button:hover {
+    background: alpha(currentColor, 0.06);
+}
+.hymn-switch button:checked {
+    background: alpha(currentColor, 0.1);
+}
+.hymn-title {
+    font-size: 2.5em;          /* above the words' 22pt (hymnal_window.MAX_PT) */
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+.hymn-subject {
+    font-size: 1.05em;
+    font-style: italic;
+    opacity: 0.8;
+    margin-top: 2px;
+}
+.hymn-staff {
+    margin-top: 12px;
+}
+.hymn-music > .hymn-staff {
+    margin-top: 0;
+}
+.hymn-words {
+    margin-top: 22px;          /* hymnal_window._WORDS_TOP */
+}
+/* The number and the space after it are 1.5em of the words
+   (hymnal_window._HANG); an indent is 1.2em more. */
+.hymn-line {
+    margin-left: 1.5em;
+}
+.hymn-line.hymn-indent {
+    margin-left: 2.7em;
+}
+.hymn-line.hymn-indent2 {
+    margin-left: 3.9em;
+}
+.hymn-first > .hymn-line {
+    margin-left: 0;
+}
+.hymn-first > .hymn-line.hymn-indent {
+    margin-left: 1.2em;
+}
+.hymn-first > .hymn-line.hymn-indent2 {
+    margin-left: 2.4em;
+}
+.hymn-num {
+    font-size: 0.75em;
+    opacity: 0.55;
+    min-width: 1.35em;
+    margin-right: 0.65em;
+}
+/* Watts's bracket hangs in the number's space. */
+.hymn-bracket {
+    margin-left: -0.48em;
+    min-width: 0.48em;
+}
+/* Its rule hangs where the numbers do, its words under the stanza's. */
+.hymn-refrain {
+    margin: 0.6em 0 0 0.75em;
+    padding-left: 0.7em;
+    border-left: 1px solid alpha(currentColor, 0.3);
+}
+.hymn-refrain-before {
+    margin: 0 0 0.6em 0.75em;
+}
+.hymn-refrain-line {
+    font-style: italic;
+}
+.hymn-pause {
+    font-family: 'Adwaita Sans', 'Inter', sans-serif;
+    font-size: 0.6em;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    opacity: 0.55;
+}
+.hymn-stanza > .hymn-pause {
+    margin-left: 2.5em;        /* 1.5em of the words */
+}
+.hymn-foot {
+    padding: 8px 32px 14px;    /* hymnal_window._SIDE */
+    font-size: 0.95em;
+}
+.hymn-foot label {
+    opacity: 0.75;
+}
+.hymn-verses link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: alpha(currentColor, 0.3);
+}
+.hymn-verses link:hover {
+    text-decoration-color: currentColor;
+}
+.hymn-foot label.hymn-rights {
+    opacity: 0.65;
 }

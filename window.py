@@ -275,6 +275,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._updating_plan = False
         self._modules_win = None
         self._annotations_win = None
+        self._hymnal_win = None
         # Adaptive layout state, driven by Adw.Breakpoints (see
         # _install_breakpoints).
         # _header_narrow: secondary controls folded into the overflow menu.
@@ -3733,6 +3734,22 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         Update available)."""
         self._on_modules_clicked(None)
 
+    def _on_hymnal_clicked(self, _row):
+        """Show the Hymnal, reusing a window already open."""
+        if self._hymnal_win is not None and self._hymnal_win.get_visible():
+            self._hymnal_win.present()
+            return
+        from hymnal_window import HymnalWindow
+        self._hymnal_win = HymnalWindow(
+            on_navigate=self._on_annotations_navigate,
+            appearance=lambda: self.pane1.reading_appearance(),
+            transient_for=self,
+            modal=False,
+        )
+        # It owns its Esc: back from a hymn to the list first, then close.
+        self._attach_esc_close(self._hymnal_win, '_hymnal_win', esc=False)
+        self._hymnal_win.present()
+
     def _on_modules_clicked(self, _btn):
         if self._modules_win is not None and self._modules_win.get_visible():
             self._modules_win.present()
@@ -4091,6 +4108,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         nav_group.set_margin_bottom(14)
         for icon, label, handler in [
             ('scriptura-accessories-text-editor-symbolic', _('Annotations'), self._on_annotations_clicked),
+            ('scriptura-audio-x-generic-symbolic',         _('Hymnal'),        self._on_hymnal_clicked),
             ('scriptura-application-x-addon-symbolic',     _('Modules'),       self._on_modules_clicked),
             ('scriptura-view-fullscreen-symbolic',         _('Presentation'),  self._on_present_menu_clicked),
             ('scriptura-applications-graphics-symbolic',   _('Appearance'),

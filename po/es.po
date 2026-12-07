@@ -11850,3 +11850,99 @@ msgstr "Versión {version}"
 #: module_details.py
 msgid "Its publisher gives no description."
 msgstr "Su editor no da ninguna descripción."
+
+# The Hymnal (hymnal.py, hymnal_window.py)
+msgid "Open Hymnal"
+msgstr "Open Hymnal"
+
+msgid "Watts, Psalms and Hymns"
+msgstr "Watts, Salmos e himnos"
+
+msgid "Olney Hymns"
+msgstr "Himnos de Olney"
+
+msgid "Hymnal"
+msgstr "Himnario"
+
+msgid "Title, first line or author"
+msgstr "Título, primer verso o autor"
+
+msgid "Hymns under {letter}"
+msgstr "Himnos con {letter}"
+
+msgid "Search hymns"
+msgstr "Buscar himnos"
+
+msgid "Hymns"
+msgstr "Himnos"
+
+msgid "No hymn has “{query}” in its title or first line."
+msgstr "Ningún himno tiene «{query}» en el título ni en el primer verso."
+
+msgid "Copy the words"
+msgstr "Copiar la letra"
+
+msgid "Open {ref} in the reader"
+msgstr "Abrir {ref} en el lector"
+
+msgid "Copied"
+msgstr "Copiado"
+
+msgid "Watts, {where}"
+msgstr "Watts, {where}"
+
+msgid "Words: {who}"
+msgstr "Letra: {who}"
+
+msgid "Tune: {tune}"
+msgstr "Melodía: {tune}"
+
+msgid "Public domain. From {source}."
+msgstr "Dominio público. De {source}."
+
+msgid "Refrain"
+msgstr "Estribillo"
+
+msgid "{n} hymn found"
+msgid_plural "{n} hymns found"
+msgstr[0] "{n} himno encontrado"
+msgstr[1] "{n} himnos encontrados"
+
+msgid "{n} hymn"
+msgid_plural "{n} hymns"
+msgstr[0] "{n} himno"
+msgstr[1] "{n} himnos"
+
+msgid "Opened {ref} in the reader"
+msgstr "Abierto {ref} en el lector"
+
+msgid "tr. {name}"
+msgstr "trad. {name}"
+
+msgid "Page {n} of {total}"
+msgstr "Página {n} de {total}"
+
+msgctxt "hymn"
+msgid "Pause"
+msgstr "Pausa"
+
+msgid "Melody"
+msgstr "Melodía"
+
+msgid "Words and music: {who}"
+msgstr "Letra y música: {who}"
+
+msgid "What is in [brackets] may be left out."
+msgstr "Lo que está entre [corchetes] puede omitirse."
+
+#: hymnal_window.py
+msgid "Anonymous"
+msgstr "Anónimo"
+
+#: hymnal_window.py
+msgid "Traditional"
+msgstr "Tradicional"
+
+#: hymnal_window.py
+msgid "Words"
+msgstr "Letra"

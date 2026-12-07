@@ -11844,3 +11844,101 @@ msgstr "Версия {version}"
 #: module_details.py
 msgid "Its publisher gives no description."
 msgstr "Издатель не дал описания."
+
+# The Hymnal (hymnal.py, hymnal_window.py)
+msgid "Open Hymnal"
+msgstr "Open Hymnal"
+
+msgid "Watts, Psalms and Hymns"
+msgstr "Уоттс, Псалмы и гимны"
+
+msgid "Olney Hymns"
+msgstr "Олнейские гимны"
+
+msgid "Hymnal"
+msgstr "Сборник гимнов"
+
+msgid "Title, first line or author"
+msgstr "Название, первая строка или автор"
+
+msgid "Hymns under {letter}"
+msgstr "Гимны на {letter}"
+
+msgid "Search hymns"
+msgstr "Поиск гимнов"
+
+msgid "Hymns"
+msgstr "Гимны"
+
+msgid "No hymn has “{query}” in its title or first line."
+msgstr "Нет гимна, в названии или первой строке которого есть «{query}»."
+
+msgid "Copy the words"
+msgstr "Копировать слова"
+
+msgid "Open {ref} in the reader"
+msgstr "Открыть {ref} в чтении"
+
+msgid "Copied"
+msgstr "Скопировано"
+
+msgid "Watts, {where}"
+msgstr "Уоттс, {where}"
+
+msgid "Words: {who}"
+msgstr "Слова: {who}"
+
+msgid "Tune: {tune}"
+msgstr "Мелодия: {tune}"
+
+msgid "Public domain. From {source}."
+msgstr "Общественное достояние. Источник: {source}."
+
+msgid "Refrain"
+msgstr "Припев"
+
+msgid "{n} hymn found"
+msgid_plural "{n} hymns found"
+msgstr[0] "Найден {n} гимн"
+msgstr[1] "Найдено {n} гимна"
+msgstr[2] "Найдено {n} гимнов"
+
+msgid "{n} hymn"
+msgid_plural "{n} hymns"
+msgstr[0] "{n} гимн"
+msgstr[1] "{n} гимна"
+msgstr[2] "{n} гимнов"
+
+msgid "Opened {ref} in the reader"
+msgstr "{ref} открыт в чтении"
+
+msgid "tr. {name}"
+msgstr "пер. {name}"
+
+msgid "Page {n} of {total}"
+msgstr "Страница {n} из {total}"
+
+msgctxt "hymn"
+msgid "Pause"
+msgstr "Остановка"
+
+msgid "Melody"
+msgstr "Мелодия"
+
+msgid "Words and music: {who}"
+msgstr "Слова и музыка: {who}"
+
+msgid "What is in [brackets] may be left out."
+msgstr "Взятое в [скобки] можно пропустить."
+
+#: hymnal_window.py
+msgid "Anonymous"
+msgstr "Автор неизвестен"
+
+#: hymnal_window.py
+msgid "Traditional"
+msgstr "Народный текст"
+
+#: hymnal_window.py
+msgid "Words"
+msgstr "Текст"

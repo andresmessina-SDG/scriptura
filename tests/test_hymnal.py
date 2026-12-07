@@ -1,0 +1,255 @@
+"""The Hymnal's data and search: the built book, read without a screen."""
+import json
+import os
+from collections import Counter
+
+import hymnal
+import sword_bridge
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _hymn(title, book=None):
+    return next(h for h in hymnal.hymns()
+                if h['title'] == title and (book is None or h['book'] == book))
+
+
+def test_three_books_are_all_there():
+    count = Counter(h['book'] for h in hymnal.hymns())
+    assert count == {'openhymnal': 346, 'watts': 722, 'olney': 348}
+
+
+def test_ids_are_unique_and_every_hymn_has_words():
+    ids = [h['id'] for h in hymnal.hymns()]
+    assert len(ids) == len(set(ids))
+    for h in hymnal.hymns():
+        assert h['title'].strip(), h['id']
+        assert h['stanzas'] and all(st and all(l.strip() for l in st)
+                                    for st in h['stanzas']), h['id']
+
+
+def test_every_reference_names_one_of_the_apps_books():
+    books = set(sword_bridge._ALL_BOOKS)
+    for h in hymnal.hymns():
+        for ref in h.get('refs', []):
+            assert ref['book'] in books, (h['id'], ref)
+            assert ref['chapter'] >= 1
+
+
+def test_the_metre_finds_the_lines():
+    """Open Hymnal prints its words syllable by syllable under the music;
+    the build cuts them into lines by the metre."""
+    firm = _hymn('How Firm a Foundation')
+    assert [len(s) for s in firm['stanzas']] == [4] * 7
+    assert firm['stanzas'][0][1] == 'Is laid for your faith in His excellent Word!'
+    church = _hymn('The Church’s One Foundation')
+    assert church['stanzas'][0][:2] == ['The Church’s one foundation', 'Is Jesus Christ her Lord,']
+
+
+def test_stanzas_after_the_music_are_cut_as_those_under_it():
+    """The book prints its later stanzas in long lines; the build cuts them
+    by the metre, so every stanza of a hymn stands alike."""
+    holy = _hymn('Holy, Holy, Holy')
+    assert [len(s) for s in holy['stanzas']] == [4] * 4
+    # Nicaea's metre as hymnals give it, not the book's 6.6.6.6.6.6.5.5
+    assert holy['stanzas'][3][1].startswith('All Thy works')
+    take = _hymn('Take My Life and Let It Be')
+    assert take['stanzas'][5][:2] == ['Take my love, my Lord, I pour',
+                                      'at Thy feet its treasure store.']
+    head = _hymn('O Sacred Head, Now Wounded')
+    assert {len(s) for s in head['stanzas']} == {8}
+    assert _hymn('Jerusalem the Golden')['stanzas'][6][4] == 'But he whom now we trust in'
+
+
+def test_a_hymn_that_turns_a_page_keeps_its_last_lines():
+    head = _hymn('O Sacred Head, Now Wounded')
+    assert head['stanzas'][0][-2:] == ['Yet, though despised and gory,',
+                                       'I joy to call Thee mine.']
+
+
+def test_a_refrain_is_kept_once_apart_from_the_stanzas():
+    emmanuel = _hymn('O Come O Come Emmanuel')
+    assert emmanuel['refrain'][0].startswith('Rejoice! Rejoice!')
+    assert all(not l.startswith('Rejoice! Rejoice!')
+               for st in emmanuel['stanzas'] for l in st)
+
+
+def test_every_copyrighted_text_carries_its_notice():
+    """Their terms let the words be reproduced for worship only "provided
+    they are not altered, and this notice is on each copy"."""
+    bound = [h for h in hymnal.hymns() if h.get('notice')]
+    assert len(bound) == 18
+    assert all(h['book'] == 'openhymnal' for h in bound)
+    magnificat = _hymn('Magnificat')
+    assert magnificat['notice'].startswith('Words: Copyright 2009, Brian L. Penney.')
+    assert 'this notice is on each copy' in magnificat['notice']
+    # The public-domain books carry none.
+    assert not any(h.get('notice') for h in hymnal.hymns() if h['book'] != 'openhymnal')
+
+
+def test_watts_is_known_by_his_first_lines():
+    ninety = next(h for h in hymnal.hymns() if h['id'] == 'watts:psalms-psalm90-part1')
+    assert ninety['title'] == 'Our God, our help in ages past'
+    assert ninety['metre'] == 'C. M.'
+    assert ninety['refs'][0]['label'] == 'Ps 90:1–5'
+
+
+def test_olney_keeps_its_indents():
+    grace = next(h for h in hymnal.hymns()
+                 if h['book'] == 'olney' and h['first'].startswith('Amazing grace'))
+    assert grace['title'] == 'Faith’s Review and Expectation'
+    assert grace['stanzas'][0][1] == '  That saved a wretch like me!'
+
+
+def test_search_reads_titles_then_first_lines():
+    found = [h['title'] for h in hymnal.search('Found-')]
+    assert 'How Firm a Foundation' in found[:4]
+    assert 'The Church’s One Foundation' in found[:4]
+    # "Amazing grace" is Olney's "Faith's Review and Expectation" too.
+    grace = hymnal.search('amazing grace')
+    assert grace[0]['title'] == 'Amazing Grace'
+    assert any(h['book'] == 'olney' for h in grace)
+
+
+def test_search_ignores_case_accents_and_apostrophes():
+    assert hymnal.search('OER') == hymnal.search("o'er")
+    assert hymnal.search('noel')
+    assert len(hymnal.search('')) == len(hymnal.hymns())
+    assert hymnal.search('zzqx') == []
+
+
+def test_match_span_points_at_the_shown_letters():
+    text = "The Church's One Foundation"
+    a, b = hymnal.match_span(text, 'found')
+    assert text[a:b] == 'Found'
+    a, b = hymnal.match_span("O'er the hills", 'oer')
+    assert "O'er the hills"[a:b] == "O'er"
+    assert hymnal.match_span('Holy, Holy, Holy', 'grace') is None
+
+
+def test_plain_text_numbers_stanzas_and_keeps_the_notice():
+    text = hymnal.plain_text(_hymn('Magnificat'))
+    assert text.startswith('Magnificat\n\n1. My soul shall magnify the Lord,')
+    assert 'this notice is on each copy' in text
+
+
+def test_the_data_file_is_compact_json():
+    path = os.path.join(ROOT, 'data', 'hymnal', 'hymnal.json')
+    with open(path, encoding='utf-8') as f:
+        data = json.load(f)
+    assert data['version'] == 1
+    assert os.path.getsize(path) < 3_000_000
+
+
+def test_every_reference_is_in_the_bible():
+    """The books misprint a few ("2 Tim. 4:68"); the build drops those and
+    reads "Rom. 11:16,17" as one passage, not Romans 17."""
+    import pytest
+    try:
+        sword_bridge.chapter_count('Genesis')
+    except Exception:
+        pytest.skip('no Bible library to count chapters with')
+    for h in hymnal.hymns():
+        for r in h.get('refs', []):
+            assert r['chapter'] <= sword_bridge.chapter_count(r['book']), (h['id'], r)
+            assert r['verse'] <= sword_bridge.verse_count(r['book'], r['chapter']), (h['id'], r)
+    rom = hymnal.by_id('watts:book1-hymn114')
+    assert [r['label'] for r in rom['refs']] == ['Rom 11:16–17']
+
+
+def test_a_credit_for_music_and_setting_is_the_tune():
+    """"Music and Setting: 'Binghamton' …" was taken into the words' credit,
+    and the hymn lost its tune."""
+    child = _hymn('A Child of the King')
+    assert child['credit'] == 'Harriet E. Buell, 1877, alt'
+    assert (child['tune'], child['tune_by']) == ('Binghamton', 'John Bunnell Sumner, 1877')
+    for h in hymnal.hymns():
+        assert 'Music' not in h.get('credit', ''), h['id']
+        assert not h.get('tune_by', '').startswith("or "), h['id']
+        assert h['book'] != 'openhymnal' or h.get('tune'), h['id']
+
+
+def test_print_marks_for_the_typewriters():
+    """Curly quotes and real dashes, except in words under copyright, which
+    their notice says are "not altered"."""
+    import re
+    for h in hymnal.hymns():
+        lines = [l for st in h['stanzas'] + [h.get('refrain', [])] for l in st]
+        assert not any('\\' in l for l in lines), h['id']
+        if not h.get('notice'):
+            assert not any(re.search('["\'`]|--|\\w- |[,;]-', l) for l in lines), h['id']
+    bound = [h for h in hymnal.hymns() if h.get('notice')]
+    assert any("'" in l for h in bound for st in h['stanzas'] for l in st)
+
+
+def test_the_list_begins_with_a_hymn():
+    titles = [h['title'] for h in hymnal.hymns()]
+    assert titles[0].startswith('Abide')
+    assert titles[-1] == '2 Corinthians 13:14'
+    assert titles.index('The Advent of Our God') < titles.index('Alarm')
+
+
+def test_a_metre_is_as_a_hymnal_prints_it():
+    assert hymnal.metre_text('7 6 7 6 7 6 7 6') == '7.6.7.6.D'
+    assert hymnal.metre_text('8 6 8 6') == hymnal.metre_text('C. M.') == 'C.M.'
+    assert hymnal.metre_text('8 6 8 6 8 6 8 6') == 'C.M.D.'
+    assert hymnal.metre_text('10 10 10 10') == '10.10.10.10'
+    assert hymnal.metre_text('7 7 7 7 with Alleluias') == '7.7.7.7 with Alleluias'
+    assert hymnal.metre_text('Irregular') == 'Irregular'
+
+
+def test_lines_are_set_in_where_the_rhyme_alternates():
+    assert hymnal.indents(_hymn('Abide with Me'))[0] == [0, 0, 0, 0]
+    assert hymnal.indents(_hymn('How Firm a Foundation'))[0] == [0, 0, 0, 0]
+    assert hymnal.indents(_hymn('Amazing Grace'))[0] == [0, 1, 0, 1]
+    assert hymnal.indents(_hymn('A Mighty Fortress Is Our God'))[0] == [0, 1, 0, 1, 0, 0, 0, 0, 0]
+    grace = _hymn('Faith’s Review and Expectation')
+    assert hymnal.indents(grace)[0] == [0, 1, 0, 1]       # Olney prints it
+    for h in hymnal.hymns():
+        assert [len(x) for x in hymnal.indents(h)] == [len(st) for st in h['stanzas']]
+
+
+def test_a_refrain_sung_first_is_set_once():
+    """Printed before the stanzas, it was taken into each of them, with the
+    stanza's number in the middle of a line."""
+    import re
+    glory = _hymn('All Glory, Laud, and Honor')
+    assert glory['refrain_first'] and len(glory['refrain']) == 4
+    assert glory['stanzas'][0][0] == 'Thou art the King of Israel,'
+    assert [len(st) for st in glory['stanzas']] == [4] * 5
+    text = hymnal.plain_text(glory)
+    assert text.index('All glory, laud and honor,') < text.index('1. Thou art')
+    assert sum(1 for h in hymnal.hymns() if h.get('refrain_first')) == 3
+    for h in hymnal.hymns():
+        for line in [l for st in h['stanzas'] for l in st] + h.get('refrain', []):
+            assert not re.search(r'\b\d+\. ', line), (h['id'], line)
+
+
+def test_no_stanza_ends_with_the_refrain_the_others_leave_to_it():
+    saints = _hymn('For All the Saints')
+    assert [len(st) for st in saints['stanzas']] == [3] * 11
+    assert saints['refrain'] == ['Alleluia, Alleluia!']
+
+
+def test_a_name_finds_the_hymns_its_hand_wrote_or_translated():
+    """After titles and first lines: the names of those who wrote and
+    translated them, a first name no better than a last."""
+    watts = hymnal.search('Watts')
+    assert len(watts) > 700 and all('watts' in h['_by'] for h in watts)
+    assert 'All Creatures of Our God and King' in [h['title'] for h in hymnal.search('Assisi')]
+    assert any(h.get('translator', '').startswith('Catherine Winkworth')
+               for h in hymnal.search('Winkworth'))
+    luther = hymnal.search('Luther')
+    assert luther[0]['title'] != 'He Keeps Me Singing'      # Luther B. Bridgers
+    # a title that holds the word still comes first
+    grace = hymnal.search('grace')
+    assert grace[0]['title'] == 'Grace and Providence'
+
+
+def test_a_name_a_letter_off_finds_it_where_nothing_else_does():
+    assert [h['title'] for h in hymnal.search('Assissi')] == \
+        [h['title'] for h in hymnal.search('Assisi')]
+    assert hymnal.search('Wesly') and hymnal.search('Wesly') == hymnal.search('Wesley')
+    # not a short word, and not where something is found as it is
+    assert hymnal.search('Wats') == [] or all('wats' in h['_title'] + h['_first'] + h['_by']
+                                             for h in hymnal.search('Wats'))

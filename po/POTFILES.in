@@ -18,6 +18,8 @@ creeds.py
 creeds_view.py
 harmony.py
 harmony_view.py
+hymnal.py
+hymnal_window.py
 crossref_panel.py
 data/io.github.andresmessina_SDG.Scriptura.desktop.in
 data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in

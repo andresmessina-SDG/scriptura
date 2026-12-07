@@ -86,6 +86,10 @@ install_subdir('creeds', install_dir: pkgdatadir / 'data')
 # with typed links. Built by tools/harmony/build_harmony.py; read by harmony.py.
 install_subdir('harmony', install_dir: pkgdatadir / 'data')
 
+# The Hymnal: Open Hymnal, Watts's Psalms and Hymns and Olney Hymns, words
+# only. Built by tools/hymnal/build_hymnal.py; read by hymnal.py.
+install_subdir('hymnal', install_dir: pkgdatadir / 'data')
+
 # Parallel passages for the cross-reference panel (UBS, CC BY-SA 4.0, see
 # parallels/NOTICE). Built by tools/build_ubs_parallels.py; read by
 # open_data.py.
