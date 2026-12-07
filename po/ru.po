@@ -11858,8 +11858,11 @@ msgstr "Олнейские гимны"
 msgid "Hymnal"
 msgstr "Сборник гимнов"
 
-msgid "Search by title or first line"
-msgstr "Поиск по названию или первой строке"
+msgid "Title or first line"
+msgstr "Название или первая строка"
+
+msgid "Hymns under {letter}"
+msgstr "Гимны на {letter}"
 
 msgid "Search hymns"
 msgstr "Поиск гимнов"
@@ -11869,9 +11872,6 @@ msgstr "Гимны"
 
 msgid "No hymn has “{query}” in its title or first line."
 msgstr "Нет гимна, в названии или первой строке которого есть «{query}»."
-
-msgid "Showing {shown} of {total}"
-msgstr "Показано {shown} из {total}"
 
 msgid "Copy the words"
 msgstr "Копировать слова"
@@ -11924,3 +11924,21 @@ msgstr "Остановка"
 
 msgid "Melody"
 msgstr "Мелодия"
+
+msgid "Words and music: {who}"
+msgstr "Слова и музыка: {who}"
+
+msgid "What is in [brackets] may be left out."
+msgstr "Взятое в [скобки] можно пропустить."
+
+#: hymnal_window.py
+msgid "Anonymous"
+msgstr "Автор неизвестен"
+
+#: hymnal_window.py
+msgid "Traditional"
+msgstr "Народный текст"
+
+#: hymnal_window.py
+msgid "Words"
+msgstr "Текст"

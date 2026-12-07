@@ -84,14 +84,111 @@ def test_bars_hold_what_the_time_says():
         assert len(over) <= max(1, len(bars) // 5), (h['title'], m['time'], over)
 
 
+def _under(h):
+    """Each other stanza's words as `more` has them, by stanza."""
+    return {int(k): row.split('|') for k, row in hymnal.melody(h).get('more', {}).items()}
+
+
+def test_the_other_stanzas_under_the_notes_are_the_hymn():
+    """Letter for letter, with the words that are every stanza's in place."""
+    def letters(text):
+        return ''.join(c for c in text.lower() if c.isalnum())
+    rows = 0
+    for h, m in _tunes():
+        for k, row in _under(h).items():
+            assert len(row) == len(m['words']), h['title']
+            own = letters(''.join(w for w in row if w not in ('=', '_')))
+            text = letters(''.join(h['stanzas'][k - 1]))
+            # or with a line sung again, as the first stanza sings it again
+            again = {own[:at] + own[at + len(x):] for x in map(letters, h['stanzas'][k - 1])
+                     for at in range(len(own)) if x and own.startswith(x, at)}
+            if '=' not in row:
+                assert own == text or text in again, (h['title'], k)
+            else:
+                # what it shares stands between pieces of its own, in order
+                whole = letters(''.join(a if w == '=' else w for w, a in zip(row, m['words'])
+                                        if w != '_' and a != '_' or w not in ('=', '_')))
+                at = 0
+                for w in (letters(w) for w in row if w not in ('=', '_', '')):
+                    at = text.find(w, at)
+                    assert at >= 0, (h['title'], k, w)
+                    at += len(w)
+                assert own == text or text in whole or h['title'] == 'Day of Wrath, O Day of Mourning', \
+                    (h['title'], k)
+            rows += 1
+    assert rows > 1000
+
+
+def test_a_score_prints_the_first_five_stanzas_under_its_notes():
+    """Only where the stanza has other words or music than the score shows,
+    and will not lie under the first stanza's notes, is it left to the verse
+    below."""
+    without = {(h['title'], k) for h, _m in _tunes()
+               for k in range(2, min(5, len(h['stanzas'])) + 1) if k not in _under(h)}
+    assert without == {('God the Father Be Our Stay', 4), ('Nearer, My God, to Thee', 5)}
+
+
 def test_no_word_touches_the_next():
     for h, m in _tunes():
-        for s in engraving.systems(m, 120, _measure):
-            right = -1.0
-            for n, wide in sorted(s.wide.items()):
-                x = s._word_x(n)
-                assert x > right, (h['title'], s.events[n].word)
-                right = x + wide
+        for rows in (1, 5):
+            for s in engraving.systems(m, 120, _measure, rows):
+                for r in range(s.rows):
+                    right = -1.0
+                    for (n, q), wide in sorted(s.wide.items()):
+                        if q != r and not (q == 0 and len(s.events[n].rows) == 1):
+                            continue
+                        x = s._word_x(n, q)
+                        assert x > right, (h['title'], s.events[n].word)
+                        right = x + wide
+
+
+def test_every_stanza_is_under_the_notes_or_below():
+    """Once and only once, whole."""
+    for h, m in _tunes():
+        most = engraving.most_rows(m)
+        for rows in range(1, most + 1):
+            shown = engraving.shown(m, rows)
+            assert 1 in shown and len(shown) <= len(h['stanzas']), h['title']
+            found = engraving.systems(m, 130, _measure, rows)
+            assert max(s.rows for s in found) == rows, h['title']
+
+
+def test_a_refrain_is_marked_and_stands_once():
+    h = _hymn('A Child of the King')
+    found = engraving.systems(hymnal.melody(h), 130, _measure, 4)
+    assert [s.rows for s in found] == [4] * (len(found) - 1) + [1]
+    last = found[-1]
+    assert next(e for e in last.events if e.kind == 'note').refrain == '$'
+    assert last.label < 0 and last.top < last.label and last.numbers == ()
+    assert found[0].numbers == ('1', '2', '3', '4')
+    # a double bar closes the stanza
+    assert found[-2].events[-1].text == '||'
+    for h, m in _tunes():
+        assert ('$' in m['notes'].split()) == bool(h.get('refrain')), h['title']
+
+
+def test_a_slur_not_every_stanza_holds_is_broken():
+    m = hymnal.melody(_hymn('A Child of the King'))
+    events = engraving.read(m, 4)
+    notes = [e for e in events if e.kind == 'note']
+    states = [engraving._held(notes[i:i + 2]) for i, e in enumerate(notes[:-1])
+              if e.rows[0] == 'His' and notes[i + 1].rows[0] == '_']
+    assert 'some' in states
+
+
+def test_staves_stand_as_far_apart_all_the_way_down():
+    for h, m in _tunes():
+        found = engraving.systems(m, 130, _measure, 3)
+        at, tall = engraving.stack(found, 1000)
+        pitches = {}
+        for a, b, s in zip(at, at[1:], found):
+            pitches.setdefault(s.rows, set()).add(round(b - a, 6))
+        assert all(len(p) == 1 for p in pitches.values()), h['title']
+        assert tall == pytest.approx(at[-1] + found[-1].bottom)
+        # and never over one another, even with no room
+        at, _tall = engraving.stack(found)
+        for a, b, s, t in zip(at, at[1:], found, found[1:]):
+            assert b + t.top >= a + s.bottom, h['title']
 
 
 def test_systems_hold_the_melody_in_order_and_fit():
@@ -126,7 +223,7 @@ def test_every_melody_draws_inside_its_extents():
     holds a staff is exactly that tall."""
     words = []
     for h, m in _tunes():
-        for s in engraving.systems(m, 130, _measure):
+        for s in (x for rows in (1, 5) for x in engraving.systems(m, 130, _measure, rows)):
             surface = cairo.RecordingSurface(cairo.CONTENT_ALPHA, None)
             cr = cairo.Context(surface)
             cr.scale(20, 20)
@@ -135,17 +232,67 @@ def test_every_melody_draws_inside_its_extents():
             assert y >= s.top - 0.15, (h['title'], y, s.top)
             assert y + t <= s.bottom + 0.15, (h['title'], y + t, s.bottom)
             assert x >= -0.1 and x + w <= s.width + 1.2, h['title']
-    assert len(words) > 15000
+    assert len(words) > 60000
 
 
 def test_the_opening_is_whole_lines_or_nothing():
-    h = _hymn('Abide with Me')
-    m = hymnal.melody(h)
-    s = engraving.opening(m, 200, _measure)
-    notes = [e.word for e in s.events if e.kind == 'note']
-    assert notes == m['words'][:20] and s.width <= 200
-    assert len([e for e in engraving.opening(m, 75, _measure).events if e.kind == 'note']) == 10
-    assert engraving.opening(m, 20, _measure) is None
+    """Without words, ending on a bar line, as wide as the words below it."""
+    m = hymnal.melody(_hymn('Abide with Me'))
+
+    def steps(s):
+        return [e.step for e in s.events if e.kind == 'note']
+    tune = [e.step for e in engraving.read(m) if e.kind == 'note']
+    s = engraving.opening(m, 110)
+    assert steps(s) == tune[:len(steps(s))] and len(steps(s)) % 10 == 0
+    assert s.width == pytest.approx(110)
+    assert len(steps(engraving.opening(m, 60))) == 10
+    assert engraving.opening(m, 20) is None
+    words = []
+    for h, m in _tunes():
+        s = engraving.opening(m, 130)
+        if s is None:
+            continue
+        assert s.events[-1].kind == 'bar' and s.width <= 130 + 1e-6, h['title']
+        cr = cairo.Context(cairo.RecordingSurface(cairo.CONTENT_ALPHA, None))
+        s.draw(cr, lambda *a: words.append(a))
+        reach = engraving._Reach()
+        s.draw_notes(reach)
+        assert s.top <= reach.top and reach.low <= s.bottom + 1e-6, h['title']
+    assert words == []
+
+
+def test_every_tune_has_an_incipit():
+    import hymnal_window as hw
+    for h, m in _tunes():
+        s = engraving.incipit(m, hw._INCIPIT_LONG)
+        assert s is not None, h['title']
+        assert s.width == pytest.approx(hw._INCIPIT_LONG), h['title']
+        heads = [e.step for e in s.events if e.kind == 'note']
+        assert heads == [e.step for e in engraving.read(m) if e.kind == 'note'][:len(heads)]
+        assert not any(e.word for e in s.events)
+
+
+def test_a_systems_first_words_are_one_column_and_its_numbers_said_once():
+    for h, m in _tunes():
+        found = engraving.systems(m, 130, _measure, 4)
+        told = []
+        for s in found:
+            n = next(n for n, e in enumerate(s.events) if e.kind == 'note')
+            at = {round(s._word_x(n, r), 6) for r in range(len(s.events[n].rows)) if (n, r) in s.wide}
+            assert len(at) <= 1, h['title']
+            if s.numbers:
+                assert not told or told[-1] != s.numbers, h['title']
+                told.append(s.numbers)
+        assert told or found[0].rows == 1, h['title']
+
+
+def test_the_leading_opens_the_words_under_the_notes():
+    m = hymnal.melody(_hymn('Abide with Me'))
+    near = engraving.systems(m, 130, _measure, 3)
+    far = engraving.systems(m, 130, _measure, 3, engraving.LEAD_MAX)
+    more = engraving.LEAD_MAX - engraving.LEAD
+    assert [b.bottom - a.bottom for a, b in zip(near, far)] == \
+        pytest.approx([2 * more] * len(near))
 
 
 def test_stanzas_with_music_of_their_own_have_it():
@@ -181,3 +328,51 @@ def test_the_signs_and_their_license_ship():
             elif e.kind == 'rest':
                 assert f'rest{e.base}' in signs, h['title']
     assert all(re.fullmatch(r'[MLCZ\d\s-]+', g['path']) for g in signs.values())
+
+
+def test_a_later_page_sets_its_own_stanzas_under_the_notes():
+    m = hymnal.melody(_hymn('Abide with Me'))
+    assert engraving.sung(m) == list(range(1, 9))
+    events = [e for e in engraving.read(m, (5, 6, 7, 8)) if e.kind == 'note']
+    assert events[0].numbers == ('5', '6', '7', '8')
+    assert [e.rows[0] for e in events[:3]] == ['Thou', 'on', 'my']
+    # sung as one: "pow'r", "Heav'n's"
+    assert any(r.startswith('power') for e in events for r in e.rows)
+    assert any(r.startswith('Heaven’s') for e in events for r in e.rows)
+
+
+def test_a_stanza_printed_short_is_sung_as_the_first_is():
+    """The book prints a later stanza without the line the first sings
+    twice, or without its Hallelujah, or in two long lines: under the notes
+    it is sung in full, as the first."""
+    people = _under(_hymn('The People That in Darkness Sat'))[6]
+    words = [w for w in people if w not in ('', '_', '=')]
+    assert ' '.join(words).count('His reign shall have no end.') == 2
+    praise = _under(_hymn('All Praise to Jesus’ Hallowed Name'))[6]
+    assert praise[-4:] == ['='] * 4
+    assert 6 in _under(_hymn('Sing, O Sing, This Blessed Morn'))
+    # nor is one laid where a line of the music would begin in a clause's
+    # last word: "...from Him! When | His Law"
+    assert 7 not in _under(_hymn('His Gifts'))
+
+
+def test_a_staff_opened_out_keeps_the_time_even():
+    """Filling the width, each note's room grows with its length: notes of
+    one length stand equally apart where no word pushes them, and a longer
+    note has more room than a shorter one."""
+    first = engraving.systems(hymnal.melody(_hymn('Holy, Holy, Holy')), 130, _measure, 4)[0]
+    notes = [e for e in first.events if e.kind == 'note']
+    gaps = [b.x - a.x for a, b in zip(notes, notes[1:4])]     # "Ho-ly, ho-ly"
+    assert max(gaps) - min(gaps) < 0.05
+    half = next(i for i, e in enumerate(notes) if e.length > notes[0].length)
+    bars = [e.x for e in first.events if e.kind == 'bar']
+    after = min(x for x in bars if x > notes[half].x)
+    assert after - notes[half].x > gaps[0]
+
+
+def test_a_new_leading_is_the_systems_laid_at_it():
+    m = hymnal.melody(_hymn('Abide with Me'))
+    at = engraving.systems(m, 130, _measure, 4, engraving.LEAD_MAX)
+    moved = engraving.with_lead(engraving.systems(m, 130, _measure, 4), engraving.LEAD_MAX)
+    assert [(s.top, s.words, s.bottom, s.lead) for s in at] == \
+        [(s.top, s.words, s.bottom, s.lead) for s in moved]

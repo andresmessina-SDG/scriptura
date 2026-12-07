@@ -11864,8 +11864,11 @@ msgstr "Himnos de Olney"
 msgid "Hymnal"
 msgstr "Himnario"
 
-msgid "Search by title or first line"
-msgstr "Buscar por título o primer verso"
+msgid "Title or first line"
+msgstr "Título o primer verso"
+
+msgid "Hymns under {letter}"
+msgstr "Himnos con {letter}"
 
 msgid "Search hymns"
 msgstr "Buscar himnos"
@@ -11875,9 +11878,6 @@ msgstr "Himnos"
 
 msgid "No hymn has “{query}” in its title or first line."
 msgstr "Ningún himno tiene «{query}» en el título ni en el primer verso."
-
-msgid "Showing {shown} of {total}"
-msgstr "Mostrando {shown} de {total}"
 
 msgid "Copy the words"
 msgstr "Copiar la letra"
@@ -11928,3 +11928,21 @@ msgstr "Pausa"
 
 msgid "Melody"
 msgstr "Melodía"
+
+msgid "Words and music: {who}"
+msgstr "Letra y música: {who}"
+
+msgid "What is in [brackets] may be left out."
+msgstr "Lo que está entre [corchetes] puede omitirse."
+
+#: hymnal_window.py
+msgid "Anonymous"
+msgstr "Anónimo"
+
+#: hymnal_window.py
+msgid "Traditional"
+msgstr "Tradicional"
+
+#: hymnal_window.py
+msgid "Words"
+msgstr "Letra"

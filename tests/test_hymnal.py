@@ -46,6 +46,21 @@ def test_the_metre_finds_the_lines():
     assert church['stanzas'][0][:2] == ['The Church’s one foundation', 'Is Jesus Christ her Lord,']
 
 
+def test_stanzas_after_the_music_are_cut_as_those_under_it():
+    """The book prints its later stanzas in long lines; the build cuts them
+    by the metre, so every stanza of a hymn stands alike."""
+    holy = _hymn('Holy, Holy, Holy')
+    assert [len(s) for s in holy['stanzas']] == [4] * 4
+    # Nicaea's metre as hymnals give it, not the book's 6.6.6.6.6.6.5.5
+    assert holy['stanzas'][3][1].startswith('All Thy works')
+    take = _hymn('Take My Life and Let It Be')
+    assert take['stanzas'][5][:2] == ['Take my love, my Lord, I pour',
+                                      'at Thy feet its treasure store.']
+    head = _hymn('O Sacred Head, Now Wounded')
+    assert {len(s) for s in head['stanzas']} == {8}
+    assert _hymn('Jerusalem the Golden')['stanzas'][6][4] == 'But he whom now we trust in'
+
+
 def test_a_hymn_that_turns_a_page_keeps_its_last_lines():
     head = _hymn('O Sacred Head, Now Wounded')
     assert head['stanzas'][0][-2:] == ['Yet, though despised and gory,',

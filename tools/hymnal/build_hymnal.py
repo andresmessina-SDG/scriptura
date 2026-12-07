@@ -418,6 +418,115 @@ def _phrases(syls: list[tuple[str, bool]]) -> list[int]:
     return cuts
 
 
+#: Words whose -ed is said: "sacred", not "helped".
+_SAID_ED = frozenset('sacred wicked blessed naked hundred kindred beloved rugged '
+                     'ragged crooked wretched learned'.split())
+
+
+def _syllable_guess(word: str) -> int:
+    """About how many syllables a printed word has: its vowel groups, less a
+    silent final e or -ed. Close enough to place a cut within a line."""
+    w = re.sub(r'[^a-zà-ÿ]', '', word.lower())
+    if w in ('every', 'everyone'):
+        return 2 if w == 'every' else 3     # sung "ev'ry"
+    # a y before a vowel ends a syllable ("deny-ing", "pray-er"), as an i
+    # does but in -tion, -sion, -cious, -gion ("Zi-on", "glo-ri-ous")
+    parts = re.sub(r'(?<=.)y(?=[aeiou])', 'y|', w)
+    parts = re.sub(r'(?<=[^tscxg\W])i(?=[aou])', 'i|', parts).replace('ae', 'a|e')
+    n = len(re.findall(r'[aeiouyà-æè-ïò-öù-ü]+', parts))
+    if n > 1 and w.endswith('e') and not w.endswith(('ee', 'ye')) \
+            and not (w.endswith('le') and w[-3] not in 'aeiouy'):
+        n -= 1
+    elif n > 1 and w.endswith('ed') and not w.endswith(('ted', 'ded')) \
+            and w not in _SAID_ED:
+        n -= 1
+    return max(1, n)
+
+
+#: Words a line may end on though they open a phrase: "without thee".
+_ENDS = frozenset('thee by before above below through so yet'.split())
+
+#: Words a line may begin with in lower case: "around the glassy sea".
+_OPENS = (_RUN_ON - {'thee'}) | frozenset(
+    'around before beyond above below upon into through till while when where '
+    'whom whose how nor so yet if though'.split())
+
+
+def _recut(lines: list[str], plan: list[int]) -> list[str] | None:
+    """A stanza printed after the music in long lines ("Casting down their
+    golden crowns around the glassy sea"), cut into the plan's lines as the
+    stanzas under the music are. A cut at the stanza's own line end, after
+    punctuation, or before a capital is preferred. None when a line would
+    miss its count by more than two syllables (one for a short line): the
+    stanza then lacks a line the others sing, or is not in this metre."""
+    words: list[str] = []
+    ends: set[int] = set()
+    sure: set[int] = set()
+    for line in lines:
+        words += line.split()
+        ends.add(len(words))
+    for e in ends:
+        # an end mid-phrase ("Let Jacob then be | glad and sing") is the
+        # page's, not the verse's
+        if e == len(words) or _ends_phrase(words[e - 1]) and _starts_line(words[e]):
+            sure.add(e)
+    syl = [_syllable_guess(w) for w in words]
+    n, L = len(words), len(plan)
+    if abs(sum(syl) - sum(plan)) > max(2, L // 2):
+        return None
+    best: list[dict[int, tuple[float, int]]] = [dict() for _ in range(L + 1)]
+    best[0][0] = (0.0, -1)
+    for j in range(1, L + 1):
+        for e in (range(1, n + 1) if j < L else [n]):
+            top: tuple[float, int] | None = None
+            for st, (c0, _p) in best[j - 1].items():
+                if st >= e:
+                    continue
+                d = abs(sum(syl[st:e]) - plan[j - 1])
+                if d > (1 if plan[j - 1] <= 4 else 2):
+                    continue
+                c = c0 + d + sum(1.0 if b in sure else 0.3 for b in ends if st < b < e)
+                if e < n and e not in ends:
+                    nxt = re.sub(r'[^\w]', '', words[e]).lower()
+                    c += 0 if _starts_line(words[e]) else 0.2 if nxt in _OPENS else 0.5
+                    if not _ends_phrase(words[e - 1]):
+                        c += 0.75
+                        if re.sub(r'[^\w]', '', words[e - 1]).lower() in _OPENS - _ENDS:
+                            c += 1.5
+                if top is None or c < top[0]:
+                    top = (c, st)
+            if top is not None:
+                best[j][e] = top
+    if n not in best[L]:
+        return None
+    cuts, e = [n], n
+    for j in range(L, 0, -1):
+        e = best[j][e][1]
+        cuts.append(e)
+    cuts.reverse()
+    return [' '.join(words[a:b]) for a, b in zip(cuts, cuts[1:])]
+
+
+def _even_stanzas(stanzas: list[list[str]], counts: list[int] | None) -> list[list[str]]:
+    """Stanzas printed after the music cut as those under it are, so that
+    every stanza of a hymn stands alike: as many lines as the first stanza
+    has, or else as most stanzas have, where the metre gives that many."""
+    if not counts or len(stanzas) < 2:
+        return stanzas
+    plan = None
+    for target in (len(stanzas[0]), Counter(len(s) for s in stanzas).most_common(1)[0][0]):
+        plan = next((counts * r for r in (1, 2, 3) if len(counts) * r == target), None)
+        if plan is not None:
+            break
+    else:
+        return stanzas
+    out = []
+    for s in stanzas:
+        cut = _recut(s, plan) if len(s) < target else None
+        out.append(cut or s)
+    return out
+
+
 def _lines(syls: list[tuple[str, bool]], cuts: list[int]) -> list[str]:
     return [_join(syls[a:b]) for a, b in zip(cuts, cuts[1:])]
 
@@ -446,6 +555,11 @@ def _w_groups(body: str) -> list[list[str]]:
         if line.strip() and not line.startswith('%'):
             cur = None
     return groups
+
+
+#: Metres the book misstates. Nicaea is 11.12.12.10 in every hymnal; the
+#: book's 6.6.6.6.6.6.5.5 cuts "Lord God Almighty! All | Thy works".
+_METRE_FIXES = {'Holy, Holy, Holy': '11 12 12 10'}
 
 
 def _oh_meta(meta: str) -> dict:
@@ -521,6 +635,7 @@ def open_hymnal() -> list[dict]:
         title = re.search(r'^T:(.*)$', body, re.M).group(1).strip()
         credits = ' '.join(l[2:].strip() for l in body.splitlines() if l.startswith('C:'))
         where = f'Open Hymnal: {title}'
+        meta['metre'] = _METRE_FIXES.get(title, meta['metre'])
 
         groups = _w_groups(body)
         full = max((len(g) for g in groups), default=0)
@@ -689,7 +804,8 @@ def open_hymnal() -> list[dict]:
             m = re.match(r'^(\d+)\.\s*', w)
             if m and not block:
                 num = int(m.group(1))
-            block.append(w[m.end():] if m else w)
+            # one has a note's held syllable marked, with no note to hold
+            block.append((w[m.end():] if m else w).replace('_', ''))
         # A hymn set to two strains can have the refrain written out in some
         # stanzas and not in others: it is the refrain in all of them.
         for i, (n, ls) in enumerate(numbered):
@@ -705,6 +821,10 @@ def open_hymnal() -> list[dict]:
         # appropriate verse") is not a stanza
         stanzas = [ls for _n, ls in numbered
                    if ls and not re.match(r'(?i)insert appropriate', ls[0])]
+        even = _even_stanzas(stanzas, counts)
+        if even != stanzas:
+            note('recut to the metre', f'{where}: {[len(s) for s in stanzas]}')
+            stanzas = even
 
         # "Music and Setting: 'Binghamton' …" credits the tune as "Music:" does
         words = re.search(r'Words:\s*(.*?)(?=\s+(?:(?:Music|Music and Setting|Setting|Tune|copyright):|Music \')|$)',
@@ -792,6 +912,16 @@ def _paragraphs(lines: list[str]) -> list[tuple[int, str]]:
     return out
 
 
+#: Misread letters in the text of Watts, and what is left of its own setting:
+#: a first word in capitals, a footnote's mark.
+_WATTS_SLIPS = {'Is al] that I require.': 'Is all that I require.',
+                'Against our Maker\'s face.l': 'Against our Maker\'s face.]',
+                '[COME, Jet us join a joyful tune,': '[Come, let us join a joyful tune,',
+                'Give to {he Lord renown and power,': 'Give to the Lord renown and power,',
+                'THE heav\'ns declare thy glory, Lord,': 'The heav\'ns declare thy glory, Lord,',
+                'Isr\'el, rejoice, now Joshua* leads,': 'Isr\'el, rejoice, now Joshua leads,'}
+
+
 def watts() -> list[dict]:
     lines = open(os.path.join(SRC, 'watts.txt'), encoding='utf-8').read().split('\n')
     end = next(i for i, l in enumerate(lines) if l.strip() == 'Indexes and Tables')
@@ -838,7 +968,7 @@ def watts() -> list[dict]:
                 continue
             if gap >= 2 or not stanzas:
                 stanzas.append([])
-            stanzas[-1].append(t)
+            stanzas[-1].append(_WATTS_SLIPS.get(t.strip(), t))
         if len(stanzas) == 1 and len(stanzas[0]) > 8 and len(stanzas[0]) % 4 == 0 \
                 and re.match(r'^[CLS]\. ?M\.$', metre):
             # printed without its stanza breaks (the addendum's one hymn)
@@ -1092,6 +1222,9 @@ def main() -> None:
     hymns = open_hymnal() + watts() + olney()
     _checked(hymns)
     for h in hymns:
+        # the metre's "4 4 7" parts one exclamation in two
+        if h['title'] == 'My Savior\'s Love':
+            h['refrain'] = re.sub(r'(How marvelous!)\n', r'\1 ', '\n'.join(h['refrain'])).split('\n')
         _set_type(h)
     print(len(hymns), 'hymns')
     for kind, items in REPORT.items():

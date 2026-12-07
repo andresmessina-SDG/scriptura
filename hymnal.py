@@ -63,6 +63,7 @@ def by_id(hymn_id: str) -> dict | None:
     return next((h for h in hymns() if h['id'] == hymn_id), None)
 
 
+@functools.lru_cache(maxsize=8192)
 def fold(text: str) -> str:
     """Lower case, accents and apostrophes gone, any other punctuation a
     space: "O'er" matches "oer", "Noël" matches "noel"."""
