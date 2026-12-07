@@ -1750,13 +1750,20 @@ def _initial(h: dict) -> str:
 
 def _index_line(h: dict, query: str) -> str:
     """A hymn in the index, as markup: the title, then in italic its first
-    line, unless that begins with the title or the title is what matched."""
+    line, unless that begins with the title or the title is what matched.
+    A text the index holds twice says what tells the two apart: the Open
+    Hymnal's copies their tunes where it has two ("Hamburg", "Duke
+    Street"); a book's copy, where no first line shows, where it stands
+    ("Watts, Psalm 90, part 1")."""
     line = _marked(h['title'], query)
+    books = _alike().get(h['id'], ())
+    apart = GLib.markup_escape_text(_meta(h)[1]) \
+        if (h['book'] != 'openhymnal' and books) or books.count('openhymnal') > 1 else ''
     first = re.sub(r'[,;:.]$', '', h.get('first', '')).lstrip('[')
-    if hymnal.fold(first).startswith(hymnal.fold(h['title'])):
-        return line
-    if hymnal.fold(query) and hymnal.match_span(h['title'], query) is not None:
-        return line
+    if h['book'] == 'openhymnal' and apart \
+            or hymnal.fold(first).startswith(hymnal.fold(h['title'])) \
+            or hymnal.fold(query) and hymnal.match_span(h['title'], query) is not None:
+        return f'{line}<span alpha="62%"><i>   {apart}</i></span>' if apart else line
     return f'{line}<span alpha="62%"><i>   {_marked(first, query)}</i></span>' if first else line
 
 
@@ -1783,8 +1790,7 @@ def _who(h: dict, query: str) -> str:
 
 
 def _by(h: dict) -> str:
-    """Who wrote a hymn, for the index; where in its book it stands, when
-    the book has two alike by one hand."""
+    """Who wrote a hymn, for the index."""
     who: str = h.get('author', '')
     if re.fullmatch(r'attr|attributed to St', who, re.IGNORECASE):
         # the name is after the stop it was cut at
@@ -1805,8 +1811,6 @@ def _by(h: dict) -> str:
         return _('Anonymous')
     who = _BEFORE_NAME.sub('', who)
     who = re.split(r'[,;(]|\.\s(?=\s|These)', who)[0].strip()
-    if h['book'] != 'openhymnal' and h['id'] in _alike():
-        return _meta(h)[1]
     return who[:1].upper() + who[1:]
 
 
@@ -1816,13 +1820,16 @@ _BEFORE_NAME = re.compile(
 
 
 @functools.cache
-def _alike() -> frozenset[str]:
-    """The hymns another has the title, first line and author of."""
-    found: dict[tuple, list[str]] = {}
+def _alike() -> dict[str, tuple[str, ...]]:
+    """The hymns another has the first line and author of ("Jesus Shall
+    Reign" and Watts's "Jesus shall reign where'er the sun"), each with the
+    books of all that share them."""
+    found: dict[tuple, list[dict]] = {}
     for h in hymnal.hymns():
-        key = hymnal.fold(h['title']), hymnal.fold(h.get('first', '')), h.get('author', '')
-        found.setdefault(key, []).append(h['id'])
-    return frozenset(i for ids in found.values() if len(ids) > 1 for i in ids)
+        if h['_first']:
+            found.setdefault((h['_first'], h.get('author', '')), []).append(h)
+    return {h['id']: tuple(x['book'] for x in group)
+            for group in found.values() if len(group) > 1 for h in group}
 
 
 def _in_one(lines: list[str]) -> str:

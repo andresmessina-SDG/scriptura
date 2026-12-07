@@ -129,7 +129,25 @@ def test_no_author_is_a_fragment_of_a_credit():
     assert hw._by(_by_title('Come Holy Spirit, Lord Our God')) == 'Martin Luther'
     # two of Watts's that are alike say where each is
     alike = [h for h in hymnal.hymns() if h['title'] == 'The Lord Jehovah reigns']
-    assert len({hw._by(h) for h in alike}) == len(alike) == 2
+    assert len({hw._index_line(h, '') for h in alike}) == len(alike) == 2
+
+
+def test_one_text_twice_is_told_apart_in_the_index():
+    """A text in two books, or set to two tunes, never shows two rows alike:
+    the book's copy says where it stands, the Open Hymnal's its tune."""
+    seen = {(hw._index_line(h, ''), hw._by(h)) for h in hymnal.hymns() if h['id'] in hw._alike()}
+    assert len(seen) == len(hw._alike())
+    reign = [h for h in hymnal.hymns() if h['_first'].startswith('jesus shall reign where')]
+    assert sum('<i>   Watts, Psalm 72, part 2</i>' in hw._index_line(h, '') for h in reign) == 1
+    # the Open Hymnal's copies of one text name their tunes after the title
+    survey = [h for h in hymnal.hymns() if h['_first'].startswith('when i survey the wondrous')]
+    lines = {hw._index_line(h, '') for h in survey if h['book'] == 'openhymnal'}
+    assert len(lines) == 4 and any('<i>   Hamburg</i>' in x for x in lines)
+    assert {hw._by(h) for h in survey} == {'Isaac Watts'}
+    # a book's copy with a title of its own shows its first line, and the
+    # search that found it there
+    olney = hymnal.by_id('olney:1-41')
+    assert '<b>Amazing grace</b>' in hw._index_line(olney, 'amazing grace')
 
 
 def test_punctuation_alone_is_no_search(win):
