@@ -11858,8 +11858,8 @@ msgstr "Олнейские гимны"
 msgid "Hymnal"
 msgstr "Сборник гимнов"
 
-msgid "Title or first line"
-msgstr "Название или первая строка"
+msgid "Title, first line or author"
+msgstr "Название, первая строка или автор"
 
 msgid "Hymns under {letter}"
 msgstr "Гимны на {letter}"

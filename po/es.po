@@ -11864,8 +11864,8 @@ msgstr "Himnos de Olney"
 msgid "Hymnal"
 msgstr "Himnario"
 
-msgid "Title or first line"
-msgstr "Título o primer verso"
+msgid "Title, first line or author"
+msgstr "Título, primer verso o autor"
 
 msgid "Hymns under {letter}"
 msgstr "Himnos con {letter}"

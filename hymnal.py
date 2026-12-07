@@ -53,6 +53,9 @@ def hymns() -> tuple[dict, ...]:
     for h in items:
         h['_title'] = fold(h['title'])
         h['_first'] = fold(h.get('first', ''))
+        # who wrote and who translated it, as the credit names them
+        h['_by'] = fold(' '.join(x for x in (h.get('author'), h.get('translator'),
+                                             h.get('credit')) if x))
     items.sort(key=lambda h: (h['_title'][:1].isdigit(),
                               re.sub(r'^(a|an|the) ', '', h['_title']), h['id']))
     return tuple(items)
@@ -75,25 +78,59 @@ def fold(text: str) -> str:
 
 
 def search(query: str) -> list[dict]:
-    """The hymns whose title or first line holds `query`, best first: a
-    title that begins with it, then one with a word that begins with it,
-    then any other title that holds it, then first lines the same way.
-    Within each group the list's own order holds. An empty query is
-    every hymn. A query's trailing punctuation is ignored ("found-")."""
+    """The hymns whose title, first line or author holds `query`, best
+    first: a title that begins with it, then one with a word that begins
+    with it, then any other title that holds it, then first lines the same
+    way, then the names of those who wrote and translated them ("Watts").
+    Within each group the list's own order holds. Where nothing holds it, a
+    name a letter off ("Assissi"). An empty query is every hymn. A query's
+    trailing punctuation is ignored ("found-")."""
     q = fold(query)
     if not q:
         return list(hymns())
     ranked: list[tuple[int, int, dict]] = []
     for i, h in enumerate(hymns()):
-        rank = _rank(h['_title'], q)
-        if rank is None:
-            rank = _rank(h['_first'], q)
+        for at, field in enumerate(('_title', '_first', '_by')):
+            rank = _rank(h[field], q)
             if rank is not None:
-                rank += 3
-        if rank is not None:
-            ranked.append((rank, i, h))
+                # a name is a name, the first or the last ("Luther")
+                ranked.append(((max(rank, 1) if at == 2 else rank) + 3 * at, i, h))
+                break
+    if not ranked:
+        near = _near_names(q)
+        ranked = [(0, i, h) for i, h in enumerate(hymns())
+                  if near & set(h['_by'].split())]
     ranked.sort(key=lambda r: (r[0], r[1]))
     return [h for _r, _i, h in ranked]
+
+
+@functools.cache
+def _names() -> frozenset[str]:
+    """Every word of the names of those who wrote and translated a hymn."""
+    return frozenset(w for h in hymns() for x in (h.get('author'), h.get('translator')) if x
+                     for w in fold(x).split() if len(w) > 3)
+
+
+def _near_names(q: str) -> set[str]:
+    """The names a mistyped one may mean: one letter off, two in a long
+    name."""
+    if ' ' in q or len(q) < 5:
+        return set()
+    most = 2 if len(q) >= 9 else 1
+    return {w for w in _names() if abs(len(w) - len(q)) <= most and _edits(w, q, most) <= most}
+
+
+def _edits(a: str, b: str, most: int) -> int:
+    """How many letters added, dropped or changed make `a` into `b`; more
+    than `most` as soon as that is sure."""
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (x != y))
+        if min(row) > most:
+            return most + 1
+    return row[-1]
 
 
 def _rank(text: str, q: str) -> int | None:

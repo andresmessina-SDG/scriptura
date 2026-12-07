@@ -105,6 +105,16 @@ def test_the_first_bars_grow_with_large_text(monkeypatch):
     assert not row.incipit.get_visible()
 
 
+def test_the_author_column_shows_the_name_searched():
+    row = _bound('watts')
+    assert '<b>Watts</b>' in row.who.get_label()
+    # a translation: its translator, given names to their letters
+    h = next(x for x in hymnal.search('winkworth')
+             if x.get('translator', '').startswith('Catherine Winkworth')
+             and 'winkworth' not in hw._by(x).casefold())
+    assert hw._who(h, 'winkworth') == 'tr. C. <b>Winkworth</b>'
+
+
 def test_no_author_is_a_fragment_of_a_credit():
     for h in hymnal.hymns():
         who = hw._by(h)

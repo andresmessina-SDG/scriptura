@@ -73,6 +73,7 @@ _OPENING_SPACE = 7
 _OPENING_WIDE = 620 # the opening's width, at the most
 _INCIPIT_SPACE = 7  # an index row's, open to be read, and its length in them
 _INCIPIT_LONG = 52
+_WHO_CHARS = 19     # the author column's width, in letters
 _MARK = 14          # the mark of a row with a tune, closed, in pixels
 _MIN_SPACE, _MAX_SPACE = 9, 11
 _MUSIC_WIDE = 1000  # the width of the staves, unless all of it needs more
@@ -420,7 +421,7 @@ class _Row(Gtk.Box):
         self.title = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
         self.title.add_css_class('hymnal-row-title')
         self.incipit = _Incipit()
-        self.who = Gtk.Label(xalign=1, width_chars=19, max_width_chars=19,
+        self.who = Gtk.Label(xalign=1, width_chars=_WHO_CHARS, max_width_chars=_WHO_CHARS,
                              ellipsize=Pango.EllipsizeMode.END)
         self.who.add_css_class('hymnal-row-meta')
         for part in (self.letter, self.title, self.incipit, self.who):
@@ -455,7 +456,7 @@ class _Row(Gtk.Box):
         self.letter.set_label(letter)
         self.title.set_markup(_index_line(h, query))
         self.set_tooltip_text('\n'.join(x for x in (h['title'], h.get('first', ''), *_meta(h)) if x))
-        self.who.set_label(_by(h))
+        self.who.set_markup(_who(h, query))
         self.incipit.set_hymn(h['id'])
         self.set_narrow(narrow)
         if self.incipit.open:
@@ -597,7 +598,7 @@ class HymnalWindow(Adw.Window):
         view.add_top_bar(bar)
 
         self._search = Gtk.SearchEntry(hexpand=True)
-        self._search.set_placeholder_text(_('Title or first line'))
+        self._search.set_placeholder_text(_('Title, first line or author'))
         self._search.add_css_class('hymnal-search')
         # The list answers each keystroke: there are only a few thousand
         # titles, so there is nothing to wait for.
@@ -1757,6 +1758,28 @@ def _index_line(h: dict, query: str) -> str:
     if hymnal.fold(query) and hymnal.match_span(h['title'], query) is not None:
         return line
     return f'{line}<span alpha="62%"><i>   {_marked(first, query)}</i></span>' if first else line
+
+
+def _who(h: dict, query: str) -> str:
+    """The author column as markup: who wrote the hymn, the searched name
+    bold; or, where the search found the one who translated it, that one
+    ("tr. C. Winkworth")."""
+    shown = _by(h)
+    if not hymnal.fold(query) or hymnal.match_span(shown, query) is not None:
+        return _marked(shown, query)
+    name = re.sub(r'(?i)\s*\b(circa|c\.|alt\.?|and others)\b.*$', '', h.get('translator') or '')
+    if not name or hymnal.match_span(name, query) is None \
+            or hymnal.match_span(h['title'], query) is not None \
+            or hymnal.match_span(h.get('first', ''), query) is not None:
+        return _marked(shown, query)
+    label = _('tr. {name}')
+    if len(label.format(name=name)) > _WHO_CHARS:
+        # the given names to their letters: "Catherine Winkworth", "C. Winkworth"
+        *given, last = name.split()
+        name = ' '.join([*(g[0] + '.' for g in given), last])
+    head, tail = label.split('{name}', 1)
+    esc = GLib.markup_escape_text
+    return f'{esc(head)}{_marked(name, query)}{esc(tail)}'
 
 
 def _by(h: dict) -> str:

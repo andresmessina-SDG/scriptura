@@ -229,3 +229,27 @@ def test_no_stanza_ends_with_the_refrain_the_others_leave_to_it():
     saints = _hymn('For All the Saints')
     assert [len(st) for st in saints['stanzas']] == [3] * 11
     assert saints['refrain'] == ['Alleluia, Alleluia!']
+
+
+def test_a_name_finds_the_hymns_its_hand_wrote_or_translated():
+    """After titles and first lines: the names of those who wrote and
+    translated them, a first name no better than a last."""
+    watts = hymnal.search('Watts')
+    assert len(watts) > 700 and all('watts' in h['_by'] for h in watts)
+    assert 'All Creatures of Our God and King' in [h['title'] for h in hymnal.search('Assisi')]
+    assert any(h.get('translator', '').startswith('Catherine Winkworth')
+               for h in hymnal.search('Winkworth'))
+    luther = hymnal.search('Luther')
+    assert luther[0]['title'] != 'He Keeps Me Singing'      # Luther B. Bridgers
+    # a title that holds the word still comes first
+    grace = hymnal.search('grace')
+    assert grace[0]['title'] == 'Grace and Providence'
+
+
+def test_a_name_a_letter_off_finds_it_where_nothing_else_does():
+    assert [h['title'] for h in hymnal.search('Assissi')] == \
+        [h['title'] for h in hymnal.search('Assisi')]
+    assert hymnal.search('Wesly') and hymnal.search('Wesly') == hymnal.search('Wesley')
+    # not a short word, and not where something is found as it is
+    assert hymnal.search('Wats') == [] or all('wats' in h['_title'] + h['_first'] + h['_by']
+                                             for h in hymnal.search('Wats'))
