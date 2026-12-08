@@ -126,7 +126,8 @@ def _db() -> sqlite3.Connection | None:
         except sqlite3.Error:
             pass
     try:
-        conn = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
+        uri_path = path.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
+        conn = sqlite3.connect(f'file:{uri_path}?mode=ro', uri=True)
     except sqlite3.Error:
         _log.exception('could not open imagery pack at %s', path)
         return None

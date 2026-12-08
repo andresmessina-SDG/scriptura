@@ -32,10 +32,18 @@ import json
 import os
 import re
 import threading
-import urllib.request
 
 import paths
 from _version import USER_AGENT
+
+
+def __getattr__(name: str):
+    if name == 'urllib':
+        import urllib.request  # noqa: F401
+        import urllib as _urllib
+        globals()['urllib'] = _urllib
+        return _urllib
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 #: Crossway's feed for the devotional. Resolved from the podcast's public
 #: directory listing; the publisher's own channel, not a mirror.
@@ -273,6 +281,7 @@ def refresh_index(force: bool = False, feed: str = FEED_URL):
         return cached
     parse = {PSALMS_FEED_URL: parse_psalms_feed,
              DAILY_STRENGTH_FEED_URL: parse_dated_feed}.get(feed, parse_feed)
+    import urllib.request
     try:
         req = urllib.request.Request(feed, headers={'User-Agent': _UA})
         with urllib.request.urlopen(req, timeout=30) as resp:
@@ -282,8 +291,11 @@ def refresh_index(force: bool = False, feed: str = FEED_URL):
     if not episodes:
         return cached
     try:
-        with open(_index_path(feed), 'w', encoding='utf-8') as fh:
+        dest = _index_path(feed)
+        tmp = dest + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as fh:
             json.dump({'feed': feed, 'episodes': episodes}, fh)
+        os.replace(tmp, dest)
     except OSError:
         pass
     return episodes
@@ -330,6 +342,7 @@ def fetch_episode(url: str, sub: str = 'devotional_audio',
         return have
     dest = os.path.join(_episode_dir(sub), name or _cache_name(url))
     part = dest + '.part'
+    import urllib.request
     try:
         req = urllib.request.Request(url, headers={'User-Agent': _UA})
         with urllib.request.urlopen(req, timeout=60) as resp, \

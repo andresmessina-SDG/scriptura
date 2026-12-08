@@ -150,6 +150,38 @@ def _where(filters) -> Optional[tuple[str, list]]:
     return ' AND '.join([f'({either})', *nots[0]]), params
 
 
+def _target_modules(filters) -> list[str]:
+    """Installed interlinear DBs that can possibly match `filters`.
+
+    When every positive OR-group carries a Strong's prefix (`G` or `H`), skip
+    the other testament's table so Greek lookups don't scan 305k Hebrew rows
+    (or vice versa)."""
+    installed = interlinear_data.module_names()
+    groups: list[set[str]] = [set()]
+    for f in filters:
+        if f.negate:
+            continue
+        if f.alt and groups[-1]:
+            groups.append(set())
+        if f.field == 'strong':
+            num = normalise_strongs(f.value)
+            if num.startswith('G'):
+                groups[-1].add(interlinear_data.GREEK)
+            elif num.startswith('H'):
+                groups[-1].add(interlinear_data.HEBREW)
+        else:
+            # A group without a Strong's constraint can match either testament.
+            groups[-1].add('*')
+    wanted: set[str] = set()
+    for g in groups:
+        if not g:
+            continue
+        if '*' in g and not (g - {'*'}):
+            return installed
+        wanted |= (g - {'*'})
+    return [m for m in installed if m in wanted] if wanted else installed
+
+
 def _query(filters, columns: str, rendered_only: bool = True):
     """Run one SELECT against every installed database and chain the rows.
 
@@ -165,7 +197,7 @@ def _query(filters, columns: str, rendered_only: bool = True):
     clause, params = where
     if rendered_only:
         clause = f'({clause}) AND in_stream = 1'
-    for name in interlinear_data.module_names():
+    for name in _target_modules(filters):
         conn = sqlite3.connect(interlinear_data._DB_FILES[name])
         try:
             interlinear_data._migrate(conn, name)

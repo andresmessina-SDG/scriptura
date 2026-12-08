@@ -12,7 +12,6 @@ import logging
 import os
 import shutil
 import threading
-import urllib.request
 
 _CHUNK = 64 * 1024
 _local = threading.local()
@@ -72,9 +71,12 @@ def read(resp):
 def ensure_space(path, need):
     """Raise NoSpace unless the file system holding `path` has `need` bytes
     free. `path` may not exist yet; its nearest existing parent is asked."""
-    probe = path
+    probe = os.path.abspath(path)
     while probe and not os.path.exists(probe):
-        probe = os.path.dirname(probe)
+        parent = os.path.dirname(probe)
+        if parent == probe:
+            break
+        probe = parent
     free = shutil.disk_usage(probe or '/').free
     if need > free:
         raise NoSpace(need, free)
@@ -83,6 +85,7 @@ def ensure_space(path, need):
 def probe(url, timeout=30):
     """The size a server reports for `url` (a HEAD request), or 0 when it
     does not say."""
+    import urllib.request
     req = urllib.request.Request(url, method='HEAD')
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return int(resp.headers.get('Content-Length') or 0)
@@ -97,6 +100,7 @@ def published_sums(url, timeout=30):
     stands for `url` itself. A missing file is not a failure: a pack
     published before its sums were is installed unchecked, as before."""
     import urllib.error
+    import urllib.request
     try:
         with urllib.request.urlopen(url + '.sha256', timeout=timeout) as resp:
             text = resp.read(64 * 1024).decode('ascii', errors='replace')
@@ -206,6 +210,7 @@ def fetch_resumable(parts, part, on_progress=None, extra=0, timeout=120):
     total = sum(meta['sizes'])
     ensure_space(part, max(total - have, 0) + extra)
 
+    import urllib.request
     done = have
     offset = 0
     with open(part, 'r+b') as out:

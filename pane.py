@@ -392,179 +392,151 @@ def _substitute_footnote_markers(markup, vnotes, dark, start_idx=0):
 _SKIP_INLINE_TITLE_TYPES = frozenset({'parallel', 'psalm', 'acrostic', 'sub'})
 
 
+_RE_RED_Q = re.compile(r'<q [^>]*who="Jesus"[^>]*>(.*?)</q>')
+_RE_RED_FONT = re.compile(r'<font color="red">(.*?)</font>')
+_RE_TRANS_ADDED = re.compile(r'<transChange type="added">(.*?)</transChange>')
+_RE_ITALIC_I = re.compile(r'<i>(.*?)</i>')
+_RE_CATCHWORD = re.compile(r'<catchWord>(.*?)</catchWord>', re.DOTALL)
+_RE_HI_ITALIC = re.compile(r'<hi\s[^>]*type="italic"[^>]*>(.*?)</hi>', re.DOTALL)
+_RE_HI_BOLD = re.compile(r'<hi\s[^>]*type="bold"[^>]*>(.*?)</hi>', re.DOTALL)
+_RE_REF_ANNOTATE = re.compile(
+    r'<reference\s[^>]*type="annotateRef"[^>]*>(.*?)</reference>', re.DOTALL)
+_RE_HI_SUPER = re.compile(r'<hi\s[^>]*type="super"[^>]*>(.*?)</hi>', re.DOTALL)
+_RE_HI_SMALLCAPS = re.compile(
+    r'<hi\s[^>]*type="small-caps"[^>]*>(.*?)</hi>', re.DOTALL)
+_RE_DIVINE_NAME = re.compile(r'<divineName[^>]*>(.*?)</divineName>', re.DOTALL)
+_RE_TITLE_TYPE = re.compile(r'type="([^"]+)"')
+_RE_TITLE_INLINE = re.compile(r'<title([^>]*)>(.*?)</title>', re.DOTALL)
+_RE_H16 = re.compile(r'<h[1-6]\b[^>]*>(.*?)</h[1-6]>')
+_RE_DIV_SELF = re.compile(r'<div\s[^>]*/>')
+_RE_BR = re.compile(r'<br\s*/?>', re.IGNORECASE)
+_RE_P_END = re.compile(r'</p\s*>', re.IGNORECASE)
+_RE_LI_END = re.compile(r'</li\s*>', re.IGNORECASE)
+_RE_BOLD_B = re.compile(r'<b>(.*?)</b>', re.DOTALL | re.IGNORECASE)
+_RE_CCEL_FN = re.compile(r'(?<=\D)\d+(?: \d+){2,}\s+(?=<scripRef)')
+_RE_TAG_STRIP = re.compile(r'<[^>]+>')
+_RE_HORIZ_WS = re.compile(r'[^\S\n]{2,}')
+_RE_MULTI_NL = re.compile(r'(?:[ \t]*\n){3,}')
+_RE_MARKUP_SPLIT = re.compile(r'(<[^>]+>)')
+_RE_COMMENTARY_VERSE_HDR = re.compile(
+    r'^\s*<hi\s[^>]*type="bold"[^>]*>\s*Verses?\s+\d+(?:[-–]\d+)?\s*</hi>')
+
+
 def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
                     show_headings=True):
     # Ensure we are working with a string
     html = str(html)
     # Strip lone surrogates that SWORD produces from non-UTF-8 module data
-    if any('\ud800' <= c <= '\udfff' for c in html):
-        html = ''.join(c for c in html if not ('\ud800' <= c <= '\udfff'))
+    is_ascii = html.isascii()
+    if not is_ascii:
+        try:
+            html.encode('utf-8')
+        except UnicodeEncodeError:
+            html = ''.join(c for c in html if not ('\ud800' <= c <= '\udfff'))
 
     # 1. Map SWORD/HTML tags to temporary markers to protect them from escaping
-    red = theme_ink(dark)['_ink_redletter']
+    if '<' in html:
+        # Red letters (Jesus' words)
+        if '<q ' in html:
+            html = _RE_RED_Q.sub(r'[[RED_S]]\1[[RED_E]]', html)
+        if '<font' in html:
+            html = _RE_RED_FONT.sub(r'[[RED_S]]\1[[RED_E]]', html)
 
-    # Red letters (Jesus' words)
-    html = re.sub(r'<q [^>]*who="Jesus"[^>]*>(.*?)</q>', r'[[RED_S]]\1[[RED_E]]', html)
-    html = re.sub(r'<font color="red">(.*?)</font>', r'[[RED_S]]\1[[RED_E]]', html)
+        # Italics (translator additions)
+        if '<transChange' in html:
+            html = _RE_TRANS_ADDED.sub(r'[[I_S]]\1[[I_E]]', html)
+        if '<i>' in html:
+            html = _RE_ITALIC_I.sub(r'[[I_S]]\1[[I_E]]', html)
+        if '<catchWord>' in html:
+            html = _RE_CATCHWORD.sub(r'[[I_S]]\1[[I_E]]', html)
+        if '<hi' in html:
+            html = _RE_HI_ITALIC.sub(r'[[I_S]]\1[[I_E]]', html)
+            html = _RE_HI_BOLD.sub(r'[[INLINE_B_S]]\1[[INLINE_B_E]]', html)
+            html = _RE_HI_SUPER.sub(r'[[SUP_S]]\1[[SUP_E]]', html)
+            html = _RE_HI_SMALLCAPS.sub(r'[[DN_S]]\1[[DN_E]]', html)
+        if '<reference' in html:
+            html = _RE_REF_ANNOTATE.sub(r'[[INLINE_B_S]]\1[[INLINE_B_E]]', html)
 
-    # Italics (translator additions)
-    html = re.sub(r'<transChange type="added">(.*?)</transChange>', r'[[I_S]]\1[[I_E]]', html)
-    html = re.sub(r'<i>(.*?)</i>', r'[[I_S]]\1[[I_E]]', html)
-    # The quoted word a footnote comments on ("<catchWord>firmament</catchWord>:
-    # Heb. expansion") — italicised so note bodies keep their word/gloss shape.
-    html = re.sub(r'<catchWord>(.*?)</catchWord>', r'[[I_S]]\1[[I_E]]', html, flags=re.DOTALL)
-    # OSIS-style emphasis used by commentaries like Calvin's — `<hi
-    # type="italic">` wraps Bible-verse citations within the body;
-    # `<hi type="bold">` wraps the verse-number prefix ("1." etc.).
-    # Without these the commentary loses all visual hierarchy.
-    html = re.sub(r'<hi\s[^>]*type="italic"[^>]*>(.*?)</hi>', r'[[I_S]]\1[[I_E]]', html, flags=re.DOTALL)
-    html = re.sub(r'<hi\s[^>]*type="bold"[^>]*>(.*?)</hi>', r'[[INLINE_B_S]]\1[[INLINE_B_E]]', html, flags=re.DOTALL)
-    # Straubinger's notes open with their own locator, which is the same verse
-    # prefix in a different tag: `<reference type="annotateRef">3 ss. </reference>`.
-    # It is not redundant with the marker beside it — "3 ss." says the note
-    # runs from verse 3 on, which a marker on one verse cannot say — so it is
-    # kept and given the prefix's weight rather than dropped to bare digits.
-    # Bounded to annotateRef: a commentary's `<reference osisRef=…>` is a
-    # cross-reference the segmented insertion turns into a link, not a prefix.
-    html = re.sub(r'<reference\s[^>]*type="annotateRef"[^>]*>(.*?)</reference>',
-                  r'[[INLINE_B_S]]\1[[INLINE_B_E]]', html, flags=re.DOTALL)
-    # Inline verse-number superscripts used by MHC: `<hi type="super">N</hi>`
-    # marks the start of verse N within a section's continuous prose.
-    html = re.sub(r'<hi\s[^>]*type="super"[^>]*>(.*?)</hi>', r'[[SUP_S]]\1[[SUP_E]]', html, flags=re.DOTALL)
-    # Small caps as the printer set them: a chapter's opening words, a
-    # speaker's name in Bunyan's dialogue. The divine name's face.
-    html = re.sub(r'<hi\s[^>]*type="small-caps"[^>]*>(.*?)</hi>', r'[[DN_S]]\1[[DN_E]]', html, flags=re.DOTALL)
+        # Divine name (OSIS <divineName>, the LORD/GOD convention) → small caps.
+        if divine_smallcaps and '<divineName' in html:
+            html = _RE_DIVINE_NAME.sub(
+                lambda m: '[[DN_S]]' + _normalize_divine(m.group(1)) + '[[DN_E]]',
+                html)
 
-    # Divine name (OSIS <divineName>, the LORD/GOD convention) → small
-    # caps. Content is usually mixed-case ("Lord"), which the small-caps
-    # variant renders as L + small ORD; the few all-caps bodies ("LORD",
-    # 6 in KJV) are case-normalized so they don't stay full-size caps.
-    if divine_smallcaps:
-        html = re.sub(r'<divineName[^>]*>(.*?)</divineName>',
-                      lambda m: '[[DN_S]]' + _normalize_divine(m.group(1)) + '[[DN_E]]',
-                      html, flags=re.DOTALL)
+        if '<title' in html:
+            def _title_sub(m):
+                attr = _RE_TITLE_TYPE.search(m.group(1) or '')
+                kind = attr.group(1).lower() if attr else ''
+                if not show_headings or kind in _SKIP_INLINE_TITLE_TYPES:
+                    return ''
+                return f'[[B_S]]{m.group(2)}[[B_E]]'
 
-    # Titles and Headings. The pattern has to allow attributes: enabling
-    # SWORD's Headings option (needed for the Bible section headings, which
-    # arrive as entry attributes) also lets commentaries emit their own
-    # titles INLINE, and those carry a type — Clarke's are `type="x-s"`,
-    # MHC's `type="x-s3"`. A bare `<title>` pattern missed them, the generic
-    # tag-strip below then removed the tags but not the text, and a heading
-    # like "The Creation. (b. c. 4004.)" landed in the middle of the
-    # commentary's prose as ordinary body text.
-    #
-    # `show_headings=False` drops them entirely rather than rendering them:
-    # they only became visible when that option was turned on, so the
-    # Appearance toggle has to govern them too or turning it off would leave
-    # commentary headings the reader never used to see.
-    def _title_sub(m):
-        attr = re.search(r'type="([^"]+)"', m.group(1) or '')
-        kind = attr.group(1).lower() if attr else ''
-        if not show_headings or kind in _SKIP_INLINE_TITLE_TYPES:
-            return ''
-        return f'[[B_S]]{m.group(2)}[[B_E]]'
+            html = _RE_TITLE_INLINE.sub(_title_sub, html)
+        if '<h' in html:
+            html = _RE_H16.sub(r'[[B_S]]\1[[B_E]]', html)
+        if '<div' in html:
+            html = _RE_DIV_SELF.sub('\n\n', html)
+        html = _RE_BR.sub('\n', html)
+        html = _RE_P_END.sub('\n\n', html)
+        html = _RE_LI_END.sub('\n', html)
+        html = _RE_BOLD_B.sub(r'[[INLINE_B_S]]\1[[INLINE_B_E]]', html)
+        if '<scripRef' in html:
+            html = _RE_CCEL_FN.sub(' ', html)
 
-    html = re.sub(r'<title([^>]*)>(.*?)</title>', _title_sub, html,
-                  flags=re.DOTALL)
-    html = re.sub(r'<h[1-6]\b[^>]*>(.*?)</h[1-6]>', r'[[B_S]]\1[[B_E]]', html)
-
-    # Paragraph + section markers used by Clarke and other long-form
-    # commentaries: self-closing `<div sID="…" type="x-p"/>` brackets
-    # mark paragraph start/end (with matching sID/eID). Translate them
-    # to blank lines so multi-paragraph commentary entries render with
-    # structure instead of as a single wall of text. The final
-    # newline-collapse below dedups consecutive markers down to one
-    # blank line per actual break.
-    html = re.sub(r'<div\s[^>]*/>', '\n\n', html)
-
-    # Raw-HTML structure used by long-form dictionaries (Webster's 1913
-    # and similar). Bibles/commentaries don't typically emit these — OSIS
-    # uses <hi> / <div sID/> instead — so adding them here gives much
-    # better dict formatting without disturbing other render paths.
-    html = re.sub(r'<br\s*/?>', '\n', html, flags=re.IGNORECASE)
-    html = re.sub(r'</p\s*>', '\n\n', html, flags=re.IGNORECASE)
-    html = re.sub(r'</li\s*>', '\n', html, flags=re.IGNORECASE)
-    html = re.sub(r'<b>(.*?)</b>', r'[[INLINE_B_S]]\1[[INLINE_B_E]]',
-                  html, flags=re.DOTALL | re.IGNORECASE)
-
-    # Flattened footnote anchors: CCEL-sourced Generic Books (Calvin's
-    # Institutes) carry footnote markers as bare digit runs in the "A B AB"
-    # form ("5 3 53", "20 05 205") immediately before a <scripRef> citation —
-    # conversion debris, not prose. Strip only that 3+-group signature sitting
-    # against a scripRef; a lone number there is real ("Greg. Lib. 4
-    # <scripRef>Ep. 76</scripRef>" — a patristic book number) and must survive.
-    html = re.sub(r'(?<=\D)\d+(?: \d+){2,}\s+(?=<scripRef)', ' ', html)
-
-    # 2. Strip all other tags (like <w>, <p>, etc.) but keep content
-    html = re.sub(r'<[^>]+>', '', html)
+        # 2. Strip all other tags (like <w>, <p>, etc.) but keep content
+        html = _RE_TAG_STRIP.sub('', html)
 
     # Decode HTML entities the source already escaped ("&amp;c." → "&c.")
     # before we Pango-escape below — otherwise the '&' is escaped a second
-    # time and the literal "&amp;c." shows on screen. Mirrors the unescape
-    # the plain-offset path already does.
-    html = _html_mod.unescape(html)
+    # time and the literal "&amp;c." shows on screen.
+    if '&' in html:
+        html = _html_mod.unescape(html)
 
     # 3. Escape the raw text so characters like '&' and '<' don't break Pango
     html = GLib.markup_escape_text(html)
 
-    # Collapse runs of horizontal whitespace to a single space — some modules
-    # (Didache) pad ~10 literal spaces between every word, which Pango renders
-    # as gaping holes. Newlines/paragraph breaks are preserved (handled in the
-    # cleanup below); only spaces and tabs collapse.
-    html = re.sub(r'[^\S\n]{2,}', ' ', html)
+    # Collapse runs of horizontal whitespace to a single space.
+    if '  ' in html or '\t' in html:
+        html = _RE_HORIZ_WS.sub(' ', html)
 
     # 4. Swap markers back for real Pango Markup
-    html = html.replace('[[RED_S]]', f'<span foreground="{red}">').replace('[[RED_E]]', '</span>')
-    html = html.replace('[[I_S]]', '<i>').replace('[[I_E]]', '</i>')
-    html = html.replace('[[DN_S]]', '<span variant="small-caps">')
-    html = html.replace('[[DN_E]]', '</span>')
-    # Section titles: a quiet kicker rather than undifferentiated body
-    # bold — slightly smaller than the body, tracked, muted ink; the
-    # blank line above / single newline below keeps more space above
-    # than below (heading hierarchy: chapter > section > body).
-    html = html.replace(
-        '[[B_S]]',
-        '\n\n<span size="90%" weight="bold" letter_spacing="800" '
-        f'foreground="{theme_ink(dark)["_ink_muted"]}">')
-    html = html.replace('[[B_E]]', '</span>\n')
-    # Inline bold — no surrounding newlines, used for in-paragraph
-    # emphasis like commentary verse-number prefixes ("1.", "2."), not
-    # block-level headings.
-    html = html.replace('[[INLINE_B_S]]', '<b>').replace('[[INLINE_B_E]]', '</b>')
-    # Superscript verse-number markers (MHC inline). Render small +
-    # raised so they read as verse pointers without looking like a
-    # separate "Verse N" header.
-    html = html.replace('[[SUP_S]]',
-                        '<span size="smaller" rise="4000" '
-                        f'foreground="{theme_ink(dark)["_ink_muted"]}">')
-    html = html.replace('[[SUP_E]]', '</span>')
+    if '[[' in html:
+        inks = theme_ink(dark)
+        if '[[RED_S]]' in html:
+            red = inks['_ink_redletter']
+            html = html.replace('[[RED_S]]', f'<span foreground="{red}">').replace('[[RED_E]]', '</span>')
+        if '[[I_S]]' in html:
+            html = html.replace('[[I_S]]', '<i>').replace('[[I_E]]', '</i>')
+        if '[[DN_S]]' in html:
+            html = html.replace('[[DN_S]]', '<span variant="small-caps">').replace('[[DN_E]]', '</span>')
+        if '[[B_S]]' in html:
+            muted = inks['_ink_muted']
+            html = html.replace(
+                '[[B_S]]',
+                '\n\n<span size="90%" weight="bold" letter_spacing="800" '
+                f'foreground="{muted}">').replace('[[B_E]]', '</span>\n')
+        if '[[INLINE_B_S]]' in html:
+            html = html.replace('[[INLINE_B_S]]', '<b>').replace('[[INLINE_B_E]]', '</b>')
+        if '[[SUP_S]]' in html:
+            muted = inks['_ink_muted']
+            html = html.replace(
+                '[[SUP_S]]',
+                '<span size="smaller" rise="4000" '
+                f'foreground="{muted}">').replace('[[SUP_E]]', '</span>')
 
-    # Annotation styling (highlight, underline, note) is NOT baked into the
-    # Pango markup anymore — it's applied via named tags after the verse
-    # text is inserted so that right-click changes can be reflected in-place
-    # without re-rendering the chapter (which would shift the scroll).
+    # Clean up excess newlines
+    if '\n' in html:
+        html = _RE_MULTI_NL.sub('\n\n', html)
 
-    # Clean up excess newlines — collapse runs of (whitespace + newline)
-    # to a single blank line. SWORD often emits adjacent paragraph
-    # markers separated by spaces (`<div eID/> <div sID/>`); naive
-    # `\n{3,}` collapse misses those because the interleaved space
-    # breaks the run of newlines.
-    html = re.sub(r'(?:[ \t]*\n){3,}', '\n\n', html)
+    # Force Greek and Hebrew into faces that cover their diacritics.
+    if not is_ascii:
+        html = _GREEK_RUN.sub(
+            lambda m: f'<span font_family="{_GREEK_FONT}">{m.group(0)}</span>',
+            html)
+        html = _HEBREW_RUN.sub(
+            lambda m: f'<span font_family="{_HEBREW_FONT}">{m.group(0)}</span>',
+            html)
 
-    # Force Greek and Hebrew into faces that cover their diacritics (see
-    # _GREEK_RUN / _HEBREW_RUN). Applied last, on the finished markup: runs are
-    # plain non-ASCII text and Pango tags are ASCII, so a match can never land
-    # inside a tag name or attribute value.
-    html = _GREEK_RUN.sub(
-        lambda m: f'<span font_family="{_GREEK_FONT}">{m.group(0)}</span>',
-        html)
-    html = _HEBREW_RUN.sub(
-        lambda m: f'<span font_family="{_HEBREW_FONT}">{m.group(0)}</span>',
-        html)
-
-    # Commentary's segmented insertion passes strip=False so the space
-    # before/after a <reference> segment is preserved — otherwise the
-    # rendered text reads "Elijah,Rom 11:1-5" with no breathing room.
     return html.strip() if strip else html
 
 
@@ -616,7 +588,9 @@ def _smallcap_divine_literals(markup):
     word marks an inscription, unless that neighbor is itself a divine
     name ("LORD GOD", "LORD JEHOVAH" are compound names, not context).
     Operates on the text runs of final Pango markup; tags pass through."""
-    parts = re.split(r'(<[^>]+>)', markup)
+    if 'LORD' not in markup and 'GOD' not in markup and 'JEHOVAH' not in markup:
+        return markup
+    parts = _RE_MARKUP_SPLIT.split(markup)
     for i, part in enumerate(parts):
         if not part or part.startswith('<'):
             continue
@@ -928,12 +902,22 @@ _VERSE_DECORATIONS = (
 _POETRY_TOKEN_RE = re.compile(r'\[\[PL(?:S[123]|E|GS)\]\]')
 
 
+_RE_POETRY_LEVEL = re.compile(r'level="(\d+)"')
+_RE_POETRY_L_SELF = re.compile(r'<l(?=[\s/>])[^>]*/>')
+_RE_POETRY_L_OPEN = re.compile(r'<l(?=[\s>])[^>]*(?<!/)>')
+_RE_POETRY_L_CLOSE = re.compile(r'</l\s*>')
+_RE_POETRY_LG_START = re.compile(r'<lg(?=[\s/>])[^>]*sID[^>]*/>')
+_RE_POETRY_LG_OTHER = re.compile(r'<lg(?=[\s/>])[^>]*>|</lg\s*>')
+
+
 def _poetry_tokens(html):
+    if '<l' not in html and '</l' not in html:
+        return html
     def l_token(m):
         tag = m.group(0)
         if 'eID' in tag:
             return '[[PLE]]'
-        lm = re.search(r'level="(\d+)"', tag)
+        lm = _RE_POETRY_LEVEL.search(tag)
         if lm:
             level = min(max(int(lm.group(1)), 1), 3)
         elif 'x-indent' in tag:
@@ -941,13 +925,14 @@ def _poetry_tokens(html):
         else:
             level = 1
         return f'[[PLS{level}]]'
-    html = re.sub(r'<l(?=[\s/>])[^>]*/>', l_token, html)
+    html = _RE_POETRY_L_SELF.sub(l_token, html)
     # Container form (<l>…</l>) for completeness; installed modules all
     # use milestones, but the OSIS schema allows both.
-    html = re.sub(r'<l(?=[\s>])[^>]*(?<!/)>', l_token, html)
-    html = re.sub(r'</l\s*>', '[[PLE]]', html)
-    html = re.sub(r'<lg(?=[\s/>])[^>]*sID[^>]*/>', '[[PLGS]]', html)
-    html = re.sub(r'<lg(?=[\s/>])[^>]*>|</lg\s*>', '', html)
+    html = _RE_POETRY_L_OPEN.sub(l_token, html)
+    html = _RE_POETRY_L_CLOSE.sub('[[PLE]]', html)
+    if '<lg' in html or '</lg' in html:
+        html = _RE_POETRY_LG_START.sub('[[PLGS]]', html)
+        html = _RE_POETRY_LG_OTHER.sub('', html)
     return html
 
 
@@ -1984,10 +1969,13 @@ class BiblePane(Gtk.Box):
         self._view.add_controller(zoom_gesture)
         self._zoom_gesture_accum = 1.0
 
-        # Re-render when system theme switches dark/light
-        Adw.StyleManager.get_default().connect('notify::dark', self._on_theme_changed)
-        Adw.StyleManager.get_default().connect('notify::high-contrast',
-                                               self._on_theme_changed)
+        # Re-render when system theme switches dark/light. Track the handler
+        # IDs and disconnect on unrealize so a destroyed pane never leaks on
+        # the process-wide StyleManager singleton.
+        self._style_handlers = ()
+        self._connect_style_manager()
+        self.connect('realize', lambda _w: self._connect_style_manager())
+        self.connect('unrealize', lambda _w: self._disconnect_style_manager())
 
         # Initial toolbar visibility based on what kind of module the
         # pane starts on. Without this, a session that ended on a
@@ -3188,12 +3176,36 @@ class BiblePane(Gtk.Box):
         wrote_a_block = False
         prev_html = ''   # the verse before, to see a paragraph close on it
 
-        for start_v, end_v, html in iterable:
-            plain = re.sub(r'<[^>]+>', '', str(html)).strip()
+        # Prepare reusable verse-number tags once per render so Bible verses
+        # insert directly via insert_with_tags (avoiding per-verse XML parsing
+        # and post-render tag adoption across the entire chapter).
+        vnum_tags = None
+        if not is_commentary:
+            buf = self._buffer
+            table = buf.get_tag_table()
+            vstyle = table.lookup('_vnum_style')
+            if vstyle is None:
+                vstyle = buf.create_tag(
+                    '_vnum_style', scale=1.0 / 1.2,
+                    weight=600, rise=2500)
+            ink_muted = table.lookup('_ink_muted')
+            if ink_muted is None:
+                ink_muted = buf.create_tag('_ink_muted')
+            ink_muted.set_property('foreground', self._paper_ink(dark)['_ink_muted'])
+            num_tag = table.lookup(self._NUMERAL_TAG)
+            if num_tag is None:
+                num_tag = buf.create_tag(self._NUMERAL_TAG)
+            num_tag.set_property(
+                'font-features', _numeral_features(self._oldstyle_nums))
+            vnum_tags = (vstyle, ink_muted, num_tag)
 
+        for start_v, end_v, html in iterable:
+            html_str = str(html)
             # Commentary: skip verses with no meaningful content
-            if is_commentary and len(plain) < 20:
-                continue
+            if is_commentary:
+                plain = _RE_TAG_STRIP.sub('', html_str).strip()
+                if len(plain) < 20:
+                    continue
 
             # Section heading, where the module supplies one for this verse.
             # It opens the block it titles, so it is inserted before the verse
@@ -3211,7 +3223,7 @@ class BiblePane(Gtk.Box):
             # _verse_ranges' offsets identical between the two states.
             if not is_commentary:
                 opens = wrote_a_block and (
-                    _PARA_OPEN_RE.match(str(html))
+                    _PARA_OPEN_RE.match(html_str)
                     or _PARA_END_RE.search(prev_html))
                 heads_from = self._buffer.get_char_count()
                 if start_v in seams:
@@ -3224,9 +3236,9 @@ class BiblePane(Gtk.Box):
                     self._insert_scripture_title(title, dark)
                 if opens:
                     self._break_paragraph(heads_from)
-                prev_html = str(html)
+                prev_html = html_str
 
-            if _renders_inline_title(html):
+            if _renders_inline_title(html_str):
                 self._rendered_inline_titles = True
 
             start_mark = self._buffer.create_mark(None, self._buffer.get_end_iter(), True)
@@ -3247,9 +3259,7 @@ class BiblePane(Gtk.Box):
                 # or "Verses A-B" header inline via <hi type="bold">.
                 # Skip our injected header in that case so the result
                 # isn't doubled up.
-                if not re.match(
-                        r'^\s*<hi\s[^>]*type="bold"[^>]*>\s*Verses?\s+\d+(?:[-–]\d+)?\s*</hi>',
-                        str(html)):
+                if not _RE_COMMENTARY_VERSE_HDR.match(html_str):
                     header = (f'\n<b>{range_label}</b>\n'
                               if self._buffer.get_char_count() > 0
                               else f'<b>{range_label}</b>\n')
@@ -3259,31 +3269,19 @@ class BiblePane(Gtk.Box):
                     # blank line of separation between commentary sections.
                     self._buffer.insert(self._buffer.get_end_iter(), '\n')
             else:
-                # Semibold: in the darker ink, bold stood out more than the
-                # old grey did; 600 keeps the old presence.
-                v_num_markup = (f'<span foreground="{theme_ink(dark)["_ink_muted"]}" '
-                                f'size="small" weight="600" '
-                                f'rise="2500"{self._numeral_ff()}>'
-                                f' {self._numerals.get(start_v, start_v)} </span>')
-                self._buffer.insert_markup(self._buffer.get_end_iter(), v_num_markup, -1)
+                self._buffer.insert_with_tags(
+                    self._buffer.get_end_iter(),
+                    f' {self._numerals.get(start_v, start_v)} ',
+                    *vnum_tags)
 
             text_start_mark = self._buffer.create_mark(None, self._buffer.get_end_iter(), True)
             r.text_mark = text_start_mark
 
             # 2. Verse text
             if is_commentary:
-                # Commentaries use a segmented insertion so cross-refs
-                # like <reference osisRef="Bible:Phil.3.4">…</reference>
-                # become clickable styled links carrying a devref tag.
-                # Plain segments between refs still go through
-                # _html_to_markup so <hi>, <i>, etc. keep working.
-                src_html = str(html)
+                src_html = html_str
                 vnotes = {}
                 if notes.get(start_v):
-                    # A grouped section renders one identical block for its
-                    # whole verse range, so its anchors — and note bodies —
-                    # are the same for every verse; the start verse's set
-                    # serves the group.
                     vnotes = {n: (t, b) for n, t, b in notes[start_v]}
                     src_html = _NOTE_ANCHOR_RE.sub(
                         lambda m: f'[[FN_{m.group(1)}]]', src_html)
@@ -3291,13 +3289,7 @@ class BiblePane(Gtk.Box):
                     src_html, dark, start_v, vnotes, fn_letter_idx)
                 self._buffer.insert(self._buffer.get_end_iter(), '\n')
             else:
-                # Footnote anchors → [[FN_n]] tokens before the generic tag
-                # strip in _html_to_markup (which otherwise removes them).
-                # Always substituted, whatever the setting says: the markers-off
-                # state is the shared fn_marker tag's `invisible`, not their
-                # absence, so the toggle need not re-render. Poetry line
-                # milestones get the same token protection.
-                src_html = _poetry_tokens(str(html))
+                src_html = _poetry_tokens(html_str)
                 vnotes = {}
                 if notes.get(start_v):
                     vnotes = {n: (t, b) for n, t, b in notes[start_v]}
@@ -3309,22 +3301,8 @@ class BiblePane(Gtk.Box):
                     show_headings=self._show_headings)
                 if self._smallcaps_divine:
                     v_text_markup = _smallcap_divine_literals(v_text_markup)
-                # Poetry tokens → line breaks + per-line indent levels.
-                # Before the footnote substitution, so the plain-text
-                # offsets it records are final.
                 v_text_markup, poetry_lines = _resolve_poetry_markup(
                     v_text_markup, poetry_state)
-                # Drop-cap: enlarge the first letter of verse 1 for a
-                # print-Bible feel. Kept even under a highlight — the band is
-                # painted at a uniform height by BibleTextView, so the cap
-                # rises within it cleanly instead of inflating the block.
-                #
-                # No `rise` attribute: combining `size="200%"` with a
-                # negative `rise` made the verse-1 line's ink extent
-                # exceed its reported logical extent, and GTK4 TextView's
-                # incremental redraw on scroll left ghost fragments
-                # above the cap when the user scrolled the chapter back
-                # into view.
                 cap_index = None
                 if start_v == 1:
                     split = _dropcap_split(v_text_markup)
@@ -3333,31 +3311,24 @@ class BiblePane(Gtk.Box):
                         v_text_markup = (
                             f'{before}{_DROPCAP_SPAN}{letter}</span>{after}')
                         cap_index = len(before)   # markup offset for now
-                # Tokens → superscript marker letters, after the drop-cap
-                # transform so the recorded plain-text offsets are final.
                 fn_markers = []
                 if vnotes:
                     v_text_markup, fn_markers, fn_letter_idx = (
                         _substitute_footnote_markers(
                             v_text_markup, vnotes, dark, fn_letter_idx))
-                # Where the cap landed in the finished text. Re-found on the
-                # final markup, after the footnote markers went in, so a marker
-                # ahead of it can't shift the offset out from under us.
                 if cap_index is not None:
                     cap_index = _dropcap_index(v_text_markup, cap_index)
-                # A verse ending on a closed poetry line already breaks —
-                # the inter-verse space would dangle at the next line start.
                 sep = '' if v_text_markup.endswith('\n') else ' '
                 try:
                     self._buffer.insert_markup(self._buffer.get_end_iter(), v_text_markup + sep, -1)
                 except Exception:
+                    plain = _RE_TAG_STRIP.sub('', html_str).strip()
                     self._buffer.insert(self._buffer.get_end_iter(), plain + ' ')
                     fn_markers = []  # fallback text has no marker letters
                     poetry_lines = {}
                     cap_index = None  # the plain fallback carries no cap
-                # A paragraph break inside the verse came through as a blank
-                # line; give it the half-step a break between verses gets.
-                self._halve_blank_lines(text_start_mark)
+                if '\n' in v_text_markup:
+                    self._halve_blank_lines(text_start_mark)
                 r.cap_index = cap_index
                 r.fn_markers = fn_markers
                 r.vnotes = vnotes
@@ -3546,6 +3517,11 @@ class BiblePane(Gtk.Box):
         for ink_name in self._INK_ORDER:
             tags = found.get(ink_name)
             if not tags:
+                # A tag applied directly (e.g. `_ink_muted` on verse numbers)
+                # still needs its priority raised above the chapter's body spans.
+                ours = table.lookup(ink_name)
+                if ours is not None:
+                    ours.set_priority(table.get_size() - 1)
                 continue
             ours = table.lookup(ink_name)
             if ours is None:
@@ -5688,10 +5664,26 @@ class BiblePane(Gtk.Box):
         else:
             self._chapter_note_btn.remove_css_class('accent')
 
+    def _connect_style_manager(self):
+        if self._style_handlers:
+            return
+        mgr = Adw.StyleManager.get_default()
+        self._style_handlers = (
+            mgr.connect('notify::dark', self._on_theme_changed),
+            mgr.connect('notify::high-contrast', self._on_theme_changed),
+        )
+
+    def _disconnect_style_manager(self):
+        if not self._style_handlers:
+            return
+        mgr = Adw.StyleManager.get_default()
+        for hid in self._style_handlers:
+            mgr.disconnect(hid)
+        self._style_handlers = ()
+
     def _on_theme_changed(self, *_):
-        # StyleManager is a global singleton; the notify::dark connection from
-        # __init__ has no natural disconnect point. Bail if this pane has been
-        # detached from its window — avoids touching a destroyed buffer.
+        # Bail if this pane has been detached from its window (e.g. a theme
+        # change before unrealize) — avoids touching a destroyed buffer.
         if self.get_root() is None:
             return
         self._update_font_css()

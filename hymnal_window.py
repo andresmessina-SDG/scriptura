@@ -440,13 +440,19 @@ class _Row(Gtk.Box):
             self.append(part)
         # the row the pointer or the keys are on opens its tune
         self._watched: Gtk.Widget | None = None
+        self._watched_handler: int = 0
         self.connect('notify::parent', self._on_parent)
 
     def _on_parent(self, *_a) -> None:
         parent = self.get_parent()
-        if parent is not None and parent is not self._watched:
-            self._watched = parent
-            parent.connect('state-flags-changed', self._on_state)
+        if parent is self._watched:
+            return
+        if self._watched is not None and self._watched_handler:
+            self._watched.disconnect(self._watched_handler)
+            self._watched_handler = 0
+        self._watched = parent
+        if parent is not None:
+            self._watched_handler = parent.connect('state-flags-changed', self._on_state)
 
     def _on_state(self, row: Gtk.Widget, _old) -> None:
         on = bool(row.get_state_flags() & (Gtk.StateFlags.PRELIGHT | Gtk.StateFlags.FOCUSED))

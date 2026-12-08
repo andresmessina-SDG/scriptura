@@ -46,6 +46,7 @@ def shadow(tmp_path, monkeypatch):
     path = tmp_path / 'shadow'
     (path / 'mods.d').mkdir(parents=True)
     monkeypatch.setattr(sword_bridge, '_shadow_path', lambda: str(path))
+    monkeypatch.setattr(sword_bridge, '_SWORD_PATH', str(tmp_path / 'sword'))
     return path
 
 
