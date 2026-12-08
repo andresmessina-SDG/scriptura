@@ -206,9 +206,9 @@ def _load() -> Journal:
         paths.quarantine_unreadable(JOURNAL_FILE)
     else:
         entries = data.get('entries')
+        ver = data.get('version')
         _cache = {
-            'version': data.get('version')
-            if isinstance(data.get('version'), int) else SCHEMA_VERSION,
+            'version': ver if type(ver) is int else SCHEMA_VERSION,
             'entries': entries if isinstance(entries, dict) else {},
         }
     return _cache

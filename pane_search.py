@@ -385,6 +385,7 @@ class PaneSearch:
         if self._whole_book() and len(self._book_hits) > 1 and self._idx >= 0 \
                 and ((prev and self._idx == 0) or (not prev and self._idx == n-1)):
             return self._step_book(prev)
+        prev_idx = self._idx
         if self._idx < 0:
             self._idx = n - 1 if prev else 0
         else:
@@ -393,17 +394,22 @@ class PaneSearch:
         table = buf.get_tag_table()
         soft = table.lookup('_search_hl')
         cur = table.lookup('_search_hl_cur') or buf.create_tag('_search_hl_cur')
-        buf.remove_tag(cur, *buf.get_bounds())
-        # The soft band goes back on every match, then comes off the current
-        # one, so the two never stack into a muddier colour.
-        for s, e in self._matches:
-            buf.apply_tag(soft, buf.get_iter_at_offset(s),
-                          buf.get_iter_at_offset(e))
+        # Swap only the previous and current matches in O(1) instead of
+        # re-tagging every match in the chapter on every F3 press.
+        if 0 <= prev_idx < n:
+            ps, pe = self._matches[prev_idx]
+            psi, pei = buf.get_iter_at_offset(ps), buf.get_iter_at_offset(pe)
+            buf.remove_tag(cur, psi, pei)
+            if soft is not None:
+                buf.apply_tag(soft, psi, pei)
+        else:
+            buf.remove_tag(cur, *buf.get_bounds())
         s, e = self._matches[self._idx]
         si, ei = buf.get_iter_at_offset(s), buf.get_iter_at_offset(e)
         if getattr(self._pane, '_is_genbook', False):
             self._pane._genbook.reveal_match(si)
-        buf.remove_tag(soft, si, ei)
+        if soft is not None:
+            buf.remove_tag(soft, si, ei)
         buf.apply_tag(cur, si, ei)
         self._pane.view.queue_draw()
         # A find-bar jump is not the reader scrolling: mark it, and scroll by

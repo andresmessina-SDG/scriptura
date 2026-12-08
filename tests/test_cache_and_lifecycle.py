@@ -6,20 +6,27 @@ from types import SimpleNamespace
 import pytest
 
 import backup
+import bible_audio
+import bible_family
 import catena_bridge
+import creeds_view
 import devotional
 import ebible_bridge
+import family_read
 import genbook_reader
 import i18n
 import imagery_bridge
 import interlinear_data
+import journal
 import journal_markup
 import lemma_index
 import module_positions
 import open_data
+import passage_export
 import plan_session
 import search_panel
 import search_query
+import sermons
 import sword_bridge
 import transfer
 import word_links
@@ -317,3 +324,66 @@ def test_genbook_contents_of_counts_direct_children(monkeypatch):
         ('/Book/Part_1', 'Part 1', 2, ''),
         ('/Book/Part_2', 'Part 2', 0, 'Brief summary.'),
     ]
+
+
+def test_bible_audio_chapter_url_rejects_bool():
+    """`chapter=True` must not resolve as chapter 1."""
+    bsb = bible_audio.reading_for_module('BSB')
+    assert bsb is not None
+    assert bible_audio.chapter_url(bsb, 'Genesis', True) is None
+    assert bible_audio.chapter_url(bsb, 'Genesis', False) is None
+    assert bible_audio.chapter_url(bsb, 'Genesis', 1) is not None
+
+
+def test_journal_and_sermons_ignore_boolean_schema_version(tmp_path, monkeypatch):
+    """A corrupted boolean `version` falls back to SCHEMA_VERSION."""
+    jfile = tmp_path / 'journal.json'
+    jfile.write_text('{"version": true, "entries": {}}', encoding='utf-8')
+    monkeypatch.setattr(journal, 'JOURNAL_FILE', str(jfile))
+    monkeypatch.setattr(journal, '_cache', None)
+    assert journal._load()['version'] == journal.SCHEMA_VERSION
+
+    sfile = tmp_path / 'sermons.json'
+    sfile.write_text('{"version": false, "sermons": {}}', encoding='utf-8')
+    monkeypatch.setattr(sermons, 'SERMONS_FILE', str(sfile))
+    monkeypatch.setattr(sermons, '_cache', None)
+    assert sermons._load()['version'] == sermons.SCHEMA_VERSION
+
+
+def test_creeds_view_fit_handles_inverted_bounds():
+    """Collapsed strips where hi < lo return [] instead of negative slicing."""
+    items = [{'y': 10.0, 'n': 3}, {'y': 20.0, 'n': 1}]
+    assert creeds_view.fit(items, gap=14.0, least=10.0, lo=50.0, hi=10.0) == []
+
+
+def test_bible_family_matches_cached_and_adhoc_records():
+    """Cached TOML nodes and ad-hoc dicts both match cleanly."""
+    kjv = bible_family.node('kjv')
+    assert kjv is not None
+    assert bible_family.matches(kjv, 'king james')
+    assert not bible_family.matches(kjv, 'douay')
+    adhoc = {'id': 'kjv', 'name': 'Custom Translation', 'abbr': 'CT', 'year': 2020}
+    assert bible_family.matches(adhoc, 'custom')
+    assert not bible_family.matches(adhoc, 'king james')
+
+
+def test_passage_export_ignores_boolean_sermon_part():
+    """A boolean series part must not render as 'part True'."""
+    doc = passage_export.build_annotations([{
+        'kind': 'sermon',
+        'title': 'Grace',
+        'series': {'name': 'Romans', 'part': True},
+        'anchors': [],
+        'body': 'Notes.',
+        'tags': [],
+        'preached': [],
+    }], 'KJV', markdown=True)
+    assert 'part True' not in doc
+    assert 'Romans' in doc
+
+
+def test_family_read_marked_matches_shared_words():
+    """Precompiled word-key diff keeps changed words full ink and fades shared ones."""
+    out = family_read.marked('In the beginning God made', 'In the beginning God created')
+    assert '<span alpha="58%">God</span>' in out
+    assert 'made' in out and '<span alpha="58%">made</span>' not in out

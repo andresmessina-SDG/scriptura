@@ -160,7 +160,13 @@ class FindBar(Gtk.Revealer):
 
         self.set_child(box)
         self._buf.connect('changed', self._on_buffer_changed)
+        self.connect('unrealize', self._on_unrealize)
         self._show_count()
+
+    def _on_unrealize(self, *_a):
+        if self._refresh_source:
+            GLib.source_remove(self._refresh_source)
+            self._refresh_source = 0
 
     # ── Opening and closing ─────────────────────────────────────────────
 

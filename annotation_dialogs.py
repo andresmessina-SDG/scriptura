@@ -28,6 +28,8 @@ from family_card import paint_track, redraw_on_contrast
 import content
 import journal
 import motion
+
+_TAG_STRIP_RE = re.compile(r'<[^>]+>')
 import sermons
 import settings
 import export_dialog
@@ -777,7 +779,7 @@ def compare_translations(pane, verse, popover=None):
                 continue
             want = targets[mod]
             v_html = next((h for vn, h in vs if vn == want), '')
-            plain = re.sub(r'<[^>]+>', '', str(v_html)).strip()
+            plain = _TAG_STRIP_RE.sub('', str(v_html)).strip()
             if plain:
                 results.append((mod, plain))
         # From word for word to free, so every compare reads as the spectrum.

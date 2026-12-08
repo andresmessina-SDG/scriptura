@@ -2472,7 +2472,7 @@ class SermonEditor(_ProseEditor):
         where = self._anchor_label(self.row) or ''
         name = series.get('name') or ''
         part = series.get('part')
-        if name and isinstance(part, int):
+        if name and type(part) is int:
             name = _('{series} · part {n}').format(series=name, n=part)
         if name:
             self._on_title(name, where)

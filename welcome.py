@@ -1023,13 +1023,19 @@ class WelcomeWindow(Adw.ApplicationWindow):
         ebible_bridge.download_translation_sync(tid, entry)
 
     def _mk_progress(self, base):
+        last_detail = None
+
         def _progress(done, total):
+            nonlocal last_detail
             if total > 0:
                 pct = int(done * 100 / total)
                 detail = _('{pct}% ({done} of {total} MB)').format(
                     pct=pct, done=done >> 20, total=total >> 20)
             else:
                 detail = _('{done} MB').format(done=done >> 20)
+            if detail == last_detail:
+                return
+            last_detail = detail
             GLib.idle_add(self._set_status, f'{base} {detail}')
         return _progress
 

@@ -174,6 +174,9 @@ class ChartArea(Gtk.DrawingArea):
         if self._dpi_handler:
             Gtk.Settings.get_default().disconnect(self._dpi_handler)
             self._dpi_handler = 0
+        if self._pending:
+            GLib.source_remove(self._pending)
+            self._pending = 0
 
     def _on_text_scale(self, *_a):
         # The desktop's Large Text switched while the chart is up.
