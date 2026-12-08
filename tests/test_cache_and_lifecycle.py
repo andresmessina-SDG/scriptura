@@ -5,15 +5,24 @@ from types import SimpleNamespace
 
 import pytest
 
+import backup
 import catena_bridge
+import devotional
 import ebible_bridge
+import genbook_reader
 import i18n
 import imagery_bridge
 import interlinear_data
+import journal_markup
 import lemma_index
+import module_positions
+import open_data
+import plan_session
+import search_panel
 import search_query
 import sword_bridge
 import transfer
+import word_links
 
 
 def test_sword_chapter_caches_evict_in_lockstep(monkeypatch):
@@ -177,3 +186,134 @@ def test_transfer_ensure_space_resolves_relative_path(tmp_path, monkeypatch):
     transfer.ensure_space('nested/nonexistent/file.zip', 1024)
     assert seen == [str(tmp_path)]
     assert real_usage is not None
+
+
+def test_journal_markup_pattern_cache_handles_case_duplicates_and_new_dicts():
+    """Mixed-case aliases still hit the compiled regex cache, and distinct
+    dicts never collide even when the earlier dict is collected."""
+    names = {'John': 'John', 'john': 'John', 'Jn': 'John'}
+    p1, f1 = journal_markup._pattern(names)
+    p2, f2 = journal_markup._pattern(names)
+    assert p1 is p2
+    assert f1 is f2
+    other = {'Mark': 'Mark', 'mark': 'Mark', 'Mk': 'Mark'}
+    p3, _f3 = journal_markup._pattern(other)
+    assert p3 is not p1
+    assert journal_markup.reference_spans('See Mark 1:1', other) == [
+        (4, 12, 'Mark', 1, 1)]
+
+
+def test_devotional_ref_tag_updates_color_across_theme_switch():
+    """Re-rendering the same devotional reference after toggling dark mode
+    refreshes the reused `devref:` tag's foreground colour."""
+    from gi.repository import Gdk, Gtk
+    if Gdk.Display.get_default() is None:
+        pytest.skip('no display available')
+    buf = Gtk.TextBuffer()
+    raw = ('<p><hi type="italic">Quote</hi> '
+           '<reference osisRef="Bible:John.3.16">John 3:16</reference></p>')
+    devotional.render_osis(buf, raw, dark=False)
+    tag = buf.get_tag_table().lookup('devref:John.3.16')
+    light_rgba = tag.get_property('foreground-rgba').to_string()
+
+    buf.set_text('')
+    devotional.render_osis(buf, raw, dark=True)
+    dark_rgba = tag.get_property('foreground-rgba').to_string()
+    assert dark_rgba != light_rgba
+
+
+def test_open_data_edge_cases(tmp_path, monkeypatch):
+    """Deuterocanonical books in get_topics, empty TSV files, and reversed
+    ranges must return cleanly instead of raising."""
+    monkeypatch.setattr(open_data, '_DIR', str(tmp_path))
+    monkeypatch.setattr(open_data, '_xref', None)
+    monkeypatch.setattr(open_data, '_topics', None)
+    (tmp_path / 'cross_references.txt').write_text('', encoding='utf-8')
+    (tmp_path / 'topic-scores.txt').write_text('', encoding='utf-8')
+
+    assert open_data.get_cross_refs('Genesis', 1, 1) is None
+    assert open_data.get_topics('Tobit', 1, 1) == []
+    assert open_data.get_topics('Genesis', 1, 1) == []
+    assert open_data._osis_to_vids('Gen.1.5-Gen.1.2') == [
+        open_data._vid('Genesis', 1, 5)]
+
+
+def test_backup_validate_rejects_bool_and_non_positive_version():
+    """`version` must be an int >= 1 and <= VERSION; bools are rejected."""
+    for bad in (True, False, 0, -1, backup.VERSION + 1):
+        with pytest.raises(ValueError):
+            backup.validate({'format': backup.FORMAT, 'version': bad})
+    ok = backup.validate({'format': backup.FORMAT, 'version': 1})
+    assert ok['version'] == 1
+
+
+def test_module_positions_rejects_bool_and_non_positive_top_verse(monkeypatch):
+    """Corrupt boolean or <= 0 `top_verse` values return None."""
+    monkeypatch.setattr(module_positions, '_state', {
+        'KJV': {'kind': 'verse', 'book': 'Genesis', 'chapter': 1,
+                'top_verse': True},
+        'ASV': {'kind': 'verse', 'book': 'Genesis', 'chapter': 1,
+                'top_verse': 0},
+        'WEB': {'kind': 'verse', 'book': 'Genesis', 'chapter': 1,
+                'top_verse': 5},
+    })
+    assert module_positions.get_verse_position('KJV', 'Genesis', 1) is None
+    assert module_positions.get_verse_position('ASV', 'Genesis', 1) is None
+    assert module_positions.get_verse_position('WEB', 'Genesis', 1) == 5
+
+
+def test_search_panel_first_prev_lands_on_last_result(monkeypatch):
+    """Pressing Shift+F3 before stepping forward must land on the last
+    result rather than skipping it to n - 2."""
+    navigated = []
+    labels = []
+    monkeypatch.setattr(search_panel.a11y, 'status',
+                        lambda _w, text: labels.append(text))
+    fake = SimpleNamespace(
+        _results=[('Genesis', 1, 1, 'a'), ('Genesis', 1, 2, 'b'),
+                  ('Genesis', 1, 3, 'c')],
+        _current_idx=-1,
+        _on_result_clicked=lambda b, c, v: navigated.append((b, c, v)),
+        _count_label=None,
+    )
+    assert search_panel.SearchPanel.step_result(fake, prev=True) is True
+    assert fake._current_idx == 2
+    assert navigated == [('Genesis', 1, 3)]
+
+
+def test_plan_session_advance_at_done_does_not_overflow():
+    """Calling advance() once the session is already at 'done' is a no-op."""
+    sess = plan_session.PlanSession('test', 0, [('Genesis', 1, 1, 1, 31)])
+    assert sess.step() == 'done'
+    sess.advance()
+    assert sess.index == 0
+    assert sess.chapter == 1
+
+
+def test_word_links_preserves_g0_key(monkeypatch):
+    """Stripping leading zeros from Strong's numbers must keep 'G0' as 'G0'."""
+    monkeypatch.setattr(
+        word_links, '_load',
+        lambda _m: {('John', 1, 1, 'G0'): 'zero', ('John', 1, 1, 'G25'): 'love'})
+    assert word_links.key_for('dict', 'John', 1, 1, ['G0']) == 'zero'
+    assert word_links.key_for('dict', 'John', 1, 1, ['G0025']) == 'love'
+
+
+def test_genbook_contents_of_counts_direct_children(monkeypatch):
+    """Single-pass child counting matches nested direct-child counts."""
+    entries = [
+        ('/Book', 'Book', 0),
+        ('/Book/Part_1', 'Part_1', 1),
+        ('/Book/Part_1/Ch_1', 'Ch_1', 2),
+        ('/Book/Part_1/Ch_2', 'Ch_2', 2),
+        ('/Book/Part_1/Ch_2/Sec_1', 'Sec_1', 3),
+        ('/Book/Part_2', 'Part_2', 1),
+    ]
+    monkeypatch.setattr(
+        genbook_reader.sword_bridge, 'load_genbook_entry',
+        lambda _m, _p: '<p type="x-summary">Brief summary.</p><p>Body.</p>')
+    rows = genbook_reader._contents_of('TestBook', entries, '/Book')
+    assert rows == [
+        ('/Book/Part_1', 'Part 1', 2, ''),
+        ('/Book/Part_2', 'Part 2', 0, 'Brief summary.'),
+    ]

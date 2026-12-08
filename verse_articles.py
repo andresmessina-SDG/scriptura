@@ -60,7 +60,10 @@ _OSIS_REF_SHOWN = re.compile(
     r'<ref(?:erence)?\b[^>]*?osisRef="([^"]+)"[^>]*>(.*?)</ref(?:erence)?>', re.S)
 _WORK_PREFIX = re.compile(r'(^|-)([^:\s-]+):')
 _CHAPTER_ONLY = re.compile(r'^([1-3]?[A-Za-z]+)\.(\d+)$')
+_VERSIFICATION_RE = re.compile(r'^Versification=(\S+)', re.M)
+_BARE_REF_RE = re.compile(r'(?:(\d+):)?(\d+)(?:\s*[-–]\s*(\d+))?[.;,]?')
 _v11n_cache: dict[str, str | None] = {}
+_v11n_lock = threading.Lock()
 
 
 def _work_v11n(work):
@@ -69,27 +72,31 @@ def _work_v11n(work):
     the module catalogue keeps."""
     if not work or work == 'Bible':
         return None
-    if work not in _v11n_cache:
-        v11n = ''
-        with sword_bridge._lock:      # the shared manager: asked off the UI thread
-            installed = sword_bridge.mgr().getModule(work) is not None
-        if installed:
-            v11n = sword_bridge._module_v11n(work) or ''
-        else:
-            pattern = os.path.join(sword_bridge._SWORD_PATH, 'InstallMgr', '*',
-                                   'mods.d', work.lower() + '.conf')
-            import glob
-            for conf in glob.glob(pattern):
-                try:
-                    with open(conf, encoding='utf-8', errors='replace') as f:
-                        m = re.search(r'^Versification=(\S+)', f.read(), re.M)
-                except OSError:
-                    continue
-                if m:
-                    v11n = m.group(1)
-                    break
-        _v11n_cache[work] = v11n if v11n not in ('', 'KJV', 'KJVA') else None
-    return _v11n_cache[work]
+    with _v11n_lock:
+        if work in _v11n_cache:
+            return _v11n_cache[work]
+    v11n = ''
+    with sword_bridge._lock:      # the shared manager: asked off the UI thread
+        installed = sword_bridge.mgr().getModule(work) is not None
+    if installed:
+        v11n = sword_bridge._module_v11n(work) or ''
+    else:
+        pattern = os.path.join(sword_bridge._SWORD_PATH, 'InstallMgr', '*',
+                               'mods.d', work.lower() + '.conf')
+        import glob
+        for conf in glob.glob(pattern):
+            try:
+                with open(conf, encoding='utf-8', errors='replace') as f:
+                    m = _VERSIFICATION_RE.search(f.read())
+            except OSError:
+                continue
+            if m:
+                v11n = m.group(1)
+                break
+    resolved = v11n if v11n not in ('', 'KJV', 'KJVA') else None
+    with _v11n_lock:
+        _v11n_cache[work] = resolved
+    return resolved
 
 
 def _to_app(v11n, ref):
@@ -165,7 +172,7 @@ def cited_verses(raw):
     v11n = None
     for value, shown in _OSIS_REF_SHOWN.findall(raw):
         shown = sword_bridge.plain_text(shown).strip()
-        bare = re.fullmatch(r'(?:(\d+):)?(\d+)(?:\s*[-–]\s*(\d+))?[.;,]?', shown)
+        bare = _BARE_REF_RE.fullmatch(shown)
         if bare and book:
             if bare.group(1):
                 chapter = int(bare.group(1))

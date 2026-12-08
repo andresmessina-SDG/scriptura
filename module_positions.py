@@ -153,7 +153,7 @@ def get_verse_position(module: str, book: str, chapter: int) -> int | None:
         if entry.get('book') != book or entry.get('chapter') != int(chapter):
             return None
         v = entry.get('top_verse')
-        if isinstance(v, int):
+        if isinstance(v, int) and not isinstance(v, bool) and v > 0:
             return v
     return None
 

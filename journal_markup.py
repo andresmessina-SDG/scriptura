@@ -71,23 +71,32 @@ def spans(text: str) -> list[Span]:
     return out
 
 
+_BLOCK_STARTS = frozenset('#>-*0123456789 \t_')
+
+
 def _line_spans(line: str, base: int) -> list[Span]:
-    if _RULE.match(line):
-        return [(base, base + len(line), 'md-rule'),
-                (base, base + len(line), 'md-marker')]
-    out: list[Span] = []
-    body_at = 0
-    for pattern, tag in ((_HEADING, 'md-heading'),
-                         (_SUBHEADING, 'md-subheading'), (_QUOTE, 'md-quote'),
-                         (_BULLET, 'md-bullet'), (_NUMBER, 'md-bullet')):
-        m = pattern.match(line)
-        if m:
-            out.append((base, base + len(line), tag))
-            out.append((base, base + m.end(1), 'md-marker'))
-            body_at = m.end(1)
-            break
-    out.extend(_inline_spans(line, base, body_at))
-    return out
+    if not line:
+        return []
+    first = line[0]
+    if first in _BLOCK_STARTS:
+        if _RULE.match(line):
+            return [(base, base + len(line), 'md-rule'),
+                    (base, base + len(line), 'md-marker')]
+        out: list[Span] = []
+        body_at = 0
+        for pattern, tag in ((_HEADING, 'md-heading'),
+                             (_SUBHEADING, 'md-subheading'), (_QUOTE, 'md-quote'),
+                             (_BULLET, 'md-bullet'), (_NUMBER, 'md-bullet')):
+            m = pattern.match(line)
+            if m:
+                out.append((base, base + len(line), tag))
+                out.append((base, base + m.end(1), 'md-marker'))
+                body_at = m.end(1)
+                break
+        if '*' in line:
+            out.extend(_inline_spans(line, base, body_at))
+        return out
+    return _inline_spans(line, base, 0) if '*' in line else []
 
 
 def _inline_spans(line: str, base: int, start_at: int) -> list[Span]:
@@ -97,6 +106,8 @@ def _inline_spans(line: str, base: int, start_at: int) -> list[Span]:
     never also read as the start of an italic — which would have swallowed
     the rest of the line the moment someone typed a list.
     """
+    if '*' not in line[start_at:]:
+        return []
     out: list[Span] = []
     taken = [False] * len(line)
     for pattern, tag, marker in ((_STRONG, 'md-strong', 2),
@@ -161,7 +172,7 @@ _RELATIVE = re.compile(r'(?<![^\W\d_])vv?\.\s*(\d{1,3})(?!\d|[:.]\d)',
 #: The compiled alternation, and the names it was built from. Rebuilding it
 #: per call cost 0.77ms on a 3KB body — seventy times the whole Markdown pass
 #: — and it is paid on every keystroke, because the body restyles live.
-_PATTERN_CACHE: tuple[int, re.Pattern[str], dict[str, str]] | None = None
+_PATTERN_CACHE: tuple[dict[str, str], int, re.Pattern[str], dict[str, str]] | None = None
 
 
 def _pattern(names: dict[str, str]) -> tuple[re.Pattern[str], dict[str, str]]:
@@ -169,19 +180,19 @@ def _pattern(names: dict[str, str]) -> tuple[re.Pattern[str], dict[str, str]]:
 
     Keyed on the mapping's identity and size rather than its contents: the
     caller holds one dict per interface language and hands back the same
-    object until the language changes.
+    object until the language changes. Holding the dict reference prevents
+    address reuse after GC from ever hitting a stale compiled regex.
     """
     global _PATTERN_CACHE
-    key = (id(names), len(names))
-    if _PATTERN_CACHE is not None and _PATTERN_CACHE[0] == key[0] \
-            and len(_PATTERN_CACHE[2]) == key[1]:
-        return _PATTERN_CACHE[1], _PATTERN_CACHE[2]
+    if (_PATTERN_CACHE is not None and _PATTERN_CACHE[0] is names
+            and _PATTERN_CACHE[1] == len(names)):
+        return _PATTERN_CACHE[2], _PATTERN_CACHE[3]
     ordered = sorted(names, key=len, reverse=True)
     pattern = re.compile(
         r'(?<![^\W\d_])(' + '|'.join(re.escape(n) for n in ordered) + r')'
         + _ABBREV_STOP + _REF_TAIL, re.IGNORECASE)
     folded = {k.casefold(): v for k, v in names.items()}
-    _PATTERN_CACHE = (id(names), pattern, folded)
+    _PATTERN_CACHE = (names, len(names), pattern, folded)
     return pattern, folded
 
 

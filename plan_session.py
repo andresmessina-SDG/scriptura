@@ -61,9 +61,10 @@ class PlanSession:
         return 'next' if self.index + 1 < len(self.passages) else 'done'
 
     def advance(self) -> None:
-        if self.step() == 'continue':
+        action = self.step()
+        if action == 'continue':
             self.chapter += 1
-        else:
+        elif action == 'next':
             self.index += 1
             self.chapter = self.passage[1]
 

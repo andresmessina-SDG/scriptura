@@ -46,6 +46,21 @@ Entry = tuple[str, str, int]
 HtmlToMarkup = Callable[..., str]
 
 
+_NON_ALNUM_RE = re.compile(r'[^a-z0-9]')
+_TAG_STRIP_RE = re.compile(r'<[^>]+>')
+_LEADING_NODE_RE = re.compile(
+    r'\s*<(h[1-6]|title|p)\b[^>]*>(.*?)</\1>', re.DOTALL | re.IGNORECASE)
+_OPENING_PARA_RE = re.compile(
+    r'\s*(?:<div\b[^>]*>\s*)*<p\b([^>]*)>(.*?)</p>', re.DOTALL)
+_SUMMARY_ATTR_RE = re.compile(r'\btype="x-summary"')
+_OWEN_CHAPTER_RE = re.compile(r'Chapter\s+[IVXLCDM]+', re.IGNORECASE)
+_OWEN_MODULES = frozenset({
+    'CWPMortification', 'CWPIndwellingSin',
+    'CWPTemptation', 'CWPDeathOfDeath',
+})
+_CLOSING_HEADING_RE = re.compile(r'</(?:h[1-6]|title)\s*>', re.IGNORECASE)
+
+
 def _strip_restated_title(html: str, leaf: str) -> str:
     """Drop a leading heading (+ paragraphs) that merely restates the entry's
     own title. CCEL books re-open the body with the chapter heading (Calvin:
@@ -56,23 +71,19 @@ def _strip_restated_title(html: str, leaf: str) -> str:
     genuine body prose (Didache's Greek, a plain opening paragraph) is never
     touched. Comparison ignores case and non-alphanumerics so the leaf's
     ' - '/punctuation differences from the body don't defeat the match."""
-    def norm(s: str) -> str:
-        return re.sub(r'[^a-z0-9]', '', s.lower())
-
-    target = norm(leaf)
+    target = _NON_ALNUM_RE.sub('', leaf.lower())
     if not target:
         return html
-    node = re.compile(r'\s*<(h[1-6]|title|p)\b[^>]*>(.*?)</\1>',
-                      re.DOTALL | re.IGNORECASE)
     acc, end, pos, saw_heading = '', 0, 0, False
     while True:
-        m = node.match(html, pos)
+        m = _LEADING_NODE_RE.match(html, pos)
         if not m:
             break
         tag = m.group(1).lower()
         if tag[0] == 'h' or tag == 'title':
             saw_heading = True
-        cand = acc + norm(re.sub(r'<[^>]+>', '', m.group(2)))
+        cand = acc + _NON_ALNUM_RE.sub(
+            '', _TAG_STRIP_RE.sub('', m.group(2)).lower())
         if cand and target.startswith(cand):
             acc, pos, end = cand, m.end(), m.end()
             if acc == target:
@@ -111,16 +122,14 @@ def _split_opening_summary(html: str, module: str,
     use that measured structure only for those modules and chapter entries.
     Other books need an explicit role, never a guess based on prose.
     """
-    first = re.match(r'\s*(?:<div\b[^>]*>\s*)*<p\b([^>]*)>(.*?)</p>',
-                     html, re.DOTALL)
+    first = _OPENING_PARA_RE.match(html)
     if first is None:
         return '', html
-    explicit = re.search(r'\btype="x-summary"', first.group(1))
-    owen = module in {'CWPMortification', 'CWPIndwellingSin',
-                      'CWPTemptation', 'CWPDeathOfDeath'}
-    chapter = re.fullmatch(r'Chapter\s+[IVXLCDM]+',
-                           (entry or '').rsplit('/', 1)[-1], re.IGNORECASE)
-    if not explicit and not (owen and chapter):
+    explicit = _SUMMARY_ATTR_RE.search(first.group(1))
+    owen = module in _OWEN_MODULES
+    chapter = (_OWEN_CHAPTER_RE.fullmatch((entry or '').rsplit('/', 1)[-1])
+               if owen else None)
+    if not explicit and not chapter:
         return '', html
     return '<p>' + first.group(2) + '</p>', html[first.end():]
 
@@ -138,12 +147,22 @@ def _contents_of(module: str, entries: list[Entry], path: str) -> Contents:
     depth = next((d for p, _l, d in entries if p == path), None)
     if depth is None:
         return []
-    out: Contents = []
+    prefix = path + '/'
+    child_depth = depth + 1
+    grandchild_depth = depth + 2
+    children: list[tuple[str, str]] = []
+    child_counts: dict[str, int] = {}
     for p, label, d in entries:
-        if not (p.startswith(path + '/') and d == depth + 1):
+        if not p.startswith(prefix):
             continue
-        held = sum(1 for q, _l, e in entries
-                   if q.startswith(p + '/') and e == d + 1)
+        if d == child_depth:
+            children.append((p, label))
+        elif d == grandchild_depth:
+            parent = p.rsplit('/', 1)[0]
+            child_counts[parent] = child_counts.get(parent, 0) + 1
+    out: Contents = []
+    for p, label in children:
+        held = child_counts.get(p, 0)
         summary = ''
         if not held:
             leaf = p.rsplit('/', 1)[-1].replace('_', ' ')
@@ -151,7 +170,7 @@ def _contents_of(module: str, entries: list[Entry], path: str) -> Contents:
                 sword_bridge.load_genbook_entry(module, p), leaf)
             first, _rest = _split_opening_summary(body, module, p)
             summary = ' '.join(html_mod.unescape(
-                re.sub(r'<[^>]+>', '', first)).split())
+                _TAG_STRIP_RE.sub('', first)).split())
         out.append((p, label.replace('_', ' '), held, summary))
     return out
 
@@ -179,7 +198,7 @@ def _split_synopsis(html: str) -> tuple[str, str]:
     one splits with the synopsis averaging shorter paragraphs than its body.
     Modules without the marker (Concord, Didache, the confessions) return
     ``('', html)`` and are untouched."""
-    paras = [(m.start(), m.end(), re.sub(r'<[^>]+>', '', m.group(1)).strip())
+    paras = [(m.start(), m.end(), _TAG_STRIP_RE.sub('', m.group(1)).strip())
              for m in _PARA.finditer(html)]
     marker = next((i for i, (_s, _e, t) in enumerate(paras)
                    if _SYNOPSIS_MARKER.fullmatch(t)), None)
@@ -194,8 +213,7 @@ def _split_synopsis(html: str) -> tuple[str, str]:
                 if _SECTION_ONE.match(t)), None)
     if end is None:
         return '', html
-    heads = [m.end() for m in re.finditer(r'</(?:h[1-6]|title)\s*>', html,
-                                          re.IGNORECASE)
+    heads = [m.end() for m in _CLOSING_HEADING_RE.finditer(html)
              if m.end() <= paras[marker][0]]
     floor = heads[-1] if heads else 0
     front = next(s for s, _e, _t in paras if s >= floor)

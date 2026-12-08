@@ -2733,9 +2733,11 @@ def refresh_source():
     except Exception as exc:
         _sword_log.warning('Could not read the Scriptura catalogue: %s', exc)
 
-    with open(os.path.join(base, ts, _SOURCES_FILE), 'w',
-              encoding='utf-8') as fh:
+    sources_path = os.path.join(base, ts, _SOURCES_FILE)
+    tmp_sources = sources_path + '.tmp'
+    with open(tmp_sources, 'w', encoding='utf-8') as fh:
         json.dump(sources, fh)
+    os.replace(tmp_sources, sources_path)
 
     # Prune superseded shadow dirs — every refresh creates a fresh
     # timestamp dir and _shadow_path only ever reads the newest, so old
@@ -3409,8 +3411,15 @@ def _write_cipher_key(module_name, key):
         if out and not out[-1].endswith('\n'):
             out[-1] += '\n'
         out.append(f'CipherKey={key}\n')
-    with open(conf, 'w', encoding='utf-8') as f:
-        f.writelines(out)
+    tmp = conf + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.writelines(out)
+        os.replace(tmp, conf)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
 
 def install_module_from_zip(zip_bytes, names, cipher_keys=None):

@@ -611,7 +611,7 @@ class ModuleManagerWindow(Adw.Window):
 
     def _build_tab(self, spec):
         t = {'spec': spec, 'filtered': [], 'shown': 0, 'browse_rows': [],
-             'lang_codes': [''], 'lang_sel': ''}
+             'lang_codes': [''], 'lang_sel': '', 'lang_list_dirty': True}
         self._tabs[spec['id']] = t
 
         # Search + the language chip live on one row above the lists.
@@ -680,6 +680,8 @@ class ModuleManagerWindow(Adw.Window):
         t['chip'] = Gtk.MenuButton()
         t['chip'].add_css_class('flat')
         t['chip'].set_popover(popover)
+        t['chip'].set_create_popup_func(
+            lambda _b, tid=spec['id']: self._ensure_lang_list(tid))
         set_accessible_label(t['chip'], _('Filter by language'))
         t['chip_clear'] = Gtk.Button(icon_name='scriptura-window-close-symbolic')
         t['chip_clear'].add_css_class('flat')
@@ -1088,7 +1090,19 @@ class ModuleManagerWindow(Adw.Window):
         if t['lang_sel'] and t['lang_sel'] not in codes:
             t['lang_sel'] = ''
         t['lang_codes'] = [''] + codes
+        t['lang_list_dirty'] = True
 
+    def _ensure_lang_list(self, tab_id):
+        """Populate the language-filter popover rows on demand.
+
+        The Bibles tab spans 1,000+ eBible language codes; building those rows
+        only when the filter popover opens avoids constructing thousands of
+        hidden GTK widgets on every Module Manager open or catalogue refresh.
+        """
+        t = self._tabs[tab_id]
+        if not t.get('lang_list_dirty'):
+            return
+        t['lang_list_dirty'] = False
         self._updating_filters = True
         clear_children(t['lang_list'])
         t['lang_rows'] = []
@@ -1127,6 +1141,7 @@ class ModuleManagerWindow(Adw.Window):
     def _on_filter_open(self, tab_id):
         """Popover opening: fresh filter, and the current selection in view
         (a picker that opens somewhere mid-alphabet hides your own state)."""
+        self._ensure_lang_list(tab_id)
         t = self._tabs[tab_id]
         t['lang_search'].set_text('')
         GLib.idle_add(self._scroll_filter_to_selection, tab_id)

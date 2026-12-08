@@ -1012,6 +1012,11 @@ def _resolve_poetry_markup(markup, state):
     return ''.join(out), levels
 
 
+_W_TAG_RE = re.compile(r'<w\s([^>]*?)(?:/>|>(.*?)</w>)', re.DOTALL)
+_STRONGS_ATTR_RE = re.compile(r'strong:([GH]\d+)', re.IGNORECASE)
+_MORPH_ATTR_RE = re.compile(r'morph="([^"]+)"')
+
+
 def _extract_segments(html):
     """Parse SWORD HTML into [(text_html, strong_nums_list, morph_or_None)] in order.
 
@@ -1036,9 +1041,11 @@ def _extract_segments(html):
     case-sensitive match found 15 of 36 verses in John 3 and none at all
     in Genesis 1 — a fully tagged Bible whose word study was dead."""
     html = str(html)
+    if '<w' not in html:
+        return [(html, [], None)] if html else []
     segments = []
     pos = 0
-    for m in re.finditer(r'<w\s([^>]*?)(?:/>|>(.*?)</w>)', html, re.DOTALL):
+    for m in _W_TAG_RE.finditer(html):
         if m.start() > pos:
             segments.append((html[pos:m.start()], [], None))
         content = m.group(2)
@@ -1048,9 +1055,8 @@ def _extract_segments(html):
             pos = m.end()
             continue
         attrs = m.group(1)
-        strong_nums = [s.upper() for s in
-                       re.findall(r'strong:([GH]\d+)', attrs, re.IGNORECASE)]
-        mm = re.search(r'morph="([^"]+)"', attrs)
+        strong_nums = [s.upper() for s in _STRONGS_ATTR_RE.findall(attrs)]
+        mm = _MORPH_ATTR_RE.search(attrs)
         morph = mm.group(1) if mm else None
         segments.append((content, strong_nums, morph))
         pos = m.end()
