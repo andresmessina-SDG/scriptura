@@ -56,6 +56,21 @@ class TestPassageDisplay:
     def test_empty(self):
         assert today_page.passage_display([]) == ''
 
+    def test_a_book_read_twice_in_a_row_is_named_once(self):
+        # Life of Christ day 1 and day 33: named one by one, eight passages
+        # stood six lines tall and the page scrolled.
+        day1 = [('Matthew', 1, 1, 1, 17), ('Luke', 1, 1, 1, 38),
+                ('Luke', 3, 23, 3, 38), ('John', 1, 1, 1, 18)]
+        assert (today_page.passage_display(day1)
+                == 'Matthew 1:1–17 · Luke 1:1–38; 3:23–38 · John 1:1–18')
+        day = [('Mark', 14, 18, 14, 25), ('Mark', 14, 27, 14, 31),
+               ('John', 13, 21, 14, 31), ('John', 14, 32, 14, 40)]
+        assert (today_page.passage_parts(day)
+                == ['Mark 14:18–25, 27–31', 'John 13:21–14:31, 32–40'])
+        # only in a row: a book read again after another is named again
+        apart = [('Mark', 1, 1, 1, 8), ('Luke', 3, 1, 3, 6), ('Mark', 1, 9, 1, 11)]
+        assert len(today_page.passage_parts(apart)) == 3
+
     def test_a_passage_day_names_its_verses(self):
         readings = [('Matthew', 12, 22, 12, 50), ('Luke', 7, 36, 8, 3)]
         assert (today_page.passage_display(readings)
@@ -289,6 +304,94 @@ class TestAdaptiveLayout:
         view._set_mode('')
         _settle()
         assert not view._church.get_visible()
+
+
+class TestHeroFit:
+    """A long day's hero comes down in size until the page does not scroll,
+    and a line breaks between its passages, not inside one."""
+
+    def _day(self, view, monkeypatch, column, page_for):
+        from gi.repository import Gtk
+        view._hero_parts = ['Matthew 26:21–29, 31–35', 'Mark 14:18–25, 27–31',
+                            '1 Corinthians 11:23–26']
+        view._passage.set_visible(True)
+        monkeypatch.setattr(view._passage.get_parent(), 'get_width', lambda: column)
+        monkeypatch.setattr(view._scroller, 'get_width', lambda: 1200)
+        monkeypatch.setattr(view._scroller, 'get_height', lambda: 700)
+
+        set_at = []
+        real = view._set_hero
+        monkeypatch.setattr(view, '_set_hero', lambda px: (set_at.append(px), real(px)))
+
+        def measure(orientation, _for):
+            assert orientation == Gtk.Orientation.VERTICAL
+            h = page_for(set_at[-1])
+            return h, h, -1, -1
+        monkeypatch.setattr(view._page_box, 'measure', measure)
+
+    def test_the_hero_comes_down_until_the_page_fits(self, view, monkeypatch):
+        tried = []
+        self._day(view, monkeypatch, 700,
+                  lambda px: (tried.append(px) if not tried or tried[-1] != px else None)
+                  or (800 if px > 32 else 650))
+        view._set_mode('wide')
+        tried.clear()
+        view._fit_hero()
+        assert tried == [54, 42, 32]
+        # and a window too short at the least size still tries every step down
+        self._day(view, monkeypatch, 700,
+                  lambda px: (tried.append(px) if not tried or tried[-1] != px else None)
+                  or 900)
+        tried.clear()
+        view._fit_hero()
+        assert tried == [54, 42, 32, today_page._HERO_LEAST_PX]
+        view._set_mode('')
+
+    def test_a_line_breaks_between_passages(self, view, monkeypatch):
+        self._day(view, monkeypatch, 700, lambda px: 0)
+        view._set_hero(32)
+        text = view._passage.get_text()
+        assert ' ' not in text.replace('\u00a0· ', '|').split('|')[0]
+        assert text.count('\u00a0· ') == 2
+        # a part wider than the column is left to break, as a narrow
+        # Russian page needs
+        self._day(view, monkeypatch, 40, lambda px: 0)
+        view._set_hero(32)
+        assert 'Matthew 26' in view._passage.get_text()
+
+    def test_async_antiphon_and_epigraph_refit_the_page(self, view, monkeypatch):
+        """Antiphon and epigraph arrive asynchronously after initial layout;
+        each must trigger a re-fit so the page never overflows into a scroll."""
+        calls = []
+        monkeypatch.setattr(view, '_fit_hero', lambda: calls.append('fit'))
+        view.set_antiphon('In the beginning was the Word.')
+        view.set_epigraph('A short quote.', 'John 1:1', quoted=True)
+        view.clear_epigraph()
+        view.clear_antiphon()
+        assert len(calls) == 4
+
+    def test_vertical_spacing_tightens_when_least_hero_still_overflows(
+            self, view, monkeypatch):
+        """When even _HERO_LEAST_PX overflows a short viewport, empty vertical
+        margins tighten progressively, and restore once room returns."""
+        view._hero_parts = ['Matthew 26:21–29, 31–35', 'Mark 14:18–25, 27–31']
+        view._passage.set_visible(True)
+        monkeypatch.setattr(view._scroller, 'get_width', lambda: 1000)
+        monkeypatch.setattr(view._scroller, 'get_height', lambda: 600)
+        # Simulate height that only fits once block gap drops to <= 24px
+        monkeypatch.setattr(
+            view._page_box, 'measure',
+            lambda _o, _w: (
+                580 if view._begin_btn.get_margin_top() <= 24 else 650,
+                580 if view._begin_btn.get_margin_top() <= 24 else 650,
+                -1, -1))
+        view._fit_hero()
+        assert view._begin_btn.get_margin_top() == 24
+        assert view._headpiece.get_visible()
+        # Growing the viewport back restores full generous spacing
+        monkeypatch.setattr(view._scroller, 'get_height', lambda: 800)
+        view._fit_hero()
+        assert view._begin_btn.get_margin_top() == today_page._GAP_BLOCK
 
 
 class TestAntiphon:

@@ -147,6 +147,20 @@ _WIDE_AT = 720 + 2 * _GUTTER_WIDE
 # page opened at 42px and then jumped to 54. An attribute lands in the
 # allocation that set it.
 _HERO_PX = {'narrow': 32, '': 42, 'wide': 54}
+# The least the hero comes down to when the day's readings would otherwise
+# make the page scroll (_fit_hero): still a size over the verse under it.
+_HERO_LEAST_PX = 26
+# Progressive vertical spacing tiers (outer, block, close, tight) on the 4px
+# grid. Default keeps the page's generous 40/40/12/8 breathing room whenever
+# it fits; tighter tiers reclaim empty whitespace on short viewports or long
+# collects/8-passage days so the Today page stays scroll-free.
+_SPACING_TIERS = (
+    (40, _GAP_BLOCK, _GAP_CLOSE, _GAP_TIGHT),
+    (24, 24, 8, 6),
+    (12, 16, 6, 4),
+    (8, 12, 4, 4),
+    (4, 8, 4, 2),
+)
 
 
 def _stop(offset: float, color: 'Gdk.RGBA') -> 'Gsk.ColorStop':
@@ -189,11 +203,33 @@ def progress_whisper(day_n: int, total: int) -> str:
     return _('the final days')
 
 
+def passage_parts(readings: list[reading_plans.Reading]) -> list[str]:
+    """The day's readings with full localized book names, one part a book:
+    the hero line speaks in 'Psalms 111–115', not the menu column's
+    'Ps 111–115', and a book read twice in a row is named once, as a
+    citation is written — 'Luke 1:1–38; 3:23–38', 'Mark 14:18–25, 27–31'.
+    A Life of Christ day lists up to eight passages, and named one by one
+    they stood six lines tall and made the page scroll."""
+    parts: list[str] = []
+    last = ('', 0)          # the book and chapter the part before ended in
+    for p in reading_plans.passages(readings):
+        b, c, v, c2, _v2 = p
+        whole = reading_plans.passage_text(p, book_label(b))
+        if parts and b == last[0]:
+            rest = whole[len(book_label(b)) + 1:]
+            if v and c == last[1]:
+                parts[-1] += ', ' + rest[len(f'{c}:'):]
+            else:
+                parts[-1] += '; ' + rest
+        else:
+            parts.append(whole)
+        last = (b, c2)
+    return parts
+
+
 def passage_display(readings: list[reading_plans.Reading]) -> str:
-    """The day's readings with full localized book names — the hero line
-    speaks in 'Psalms 111–115', not the menu column's 'Ps 111–115'."""
-    return ' · '.join(reading_plans.passage_text(p, book_label(p[0]))
-                      for p in reading_plans.passages(readings))
+    """The hero line: passage_parts joined with the house '·'."""
+    return ' · '.join(passage_parts(readings))
 
 
 def _strip_tags(fragment: str) -> str:
@@ -329,6 +365,39 @@ def fetch_epigraph(collect_key: str | None = None
     return None
 
 
+class _Viewport(Gtk.ScrolledWindow):
+    """The page's scroller, which asks for the hero to be fitted again when
+    its size changes (after the layout pass: the fit changes what is in
+    it), as the hymnal's stand does."""
+
+    def __init__(self, on_resize):
+        super().__init__(vexpand=True)
+        self._on_resize = on_resize
+        self._size = (0, 0)
+        self._idle_id = 0
+        self.connect('unrealize', self._on_unrealize)
+
+    def _on_unrealize(self, *_a):
+        if self._idle_id:
+            GLib.source_remove(self._idle_id)
+            self._idle_id = 0
+
+    def do_size_allocate(self, width, height, baseline):
+        Gtk.ScrolledWindow.do_size_allocate(self, width, height, baseline)
+        if (width, height) != self._size:
+            self._size = (width, height)
+            if not self._idle_id:
+                # ahead of the frames: an idle's own priority would wait out
+                # the slide that brings the page in, and the hero jump after it
+                self._idle_id = GLib.idle_add(
+                    self._resized, priority=GLib.PRIORITY_DEFAULT)
+
+    def _resized(self):
+        self._idle_id = 0
+        self._on_resize()
+        return GLib.SOURCE_REMOVE
+
+
 class TodayView(Gtk.Box):
     """The Morning Office surface. The window owns showing/dismissing it;
     this widget owns its content and look."""
@@ -346,6 +415,9 @@ class TodayView(Gtk.Box):
         self._begin_target: tuple[str, int, int] | None = None
         self._continue_target = None   # (book, chapter) for last position
         self._mode = ''          # '' | 'narrow' | 'wide' (breakpoints)
+        #: the hero's parts (passage_parts), which _set_hero joins
+        self._hero_parts: list[str] = []
+        self._fit_idle = 0
         self._marks_move_queued = False
         self._church_line = None
         self._css = Gtk.CssProvider()
@@ -364,7 +436,7 @@ class TodayView(Gtk.Box):
         # left the column standing at the top of a tall empty box.
         self._clamp = clamp = Adw.Clamp(
             maximum_size=720, tightening_threshold=640, hexpand=True)
-        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        v = self._column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         v.set_margin_top(40)
         v.set_margin_bottom(40)
         v.set_margin_start(24)
@@ -447,7 +519,9 @@ class TodayView(Gtk.Box):
         # reports its own size request as its minimum and lets its child
         # overflow, so a viewport above it believes the page fits and squeezes
         # it instead of scrolling.
-        scroller = Gtk.ScrolledWindow(vexpand=True)
+        scroller = _Viewport(self._fit_hero)
+        self._scroller = scroller
+        self._page_box = page
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroller.set_child(page)
         bin_.set_child(scroller)
@@ -612,8 +686,8 @@ class TodayView(Gtk.Box):
         self._epigraph_src.set_margin_top(_GAP_TIGHT)
         self._epigraph_box.append(self._epigraph_src)
         self._epigraph_box.set_visible(False)
-        foot = Adw.Clamp(maximum_size=_EPIGRAPH_MEASURE,
-                         tightening_threshold=_EPIGRAPH_MEASURE)
+        foot = self._foot = Adw.Clamp(maximum_size=_EPIGRAPH_MEASURE,
+                                      tightening_threshold=_EPIGRAPH_MEASURE)
         foot.set_margin_top(_GAP_BLOCK)
         foot.set_child(self._epigraph_box)
         v.append(foot)
@@ -623,6 +697,15 @@ class TodayView(Gtk.Box):
         self._tailpiece = self._build_ornament(self._draw_tailpiece, 140, 12)
         self._tailpiece.set_margin_top(_GAP_BLOCK)
         v.append(self._tailpiece)
+        self.connect('unrealize', self._on_unrealize)
+
+    def _on_unrealize(self, *_a):
+        if self._fit_idle:
+            GLib.source_remove(self._fit_idle)
+            self._fit_idle = 0
+        if self._sheet_timer:
+            GLib.source_remove(self._sheet_timer)
+            self._sheet_timer = 0
 
     # ── The page itself: paper, ornament, and the width it is given ──────
 
@@ -867,14 +950,100 @@ class TodayView(Gtk.Box):
             self.remove_css_class(name)
         if mode:
             self.add_css_class(f'today-{mode}')
-        attrs = Pango.AttrList()
-        attrs.insert(Pango.attr_size_new_absolute(_HERO_PX[mode] * Pango.SCALE))
-        self._passage.set_attributes(attrs)
+        self._set_hero(_HERO_PX[mode])
         wide = mode == 'wide'
         self._rail.set_visible(wide)
         self._eyebrow.set_visible(not wide)
         self._church.set_visible(bool(self._church_line) and not wide)
+        self._apply_spacing(0)
         self._place_marks()
+        self._queue_fit()
+
+    def _apply_spacing(self, tier: int, ornaments: bool = True) -> None:
+        """Apply vertical whitespace tier from `_SPACING_TIERS`."""
+        outer, block, close, tight = _SPACING_TIERS[tier]
+        self._headpiece.set_visible(ornaments)
+        self._tailpiece.set_visible(ornaments)
+        self._column.set_margin_top(outer)
+        self._column.set_margin_bottom(outer)
+        # In wide mode the date moves to the margin rail so _eyebrow/_church
+        # are hidden; avoid stacking headpiece margin_bottom + kicker margin_top.
+        self._headpiece.set_margin_bottom(0 if self._mode == 'wide' else block)
+        self._church.set_margin_top(tight)
+        self._kicker.set_margin_top(block)
+        self._passage.set_margin_top(close)
+        self._antiphon.set_margin_top(close)
+        self._whisper.set_margin_top(close)
+        self._listen_slot.set_margin_top(block)
+        self._begin_btn.set_margin_top(block)
+        self._continue_btn.set_margin_top(close)
+        self._foot.set_margin_top(block)
+        self._epigraph_src.set_margin_top(tight)
+        self._tailpiece.set_margin_top(block)
+
+    def _queue_fit(self) -> None:
+        if not self._fit_idle:
+            self._fit_idle = GLib.idle_add(
+                self._run_queued_fit, priority=GLib.PRIORITY_DEFAULT)
+
+    def _run_queued_fit(self):
+        self._fit_idle = 0
+        self._fit_hero()
+        return GLib.SOURCE_REMOVE
+
+    def _set_hero(self, px: int) -> None:
+        """Set the hero at px, its parts joined so that a line breaks only
+        between them: a part kept whole where it fits the column at that
+        size (a narrow Russian page cannot hold '1-е Коринфянам 11:23–26'
+        unbroken at 32px), and the '·' at the end of a line, not the start
+        of the next."""
+        attrs = Pango.AttrList()
+        attrs.insert(Pango.attr_size_new_absolute(px * Pango.SCALE))
+        self._passage.set_attributes(attrs)
+        parts = self._hero_parts
+        if not parts:
+            return
+        column = self._passage.get_parent().get_width()
+
+        def held(part: str) -> str:
+            bound = reading_plans.unbroken(part.replace(' ', '\u00a0'))
+            layout = self._passage.create_pango_layout(bound)
+            layout.set_attributes(attrs)
+            # Leave a small rounding margin so unbroken parts never exceed
+            # the allocated column width and trigger GTK measure warnings.
+            return bound if 0 < layout.get_pixel_size()[0] <= column - 4 else part
+        self._passage.set_text(reading_plans.unbroken(
+            '\u00a0· '.join(held(p) for p in parts)))
+
+    def _fits_viewport(self, width: int, height: int) -> bool:
+        m_min, m_nat, _, _ = self._page_box.measure(
+            Gtk.Orientation.VERTICAL, width)
+        return bool(max(m_min, m_nat) <= height)
+
+    def _fit_hero(self) -> None:
+        """Fit the page into the viewport without scrolling: first restore
+        generous spacing and step the hero down (54 → 42 → 32 → 26px), then
+        progressively tighten empty vertical margins if a long collect or
+        short viewport still overflows."""
+        width, height = self._scroller.get_width(), self._scroller.get_height()
+        if width <= 0 or height <= 0:
+            return
+        self._apply_spacing(0)
+        if self._hero_parts and self._passage.get_visible():
+            sizes = {p for p in _HERO_PX.values() if p <= _HERO_PX[self._mode]}
+            for px in sorted(sizes | {_HERO_LEAST_PX}, reverse=True):
+                self._set_hero(px)
+                if self._fits_viewport(width, height):
+                    return
+        elif self._fits_viewport(width, height):
+            return
+        for tier in range(1, len(_SPACING_TIERS)):
+            self._apply_spacing(tier)
+            if self._fits_viewport(width, height):
+                return
+        # Final fallback for very short windows (e.g. narrow split with a
+        # long collect): drop purely decorative ornaments before scrolling.
+        self._apply_spacing(len(_SPACING_TIERS) - 1, ornaments=False)
 
     def _marks_home(self, mark, margin_home):
         return self._listen_slot if self._mode == 'narrow' else margin_home
@@ -1070,6 +1239,7 @@ class TodayView(Gtk.Box):
                 # clamped to the last day anyway — it would have said day 30
                 # on the hundredth day as well.
                 self._kicker.set_text(name)
+                self._hero_parts = []
                 self._passage.set_text(_('Plan complete'))
                 self._whisper.set_visible(False)
                 # A door forward. The page had none: a finished plan left the
@@ -1082,8 +1252,8 @@ class TodayView(Gtk.Box):
                 self._begin_btn.set_visible(True)
             else:
                 readings = days[anchor]
-                self._passage.set_text(
-                    reading_plans.unbroken(passage_display(readings)))
+                self._hero_parts = passage_parts(readings)
+                self._set_hero(_HERO_PX[self._mode])
                 whisper = progress_whisper(anchor + 1, total)
                 self._whisper.set_text(whisper)
                 self._whisper.set_visible(bool(whisper))
@@ -1127,6 +1297,7 @@ class TodayView(Gtk.Box):
             self._continue_btn.set_visible(True)
         else:
             self._continue_btn.set_visible(False)
+        self._fit_hero()
 
     def antiphon_target(self) -> tuple[str, int, int] | None:
         """(book, chapter, verse) whose line the antiphon should speak:
@@ -1143,6 +1314,7 @@ class TodayView(Gtk.Box):
         self._antiphon.set_text(text)
         self._antiphon.set_attributes(_mark_safe_attrs(text))
         self._antiphon.set_visible(True)
+        self._fit_hero()
 
     def clear_antiphon(self) -> None:
         """No line — the page simply opens at its reference.
@@ -1152,6 +1324,7 @@ class TodayView(Gtk.Box):
         must not sit under the new reference while the lookup runs."""
         self._antiphon.set_text('')
         self._antiphon.set_visible(False)
+        self._fit_hero()
 
     def set_epigraph(self, quote: str, source: str,
                      quoted: bool = True) -> None:
@@ -1171,6 +1344,7 @@ class TodayView(Gtk.Box):
             self._epigraph_verse.add_css_class('today-prayer')
         self._epigraph_src.set_text(self._trim_source(source))
         self._epigraph_box.set_visible(True)
+        self._fit_hero()
 
     def _trim_source(self, source: str) -> str:
         """Drop the day's designation from the foot line when the head of the
@@ -1214,6 +1388,7 @@ class TodayView(Gtk.Box):
             label if fetching else (title or None))
         self._listen_shown = True
         self._place_marks()
+        self._fit_hero()
         set_accessible_label(self._listen_btn, label)
         if fetching:
             self._listen_wait.start()
@@ -1226,6 +1401,7 @@ class TodayView(Gtk.Box):
         self._listen_shown = False
         self._place_marks()
         self.set_listen_progress(0.0, showing=False)
+        self._fit_hero()
 
     def set_listen_progress(self, fraction: float,
                             showing: bool = True) -> None:
@@ -1243,6 +1419,7 @@ class TodayView(Gtk.Box):
         self._epigraph_verse.set_text('')
         self._epigraph_src.set_text('')
         self._epigraph_box.set_visible(False)
+        self._fit_hero()
 
     # ── Look ─────────────────────────────────────────────────────────────
 
@@ -1291,3 +1468,4 @@ class TodayView(Gtk.Box):
         self._serif_css.load_from_data((
             'label {{ font-family: {family}; }}'
             .format(**appearance)).encode())
+        self._fit_hero()
