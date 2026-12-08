@@ -493,6 +493,86 @@ def _word_measure(family: str) -> engraving.Measure:
     return measure
 
 
+class _Edge(Gtk.Button):
+    """One side of a hymn that turns pages: the leaf's gilt edge, a line of
+    gold for each page that lies that way, parted at the middle by the mark
+    of a turn. The whole height of the side turns the page, so a hand
+    reaching for it does not have to aim."""
+
+    def __init__(self, step: int, gold, stand: Gtk.ScrolledWindow):
+        super().__init__(width_request=_SIDE, focus_on_click=False,
+                         halign=Gtk.Align.END if step > 0 else Gtk.Align.START)
+        self.add_css_class('hymn-edge')
+        self.add_css_class('next' if step > 0 else 'back')
+        self.step = step
+        self.leaves = 0
+        self._gold = gold
+        self._stand = stand
+        # no tooltip: the side is too tall for one not to land on the music
+        set_accessible_label(self, _('Next page') if step > 0 else _('Previous page'))
+        self._area = Gtk.DrawingArea()
+        self._area.set_draw_func(self._draw)
+        self.set_child(self._area)
+        self.connect('state-flags-changed', lambda *_a: self._area.queue_draw())
+        # the wheel over an edge scrolls the page under it, as it would
+        # without the edge (a stanza taller than the page scrolls)
+        wheel = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
+        wheel.connect('scroll', self._on_wheel)
+        self.add_controller(wheel)
+
+    def _on_wheel(self, ctl, _dx: float, dy: float) -> bool:
+        adj = self._stand.get_vadjustment()
+        if adj.get_upper() - adj.get_page_size() <= 0:
+            return False
+        if ctl.get_unit() != Gdk.ScrollUnit.SURFACE:
+            dy *= adj.get_page_size() ** (2 / 3)   # as GtkScrolledWindow does
+        adj.set_value(adj.get_value() + dy)
+        return True
+
+    def set_leaves(self, n: int) -> None:
+        self.leaves = n
+        if not n:
+            # hidden under the hand that turned to the last page, it must
+            # not come back lit when the hand has gone
+            self.unset_state_flags(Gtk.StateFlags.PRELIGHT | Gtk.StateFlags.ACTIVE)
+        self.set_visible(n > 0)
+        self._area.queue_draw()
+
+    def _draw(self, _area, cr, w: int, h: int) -> None:
+        ink = self.get_color()
+        gold = self._gold() or ink
+        lit = bool(self.get_state_flags() & (Gtk.StateFlags.PRELIGHT
+                                             | Gtk.StateFlags.FOCUS_VISIBLE))
+        mid = h / 2
+        # the edge stands beside the words, from the top of the leaf to its
+        # foot, and parts for the mark
+        top, bottom, part = 18.5, h - 18.5, 30
+        out = w - 7.5 if self.step > 0 else 7.5
+        cr.set_line_width(1)
+        cr.set_source_rgba(gold.red, gold.green, gold.blue, 1 if lit else 0.75)
+        for i in range(min(self.leaves, 5)):
+            # each leaf a little shorter than the one over it, as an edge is
+            x = out - 3 * i if self.step > 0 else out + 3 * i
+            inset = 3 * i
+            for a, b in ((top + inset, mid - part), (mid + part, bottom - inset)):
+                if b > a:
+                    cr.move_to(x, a)
+                    cr.line_to(x, b)
+        cr.stroke()
+        # the mark: a tall, thin angle in the ink, pointing the way it turns
+        cx, half, reach = w / 2 + (0.5 if self.step > 0 else -0.5), 16, 5.5
+        if self.get_state_flags() & Gtk.StateFlags.ACTIVE:
+            cx += 2 * self.step      # pressed: it gives the way it turns
+        cr.set_source_rgba(ink.red, ink.green, ink.blue, 0.9 if lit else 0.55)
+        cr.set_line_width(1.5)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        cr.move_to(cx - reach * self.step, mid - half)
+        cr.line_to(cx + reach * self.step, mid)
+        cr.line_to(cx - reach * self.step, mid + half)
+        cr.stroke()
+
+
 class _Stand(Gtk.ScrolledWindow):
     """The hymn's scroller, which asks for a new fit when its size changes
     (after the layout pass: a fit changes what is inside it)."""
@@ -805,23 +885,6 @@ class HymnalWindow(Adw.Window):
         running = Gtk.Label(label=_running_head(h), ellipsize=Pango.EllipsizeMode.END)
         running.add_css_class('hymn-kicker')
         bar.set_title_widget(running)
-        # Pages, for a hymn too long for one screen: these buttons, or Space,
-        # Page Down and the arrows, which a page-turner pedal sends.
-        self._turns = Gtk.Box(spacing=6)
-        self._prev = Gtk.Button(icon_name='scriptura-go-previous-symbolic')
-        self._prev.add_css_class('flat')
-        self._prev.set_tooltip_text(_('Previous page'))
-        set_accessible_label(self._prev, _('Previous page'))
-        self._prev.connect('clicked', lambda _b: self.turn(-1))
-        self._next = Gtk.Button(icon_name='scriptura-go-next-symbolic')
-        self._next.add_css_class('flat')
-        self._next.set_tooltip_text(_('Next page'))
-        set_accessible_label(self._next, _('Next page'))
-        self._next.connect('clicked', lambda _b: self.turn(1))
-        for part in (self._prev, self._next):
-            self._turns.append(part)
-        self._turns.set_visible(False)
-        bar.pack_end(self._turns)
         copy = Gtk.Button(icon_name='scriptura-edit-copy-symbolic')
         copy.set_tooltip_text(_('Copy the words'))
         set_accessible_label(copy, _('Copy the words'))
@@ -855,7 +918,16 @@ class HymnalWindow(Adw.Window):
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         body.append(self._stand)
         body.append(self._foot)
-        view.set_content(body)
+        # Pages, for a hymn too long for one screen: the leaf's edges, or
+        # Space, Page Down and the arrows, which a page-turner pedal sends.
+        leaf = Gtk.Overlay(child=body)
+        self._edges = (_Edge(-1, self._gold, self._stand),
+                       _Edge(1, self._gold, self._stand))
+        for edge in self._edges:
+            edge.set_visible(False)
+            edge.connect('clicked', lambda e: self.turn(e.step))
+            leaf.add_overlay(edge)
+        view.set_content(leaf)
         page = Adw.NavigationPage(title=h['title'], tag='hymn', child=view)
         if self._nav.get_visible_page() is not None and \
                 self._nav.get_visible_page().get_tag() == 'hymn':
@@ -1109,9 +1181,8 @@ class HymnalWindow(Adw.Window):
                 self._write_css()
         self._lay_out(columns, self._pages[index])
         many = len(self._pages) > 1
-        self._turns.set_visible(many)
-        self._prev.set_sensitive(index > 0)
-        self._next.set_sensitive(index < len(self._pages) - 1)
+        self._edges[0].set_leaves(index)
+        self._edges[1].set_leaves(len(self._pages) - 1 - index)
         last = index == len(self._pages) - 1
         self._where.set_label(f'{index + 1} / {len(self._pages)}' + ('' if last else '  →')
                               if many else '')

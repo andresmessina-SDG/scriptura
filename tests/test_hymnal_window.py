@@ -255,14 +255,36 @@ def test_turning_pages_with_the_pedal_keys(win):
     win._show_page(0)
     # the page's foot says where it is, and that it goes on
     assert win._where.get_label() == '1 / 3  →' and win._where.get_visible()
+    # and its edges hold a leaf for each page on that side, and turn them
+    back, on = win._edges
+    assert not back.get_visible() and on.get_visible() and on.leaves == 2
+    on.emit('clicked')
+    assert win._page == 1 and back.leaves == 1 and on.leaves == 1
+    back.emit('clicked')
+    assert win._page == 0
     assert win._on_key(None, Gdk.KEY_Page_Down, 0, 0) and win._page == 1
     assert win._on_key(None, Gdk.KEY_Right, 0, 0) and win._page == 2
-    assert win._where.get_label() == '3 / 3'
+    assert win._where.get_label() == '3 / 3' and not on.get_visible()
     assert not win.turn(1) and win._page == 2
     win._on_key(None, Gdk.KEY_Page_Up, 0, 0)
     assert win._page == 1
     win._on_key(None, Gdk.KEY_Home, 0, 0)
     assert win._page == 0
+
+
+def test_the_wheel_over_an_edge_scrolls_the_page_beneath(win):
+    from gi.repository import Gdk
+    win.open_hymn(hymnal.hymns()[0])
+    adj = win._stand.get_vadjustment()
+    edge = win._edges[1]
+
+    class Wheel:
+        def get_unit(self):
+            return Gdk.ScrollUnit.SURFACE
+    adj.configure(0, 0, 100, 1, 10, 100)
+    assert not edge._on_wheel(Wheel(), 0, 30)       # nothing to scroll
+    adj.configure(0, 0, 300, 1, 10, 100)
+    assert edge._on_wheel(Wheel(), 0, 30) and adj.get_value() == 30
 
 
 def test_the_first_column_is_the_longer():
