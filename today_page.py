@@ -147,6 +147,9 @@ _WIDE_AT = 720 + 2 * _GUTTER_WIDE
 # page opened at 42px and then jumped to 54. An attribute lands in the
 # allocation that set it.
 _HERO_PX = {'narrow': 32, '': 42, 'wide': 54}
+# The least the hero comes down to when the day's readings would otherwise
+# make the page scroll (_fit_hero): still a size over the verse under it.
+_HERO_LEAST_PX = 26
 
 
 def _stop(offset: float, color: 'Gdk.RGBA') -> 'Gsk.ColorStop':
@@ -189,11 +192,33 @@ def progress_whisper(day_n: int, total: int) -> str:
     return _('the final days')
 
 
+def passage_parts(readings: list[reading_plans.Reading]) -> list[str]:
+    """The day's readings with full localized book names, one part a book:
+    the hero line speaks in 'Psalms 111–115', not the menu column's
+    'Ps 111–115', and a book read twice in a row is named once, as a
+    citation is written — 'Luke 1:1–38; 3:23–38', 'Mark 14:18–25, 27–31'.
+    A Life of Christ day lists up to eight passages, and named one by one
+    they stood six lines tall and made the page scroll."""
+    parts: list[str] = []
+    last = ('', 0)          # the book and chapter the part before ended in
+    for p in reading_plans.passages(readings):
+        b, c, v, c2, _v2 = p
+        whole = reading_plans.passage_text(p, book_label(b))
+        if parts and b == last[0]:
+            rest = whole[len(book_label(b)) + 1:]
+            if v and c == last[1]:
+                parts[-1] += ', ' + rest[len(f'{c}:'):]
+            else:
+                parts[-1] += '; ' + rest
+        else:
+            parts.append(whole)
+        last = (b, c2)
+    return parts
+
+
 def passage_display(readings: list[reading_plans.Reading]) -> str:
-    """The day's readings with full localized book names — the hero line
-    speaks in 'Psalms 111–115', not the menu column's 'Ps 111–115'."""
-    return ' · '.join(reading_plans.passage_text(p, book_label(p[0]))
-                      for p in reading_plans.passages(readings))
+    """The hero line: passage_parts joined with the house '·'."""
+    return ' · '.join(passage_parts(readings))
 
 
 def _strip_tags(fragment: str) -> str:
@@ -329,6 +354,29 @@ def fetch_epigraph(collect_key: str | None = None
     return None
 
 
+class _Viewport(Gtk.ScrolledWindow):
+    """The page's scroller, which asks for the hero to be fitted again when
+    its size changes (after the layout pass: the fit changes what is in
+    it), as the hymnal's stand does."""
+
+    def __init__(self, on_resize):
+        super().__init__(vexpand=True)
+        self._on_resize = on_resize
+        self._size = (0, 0)
+
+    def do_size_allocate(self, width, height, baseline):
+        Gtk.ScrolledWindow.do_size_allocate(self, width, height, baseline)
+        if (width, height) != self._size:
+            self._size = (width, height)
+            # ahead of the frames: an idle's own priority would wait out
+            # the slide that brings the page in, and the hero jump after it
+            GLib.idle_add(self._resized, priority=GLib.PRIORITY_DEFAULT)
+
+    def _resized(self):
+        self._on_resize()
+        return GLib.SOURCE_REMOVE
+
+
 class TodayView(Gtk.Box):
     """The Morning Office surface. The window owns showing/dismissing it;
     this widget owns its content and look."""
@@ -346,6 +394,8 @@ class TodayView(Gtk.Box):
         self._begin_target: tuple[str, int, int] | None = None
         self._continue_target = None   # (book, chapter) for last position
         self._mode = ''          # '' | 'narrow' | 'wide' (breakpoints)
+        #: the hero's parts (passage_parts), which _set_hero joins
+        self._hero_parts: list[str] = []
         self._marks_move_queued = False
         self._church_line = None
         self._css = Gtk.CssProvider()
@@ -447,7 +497,9 @@ class TodayView(Gtk.Box):
         # reports its own size request as its minimum and lets its child
         # overflow, so a viewport above it believes the page fits and squeezes
         # it instead of scrolling.
-        scroller = Gtk.ScrolledWindow(vexpand=True)
+        scroller = _Viewport(self._fit_hero)
+        self._scroller = scroller
+        self._page_box = page
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroller.set_child(page)
         bin_.set_child(scroller)
@@ -867,14 +919,48 @@ class TodayView(Gtk.Box):
             self.remove_css_class(name)
         if mode:
             self.add_css_class(f'today-{mode}')
-        attrs = Pango.AttrList()
-        attrs.insert(Pango.attr_size_new_absolute(_HERO_PX[mode] * Pango.SCALE))
-        self._passage.set_attributes(attrs)
+        self._set_hero(_HERO_PX[mode])
         wide = mode == 'wide'
         self._rail.set_visible(wide)
         self._eyebrow.set_visible(not wide)
         self._church.set_visible(bool(self._church_line) and not wide)
         self._place_marks()
+
+    def _set_hero(self, px: int) -> None:
+        """Set the hero at px, its parts joined so that a line breaks only
+        between them: a part kept whole where it fits the column at that
+        size (a narrow Russian page cannot hold '1-е Коринфянам 11:23–26'
+        unbroken at 32px), and the '·' at the end of a line, not the start
+        of the next."""
+        attrs = Pango.AttrList()
+        attrs.insert(Pango.attr_size_new_absolute(px * Pango.SCALE))
+        self._passage.set_attributes(attrs)
+        parts = self._hero_parts
+        if not parts:
+            return
+        column = self._passage.get_parent().get_width()
+
+        def held(part: str) -> str:
+            bound = part.replace(' ', '\u00a0')
+            layout = self._passage.create_pango_layout(bound)
+            layout.set_attributes(attrs)
+            return bound if 0 < layout.get_pixel_size()[0] <= column else part
+        self._passage.set_text(reading_plans.unbroken(
+            '\u00a0· '.join(held(p) for p in parts)))
+
+    def _fit_hero(self) -> None:
+        """The largest hero, at most the width's own, under which the page
+        does not scroll; a window too short at the least size still does."""
+        if not self._hero_parts or not self._passage.get_visible():
+            return
+        width, height = self._scroller.get_width(), self._scroller.get_height()
+        if width <= 0 or height <= 0:
+            return
+        sizes = {p for p in _HERO_PX.values() if p <= _HERO_PX[self._mode]}
+        for px in sorted(sizes | {_HERO_LEAST_PX}, reverse=True):
+            self._set_hero(px)
+            if self._page_box.measure(Gtk.Orientation.VERTICAL, width)[0] <= height:
+                return
 
     def _marks_home(self, mark, margin_home):
         return self._listen_slot if self._mode == 'narrow' else margin_home
@@ -1070,6 +1156,7 @@ class TodayView(Gtk.Box):
                 # clamped to the last day anyway — it would have said day 30
                 # on the hundredth day as well.
                 self._kicker.set_text(name)
+                self._hero_parts = []
                 self._passage.set_text(_('Plan complete'))
                 self._whisper.set_visible(False)
                 # A door forward. The page had none: a finished plan left the
@@ -1082,8 +1169,9 @@ class TodayView(Gtk.Box):
                 self._begin_btn.set_visible(True)
             else:
                 readings = days[anchor]
-                self._passage.set_text(
-                    reading_plans.unbroken(passage_display(readings)))
+                self._hero_parts = passage_parts(readings)
+                self._set_hero(_HERO_PX[self._mode])
+                self._fit_hero()
                 whisper = progress_whisper(anchor + 1, total)
                 self._whisper.set_text(whisper)
                 self._whisper.set_visible(bool(whisper))
