@@ -332,13 +332,16 @@ class TestHeroFit:
     def test_the_hero_comes_down_until_the_page_fits(self, view, monkeypatch):
         tried = []
         self._day(view, monkeypatch, 700,
-                  lambda px: tried.append(px) or (800 if px > 32 else 650))
+                  lambda px: (tried.append(px) if not tried or tried[-1] != px else None)
+                  or (800 if px > 32 else 650))
         view._set_mode('wide')
         tried.clear()
         view._fit_hero()
         assert tried == [54, 42, 32]
-        # and a window too short at the least size still scrolls
-        self._day(view, monkeypatch, 700, lambda px: tried.append(px) or 900)
+        # and a window too short at the least size still tries every step down
+        self._day(view, monkeypatch, 700,
+                  lambda px: (tried.append(px) if not tried or tried[-1] != px else None)
+                  or 900)
         tried.clear()
         view._fit_hero()
         assert tried == [54, 42, 32, today_page._HERO_LEAST_PX]
@@ -355,6 +358,40 @@ class TestHeroFit:
         self._day(view, monkeypatch, 40, lambda px: 0)
         view._set_hero(32)
         assert 'Matthew 26' in view._passage.get_text()
+
+    def test_async_antiphon_and_epigraph_refit_the_page(self, view, monkeypatch):
+        """Antiphon and epigraph arrive asynchronously after initial layout;
+        each must trigger a re-fit so the page never overflows into a scroll."""
+        calls = []
+        monkeypatch.setattr(view, '_fit_hero', lambda: calls.append('fit'))
+        view.set_antiphon('In the beginning was the Word.')
+        view.set_epigraph('A short quote.', 'John 1:1', quoted=True)
+        view.clear_epigraph()
+        view.clear_antiphon()
+        assert len(calls) == 4
+
+    def test_vertical_spacing_tightens_when_least_hero_still_overflows(
+            self, view, monkeypatch):
+        """When even _HERO_LEAST_PX overflows a short viewport, empty vertical
+        margins tighten progressively, and restore once room returns."""
+        view._hero_parts = ['Matthew 26:21–29, 31–35', 'Mark 14:18–25, 27–31']
+        view._passage.set_visible(True)
+        monkeypatch.setattr(view._scroller, 'get_width', lambda: 1000)
+        monkeypatch.setattr(view._scroller, 'get_height', lambda: 600)
+        # Simulate height that only fits once block gap drops to <= 24px
+        monkeypatch.setattr(
+            view._page_box, 'measure',
+            lambda _o, _w: (
+                580 if view._begin_btn.get_margin_top() <= 24 else 650,
+                580 if view._begin_btn.get_margin_top() <= 24 else 650,
+                -1, -1))
+        view._fit_hero()
+        assert view._begin_btn.get_margin_top() == 24
+        assert view._headpiece.get_visible()
+        # Growing the viewport back restores full generous spacing
+        monkeypatch.setattr(view._scroller, 'get_height', lambda: 800)
+        view._fit_hero()
+        assert view._begin_btn.get_margin_top() == today_page._GAP_BLOCK
 
 
 class TestAntiphon:
