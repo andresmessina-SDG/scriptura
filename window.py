@@ -3119,6 +3119,19 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             module_positions.flush()
         except Exception:
             _log.exception('close-save failed')
+        show_updates = getattr(self, '_show_updates', None)
+        if show_updates is not None:
+            updates.unlisten(show_updates)
+        dark_handler = getattr(self, '_today_dark_handler', None)
+        if dark_handler is not None:
+            Adw.StyleManager.get_default().disconnect(dark_handler)
+            self._today_dark_handler = None
+        if getattr(self, '_header_css', None) is not None:
+            display = Gdk.Display.get_default()
+            if display is not None:
+                Gtk.StyleContext.remove_provider_for_display(
+                    display, self._header_css)
+            self._header_css = None
         return False
 
     def _ask_quit_mid_download(self):

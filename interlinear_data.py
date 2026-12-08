@@ -31,7 +31,6 @@ import re
 import sqlite3
 import threading
 import unicodedata
-import urllib.request
 import zlib
 from typing import Callable, NamedTuple, Optional
 
@@ -433,6 +432,7 @@ def download_and_build(
                 row.morph, row.lemma, row.lemma_gloss, row.editions,
                 row.variant, row.note))
 
+        import urllib.request
         for url in spec['urls']:
             # Ask for gzip: the raw text compresses ~5× (the Hebrew set is
             # 70 MB plain, ~14 MB on the wire), and GitHub's CDN honours it.
@@ -497,6 +497,7 @@ def _content_lengths(urls: list[str]) -> list[int]:
     lets a multi-file download report one continuous progress scale.
     Asks for gzip like the download itself, so the totals match the wire
     bytes the progress counter accumulates."""
+    import urllib.request
     sizes = []
     for url in urls:
         try:

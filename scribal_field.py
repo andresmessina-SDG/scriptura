@@ -304,11 +304,13 @@ def draw_abecedary(cr, w: float, h: float,
         desc.set_family(family)
         desc.set_absolute_size(_SIZE * Pango.SCALE)
     adv = _SIZE * _TRACK
+    glyph_sizes: dict[tuple[bool, str], tuple[int, int]] = {}
     y, row, n = _LEAD / 2, 0, 0
     while y < h + _LEAD:
         greek = row % _GREEK_EVERY == _GREEK_EVERY - 1
         seq = _ALPHA if greek else _ALEF
         desc = grk if greek else heb
+        layout.set_font_description(desc)
         # Each line starts a little further along than the last, so the
         # rows do not stack into columns.
         x = -((row * 0.41 * adv) % adv)
@@ -330,9 +332,13 @@ def draw_abecedary(cr, w: float, h: float,
                 cr.set_line_width(0.9)
                 _PALEO[i % len(_PALEO)](cr, x, y, _SIZE / 9)
             else:
-                layout.set_font_description(desc)
-                layout.set_text(seq[i % len(seq)], -1)
-                gw, gh = layout.get_pixel_size()
+                ch = seq[i % len(seq)]
+                layout.set_text(ch, -1)
+                sz = glyph_sizes.get((greek, ch))
+                if sz is None:
+                    sz = layout.get_pixel_size()
+                    glyph_sizes[(greek, ch)] = sz
+                gw, gh = sz
                 cr.set_source_rgba(r, g, b, a)
                 cr.move_to(x - gw / 2, y - gh / 2)
                 PangoCairo.show_layout(cr, layout)

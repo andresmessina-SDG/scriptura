@@ -38,6 +38,11 @@ BOOK_NAMES = {
 }
 
 
+_LEADING_ARTICLE_RE = re.compile(r'^(?:a|an|the) ')
+_APOS_RE = re.compile(r"['’‘`]")
+_NON_WORD_RE = re.compile(r'[^\w]+')
+
+
 @functools.cache
 def hymns() -> tuple[dict, ...]:
     """Every hymn, in the order the list shows them: by title, ignoring
@@ -57,23 +62,30 @@ def hymns() -> tuple[dict, ...]:
         h['_by'] = fold(' '.join(x for x in (h.get('author'), h.get('translator'),
                                              h.get('credit')) if x))
     items.sort(key=lambda h: (h['_title'][:1].isdigit(),
-                              re.sub(r'^(a|an|the) ', '', h['_title']), h['id']))
+                              _LEADING_ARTICLE_RE.sub('', h['_title']), h['id']))
     return tuple(items)
 
 
 @functools.cache
+def _by_id_map() -> dict[str, dict]:
+    return {h['id']: h for h in hymns()}
+
+
 def by_id(hymn_id: str) -> dict | None:
-    return next((h for h in hymns() if h['id'] == hymn_id), None)
+    return _by_id_map().get(hymn_id)
 
 
 @functools.lru_cache(maxsize=8192)
 def fold(text: str) -> str:
     """Lower case, accents and apostrophes gone, any other punctuation a
     space: "O'er" matches "oer", "Noël" matches "noel"."""
-    text = unicodedata.normalize('NFKD', text.casefold())
-    text = ''.join(c for c in text if not unicodedata.combining(c))
-    text = re.sub(r"['’‘`]", '', text)
-    text = re.sub(r'[^\w]+', ' ', text)
+    if not text.isascii():
+        text = unicodedata.normalize('NFKD', text.casefold())
+        text = ''.join(c for c in text if not unicodedata.combining(c))
+    else:
+        text = text.lower()
+    text = _APOS_RE.sub('', text)
+    text = _NON_WORD_RE.sub(' ', text)
     return text.strip()
 
 
@@ -88,14 +100,24 @@ def search(query: str) -> list[dict]:
     q = fold(query)
     if not q:
         return list(hymns())
+    q_sp = ' ' + q
     ranked: list[tuple[int, int, dict]] = []
     for i, h in enumerate(hymns()):
-        for at, field in enumerate(('_title', '_first', '_by')):
-            rank = _rank(h[field], q)
-            if rank is not None:
-                # a name is a name, the first or the last ("Luther")
-                ranked.append(((max(rank, 1) if at == 2 else rank) + 3 * at, i, h))
-                break
+        t = h['_title']
+        if q in t:
+            rank = 0 if t.startswith(q) else (1 if q_sp in t else 2)
+            ranked.append((rank, i, h))
+            continue
+        f = h['_first']
+        if q in f:
+            rank = 0 if f.startswith(q) else (1 if q_sp in f else 2)
+            ranked.append((rank + 3, i, h))
+            continue
+        b = h['_by']
+        if q in b:
+            # a name is a name, the first or the last ("Luther")
+            rank = 1 if (b.startswith(q) or q_sp in b) else 2
+            ranked.append((rank + 6, i, h))
     if not ranked:
         near = _near_names(q)
         ranked = [(0, i, h) for i, h in enumerate(hymns())
@@ -133,16 +155,6 @@ def _edits(a: str, b: str, most: int) -> int:
     return row[-1]
 
 
-def _rank(text: str, q: str) -> int | None:
-    if text.startswith(q):
-        return 0
-    if (' ' + q) in (' ' + text):
-        return 1
-    if q in text:
-        return 2
-    return None
-
-
 def match_span(text: str, query: str) -> tuple[int, int] | None:
     """Where `query` falls in `text` as shown, for the list to mark it: the
     first stretch of `text` that folds to the query. None if it does not."""
@@ -150,24 +162,38 @@ def match_span(text: str, query: str) -> tuple[int, int] | None:
     if not q:
         return None
     # Walk the shown text, folding as we go, and keep where each folded
-    # character came from.
-    folded, origin = [], []
+    # character came from, collapsing runs of spaces in the same pass.
+    folded: list[str] = []
+    keep: list[int] = []
+    last_space = False
     for i, ch in enumerate(text):
+        o = ord(ch)
+        if o < 128:
+            if ch in "'`":
+                continue
+            if ch.isalnum() or ch == '_':
+                folded.append(ch.lower())
+                keep.append(i)
+                last_space = False
+            elif not last_space:
+                folded.append(' ')
+                keep.append(i)
+                last_space = True
+            continue
         f = fold(ch) if ch.strip() else ' '
-        if not f and ch in "'’‘`":
+        if not f and ch in "’‘":
             continue
         f = f or ' '
         for c in f:
+            if c == ' ':
+                if last_space:
+                    continue
+                last_space = True
+            else:
+                last_space = False
             folded.append(c)
-            origin.append(i)
-    flat = re.sub(' +', ' ', ''.join(folded))
-    # re-map after collapsing runs of spaces
-    keep, last_space = [], False
-    for c, o in zip(folded, origin):
-        if c == ' ' and last_space:
-            continue
-        keep.append(o)
-        last_space = c == ' '
+            keep.append(i)
+    flat = ''.join(folded)
     at = flat.find(q)
     if at < 0:
         return None

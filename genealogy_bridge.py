@@ -165,6 +165,10 @@ def ref_label(ref: Ref) -> str:
     return '%s %d:%d' % (book_label(ref['book']), ref['chapter'], ref['verse'])
 
 
+_CROSS_LABEL_RE = re.compile(r'^(.+?)(\s+\d.*)$')
+_PASSAGE_BOOK_RE = re.compile(r'^(.+?)\s+\d+')
+
+
 def cross_label(text: str) -> str:
     """`1 Chronicles 3:11–12` in the reader's language, range and all.
 
@@ -174,7 +178,7 @@ def cross_label(text: str) -> str:
     beside a chip that said "Mateo". Only the book name is translated; the
     rest is the curator's own text, including whichever dash they typed.
     """
-    m = re.match(r'^(.+?)(\s+\d.*)$', text.strip())
+    m = _CROSS_LABEL_RE.match(text.strip())
     if not m:
         return book_label(text.strip())
     return book_label(m.group(1)) + m.group(2)
@@ -600,7 +604,7 @@ def passage_book(chart_id_or_ref: str) -> str:
     range, and only the book half is needed to keep a walk inside one
     witness."""
     text = chart_id_or_ref.split('–')[0].split('-')[0].strip()
-    m = re.match(r'^(.+?)\s+\d+', text)
+    m = _PASSAGE_BOOK_RE.match(text)
     return m.group(1) if m else text
 
 

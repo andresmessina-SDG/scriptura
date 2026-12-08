@@ -263,6 +263,13 @@ class _ZoomViewer(Gtk.ScrolledWindow):
         keys = Gtk.EventControllerKey()
         keys.connect('key-pressed', self._on_key)
         self.add_controller(keys)
+        self.connect('unrealize', self._on_unrealize)
+
+    def _on_unrealize(self, *_a):
+        self._render_gen += 1
+        if self._render_id is not None:
+            GLib.source_remove(self._render_id)
+            self._render_id = None
 
     _PAN_STEP = 64      # px per arrow press, at the current display scale
 

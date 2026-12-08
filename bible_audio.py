@@ -238,6 +238,9 @@ _NUMBERED = {
 }
 
 
+_NON_ALPHA_RE = re.compile(r'[^a-z]')
+
+
 def _key(module_name: str) -> str:
     """A module name reduced to the letters in it.
 
@@ -245,7 +248,7 @@ def _key(module_name: str) -> str:
     matching a readable title is how the Spurgeon control came to match
     nothing at all.
     """
-    return re.sub(r'[^a-z]', '', (module_name or '').lower())
+    return _NON_ALPHA_RE.sub('', (module_name or '').lower())
 
 
 def reading_for_module(module_name: str) -> _Reading | None:
@@ -263,7 +266,7 @@ def chapter_url(reading: _Reading, book: str, chapter: int) -> str | None:
     if reading is None:
         return None
     got = _NUMBERED[reading.translation].get(book)
-    if got is None or not isinstance(chapter, int) or chapter < 1:
+    if got is None or type(chapter) is not int or chapter < 1:
         return None
     number, abbrev = got
     return f'{reading.base_url}/{reading.filename(number, abbrev, chapter)}'

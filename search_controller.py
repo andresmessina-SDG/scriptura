@@ -23,6 +23,7 @@ ALL_BIBLES = '\x00all-bibles'
 # Canonical book order for sorting the cross-module union.
 _BOOK_ORDER = {b: i for i, b in enumerate(
     [*sword_bridge._ALL_BOOKS, *sword_bridge.DEUTEROCANON])}
+_TAG_STRIP_RE = re.compile(r'<[^>]+>')
 
 
 def search_backend(module, query, case_sensitive,
@@ -161,7 +162,7 @@ def _texts_for(module, refs):
             html = loaded.get(target)
             if html is None:
                 continue
-            text = re.sub(r'<[^>]+>', '', str(html)).strip()
+            text = _TAG_STRIP_RE.sub('', str(html)).strip()
             if text:
                 out.append((book, chapter, verse, text))
     out.sort(key=lambda r: (_BOOK_ORDER.get(r[0], 999), r[1], r[2]))

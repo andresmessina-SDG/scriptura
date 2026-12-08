@@ -119,6 +119,7 @@ class ArchaeologyReader:
         self._apocrypha: list = []          # what the Apocrypha is, quoted
         self._scroll_target = None
         self._scroll_tries = 0
+        self._scroll_timer = None
         self._map_points: list = []
         self._map_screen: list = []
         self._map_pts_raw: list = []
@@ -155,6 +156,7 @@ class ArchaeologyReader:
         # reading view to the first field it finds: this one, so every visit
         # opened on a lit search box. Let it go; a click or Tab reaches it.
         self._root.connect('map', lambda *_a: GLib.idle_add(self._release_focus))
+        self._root.connect('unrealize', lambda *_a: self._cancel_scroll_timer())
         self._contents_btn = Gtk.MenuButton(
             icon_name='scriptura-view-list-symbolic', tooltip_text=_('Contents'))
         self._contents_btn.add_css_class('flat')
@@ -773,6 +775,12 @@ class ArchaeologyReader:
         # Defer so a freshly-realised layout has valid bounds.
         GLib.idle_add(scroll)
 
+    def _cancel_scroll_timer(self):
+        if self._scroll_timer is not None:
+            GLib.source_remove(self._scroll_timer)
+            self._scroll_timer = None
+        self._scroll_target = None
+
     # ── scroll to a specific artifact (from a Bible verse marker) ──────────────
     def scroll_to_verse(self, book, chapter, verse):
         """Scroll to the plate of the artifact that references this verse, and
@@ -782,22 +790,29 @@ class ArchaeologyReader:
         w = self._verse_anchors.get((book, chapter, verse))
         if w is None:
             return
+        self._cancel_scroll_timer()
         self._scroll_target = w
         self._scroll_tries = 0
-        GLib.timeout_add(40, self._do_scroll)
+        self._scroll_timer = GLib.timeout_add(40, self._do_scroll)
 
     def _do_scroll(self):
         w = self._scroll_target
         if w is None:
+            self._scroll_timer = None
             return False
         self._scroll_tries += 1
         ok, rect = w.compute_bounds(self._page)
         if not ok:
-            return self._scroll_tries < 25      # retry until the pane lays out
+            if self._scroll_tries < 25:         # retry until the pane lays out
+                return True
+            self._scroll_timer = None
+            self._scroll_target = None
+            return False
         self._scroller.get_vadjustment().set_value(max(0, rect.get_y() - 8))
         w.add_css_class('stone-flash')
         GLib.timeout_add(motion.FLASH_HOLD_MS,
                          lambda: (w.remove_css_class('stone-flash'), False)[1])
+        self._scroll_timer = None
         self._scroll_target = None
         return False
 
@@ -807,9 +822,10 @@ class ArchaeologyReader:
         w = self._entry_anchors.get(image)
         if w is None:
             return
+        self._cancel_scroll_timer()
         self._scroll_target = w
         self._scroll_tries = 0
-        GLib.timeout_add(40, self._do_scroll)
+        self._scroll_timer = GLib.timeout_add(40, self._do_scroll)
 
     # ── map (where the artifacts were found) ──────────────────────────────────
     _HIT = 22.0    # click / hover tolerance in px (generous hit targets)

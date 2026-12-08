@@ -6,11 +6,17 @@ import sword_bridge
 from book_notes import prepare_notes
 
 
+_AUTO_MOD_RE = re.compile(r'<note\b[^>]*>\s*Auto-modernized\s*</note>', re.I)
+_HI_NOTE_RE = re.compile(r'<hi\b[^>]*n="note"[^>]*>.*?</hi>', re.S)
+_BLOCK_BREAK_RE = re.compile(r'</(?:p|title|h[1-6]|li)>|<br\s*/?>', re.I)
+_TAG_RE = re.compile(r'<[^>]*>')
+
+
 def plain_text(raw):
-    raw = re.sub(r'<note\b[^>]*>\s*Auto-modernized\s*</note>', '', raw, flags=re.I)
-    raw = re.sub(r'<hi\b[^>]*n="note"[^>]*>.*?</hi>', '', raw, flags=re.S)
-    raw = re.sub(r'</(?:p|title|h[1-6]|li)>|<br\s*/?>', ' ', raw, flags=re.I)
-    return ' '.join(html.unescape(re.sub(r'<[^>]*>', '', raw)).split())
+    raw = _AUTO_MOD_RE.sub('', raw)
+    raw = _HI_NOTE_RE.sub('', raw)
+    raw = _BLOCK_BREAK_RE.sub(' ', raw)
+    return ' '.join(html.unescape(_TAG_RE.sub('', raw)).split())
 
 
 def search_book(module, query, case_sensitive, task, limit=None):
@@ -30,7 +36,7 @@ def search_book(module, query, case_sensitive, task, limit=None):
         first = pattern.search(text)
         if first is None:
             continue
-        count = sum(1 for _ in pattern.finditer(text))
+        count = 1 + sum(1 for _ in pattern.finditer(text, first.end()))
         total += count
         sections += 1
         if limit is None or len(hits) < limit:

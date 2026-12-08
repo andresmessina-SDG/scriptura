@@ -480,6 +480,13 @@ class BibleTextView(Gtk.TextView):
             return GLib.SOURCE_REMOVE
         return GLib.SOURCE_CONTINUE
 
+    def do_unrealize(self):
+        sid = getattr(self, '_settle_id', None)
+        if sid is not None:
+            GLib.source_remove(sid)
+            self._settle_id = None
+        Gtk.TextView.do_unrealize(self)
+
     def _draw_highlights(self, snapshot):
         buf = self.get_buffer()
         table = buf.get_tag_table()

@@ -377,12 +377,28 @@ ERAS = (
 )
 
 
+_NON_WORD_RE = re.compile(r'[^\w]+')
+
+
 def _fold(text: str) -> str:
     """Lower case, no accents, punctuation as spaces: 'Douay–Rheims'
     and 'douay rheims' fold alike."""
     text = unicodedata.normalize('NFKD', text.casefold())
     text = ''.join(c for c in text if not unicodedata.combining(c))
-    return ' '.join(re.sub(r'[^\w]+', ' ', text).split())
+    return ' '.join(_NON_WORD_RE.sub(' ', text).split())
+
+
+def _record_haystack(record: dict) -> str:
+    return ' '.join(_fold(str(part)) for part in (
+        record.get('name', ''), record.get('abbr', ''),
+        record.get('year', ''), record.get('year_label', ''),
+        *record.get('editions', [])))
+
+
+@functools.cache
+def _haystacks() -> dict[str, str]:
+    return {n['id']: _record_haystack(n)
+            for n in _data().get('node', []) if 'id' in n}
 
 
 def matches(record: dict, query: str) -> bool:
@@ -391,10 +407,13 @@ def matches(record: dict, query: str) -> bool:
     words = _fold(query).split()
     if not words:
         return True
-    hay = ' '.join(_fold(str(part)) for part in (
-        record.get('name', ''), record.get('abbr', ''),
-        record.get('year', ''), record.get('year_label', ''),
-        *record.get('editions', [])))
+    rid = record.get('id')
+    if rid is not None and _by_id().get(rid) is record:
+        hay = _haystacks().get(rid)
+        if hay is None:
+            hay = _record_haystack(record)
+    else:
+        hay = _record_haystack(record)
     return all(word in hay for word in words)
 
 

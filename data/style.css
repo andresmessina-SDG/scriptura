@@ -59,7 +59,8 @@
  *   chrome colour, and nothing in the chrome may reach for it.
  *   And a second (2026-12-03): the Hymnal, typography on the reading paper
  *   too, counts in that gold: a stanza's number, the letter over its hymns in
- *   the index, and the letter the list is at. Scoped to that window.
+ *   the index, the letter the list is at, and the gilt edges of a hymn that
+   turns pages. Scoped to that window.
  * Glyph-vs-icon rule: a typographic glyph used as an icon (f*, אΩ, the serif
  *   presentation "V") is sanctioned only when the concept is linguistic/
  *   typographic and no standard metaphor exists; otherwise use a symbolic
@@ -3510,6 +3511,31 @@ button.harmony-beside:checked:hover {
 }
 .hymn-foot label.hymn-where {
     opacity: 0.9;              /* where a page ends: read from the stand */
+}
+/* The leaf's edges, which turn a hymn's pages (hymnal_window._Edge): drawn,
+   so the button itself is only the place to put a hand. */
+.hymn-edge {
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    min-width: 0;
+}
+/* hovered, a light on the paper's edge that fades toward the words */
+.hymn-edge.next:hover {
+    background-image: linear-gradient(to left, alpha(currentColor, 0.06), transparent);
+}
+.hymn-edge.back:hover {
+    background-image: linear-gradient(to right, alpha(currentColor, 0.06), transparent);
+}
+.hymn-edge.next:active {
+    background-image: linear-gradient(to left, alpha(currentColor, 0.1), transparent);
+}
+.hymn-edge.back:active {
+    background-image: linear-gradient(to right, alpha(currentColor, 0.1), transparent);
+}
+.hymn-edge:focus-visible {
+    outline: none;
 }
 /* Words | Melody: which page this is, named, as quiet as the bar's icons */
 .hymn-switch button {

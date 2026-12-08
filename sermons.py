@@ -206,9 +206,9 @@ def _load() -> Store:
         paths.quarantine_unreadable(SERMONS_FILE)
     else:
         stored = data.get('sermons')
+        ver = data.get('version')
         _cache = {
-            'version': data.get('version')
-            if isinstance(data.get('version'), int) else SCHEMA_VERSION,
+            'version': ver if type(ver) is int else SCHEMA_VERSION,
             'sermons': stored if isinstance(stored, dict) else {},
         }
     return _cache

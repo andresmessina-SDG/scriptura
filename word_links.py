@@ -59,6 +59,9 @@ def _load(module_name: str) -> dict[tuple, str]:
         return table
 
 
+_STRONGS_ZERO_RE = re.compile(r'^([GH])0*(\d+)')
+
+
 def key_for(module_name: str, book: str, chapter: int, verse: int,
             strongs) -> str | None:
     """The key a linked dictionary files this word under, or None.
@@ -70,6 +73,6 @@ def key_for(module_name: str, book: str, chapter: int, verse: int,
     if not table or not verse:
         return None
     keys = {table.get((book, chapter, verse,
-                       re.sub(r'^([GH])0*', r'\1', n))) for n in strongs}
+                       _STRONGS_ZERO_RE.sub(r'\1\2', n))) for n in strongs}
     keys.discard(None)
     return keys.pop() if len(keys) == 1 else None

@@ -69,7 +69,8 @@ def validate(payload: Any) -> dict[str, Any]:
     Returns it typed; raises ValueError with a user-presentable reason."""
     if not isinstance(payload, dict) or payload.get('format') != FORMAT:
         raise ValueError('not a Scriptura study-data file')
-    if not isinstance(payload.get('version'), int) or payload['version'] > VERSION:
+    ver = payload.get('version')
+    if type(ver) is not int or ver < 1 or ver > VERSION:
         raise ValueError('made by a newer version of Scriptura')
     for key, typ in (('annotations', dict), ('journal', dict),
                      ('sermons', dict), ('bookmarks', list),

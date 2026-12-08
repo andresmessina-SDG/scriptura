@@ -84,18 +84,28 @@ def _scan_chapter(module, book, chapter):
     return [(v, ' '.join(words)) for v, words in verses.items()]
 
 
+_W_TAG_RE = re.compile(r'<w\s([^>]*?)(?:/>|>(.*?)</w>)', re.DOTALL)
+_STRONGS_ATTR_RE = re.compile(r'strong:([GH]\d+)', re.IGNORECASE)
+_MORPH_ATTR_RE = re.compile(r'morph="([^"]+)"')
+_TAG_STRIP_RE = re.compile(r'<[^>]+>')
+_ITALIC_RE = re.compile(r'<i[^>]*>(.*?)</i>', re.DOTALL)
+_BOLD_RE = re.compile(r'<b[^>]*>(.*?)</b>', re.DOTALL)
+_MULTI_NL_RE = re.compile(r'\n{3,}')
+
+
 def _make_verse_markup(html, target_strong):
     """Return Pango markup for a verse with words matching target_strong
     in bold. Imported from pane.py's helper; kept here to avoid a
     cross-module call for the word-study rendering."""
-    segments = _extract_segments(str(html))
+    raw = str(html)
+    segments = _extract_segments(raw)
     if not any(s for _, s, _m in segments):
-        plain = re.sub(r'<[^>]+>', '', str(html))
+        plain = _TAG_STRIP_RE.sub('', raw)
         return GLib.markup_escape_text(plain).strip()
     target = _norm_strong(target_strong)
     parts = []
     for seg_html, seg_strong_nums, _morph in segments:
-        plain = GLib.markup_escape_text(re.sub(r'<[^>]+>', '', seg_html))
+        plain = GLib.markup_escape_text(_TAG_STRIP_RE.sub('', seg_html))
         if seg_strong_nums and target in map(_norm_strong, seg_strong_nums):
             parts.append(f'<b>{plain}</b>')
         else:
@@ -114,9 +124,11 @@ def _extract_segments(html):
     and steal text from the next tag (see pane._extract_segments for
     the full explanation, and for why the prefix match ignores case)."""
     html = str(html)
+    if '<w' not in html:
+        return [(html, [], None)] if html else []
     segments = []
     pos = 0
-    for m in re.finditer(r'<w\s([^>]*?)(?:/>|>(.*?)</w>)', html, re.DOTALL):
+    for m in _W_TAG_RE.finditer(html):
         if m.start() > pos:
             segments.append((html[pos:m.start()], [], None))
         content = m.group(2)
@@ -124,9 +136,8 @@ def _extract_segments(html):
             pos = m.end()
             continue
         attrs = m.group(1)
-        strong_nums = [s.upper() for s in
-                       re.findall(r'strong:([GH]\d+)', attrs, re.IGNORECASE)]
-        mm = re.search(r'morph="([^"]+)"', attrs)
+        strong_nums = [s.upper() for s in _STRONGS_ATTR_RE.findall(attrs)]
+        mm = _MORPH_ATTR_RE.search(attrs)
         morph = mm.group(1) if mm else None
         segments.append((content, strong_nums, morph))
         pos = m.end()
@@ -142,16 +153,16 @@ def _html_to_markup(html, dark):
     don't need the placeholder-token dance."""
     html = str(html)
     # Strip lone surrogates (some SWORD dict modules emit them).
-    if any('\ud800' <= c <= '\udfff' for c in html):
+    if not html.isascii() and any('\ud800' <= c <= '\udfff' for c in html):
         html = ''.join(c for c in html if not ('\ud800' <= c <= '\udfff'))
     # Map italic/bold markers before tag-stripping.
-    html = re.sub(r'<i[^>]*>(.*?)</i>', r'[[I_S]]\1[[I_E]]', html, flags=re.DOTALL)
-    html = re.sub(r'<b[^>]*>(.*?)</b>', r'[[B_S]]\1[[B_E]]', html, flags=re.DOTALL)
-    html = re.sub(r'<[^>]+>', '', html)
+    html = _ITALIC_RE.sub(r'[[I_S]]\1[[I_E]]', html)
+    html = _BOLD_RE.sub(r'[[B_S]]\1[[B_E]]', html)
+    html = _TAG_STRIP_RE.sub('', html)
     html = GLib.markup_escape_text(html)
     html = html.replace('[[I_S]]', '<i>').replace('[[I_E]]', '</i>')
     html = html.replace('[[B_S]]', '<b>').replace('[[B_E]]', '</b>')
-    html = re.sub(r'\n{3,}', '\n\n', html)
+    html = _MULTI_NL_RE.sub('\n\n', html)
     return html.strip()
 
 

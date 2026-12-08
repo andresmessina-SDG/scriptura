@@ -27,6 +27,7 @@ the lines and the threads are not drawn.
 from __future__ import annotations
 
 import math
+import re
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -84,6 +85,8 @@ def fit(items: list[dict], gap: float, least: float, lo: float,
         hi: float) -> list[dict]:
     """Spread the items that fit in lo..hi. Too many at `gap` close up to
     as near as `least`; past that, the ones with the smallest `n` go."""
+    if hi < lo or least <= 0:
+        return []
     room = int((hi - lo) / least) + 1
     if len(items) > room:
         items = sorted(items, key=lambda it: -it['n'])[:room]
@@ -692,6 +695,9 @@ class CreedsPage:
         if self._dpi_handler:
             Gtk.Settings.get_default().disconnect(self._dpi_handler)
             self._dpi_handler = 0
+        if self._in_view_timer:
+            GLib.source_remove(self._in_view_timer)
+            self._in_view_timer = 0
 
     def _on_text_scale(self, *_a):
         # The desktop's Large Text switched while the page is up.
@@ -1407,7 +1413,6 @@ def _disputed(markup: str) -> str:
 
 def _replace_words(markup: str, word: str, wrap) -> str:
     """Wrap every whole-word `word` in `markup`."""
-    import re
     return re.sub(r'\b' + re.escape(word) + r'\b', lambda m: wrap(m.group(0)),
                   markup)
 

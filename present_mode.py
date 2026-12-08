@@ -29,6 +29,8 @@ from a11y import set_accessible_label
 import window
 from i18n import _, book_label
 
+_TAG_STRIP_RE = re.compile(r'<[^>]+>')
+
 
 def _module_abbreviation(module):
     """Use the module's short name, or the curated abbreviation for eBible."""
@@ -268,7 +270,7 @@ class PresentController:
                     verses_b = []
                 # Only offer the second column where it actually has this
                 # chapter — otherwise this chapter degrades cleanly to single.
-                if any(re.sub(r'<[^>]+>', '', str(h)).strip()
+                if any(_TAG_STRIP_RE.sub('', str(h)).strip()
                        for _v, h in verses_b):
                     secondary = (sword_bridge.display_name(module_b), verses_b)
             return verses, translation, secondary
@@ -284,7 +286,7 @@ class PresentController:
                              secondary, land, focus_verse, empty_toast):
         if not getattr(self, '_present_mode', False):
             return GLib.SOURCE_REMOVE           # present exited meanwhile
-        if not any(re.sub(r'<[^>]+>', '', str(h)).strip() for _v, h in verses):
+        if not any(_TAG_STRIP_RE.sub('', str(h)).strip() for _v, h in verses):
             if empty_toast:
                 self._toast(_('%s isn’t in this translation.') % book_label(book))
             return GLib.SOURCE_REMOVE           # canon edge / out of coverage

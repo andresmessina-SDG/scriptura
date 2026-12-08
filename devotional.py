@@ -20,6 +20,19 @@ from gi.repository import GLib, Pango
 from i18n import _
 
 
+_TITLE_RE = re.compile(r'<title[^>]*>(.*?)</title>', re.DOTALL)
+_TAG_STRIP_RE = re.compile(r'<[^>]+>')
+_P_BLOCK_RE = re.compile(r'<p\b[^>]*>(.*?)</p>', re.DOTALL)
+_ITALIC_OPEN_RE = re.compile(r'<hi\b[^>]*type=["\']italic["\'][^>]*>')
+_REF_OPEN_RE = re.compile(r'<reference\b')
+_QUOTE_RE = re.compile(
+    r'<hi\b[^>]*type=["\']italic["\'][^>]*>(.*?)</hi>', re.DOTALL)
+_REF_RE = re.compile(
+    r'<reference[^>]+osisRef="([^"]+)"[^>]*>(.*?)</reference>', re.DOTALL)
+_LB_RE = re.compile(r'<lb\s*/?>')
+_SPACE_RE = re.compile(r'\s+')
+
+
 def render_osis(buffer, raw, dark):
     """Render a devotional entry's raw OSIS into `buffer`.
 
@@ -33,10 +46,10 @@ def render_osis(buffer, raw, dark):
     """
     link_color = '#4a9dff' if dark else '#1a6ac4'
 
-    title_m = re.search(r'<title[^>]*>(.*?)</title>', raw, re.DOTALL)
-    title = re.sub(r'<[^>]+>', '', title_m.group(1)).strip() if title_m else ''
+    title_m = _TITLE_RE.search(raw)
+    title = _TAG_STRIP_RE.sub('', title_m.group(1)).strip() if title_m else ''
 
-    p_blocks = re.findall(r'<p\b[^>]*>(.*?)</p>', raw, re.DOTALL)
+    p_blocks = _P_BLOCK_RE.findall(raw)
 
     if not p_blocks:
         # No structured paragraphs — fall back to plain stripped text.
@@ -56,13 +69,10 @@ def render_osis(buffer, raw, dark):
     # Section detection: a <p> with both an italic quote AND a <reference>
     # marks the start of a devotional section. SME packs morning + evening
     # into one entry, so multi-section entries get labelled boundaries.
-    def _is_section_header(p):
-        return bool(
-            re.search(r'<hi\b[^>]*type=["\']italic["\'][^>]*>', p) and
-            re.search(r'<reference\b', p)
-        )
-
-    section_starts = [i for i, p in enumerate(p_blocks) if _is_section_header(p)]
+    section_starts = {
+        i for i, p in enumerate(p_blocks)
+        if _ITALIC_OPEN_RE.search(p) and _REF_OPEN_RE.search(p)
+    }
     multi_section  = len(section_starts) > 1
     labels = ([_('Morning'), _('Evening')]
               if len(section_starts) == 2
@@ -83,30 +93,26 @@ def render_osis(buffer, raw, dark):
                     buffer.get_end_iter(),
                     f'<b><big>{GLib.markup_escape_text(label)}</big></b>\n', -1)
             # Italic quote on first line of section
-            quote_m = re.search(
-                r'<hi\b[^>]*type=["\']italic["\'][^>]*>(.*?)</hi>',
-                p, re.DOTALL)
+            quote_m = _QUOTE_RE.search(p)
             if quote_m:
-                quote = re.sub(r'<[^>]+>', '', quote_m.group(1)).strip()
+                quote = _TAG_STRIP_RE.sub('', quote_m.group(1)).strip()
                 if quote:
                     buffer.insert_markup(
                         buffer.get_end_iter(),
                         f'<i>{GLib.markup_escape_text(quote)}</i>\n', -1)
             # Clickable reference (Bible:OSIS or plain OSIS)
-            ref_m = re.search(
-                r'<reference[^>]+osisRef="([^"]+)"[^>]*>(.*?)</reference>',
-                p, re.DOTALL)
+            ref_m = _REF_RE.search(p)
             if ref_m:
                 osis_ref = ref_m.group(1)
-                display  = re.sub(r'<[^>]+>', '', ref_m.group(2)).strip() or osis_ref
+                display  = _TAG_STRIP_RE.sub('', ref_m.group(2)).strip() or osis_ref
                 clean    = osis_ref[6:] if osis_ref.startswith('Bible:') else osis_ref
                 _insert_ref(buffer, display, clean, link_color)
                 buffer.insert(buffer.get_end_iter(), '\n')
             buffer.insert(buffer.get_end_iter(), '\n')
         else:
-            text = re.sub(r'<lb\s*/?>', '\n', p)
-            text = re.sub(r'<[^>]+>', '', text).strip()
-            text = re.sub(r'\s+', ' ', text)
+            text = _LB_RE.sub('\n', p)
+            text = _TAG_STRIP_RE.sub('', text).strip()
+            text = _SPACE_RE.sub(' ', text)
             if text:
                 buffer.insert(buffer.get_end_iter(), text + '\n\n')
 
@@ -120,7 +126,11 @@ def _insert_ref(buffer, display_text, osis_ref, link_color):
     end_offset = buffer.get_char_count()
     tag_name = f'devref:{osis_ref}'
     tag = buffer.get_tag_table().lookup(tag_name)
-    if not tag:
+    if tag:
+        # Refresh foreground on reuse so theme switches don't leave a stale
+        # link colour from the previous light/dark render.
+        tag.set_property('foreground', link_color)
+    else:
         tag = buffer.create_tag(
             tag_name,
             foreground=link_color,

@@ -136,7 +136,26 @@ def _page(monkeypatch, view='family', outline=False, notes=True):
     monkeypatch.setattr(settings, 'put', lambda k, v: store.__setitem__(k, v))
     pane = types.SimpleNamespace(_names=['KJVA'], _came_from='KJVA',
                                  get_root=lambda: None)
-    return ft.FamilyTree(pane), store
+    page = ft.FamilyTree(pane)
+    # on screen, as the pane shows it: the drawing is built when first seen
+    Gtk.Window(child=page.widget).present()
+    return page, store
+
+
+def test_the_drawing_waits_until_the_page_is_seen(monkeypatch):
+    # a pane opening on a Bible built every family for nothing: 0.18s of
+    # a launch, two panes
+    import settings
+    monkeypatch.setattr(settings, 'get', lambda k: None)
+    monkeypatch.setattr(settings, 'put', lambda k, v: None)
+    page = ft.FamilyTree(types.SimpleNamespace(_names=['KJVA'], _came_from='KJVA',
+                                               get_root=lambda: None))
+    assert page.view == 'family' and page.family is None
+    window = Gtk.Window(child=page.widget)
+    window.present()
+    assert page.family is not None
+    assert page._stack.get_visible_child_name() == 'family'
+    window.destroy()
 
 
 def test_the_page_opens_on_the_family_and_remembers_the_line(monkeypatch):

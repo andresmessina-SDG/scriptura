@@ -25,6 +25,8 @@ import sword_bridge
 import window
 from i18n import _, book_label
 
+_JUMP_RE = re.compile(r'^(.+?)(?:\s+(\d+)(?::(\d+))?)?$')
+
 
 class OverlayManager:
     # Two thresholds (window-relative y in reading mode):
@@ -152,7 +154,7 @@ class OverlayManager:
         if not text:
             return None
         # Book name with optional " chapter[:verse]" — a bare book name defaults to ch 1.
-        m = re.match(r'^(.+?)(?:\s+(\d+)(?::(\d+))?)?$', text)
+        m = _JUMP_RE.match(text)
         if not m:
             return None
         try:

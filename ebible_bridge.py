@@ -84,9 +84,19 @@ def _db():
     connections aren't safe to share across threads without external
     locking — so thread-local storage is the simplest correct shape."""
     conn = getattr(_conn_local, 'conn', None)
-    if conn is not None:
+    if conn is not None and getattr(_conn_local, 'path', None) == _DB:
         return conn
+    if conn is not None:
+        try:
+            conn.close()
+        except sqlite3.Error:
+            pass
     conn = sqlite3.connect(_DB)
+    ver = conn.execute('PRAGMA user_version').fetchone()[0]
+    if ver >= 5:
+        _conn_local.conn = conn
+        _conn_local.path = _DB
+        return conn
     # WAL mode lets concurrent readers continue while a writer (translation
     # download) is in progress; default rollback mode would raise
     # "database is locked" on read during a long INSERT batch.
@@ -137,7 +147,6 @@ def _db():
     # `source_date` / `import_version` stamps on translations. When the layout
     # changes, bump this and add the migration steps in an `if ver < N`
     # block so existing user DBs upgrade in place.
-    ver = conn.execute('PRAGMA user_version').fetchone()[0]
     if ver < 1:
         conn.execute('PRAGMA user_version = 1')
     if ver < 2:
@@ -176,6 +185,7 @@ def _db():
         conn.execute('PRAGMA user_version = 5')
     conn.commit()
     _conn_local.conn = conn
+    _conn_local.path = _DB
     return conn
 
 # ── Public API ────────────────────────────────────────────────────────────────

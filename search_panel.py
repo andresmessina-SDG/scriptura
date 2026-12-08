@@ -987,7 +987,9 @@ class SearchPanel(Gtk.Box):
             return False
         n = len(self._results)
         if prev:
-            self._current_idx = (self._current_idx - 1) % n
+            self._current_idx = (
+                n - 1 if self._current_idx < 0
+                else (self._current_idx - 1) % n)
         else:
             self._current_idx = (self._current_idx + 1) % n
         book, ch, v, _text = self._results[self._current_idx]

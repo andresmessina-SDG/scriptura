@@ -149,6 +149,24 @@ def overlaps(a: dict, b: dict) -> bool:
             and _key(b) <= _key(a, True))
 
 
+@functools.cache
+def _sections_by_book() -> dict[str, tuple[tuple[str, tuple[tuple[int, int, int, int], ...]], ...]]:
+    """Gospel code → ((sid, ((sc, sv, ec, ev), ...)), ...) in Robertson order."""
+    by_book: dict[str, list[tuple[str, tuple[tuple[int, int, int, int], ...]]]] = {}
+    for s in data().get('sections', []):
+        sid = str(s['id'])
+        per_book: dict[str, list[tuple[int, int, int, int]]] = {}
+        for r in s['refs']:
+            b = r['book']
+            if b in GOSPELS:
+                sc, sv = r['start']
+                ec, ev = r['end']
+                per_book.setdefault(b, []).append((sc, sv, ec, ev))
+        for b, spans in per_book.items():
+            by_book.setdefault(b, []).append((sid, tuple(spans)))
+    return {b: tuple(items) for b, items in by_book.items()}
+
+
 def section_for_verse(book: str, chapter: int, verse: int) -> str | None:
     """The section a Gospel verse (app book name) falls in: the first in
     Robertson's order whose passages hold it, or the one a verse he left
@@ -156,10 +174,11 @@ def section_for_verse(book: str, chapter: int, verse: int) -> str | None:
     code = next((c for c, name in BOOK.items() if name == book), None)
     if code not in GOSPELS:
         return None
-    here = {'book': code, 'start': [chapter, verse], 'end': [chapter, verse]}
-    for s in data().get('sections', []):
-        if any(overlaps(r, here) for r in s['refs']):
-            return str(s['id'])
+    pt = (chapter, verse)
+    for sid, spans in _sections_by_book().get(code, ()):
+        for sc, sv, ec, ev in spans:
+            if (sc, sv) <= pt <= (ec, ev):
+                return sid
     loose = data().get('no_section', {}).get(f'{code} {chapter}:{verse}')
     return loose['attach_to'] if loose else None
 
@@ -225,11 +244,14 @@ def verses_of(span: dict) -> list[tuple[str, int, int]]:
     book = BOOK[span['book']]
     (c, v), (c2, v2) = span['start'], span['end']
     out = []
+    vc = verse_count(book, c)
     while (c, v) <= (c2, v2):
         out.append((book, c, v))
         v += 1
-        if v > verse_count(book, c):
+        if v > vc:
             c, v = c + 1, 1
+            if c <= c2:
+                vc = verse_count(book, c)
     return out
 
 
@@ -240,6 +262,18 @@ def _eusebius() -> dict[str, dict]:
     return {e['id']: e for e in data().get('eusebius', [])}
 
 
+@functools.cache
+def _eusebius_by_book() -> dict[str, tuple[tuple[tuple[int, int], tuple[int, int], str], ...]]:
+    """Gospel code → ((start, end, eid), ...) for fast overlap lookup."""
+    by_book: dict[str, list[tuple[tuple[int, int], tuple[int, int], str]]] = {}
+    for e in _eusebius().values():
+        sp = e['span']
+        sc, sv = sp['start']
+        ec, ev = sp['end']
+        by_book.setdefault(sp['book'], []).append(((sc, sv), (ec, ev), e['id']))
+    return {b: tuple(items) for b, items in by_book.items()}
+
+
 def _eus_order(eid: str) -> tuple[int, int]:
     g, n = eid.split('.')
     return int(g), int(n)
@@ -248,10 +282,20 @@ def _eus_order(eid: str) -> tuple[int, int]:
 @functools.cache
 def eusebian_sections(sid: str) -> tuple[str, ...]:
     """Eusebius's sections that overlap this Robertson section."""
-    spans = [r for rs in gospel_spans(sid).values() for r in rs]
-    return tuple(sorted((e['id'] for e in _eusebius().values()
-                         if any(overlaps(e['span'], r) for r in spans)),
-                        key=_eus_order))
+    by_book = _eusebius_by_book()
+    found: set[str] = set()
+    for b, spans in gospel_spans(sid).items():
+        eus_list = by_book.get(b, ())
+        if not eus_list:
+            continue
+        bounds = [((r['start'][0], r['start'][1]), (r['end'][0], r['end'][1]))
+                  for r in spans]
+        for es, ee, eid in eus_list:
+            for rs, re_ in bounds:
+                if es <= re_ and rs <= ee:
+                    found.add(eid)
+                    break
+    return tuple(sorted(found, key=_eus_order))
 
 
 def canon(table: str) -> str:

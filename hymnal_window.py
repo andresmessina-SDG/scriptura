@@ -317,13 +317,22 @@ class _Incipit(Gtk.Widget):
         super().__init__(valign=Gtk.Align.CENTER, halign=Gtk.Align.END,
                          accessible_role=Gtk.AccessibleRole.PRESENTATION)
         self.add_css_class('hymnal-incipit')
-        self._system: engraving.System | None = None
+        self._hymn_id = ''
+        #: whether the hymn has its tune, which the closed mark says; the
+        #: bars themselves are engraved only when the row opens (4.7ms a
+        #: tune, for 200 rows the list binds on every keystroke)
+        self.has_tune = False
         self.open = False
 
-    def set_hymn(self, hymn_id: str) -> None:
-        self._system = _opening_bars(hymn_id)
-        self.set_visible(self._system is not None)
+    def set_hymn(self, h: dict) -> None:
+        self._hymn_id = h['id']
+        self.has_tune = hymnal.melody(h) is not None
+        self.set_visible(self.has_tune)
         self.queue_resize()
+
+    @property
+    def _system(self) -> engraving.System | None:
+        return _opening_bars(self._hymn_id) if self.has_tune else None
 
     def set_open(self, on: bool) -> None:
         if on != self.open:
@@ -343,14 +352,15 @@ class _Incipit(Gtk.Widget):
 
     def _bars_end(self) -> float:
         """Where the last whole bar that fits ends, in pixels; 0 if none."""
-        assert self._system is not None
+        system = self._system
+        assert system is not None
         space = _incipit_space()
         room = self.get_width() - space // 2 - 1
-        ends = [e.x for e in self._system.events if e.kind == 'bar'] + [self._system.width]
+        ends = [e.x for e in system.events if e.kind == 'bar'] + [system.width]
         return max((x * space for x in ends if x * space <= room), default=0.0)
 
     def do_snapshot(self, snapshot):
-        if self._system is None:
+        if not self.has_tune:
             return
         color = self.get_color()
         end = self._bars_end() if self.open else 0.0
@@ -383,7 +393,9 @@ class _Incipit(Gtk.Widget):
         cr.set_source_rgba(color.red, color.green, color.blue, color.alpha)
         cr.translate(left + space // 2, 0.5)
         cr.scale(space, space)
-        self._system.draw(cr, lambda *_a: None, space, _STAFF_INK)
+        system = self._system
+        assert system is not None
+        system.draw(cr, lambda *_a: None, space, _STAFF_INK)
 
 
 def _incipit_space() -> int:
@@ -428,13 +440,19 @@ class _Row(Gtk.Box):
             self.append(part)
         # the row the pointer or the keys are on opens its tune
         self._watched: Gtk.Widget | None = None
+        self._watched_handler: int = 0
         self.connect('notify::parent', self._on_parent)
 
     def _on_parent(self, *_a) -> None:
         parent = self.get_parent()
-        if parent is not None and parent is not self._watched:
-            self._watched = parent
-            parent.connect('state-flags-changed', self._on_state)
+        if parent is self._watched:
+            return
+        if self._watched is not None and self._watched_handler:
+            self._watched.disconnect(self._watched_handler)
+            self._watched_handler = 0
+        self._watched = parent
+        if parent is not None:
+            self._watched_handler = parent.connect('state-flags-changed', self._on_state)
 
     def _on_state(self, row: Gtk.Widget, _old) -> None:
         on = bool(row.get_state_flags() & (Gtk.StateFlags.PRELIGHT | Gtk.StateFlags.FOCUSED))
@@ -457,7 +475,7 @@ class _Row(Gtk.Box):
         self.title.set_markup(_index_line(h, query))
         self.set_tooltip_text('\n'.join(x for x in (h['title'], h.get('first', ''), *_meta(h)) if x))
         self.who.set_markup(_who(h, query))
-        self.incipit.set_hymn(h['id'])
+        self.incipit.set_hymn(h)
         self.set_narrow(narrow)
         if self.incipit.open:
             # bound anew under the pointer (the list scrolled): this title's
@@ -468,7 +486,7 @@ class _Row(Gtk.Box):
     def set_narrow(self, narrow: bool) -> None:
         """In a narrow window a row is its title alone."""
         self.who.set_visible(not narrow)
-        self.incipit.set_visible(not narrow and self.incipit._system is not None)
+        self.incipit.set_visible(not narrow and self.incipit.has_tune)
 
 
 def _word_layout(cr: cairo.Context, font: Pango.FontDescription, text: str) -> Pango.Layout:
@@ -491,6 +509,86 @@ def _word_measure(family: str) -> engraving.Measure:
         wide = _word_layout(cr, font, text).get_size()[0] / Pango.SCALE
         return float(wide / 100 * engraving.WORD_EM)
     return measure
+
+
+class _Edge(Gtk.Button):
+    """One side of a hymn that turns pages: the leaf's gilt edge, a line of
+    gold for each page that lies that way, parted at the middle by the mark
+    of a turn. The whole height of the side turns the page, so a hand
+    reaching for it does not have to aim."""
+
+    def __init__(self, step: int, gold, stand: Gtk.ScrolledWindow):
+        super().__init__(width_request=_SIDE, focus_on_click=False,
+                         halign=Gtk.Align.END if step > 0 else Gtk.Align.START)
+        self.add_css_class('hymn-edge')
+        self.add_css_class('next' if step > 0 else 'back')
+        self.step = step
+        self.leaves = 0
+        self._gold = gold
+        self._stand = stand
+        # no tooltip: the side is too tall for one not to land on the music
+        set_accessible_label(self, _('Next page') if step > 0 else _('Previous page'))
+        self._area = Gtk.DrawingArea()
+        self._area.set_draw_func(self._draw)
+        self.set_child(self._area)
+        self.connect('state-flags-changed', lambda *_a: self._area.queue_draw())
+        # the wheel over an edge scrolls the page under it, as it would
+        # without the edge (a stanza taller than the page scrolls)
+        wheel = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
+        wheel.connect('scroll', self._on_wheel)
+        self.add_controller(wheel)
+
+    def _on_wheel(self, ctl, _dx: float, dy: float) -> bool:
+        adj = self._stand.get_vadjustment()
+        if adj.get_upper() - adj.get_page_size() <= 0:
+            return False
+        if ctl.get_unit() != Gdk.ScrollUnit.SURFACE:
+            dy *= adj.get_page_size() ** (2 / 3)   # as GtkScrolledWindow does
+        adj.set_value(adj.get_value() + dy)
+        return True
+
+    def set_leaves(self, n: int) -> None:
+        self.leaves = n
+        if not n:
+            # hidden under the hand that turned to the last page, it must
+            # not come back lit when the hand has gone
+            self.unset_state_flags(Gtk.StateFlags.PRELIGHT | Gtk.StateFlags.ACTIVE)
+        self.set_visible(n > 0)
+        self._area.queue_draw()
+
+    def _draw(self, _area, cr, w: int, h: int) -> None:
+        ink = self.get_color()
+        gold = self._gold() or ink
+        lit = bool(self.get_state_flags() & (Gtk.StateFlags.PRELIGHT
+                                             | Gtk.StateFlags.FOCUS_VISIBLE))
+        mid = h / 2
+        # the edge stands beside the words, from the top of the leaf to its
+        # foot, and parts for the mark
+        top, bottom, part = 18.5, h - 18.5, 30
+        out = w - 7.5 if self.step > 0 else 7.5
+        cr.set_line_width(1)
+        cr.set_source_rgba(gold.red, gold.green, gold.blue, 1 if lit else 0.75)
+        for i in range(min(self.leaves, 5)):
+            # each leaf a little shorter than the one over it, as an edge is
+            x = out - 3 * i if self.step > 0 else out + 3 * i
+            inset = 3 * i
+            for a, b in ((top + inset, mid - part), (mid + part, bottom - inset)):
+                if b > a:
+                    cr.move_to(x, a)
+                    cr.line_to(x, b)
+        cr.stroke()
+        # the mark: a tall, thin angle in the ink, pointing the way it turns
+        cx, half, reach = w / 2 + (0.5 if self.step > 0 else -0.5), 16, 5.5
+        if self.get_state_flags() & Gtk.StateFlags.ACTIVE:
+            cx += 2 * self.step      # pressed: it gives the way it turns
+        cr.set_source_rgba(ink.red, ink.green, ink.blue, 0.9 if lit else 0.55)
+        cr.set_line_width(1.5)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        cr.move_to(cx - reach * self.step, mid - half)
+        cr.line_to(cx + reach * self.step, mid)
+        cr.line_to(cx - reach * self.step, mid + half)
+        cr.stroke()
 
 
 class _Stand(Gtk.ScrolledWindow):
@@ -671,6 +769,10 @@ class HymnalWindow(Adw.Window):
         return Adw.NavigationPage(title=_('Hymnal'), tag='list', child=view)
 
     def _on_search_changed(self, entry):
+        # the field says it changed as the window opens, the text still
+        # empty: the list it would bind again is the one just bound
+        if entry.get_text() == self._query:
+            return
         self._query = entry.get_text()
         self._refilter()
 
@@ -805,23 +907,6 @@ class HymnalWindow(Adw.Window):
         running = Gtk.Label(label=_running_head(h), ellipsize=Pango.EllipsizeMode.END)
         running.add_css_class('hymn-kicker')
         bar.set_title_widget(running)
-        # Pages, for a hymn too long for one screen: these buttons, or Space,
-        # Page Down and the arrows, which a page-turner pedal sends.
-        self._turns = Gtk.Box(spacing=6)
-        self._prev = Gtk.Button(icon_name='scriptura-go-previous-symbolic')
-        self._prev.add_css_class('flat')
-        self._prev.set_tooltip_text(_('Previous page'))
-        set_accessible_label(self._prev, _('Previous page'))
-        self._prev.connect('clicked', lambda _b: self.turn(-1))
-        self._next = Gtk.Button(icon_name='scriptura-go-next-symbolic')
-        self._next.add_css_class('flat')
-        self._next.set_tooltip_text(_('Next page'))
-        set_accessible_label(self._next, _('Next page'))
-        self._next.connect('clicked', lambda _b: self.turn(1))
-        for part in (self._prev, self._next):
-            self._turns.append(part)
-        self._turns.set_visible(False)
-        bar.pack_end(self._turns)
         copy = Gtk.Button(icon_name='scriptura-edit-copy-symbolic')
         copy.set_tooltip_text(_('Copy the words'))
         set_accessible_label(copy, _('Copy the words'))
@@ -855,7 +940,16 @@ class HymnalWindow(Adw.Window):
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         body.append(self._stand)
         body.append(self._foot)
-        view.set_content(body)
+        # Pages, for a hymn too long for one screen: the leaf's edges, or
+        # Space, Page Down and the arrows, which a page-turner pedal sends.
+        leaf = Gtk.Overlay(child=body)
+        self._edges = (_Edge(-1, self._gold, self._stand),
+                       _Edge(1, self._gold, self._stand))
+        for edge in self._edges:
+            edge.set_visible(False)
+            edge.connect('clicked', lambda e: self.turn(e.step))
+            leaf.add_overlay(edge)
+        view.set_content(leaf)
         page = Adw.NavigationPage(title=h['title'], tag='hymn', child=view)
         if self._nav.get_visible_page() is not None and \
                 self._nav.get_visible_page().get_tag() == 'hymn':
@@ -1109,9 +1203,8 @@ class HymnalWindow(Adw.Window):
                 self._write_css()
         self._lay_out(columns, self._pages[index])
         many = len(self._pages) > 1
-        self._turns.set_visible(many)
-        self._prev.set_sensitive(index > 0)
-        self._next.set_sensitive(index < len(self._pages) - 1)
+        self._edges[0].set_leaves(index)
+        self._edges[1].set_leaves(len(self._pages) - 1 - index)
         last = index == len(self._pages) - 1
         self._where.set_label(f'{index + 1} / {len(self._pages)}' + ('' if last else '  →')
                               if many else '')
@@ -1750,13 +1843,20 @@ def _initial(h: dict) -> str:
 
 def _index_line(h: dict, query: str) -> str:
     """A hymn in the index, as markup: the title, then in italic its first
-    line, unless that begins with the title or the title is what matched."""
+    line, unless that begins with the title or the title is what matched.
+    A text the index holds twice says what tells the two apart: the Open
+    Hymnal's copies their tunes where it has two ("Hamburg", "Duke
+    Street"); a book's copy, where no first line shows, where it stands
+    ("Watts, Psalm 90, part 1")."""
     line = _marked(h['title'], query)
+    books = _alike().get(h['id'], ())
+    apart = GLib.markup_escape_text(_meta(h)[1]) \
+        if (h['book'] != 'openhymnal' and books) or books.count('openhymnal') > 1 else ''
     first = re.sub(r'[,;:.]$', '', h.get('first', '')).lstrip('[')
-    if hymnal.fold(first).startswith(hymnal.fold(h['title'])):
-        return line
-    if hymnal.fold(query) and hymnal.match_span(h['title'], query) is not None:
-        return line
+    if h['book'] == 'openhymnal' and apart \
+            or hymnal.fold(first).startswith(hymnal.fold(h['title'])) \
+            or hymnal.fold(query) and hymnal.match_span(h['title'], query) is not None:
+        return f'{line}<span alpha="62%"><i>   {apart}</i></span>' if apart else line
     return f'{line}<span alpha="62%"><i>   {_marked(first, query)}</i></span>' if first else line
 
 
@@ -1783,8 +1883,7 @@ def _who(h: dict, query: str) -> str:
 
 
 def _by(h: dict) -> str:
-    """Who wrote a hymn, for the index; where in its book it stands, when
-    the book has two alike by one hand."""
+    """Who wrote a hymn, for the index."""
     who: str = h.get('author', '')
     if re.fullmatch(r'attr|attributed to St', who, re.IGNORECASE):
         # the name is after the stop it was cut at
@@ -1805,8 +1904,6 @@ def _by(h: dict) -> str:
         return _('Anonymous')
     who = _BEFORE_NAME.sub('', who)
     who = re.split(r'[,;(]|\.\s(?=\s|These)', who)[0].strip()
-    if h['book'] != 'openhymnal' and h['id'] in _alike():
-        return _meta(h)[1]
     return who[:1].upper() + who[1:]
 
 
@@ -1816,13 +1913,16 @@ _BEFORE_NAME = re.compile(
 
 
 @functools.cache
-def _alike() -> frozenset[str]:
-    """The hymns another has the title, first line and author of."""
-    found: dict[tuple, list[str]] = {}
+def _alike() -> dict[str, tuple[str, ...]]:
+    """The hymns another has the first line and author of ("Jesus Shall
+    Reign" and Watts's "Jesus shall reign where'er the sun"), each with the
+    books of all that share them."""
+    found: dict[tuple, list[dict]] = {}
     for h in hymnal.hymns():
-        key = hymnal.fold(h['title']), hymnal.fold(h.get('first', '')), h.get('author', '')
-        found.setdefault(key, []).append(h['id'])
-    return frozenset(i for ids in found.values() if len(ids) > 1 for i in ids)
+        if h['_first']:
+            found.setdefault((h['_first'], h.get('author', '')), []).append(h)
+    return {h['id']: tuple(x['book'] for x in group)
+            for group in found.values() if len(group) > 1 for h in group}
 
 
 def _in_one(lines: list[str]) -> str:

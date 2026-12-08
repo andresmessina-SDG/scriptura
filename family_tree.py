@@ -154,6 +154,10 @@ class FamilyTree:
         self._views.connect('notify::active-name',
                             lambda _g, _p: self._on_view(None))
         self._list_btn.connect('toggled', self._on_view)
+        # The drawing is built when it is first seen, not with the pane: a
+        # pane that opens on a Bible would lay out every family for nothing
+        # (0.18s of a launch, two panes).
+        box.connect('map', lambda _w: self._show_view())
         self._show_view()
 
     # ── the pane's calls ─────────────────────────────────────────────────
@@ -244,6 +248,8 @@ class FamilyTree:
         self._show_hint()
         if not family:
             self._stack.set_visible_child_name('read' if read else 'line')
+            return
+        if not self.widget.get_mapped():
             return
         self._ensure_family()
         self._stack.set_visible_child_name(

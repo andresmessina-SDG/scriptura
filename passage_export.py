@@ -426,6 +426,10 @@ def attribution(module: str) -> str:
             if name else _('Text from {module}.').format(module=label))
 
 
+_DESC_SPLIT_RE = re.compile(r'\s*[(,]')
+_ATX_HEADING_RE = re.compile(r'^(#{1,6})(\s+\S)')
+
+
 def _short_name(description: str) -> str:
     """The translation's name, without the cataloguing tail.
 
@@ -439,7 +443,7 @@ def _short_name(description: str) -> str:
     on heuristic taming — and it is deliberately conservative: it only ever
     cuts, so the worst case is a name that keeps a word too many.
     """
-    cut = re.split(r'\s*[(,]', description.strip(), maxsplit=1)[0]
+    cut = _DESC_SPLIT_RE.split(description.strip(), maxsplit=1)[0]
     return cut.strip() or description.strip()
 
 
@@ -641,7 +645,7 @@ def build_annotations(rows: list[dict[str, Any]], module: str, *,
             part = series.get('part')
             named = (_('{series}, part {n}').format(series=series['name'],
                                                     n=part)
-                     if isinstance(part, int) else series['name'])
+                     if type(part) is int else series['name'])
             lines.append('')
             lines.append(_md(named, markdown))
         if cite:
@@ -722,7 +726,7 @@ def _demote_headings(body: str, under: int = 2) -> str:
     """
     out = []
     for line in body.split('\n'):
-        m = re.match(r'^(#{1,6})(\s+\S)', line)
+        m = _ATX_HEADING_RE.match(line)
         if m:
             level = min(len(m.group(1)) + under, 6)
             line = '#' * level + line[len(m.group(1)):]
