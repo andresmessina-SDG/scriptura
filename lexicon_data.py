@@ -26,7 +26,6 @@ import os
 import re
 import sqlite3
 import unicodedata
-import urllib.request
 import zlib
 from typing import Callable, Optional
 
@@ -97,6 +96,7 @@ def download_and_build(
         done_bytes = 0
         totals = _content_lengths() if on_progress else []
         total_bytes = sum(totals) if totals and all(totals) else 0
+        import urllib.request
         for table, url in _URLS.items():
             batch: list[tuple[str, ...]] = []
             req = urllib.request.Request(
@@ -149,6 +149,7 @@ def download_and_build(
 
 
 def _content_lengths() -> list[int]:
+    import urllib.request
     sizes = []
     for url in _URLS.values():
         try:

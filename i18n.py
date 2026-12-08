@@ -7,7 +7,13 @@ never imported them pass its tests on the names the test run lent it.
 """
 import datetime as _dt
 import gettext as _gettext
+import os as _os
 from collections.abc import Callable
+
+# Direct access to CPython's underlying bytes env dict avoids four
+# fsencode/fsdecode round trips per `_()` call while still seeing every
+# `os.environ[...]` / `monkeypatch.setenv` mutation immediately.
+_ENV_DATA: dict[bytes, bytes] | None = getattr(_os.environ, '_data', None)
 
 #: The app's gettext domain, shared by main's bootstrap and the switcher.
 DOMAIN = 'scriptura'
@@ -23,13 +29,13 @@ DOMAIN = 'scriptura'
 #: Keyed on the environment rather than invalidated by hand, so the promise
 #: the switcher relies on still holds — these re-read the environment, they
 #: just stop re-reading the disk when nothing has changed.
-_env_key: tuple[str | None, ...] | None = None
+_env_key: tuple[object, ...] | None = None
 _catalogue_cache: _gettext.NullTranslations | None = None
 _lang_cache: str | None = None
-_lang_key: tuple[str | None, ...] | None = None
+_lang_key: tuple[object, ...] | None = None
 
 
-def _env() -> tuple[str | None, ...]:
+def _env() -> tuple[object, ...]:
     """Everything that decides which catalogue answers.
 
     The locale directory belongs in the key as much as the environment does:
@@ -38,9 +44,12 @@ def _env() -> tuple[str | None, ...]:
     directory — which is how the existing ui-language tests caught this cache
     the first time it was written.
     """
-    import os
-    return (os.environ.get('LANGUAGE'), os.environ.get('LC_ALL'),
-            os.environ.get('LC_MESSAGES'), os.environ.get('LANG'),
+    if _ENV_DATA is not None:
+        return (_ENV_DATA.get(b'LANGUAGE'), _ENV_DATA.get(b'LC_ALL'),
+                _ENV_DATA.get(b'LC_MESSAGES'), _ENV_DATA.get(b'LANG'),
+                localedir())
+    return (_os.environ.get('LANGUAGE'), _os.environ.get('LC_ALL'),
+            _os.environ.get('LC_MESSAGES'), _os.environ.get('LANG'),
             localedir())
 
 
@@ -125,11 +134,10 @@ def localedir() -> str:
     """
     global _localedir_cache
     if _localedir_cache is None:
-        import os
-        here = os.path.dirname(os.path.abspath(__file__))
-        installed = os.path.join(here, '..', 'locale')
-        _localedir_cache = (installed if os.path.isdir(installed)
-                            else os.path.join(here, 'locale'))
+        here = _os.path.dirname(_os.path.abspath(__file__))
+        installed = _os.path.join(here, '..', 'locale')
+        _localedir_cache = (installed if _os.path.isdir(installed)
+                            else _os.path.join(here, 'locale'))
     return _localedir_cache
 
 
@@ -273,18 +281,31 @@ def month_name(month: int) -> str:
     using it for the other; a nominative set can be added beside this one
     if a surface ever wants it.
     """
-    return (C_('month, in a date', 'January'),
-            C_('month, in a date', 'February'),
-            C_('month, in a date', 'March'),
-            C_('month, in a date', 'April'),
-            C_('month, in a date', 'May'),
-            C_('month, in a date', 'June'),
-            C_('month, in a date', 'July'),
-            C_('month, in a date', 'August'),
-            C_('month, in a date', 'September'),
-            C_('month, in a date', 'October'),
-            C_('month, in a date', 'November'),
-            C_('month, in a date', 'December'))[month - 1]
+    if month == 1:
+        return C_('month, in a date', 'January')
+    if month == 2:
+        return C_('month, in a date', 'February')
+    if month == 3:
+        return C_('month, in a date', 'March')
+    if month == 4:
+        return C_('month, in a date', 'April')
+    if month == 5:
+        return C_('month, in a date', 'May')
+    if month == 6:
+        return C_('month, in a date', 'June')
+    if month == 7:
+        return C_('month, in a date', 'July')
+    if month == 8:
+        return C_('month, in a date', 'August')
+    if month == 9:
+        return C_('month, in a date', 'September')
+    if month == 10:
+        return C_('month, in a date', 'October')
+    if month == 11:
+        return C_('month, in a date', 'November')
+    if month == 12:
+        return C_('month, in a date', 'December')
+    raise IndexError(month)
 
 
 def weekday_name(weekday: int) -> str:
@@ -300,13 +321,31 @@ def month_abbr(month: int) -> str:
     name and the abbreviation, one msgid for two translations — `mayo` and
     `may` in Spanish. Twelve pgettext lookups a call, at 0.06µs each.
     """
-    return (C_('month abbreviation', 'Jan'), C_('month abbreviation', 'Feb'),
-            C_('month abbreviation', 'Mar'), C_('month abbreviation', 'Apr'),
-            C_('month abbreviation', 'May'), C_('month abbreviation', 'Jun'),
-            C_('month abbreviation', 'Jul'), C_('month abbreviation', 'Aug'),
-            C_('month abbreviation', 'Sep'), C_('month abbreviation', 'Oct'),
-            C_('month abbreviation', 'Nov'), C_('month abbreviation', 'Dec')
-            )[month - 1]
+    if month == 1:
+        return C_('month abbreviation', 'Jan')
+    if month == 2:
+        return C_('month abbreviation', 'Feb')
+    if month == 3:
+        return C_('month abbreviation', 'Mar')
+    if month == 4:
+        return C_('month abbreviation', 'Apr')
+    if month == 5:
+        return C_('month abbreviation', 'May')
+    if month == 6:
+        return C_('month abbreviation', 'Jun')
+    if month == 7:
+        return C_('month abbreviation', 'Jul')
+    if month == 8:
+        return C_('month abbreviation', 'Aug')
+    if month == 9:
+        return C_('month abbreviation', 'Sep')
+    if month == 10:
+        return C_('month abbreviation', 'Oct')
+    if month == 11:
+        return C_('month abbreviation', 'Nov')
+    if month == 12:
+        return C_('month abbreviation', 'Dec')
+    raise IndexError(month)
 
 
 def format_date(date: _dt.date) -> str:

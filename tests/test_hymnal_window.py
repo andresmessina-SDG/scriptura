@@ -94,6 +94,16 @@ def test_a_row_has_the_first_bars_of_its_tune():
     assert row.incipit.get_visible()
 
 
+def test_a_closed_row_engraves_no_bars():
+    # the list binds 200 rows a keystroke, and a tune's bars cost 4.7ms
+    hw._opening_bars.cache_clear()
+    row = _bound('amazing grace', letter='A')
+    assert row.incipit.has_tune and hw._opening_bars.cache_info().currsize == 0
+    row.incipit.set_open(True)
+    assert row.incipit._system is not None
+    assert hw._opening_bars.cache_info().currsize == 1
+
+
 def test_the_first_bars_grow_with_large_text(monkeypatch):
     row = _bound('amazing grace', letter='A')
     monkeypatch.setattr(hw, '_dots', lambda: 1.5)
@@ -129,7 +139,25 @@ def test_no_author_is_a_fragment_of_a_credit():
     assert hw._by(_by_title('Come Holy Spirit, Lord Our God')) == 'Martin Luther'
     # two of Watts's that are alike say where each is
     alike = [h for h in hymnal.hymns() if h['title'] == 'The Lord Jehovah reigns']
-    assert len({hw._by(h) for h in alike}) == len(alike) == 2
+    assert len({hw._index_line(h, '') for h in alike}) == len(alike) == 2
+
+
+def test_one_text_twice_is_told_apart_in_the_index():
+    """A text in two books, or set to two tunes, never shows two rows alike:
+    the book's copy says where it stands, the Open Hymnal's its tune."""
+    seen = {(hw._index_line(h, ''), hw._by(h)) for h in hymnal.hymns() if h['id'] in hw._alike()}
+    assert len(seen) == len(hw._alike())
+    reign = [h for h in hymnal.hymns() if h['_first'].startswith('jesus shall reign where')]
+    assert sum('<i>   Watts, Psalm 72, part 2</i>' in hw._index_line(h, '') for h in reign) == 1
+    # the Open Hymnal's copies of one text name their tunes after the title
+    survey = [h for h in hymnal.hymns() if h['_first'].startswith('when i survey the wondrous')]
+    lines = {hw._index_line(h, '') for h in survey if h['book'] == 'openhymnal'}
+    assert len(lines) == 4 and any('<i>   Hamburg</i>' in x for x in lines)
+    assert {hw._by(h) for h in survey} == {'Isaac Watts'}
+    # a book's copy with a title of its own shows its first line, and the
+    # search that found it there
+    olney = hymnal.by_id('olney:1-41')
+    assert '<b>Amazing grace</b>' in hw._index_line(olney, 'amazing grace')
 
 
 def test_punctuation_alone_is_no_search(win):
@@ -237,14 +265,36 @@ def test_turning_pages_with_the_pedal_keys(win):
     win._show_page(0)
     # the page's foot says where it is, and that it goes on
     assert win._where.get_label() == '1 / 3  →' and win._where.get_visible()
+    # and its edges hold a leaf for each page on that side, and turn them
+    back, on = win._edges
+    assert not back.get_visible() and on.get_visible() and on.leaves == 2
+    on.emit('clicked')
+    assert win._page == 1 and back.leaves == 1 and on.leaves == 1
+    back.emit('clicked')
+    assert win._page == 0
     assert win._on_key(None, Gdk.KEY_Page_Down, 0, 0) and win._page == 1
     assert win._on_key(None, Gdk.KEY_Right, 0, 0) and win._page == 2
-    assert win._where.get_label() == '3 / 3'
+    assert win._where.get_label() == '3 / 3' and not on.get_visible()
     assert not win.turn(1) and win._page == 2
     win._on_key(None, Gdk.KEY_Page_Up, 0, 0)
     assert win._page == 1
     win._on_key(None, Gdk.KEY_Home, 0, 0)
     assert win._page == 0
+
+
+def test_the_wheel_over_an_edge_scrolls_the_page_beneath(win):
+    from gi.repository import Gdk
+    win.open_hymn(hymnal.hymns()[0])
+    adj = win._stand.get_vadjustment()
+    edge = win._edges[1]
+
+    class Wheel:
+        def get_unit(self):
+            return Gdk.ScrollUnit.SURFACE
+    adj.configure(0, 0, 100, 1, 10, 100)
+    assert not edge._on_wheel(Wheel(), 0, 30)       # nothing to scroll
+    adj.configure(0, 0, 300, 1, 10, 100)
+    assert edge._on_wheel(Wheel(), 0, 30) and adj.get_value() == 30
 
 
 def test_the_first_column_is_the_longer():

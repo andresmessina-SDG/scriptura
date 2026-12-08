@@ -130,10 +130,14 @@ def rows_for(ref, installed):
     return rows
 
 
+_WORD_STRIP_RE = re.compile(r'\W')
+_TOKEN_RE = re.compile(r'\S+|\s+')
+
+
 def _word_key(token):
     """What a word is compared by: its letters, whatever its case or the
     punctuation around it ("World," and "world" are one word)."""
-    return re.sub(r'\W', '', token.lower())
+    return _WORD_STRIP_RE.sub('', token.lower())
 
 
 def marked(text, before):
@@ -141,12 +145,12 @@ def marked(text, before):
     so the words that differ from the Bible above keep full ink. Word by
     word, in order: a moved word counts as a difference. With no `before`
     (the first Bible) nothing fades."""
-    tokens = re.findall(r'\S+|\s+', text)
     if not before:
         return GLib.markup_escape_text(text)
-    words = [(i, _word_key(t)) for i, t in enumerate(tokens)
-             if not t.isspace() and _word_key(t)]
-    prior = [_word_key(t) for t in before.split() if _word_key(t)]
+    tokens = _TOKEN_RE.findall(text)
+    words = [(i, k) for i, t in enumerate(tokens)
+             if not t.isspace() and (k := _word_key(t))]
+    prior = [k for t in before.split() if (k := _word_key(t))]
     shared = set()
     matcher = difflib.SequenceMatcher(None, prior, [k for _i, k in words],
                                       autojunk=False)

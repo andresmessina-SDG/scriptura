@@ -1301,9 +1301,10 @@ class AnnotationsWindow(Adw.Window):
 
         # The appendix too, or a note taken in Tobit would be missing from
         # the filter that is supposed to list every book the store holds.
+        present_books = {b for e in self._entries for b in _books_of(e)}
         book_keys = [b for b in (sword_bridge._ALL_BOOKS
                                  + list(sword_bridge.DEUTEROCANON))
-                     if any(b in _books_of(e) for e in self._entries)]
+                     if b in present_books]
         all_tags = [_('All tags')] + sorted(
             {t for e in self._entries for t in e.get('tags', [])})
 

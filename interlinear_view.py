@@ -17,6 +17,7 @@ the first screenful paints immediately and navigation can never paint a
 stale chapter, and with line-packed layout the streamed-in tail can never
 move what's already on screen.
 """
+import functools
 import re
 
 import gi
@@ -69,6 +70,7 @@ class InterlinearReader:
         self._chapter = None
         self._verse_anchors = {}     # verse -> first cell widget (scroll targets)
         self._cells = []             # (cell_box, line_labels dict)
+        self._scroll_timer = None
         self._lines = self._load_line_prefs()
         self._build_widget()
 
@@ -80,6 +82,7 @@ class InterlinearReader:
 
     def _build_widget(self):
         self._root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self._root.connect('unrealize', lambda *_a: self._cancel_scroll())
 
         # Chip strip: which analysis lines show. Same capsule idiom as the
         # module picker's filter chips.
@@ -365,6 +368,7 @@ class InterlinearReader:
         self._cells.append((cell, labels))
 
     @staticmethod
+    @functools.lru_cache(maxsize=2048)
     def _decode_morph(morph):
         """'V-AAI-3S' (or compound 'P-1NS CONJ') → readable decode(s)."""
         parts = []
@@ -375,6 +379,7 @@ class InterlinearReader:
         return '  +  '.join(parts)
 
     @staticmethod
+    @functools.lru_cache(maxsize=2048)
     def _decode_heb_morph(morph):
         """'HR/Ncfsa' → per-morpheme decode. decode_hebrew_morph reads one
         segment at a time; the language tag H belongs to the first segment
@@ -441,6 +446,12 @@ class InterlinearReader:
         """Verse broadcast from the partner pane — scroll, don't re-render."""
         self._scroll_to_verse(verse)
 
+    def _cancel_scroll(self):
+        self._scroll_gen = getattr(self, '_scroll_gen', 0) + 1
+        if self._scroll_timer is not None:
+            GLib.source_remove(self._scroll_timer)
+            self._scroll_timer = None
+
     def _scroll_to_verse(self, verse):
         """Scroll so `verse` sits near the top. The FlowBox's height lands a
         layout pass (or several) after the last cell append, so a scroll
@@ -450,7 +461,7 @@ class InterlinearReader:
         newer scroll/render supersedes any pending poll via the gen.)"""
         if not verse:
             return   # nothing to anchor to — don't spin the poll for 4 s
-        self._scroll_gen = getattr(self, '_scroll_gen', 0) + 1
+        self._cancel_scroll()
         gen = self._scroll_gen
         state = {'last_upper': -1.0, 'ticks': 0, 'on_target': 0}
 
@@ -461,6 +472,7 @@ class InterlinearReader:
             upper = adj.get_upper()
             state['ticks'] += 1
             if state['ticks'] > 80:
+                self._scroll_timer = None
                 return GLib.SOURCE_REMOVE       # give up quietly
             anchor = self._verse_anchors.get(verse)
             if anchor is None:
@@ -490,11 +502,12 @@ class InterlinearReader:
                 # otherwise have exited.
                 state['on_target'] += 1
                 if state['on_target'] >= 2:
+                    self._scroll_timer = None
                     return GLib.SOURCE_REMOVE
                 return GLib.SOURCE_CONTINUE
             state['on_target'] = 0
             adj.set_value(target)
             return GLib.SOURCE_CONTINUE
 
-        GLib.timeout_add(50, attempt)
+        self._scroll_timer = GLib.timeout_add(50, attempt)
         return GLib.SOURCE_REMOVE

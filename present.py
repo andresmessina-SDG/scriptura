@@ -44,10 +44,10 @@ class PresentView(Gtk.Box):
         # the box but not its children — that was why the big font never
         # applied). The classes are used only here, so display scope is safe.
         self._css = Gtk.CssProvider()
-        display = Gdk.Display.get_default()
-        if display is not None:
-            Gtk.StyleContext.add_provider_for_display(
-                display, self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._css_display = None
+        self._attach_css()
+        self.connect('realize', lambda _w: self._attach_css())
+        self.connect('unrealize', lambda _w: self._detach_css())
 
         self._eyebrow = Gtk.Label()
         self._eyebrow.add_css_class('present-eyebrow')
@@ -164,6 +164,21 @@ class PresentView(Gtk.Box):
         surface is ever allocated) can still be measured and pre-fit — measure()
         needs no allocation, only a target height to fit within."""
         self._viewport_hint = max(0, int(height))
+
+    def _attach_css(self):
+        if self._css_display is not None:
+            return
+        display = self.get_display() or Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display, self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            self._css_display = display
+
+    def _detach_css(self):
+        if self._css_display is not None:
+            Gtk.StyleContext.remove_provider_for_display(
+                self._css_display, self._css)
+            self._css_display = None
 
     # ── Appearance ────────────────────────────────────────────────────────────
     def set_appearance(self, appearance):

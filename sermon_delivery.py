@@ -110,6 +110,7 @@ class DeliveryWindow(Adw.Window):
                                       buf.get_iter_at_offset(b))
         # Set on columns in `_fit`, once the type has a size to measure.
         self._tables = [(a, b) for a, b, tag in spans if tag == 'md-table']
+        self._table_tags: list[Gtk.TextTag] = []
         self._headings = [
             (buf.create_mark(None, buf.get_iter_at_offset(a), True), text[a:b])
             for a, b, tag in sorted(spans)
@@ -151,6 +152,7 @@ class DeliveryWindow(Adw.Window):
         self._tick = GLib.timeout_add_seconds(1, self._on_tick)
         self._on_tick()
         self.connect('close-request', self._on_close)
+        self.connect('destroy', lambda *_a: self._stop_tick())
         self._sync_place()
         self.fullscreen()
 
@@ -249,8 +251,16 @@ class DeliveryWindow(Adw.Window):
         Measured in bold, which the header is: a column set by its regular
         cells would let a bold header run into the next.
         """
-        layout = self._layout(face, size, Pango.Weight.BOLD)
+        if not self._tables:
+            return
         buf = self._view.get_buffer()
+        table = buf.get_tag_table()
+        bounds = buf.get_bounds()
+        for old in self._table_tags:
+            buf.remove_tag(old, *bounds)
+            table.remove(old)
+        self._table_tags.clear()
+        layout = self._layout(face, size, Pango.Weight.BOLD)
         for a, b in self._tables:
             start, end = buf.get_iter_at_offset(a), buf.get_iter_at_offset(b)
             widths: list[int] = []
@@ -267,7 +277,9 @@ class DeliveryWindow(Adw.Window):
             for i, w in enumerate(widths[:-1]):
                 x += w + size
                 stops.set_tab(i, Pango.TabAlign.LEFT, x)
-            buf.apply_tag(buf.create_tag(None, tabs=stops), start, end)
+            tag = buf.create_tag(None, tabs=stops)
+            self._table_tags.append(tag)
+            buf.apply_tag(tag, start, end)
 
     # ── Where the preacher is ───────────────────────────────────────────
 
@@ -359,10 +371,13 @@ class DeliveryWindow(Adw.Window):
         self._clock.set_tooltip_text(what)
         return GLib.SOURCE_CONTINUE
 
-    def _on_close(self, _win):
+    def _stop_tick(self):
         if self._tick:
             GLib.source_remove(self._tick)
             self._tick = 0
+
+    def _on_close(self, _win):
+        self._stop_tick()
         return False
 
 

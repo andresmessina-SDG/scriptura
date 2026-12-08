@@ -526,8 +526,11 @@ class WritingPageMixin:
             end = buf.get_iter_at_line(last + 1)[1]
         else:
             end = buf.get_end_iter()
-        for tag in self._LINE_TAGS:
-            buf.remove_tag_by_name(tag, start, end)
+        table_tags = buf.get_tag_table()
+        for name in self._LINE_TAGS:
+            t = table_tags.lookup(name)
+            if t is not None:
+                buf.remove_tag(t, start, end)
         for pool in (self._hangs, self._pads, self._rules):
             for tag in pool.values():
                 buf.remove_tag(tag, start, end)
@@ -560,23 +563,33 @@ class WritingPageMixin:
                     buf.apply_tag_by_name('md-bullet-mark', s, e)
                 if not revealed:
                     buf.apply_tag_by_name('md-hidden', s, e)
-            whole = (buf.get_iter_at_offset(at),
-                     buf.get_iter_at_offset(at + len(line)))
             if table and kind in ('', 'head'):
                 self._align_table(buf, table)
                 table = []
+            whole = None
             if kind in ('head', 'row'):
                 table.append((at, line, spans, revealed))
                 lead = journal_markup.table_lead(line)
                 if lead:
+                    whole = (buf.get_iter_at_offset(at),
+                             buf.get_iter_at_offset(at + len(line)))
                     buf.apply_tag(self._hang_tag(lead), *whole)
             elif kind == 'rule':
                 table.append((at, line, None, revealed))
             marker = '' if kind else journal_markup.line_marker(line)
-            if marker.startswith('#') and len(marker) in self._LEVEL_SCALE:
-                buf.apply_tag_by_name(f'md-level-{len(marker) - 1}', *whole)
-            if marker and (revealed or number):
-                buf.apply_tag(self._hang_tag(marker), *whole)
+            if marker:
+                is_heading = (marker.startswith('#')
+                              and len(marker) in self._LEVEL_SCALE)
+                need_hang = revealed or number
+                if is_heading or need_hang:
+                    if whole is None:
+                        whole = (buf.get_iter_at_offset(at),
+                                 buf.get_iter_at_offset(at + len(line)))
+                    if is_heading:
+                        buf.apply_tag_by_name(
+                            f'md-level-{len(marker) - 1}', *whole)
+                    if need_hang:
+                        buf.apply_tag(self._hang_tag(marker), *whole)
             at += len(line) + 1
         if table:
             self._align_table(buf, table)

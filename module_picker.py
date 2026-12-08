@@ -17,7 +17,6 @@ from gtk_utils import clear_children
 
 import bible_family
 import i18n
-import module_manager
 import re
 import sword_bridge
 import content
@@ -517,6 +516,7 @@ class ModulePicker:
         meta = [author] if author else []
         lang = content.normalise_language(info.get('language', ''))
         if lang and lang != i18n.current_language():
+            import module_manager
             raw = module_manager._LANG_NAMES.get(lang, '')
             meta.append(_(raw) if raw else lang)
         if info.get('version'):

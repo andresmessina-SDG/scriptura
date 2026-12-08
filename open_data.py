@@ -98,7 +98,7 @@ def _osis_to_vids(s):
         tb = _parse_osis_one(b)
         if not ta:
             return []
-        if not tb or ta[0] != tb[0] or ta[1] != tb[1]:
+        if not tb or ta[0] != tb[0] or ta[1] != tb[1] or tb[2] < ta[2]:
             return [_vid(*ta)]
         return [_vid(ta[0], ta[1], v) for v in range(ta[2], tb[2] + 1)]
     t = _parse_osis_one(s)
@@ -178,7 +178,7 @@ def _load_xref():
         data: dict[Any, Any] = {}
         with open(path, encoding='utf-8') as f:
             reader = csv.reader(f, delimiter='\t')
-            next(reader)
+            next(reader, None)
             for row in reader:
                 if len(row) < 2:
                     continue
@@ -290,7 +290,7 @@ def _load_topics():
         raw: dict[Any, Any] = {}
         with open(path, encoding='utf-8') as f:
             reader = csv.reader(f, delimiter='\t')
-            next(reader)
+            next(reader, None)
             for row in reader:
                 if len(row) < 3:
                     continue
@@ -314,6 +314,8 @@ def _load_topics():
 def get_topics(book, chapter, verse):
     """[topic, ...] sorted by relevance (top 10), or [] if not downloaded."""
     _load_topics()
+    if book not in _BOOK_IDX:
+        return []
     vid = _vid(book, chapter, verse)
     return (_topics or {}).get(vid, [])[:10]
 
@@ -420,11 +422,14 @@ def get_sources():
 def invalidate(source_id):
     global _xref, _topics, _dodson
     if source_id == 'cross_references':
-        _xref = None
+        with _xref_lock:
+            _xref = None
     elif source_id == 'topics':
-        _topics = None
+        with _topics_lock:
+            _topics = None
     elif source_id == 'dodson':
-        _dodson = None
+        with _dodson_lock:
+            _dodson = None
 
 
 def download_source(source_id, on_progress=None):
@@ -474,6 +479,8 @@ def download_source(source_id, on_progress=None):
             buf.seek(0)
             with zipfile.ZipFile(buf) as zf:
                 names = zf.namelist()
+                if not names:
+                    raise ValueError(f'Empty zip archive for {source_id}')
                 target = next(
                     (n for n in names if os.path.basename(n).lower() == src['dest'].lower()),
                     names[0]

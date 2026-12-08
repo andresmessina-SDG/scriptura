@@ -150,7 +150,7 @@ class HarmonyPage:
     def __init__(self, pane=None):
         self._pane = pane
         sel = settings.get('harmony_section') or None
-        self._sel: str | None = sel if harmony.section(sel or '') else None
+        self._sel: str | None = sel if sel and harmony.section(sel) else None
         self._lens = ('eusebius' if settings.get('harmony_lens') == 'eusebius'
                       else 'robertson')
         self._wide = True

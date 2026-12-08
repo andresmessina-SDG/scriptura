@@ -84,6 +84,14 @@ _STRONGS_CACHE_CAP = 500
 _strongs_cache: OrderedDict[str, Any] = OrderedDict()
 
 
+def _touch_chapter_cache(key):
+    """Move `key` to MRU across all four chapter caches in lockstep.
+    Caller holds _lock."""
+    for store in (_cache, _notes_cache, _headings_cache, _titles_cache):
+        if key in store:
+            store.move_to_end(key)
+
+
 def _cache_chapter(key, value, notes, headings, titles):
     """Insert a chapter render + its footnotes, section headings and psalm
     titles with LRU eviction (the caches stay in lockstep). Caller holds
@@ -96,11 +104,11 @@ def _cache_chapter(key, value, notes, headings, titles):
     _headings_cache.move_to_end(key)
     _titles_cache[key] = titles
     _titles_cache.move_to_end(key)
-    if len(_cache) > _CHAPTER_CACHE_CAP:
-        _cache.popitem(last=False)
-        _notes_cache.popitem(last=False)
-        _headings_cache.popitem(last=False)
-        _titles_cache.popitem(last=False)
+    while len(_cache) > _CHAPTER_CACHE_CAP:
+        evicted_key, _ = _cache.popitem(last=False)
+        _notes_cache.pop(evicted_key, None)
+        _headings_cache.pop(evicted_key, None)
+        _titles_cache.pop(evicted_key, None)
 
 
 def _cache_strong(strong_num, value):
@@ -162,6 +170,9 @@ def _index_is_valid(idx_path, module_name):
         return False
     return ver == 4 or _module_v11n(module_name) is None
 
+_STRIP_TAG_RE = re.compile(r'<[^>]+>')
+
+
 def _build_module_index(module_name, on_progress=None):
     """Build a fresh FTS5 index for module_name into a per-module SQLite file.
 
@@ -174,13 +185,13 @@ def _build_module_index(module_name, on_progress=None):
     Built into a sibling .tmp and atomically renamed, so a killed build
     leaves the previous index (or nothing) rather than a half-built file."""
     idx_path = _get_index_path(module_name)
-    os.makedirs(FTS_INDEX_DIR, exist_ok=True)
     tmp_path = idx_path + '.tmp'
-    if os.path.exists(tmp_path):
-        os.remove(tmp_path)
 
     conn = None
     try:
+        os.makedirs(FTS_INDEX_DIR, exist_ok=True)
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
         conn = sqlite3.connect(tmp_path)
         # Metadata columns UNINDEXED (stored, not searched); content indexed.
         # unicode61 gives word-boundary, case/diacritic-folded matching, shared
@@ -191,6 +202,9 @@ def _build_module_index(module_name, on_progress=None):
         conn.execute(f'PRAGMA user_version = {_FTS_INDEX_VERSION}')
         books = [*_ALL_BOOKS, *module_books(module_name)]
         total_books = len(books)
+        v11n = _module_v11n(module_name)
+        all_books_set = set(_ALL_BOOKS)
+        use_fast = load_chapter is _DEFAULT_LOAD_CHAPTER
         for i, book in enumerate(books, start=1):
             if on_progress:
                 try:
@@ -208,14 +222,15 @@ def _build_module_index(module_name, on_progress=None):
             # chapters render twice, so identical reversed refs dedupe.
             book_rows = []
             seen_refs = set()
-            v11n = _module_v11n(module_name)
             n_chapters = (chapter_count(book, module_name)
-                          if book in _ALL_BOOKS
+                          if book in all_books_set
                           else chapter_count_in(module_name, book))
             for ch in range(1, n_chapters + 1):
                 mapped = mapped_chapter(module_name, book, ch)
-                for v_num, html in load_chapter(module_name, book, ch):
-                    plain_text = re.sub(r'<[^>]+>', '', str(html))
+                verses = (_load_chapter_for_index(module_name, book, ch)
+                          if use_fast else load_chapter(module_name, book, ch))
+                for v_num, html in verses:
+                    plain_text = _STRIP_TAG_RE.sub('', str(html))
                     ref = (book, ch, v_num)
                     line = (_line_ref(module_name, book, ch, v_num)
                             if mapped and v11n else None)
@@ -320,7 +335,8 @@ def _reset():
 
 
 def module_names():
-    return sorted(str(k) for k in mgr().getModules().keys())
+    with _lock:
+        return sorted(str(k) for k in mgr().getModules().keys())
 
 
 def has_any_module():
@@ -346,13 +362,14 @@ def has_any_module():
 def module_language(module_name):
     """Return the 2/3-letter language code for a module ('en', 'grc',
     'heb', …) or '' if the module/config can't be read."""
-    try:
-        mod = mgr().getModule(module_name)
-        if mod is None:
+    with _lock:
+        try:
+            mod = mgr().getModule(module_name)
+            if mod is None:
+                return ''
+            return str(mod.getConfigEntry('Lang') or '').strip().lower()
+        except Exception:
             return ''
-        return str(mod.getConfigEntry('Lang') or '').strip().lower()
-    except Exception:
-        return ''
 
 
 def module_data_path(module_name):
@@ -394,6 +411,11 @@ _CONF_PAR = re.compile(r'\\+par(?:d(?![A-Za-z]))? ?|\\n')
 _CONF_CODE = re.compile(r'\\(?:qc|ql|qr) ?')
 _CONF_BREAK = re.compile(r'<(?:br|/?p)\b[^<>@]*>', re.I)
 _CONF_TAG = re.compile(r'</?(?:a|b|i|u|em|strong|span|font)\b[^<>@]*>', re.I)
+_CONF_ESC_QUOTE = re.compile(r"\\(?=['\"])")
+_CONF_TRAIL_BS = re.compile(r'\\(?:\s+|$)')
+_CONF_NL_SPACE = re.compile(r'[ \t]*\n[ \t]*')
+_CONF_MULTI_NL = re.compile(r'\n{3,}')
+_CONF_MULTI_SPACE = re.compile(r'[ \t]{2,}')
 
 
 def _conf_plain(text):
@@ -402,12 +424,12 @@ def _conf_plain(text):
         return text
     text = _CONF_PAR.sub('\n', text)
     text = _CONF_CODE.sub('', text)
-    text = re.sub(r"\\(?=['\"])", '', text)
-    text = re.sub(r'\\(?:\s+|$)', ' ', text)
+    text = _CONF_ESC_QUOTE.sub('', text)
+    text = _CONF_TRAIL_BS.sub(' ', text)
     text = _CONF_TAG.sub('', _CONF_BREAK.sub('\n', text))
-    text = re.sub(r'[ \t]*\n[ \t]*', '\n', text)
-    text = re.sub(r'\n{3,}', '\n\n', text)
-    return re.sub(r'[ \t]{2,}', ' ', text).strip()
+    text = _CONF_NL_SPACE.sub('\n', text)
+    text = _CONF_MULTI_NL.sub('\n\n', text)
+    return _CONF_MULTI_SPACE.sub(' ', text).strip()
 
 
 def module_info(module_name):
@@ -416,22 +438,23 @@ def module_info(module_name):
     info = {'name': module_name, 'description': '', 'version': '',
             'copyright': '', 'license': '', 'about': '', 'language': '',
             'type': '', 'textsource': '', 'collection': ''}
-    try:
-        mod = mgr().getModule(module_name)
-        if mod is None:
-            return info
-        info['description'] = _conf_text(mod.getConfigEntry('Description'))
-        info['version']     = _conf_text(mod.getConfigEntry('Version'))
-        info['copyright']   = _conf_text(mod.getConfigEntry('Copyright'))
-        info['license']     = _conf_text(mod.getConfigEntry('DistributionLicense')
-                                         or mod.getConfigEntry('License'))
-        info['about']       = _conf_text(mod.getConfigEntry('About'))
-        info['textsource']  = _conf_text(mod.getConfigEntry('TextSource'))
-        info['collection']  = _conf_text(mod.getConfigEntry('Collection'))
-        info['language']    = str(mod.getConfigEntry('Lang') or '').strip().lower()
-        info['type']        = str(mod.getType() or '')
-    except Exception:
-        pass
+    with _lock:
+        try:
+            mod = mgr().getModule(module_name)
+            if mod is None:
+                return info
+            info['description'] = _conf_text(mod.getConfigEntry('Description'))
+            info['version']     = _conf_text(mod.getConfigEntry('Version'))
+            info['copyright']   = _conf_text(mod.getConfigEntry('Copyright'))
+            info['license']     = _conf_text(mod.getConfigEntry('DistributionLicense')
+                                             or mod.getConfigEntry('License'))
+            info['about']       = _conf_text(mod.getConfigEntry('About'))
+            info['textsource']  = _conf_text(mod.getConfigEntry('TextSource'))
+            info['collection']  = _conf_text(mod.getConfigEntry('Collection'))
+            info['language']    = str(mod.getConfigEntry('Lang') or '').strip().lower()
+            info['type']        = str(mod.getType() or '')
+        except Exception:
+            pass
     return info
 
 
@@ -443,22 +466,23 @@ def _verse_key(module_name=None):
     modules like RusSynodal (Synodal) or Wycliffe (Vulg)."""
     vk = Sword.VerseKey()
     if module_name:
-        try:
-            mod = mgr().getModule(module_name)
-            v11n = mod.getConfigEntry('Versification') if mod else None
-            # A name the manager does not hold is an eBible module (or a
-            # typo). eBible carries no config entry to read; its
-            # versification is inferred, and _module_v11n is where that
-            # lives for both backends. Without this the verse grid for a
-            # Synodal psalm was counted against the KJV — 31 buttons for a
-            # chapter holding six verses. Asked only when `mod` is None, so
-            # the SWORD path pays nothing.
-            if mod is None:
-                v11n = _module_v11n(module_name)
-            if v11n:
-                vk.setVersificationSystem(v11n)
-        except Exception:
-            pass  # unknown system → fall back to default
+        with _lock:
+            try:
+                mod = mgr().getModule(module_name)
+                v11n = mod.getConfigEntry('Versification') if mod else None
+                # A name the manager does not hold is an eBible module (or a
+                # typo). eBible carries no config entry to read; its
+                # versification is inferred, and _module_v11n is where that
+                # lives for both backends. Without this the verse grid for a
+                # Synodal psalm was counted against the KJV — 31 buttons for a
+                # chapter holding six verses. Asked only when `mod` is None, so
+                # the SWORD path pays nothing.
+                if mod is None:
+                    v11n = _module_v11n(module_name)
+                if v11n:
+                    vk.setVersificationSystem(v11n)
+            except Exception:
+                pass  # unknown system → fall back to default
     return vk
 
 
@@ -614,12 +638,13 @@ def _module_v11n(module_name):
         # Falling through rather than returning: a broken eBible import
         # must not take the SWORD modules' versification down with it.
         pass
-    try:
-        mod = mgr().getModule(module_name)
-        v11n = str(mod.getConfigEntry('Versification') or '') if mod else ''
-        return v11n if v11n not in ('', 'KJV', 'KJVA') else None
-    except Exception:
-        return None
+    with _lock:
+        try:
+            mod = mgr().getModule(module_name)
+            v11n = str(mod.getConfigEntry('Versification') or '') if mod else ''
+            return v11n if v11n not in ('', 'KJV', 'KJVA') else None
+        except Exception:
+            return None
 
 
 def _map_ref(book, chapter, verse, to_v11n):
@@ -860,13 +885,54 @@ def map_target_verse(module_name, book, chapter, verse):
     return verse
 
 
+def _load_chapter_for_index(module_name, book, chapter):
+    """Render one chapter's verse HTML without collecting entry attributes or
+    evicting the reader's chapter cache — used by `_build_module_index`."""
+    key = (module_name, book, chapter)
+    with _lock:
+        if key in _cache:
+            return _cache[key]
+        mod = mgr().getModule(module_name)
+        if mod is None or not module_has_book(module_name, book):
+            return []
+        lines = chapter_lines(module_name, book, chapter)
+        mapped = mapped_chapter(module_name, book, chapter)
+        if mapped:
+            book, chapter = mapped
+        try:
+            vk = Sword.VerseKey()
+            v11n = mod.getConfigEntry('Versification')
+            if v11n:
+                try:
+                    vk.setVersificationSystem(v11n)
+                except Exception:
+                    pass
+            vk.setText(f'{book} {chapter}:1')
+            verse_max = vk.getVerseMax()
+        except Exception:
+            return []
+        results = []
+        if lines is None:
+            lines = [(v, book, chapter, v) for v in range(1, verse_max + 1)]
+        for v, _m_book, m_ch, m_v in lines:
+            try:
+                if m_ch != vk.getChapter():
+                    vk.setText(f'{book} {m_ch}:1')
+                vk.setVerse(m_v)
+                mod.setKey(vk)
+                results.append((v, mod.renderText()))
+            except Exception:
+                continue
+        return results
+
+
 def load_chapter(module_name, book, chapter):
     key = (module_name, book, chapter)
     # Cache check inside the lock — _reset() can clear _cache concurrently,
     # which would race with a bare `if key in _cache` / `_cache[key]` read.
     with _lock:
         if key in _cache:
-            _cache.move_to_end(key)  # mark as recently used
+            _touch_chapter_cache(key)
             return _cache[key]
 
         mod = mgr().getModule(module_name)
@@ -924,18 +990,55 @@ def load_chapter(module_name, book, chapter):
                 results.append((v, mod.renderText()))
             except Exception:
                 continue
-            v_notes = _collect_footnotes(mod)
+            v_notes, v_heads, v_titles = _collect_entry_attrs(mod)
             if v_notes:
                 notes[v] = v_notes
-            v_heads = _collect_preverse(mod, _titles_from_raw)
             if v_heads:
                 headings[v] = v_heads
-            v_titles = _collect_preverse(mod, _scripture_titles_from_raw)
             if v_titles:
                 titles[v] = v_titles
 
         _cache_chapter(key, results, notes, headings, titles)
         return results
+
+
+_DEFAULT_LOAD_CHAPTER = load_chapter
+
+
+def _collect_entry_attrs(mod):
+    """Collect footnotes, section headings and scripture titles in a single
+    walk of `mod.getEntryAttributesMap()`, avoiding three SWIG map traversals
+    per verse."""
+    v_notes = []
+    v_heads = []
+    v_titles = []
+    try:
+        ea = mod.getEntryAttributesMap()
+        for k1 in ea.keys():
+            s1 = str(k1)
+            if s1 == 'Footnote':
+                fmap = ea[k1]
+                for k2 in fmap.keys():
+                    note = fmap[k2]
+                    fields = {str(k3): str(note[k3]) for k3 in note.keys()}
+                    body = fields.get('body', '').strip()
+                    if body:
+                        v_notes.append((str(k2), fields.get('type', ''), body))
+            elif s1 == 'Heading':
+                hmap = ea[k1]
+                for k2 in hmap.keys():
+                    if str(k2) != 'Preverse':
+                        continue
+                    pmap = hmap[k2]
+                    for k3 in pmap.keys():
+                        raw = str(pmap[k3])       # copy out immediately
+                        v_heads.extend(_titles_from_raw(raw))
+                        v_titles.extend(_scripture_titles_from_raw(raw))
+    except Exception:
+        _sword_log.exception('entry attribute read failed')
+    if len(v_notes) > 1:
+        v_notes.sort(key=lambda t: int(t[0]) if t[0].isdigit() else 0)
+    return v_notes, v_heads, v_titles
 
 
 def _collect_footnotes(mod):
@@ -973,7 +1076,7 @@ def chapter_footnotes(module_name, book, chapter):
     key = (module_name, book, chapter)
     with _lock:
         if key in _notes_cache:
-            _notes_cache.move_to_end(key)
+            _touch_chapter_cache(key)
             return _notes_cache[key]
     load_chapter(module_name, book, chapter)
     with _lock:
@@ -981,6 +1084,9 @@ def chapter_footnotes(module_name, book, chapter):
 
 
 _TITLE_RE = re.compile(r'<title\b([^>]*)>(.*?)</title>', re.S | re.I)
+_TITLE_TYPE_RE = re.compile(r'type="([^"]+)"')
+_TITLE_WS_RE = re.compile(r'\s+')
+_TITLE_EMPTY_RE = re.compile(r'<[^>]+>|\s')
 # Titles SWORD hands back that are not pericope headings: BSB ships
 # parallel-passage cross references as <title type="parallel">, and the
 # canonical Psalm superscriptions are part of the text, not editorial
@@ -1000,13 +1106,13 @@ def _titles_from_raw(raw):
     collapse — are testable without a live SWORD module."""
     out = []
     for attrs, body in _TITLE_RE.findall(raw):
-        found = re.search(r'type="([^"]+)"', attrs)
+        found = _TITLE_TYPE_RE.search(attrs)
         kind = found.group(1).lower() if found else ''
         if kind in _SKIP_TITLE_TYPES:
             continue
-        text = re.sub(r'<[^>]+>', '', body)
+        text = _STRIP_TAG_RE.sub('', body)
         text = html_mod.unescape(text)
-        text = re.sub(r'\s+', ' ', text).strip()
+        text = _TITLE_WS_RE.sub(' ', text).strip()
         if text:
             out.append(text)
     return out
@@ -1022,12 +1128,12 @@ def _scripture_titles_from_raw(raw):
     out = []
     matches = list(_TITLE_RE.finditer(raw))
     for i, m in enumerate(matches):
-        kind = re.search(r'type="([^"]+)"', m.group(1))
+        kind = _TITLE_TYPE_RE.search(m.group(1))
         if not kind or kind.group(1).lower() not in _SCRIPTURE_TITLE_TYPES:
             continue
         end = matches[i + 1].start() if i + 1 < len(matches) else len(raw)
         body = (m.group(2) + raw[m.end():end]).strip()
-        if re.sub(r'<[^>]+>|\s', '', body):
+        if _TITLE_EMPTY_RE.sub('', body):
             out.append(body)
     return out
 
@@ -1074,7 +1180,7 @@ def chapter_titles(module_name, book, chapter):
     key = (module_name, book, chapter)
     with _lock:
         if key in _titles_cache:
-            _titles_cache.move_to_end(key)
+            _touch_chapter_cache(key)
             return _titles_cache[key]
     load_chapter(module_name, book, chapter)
     with _lock:
@@ -1090,7 +1196,7 @@ def chapter_headings(module_name, book, chapter):
     key = (module_name, book, chapter)
     with _lock:
         if key in _headings_cache:
-            _headings_cache.move_to_end(key)
+            _touch_chapter_cache(key)
             return _headings_cache[key]
     load_chapter(module_name, book, chapter)
     with _lock:
@@ -1135,8 +1241,9 @@ def module_marks_sections(module_name):
 
 def module_type(module_name):
     """Return the SWORD type string for a module: 'Biblical Texts', 'Commentaries', etc."""
-    mod = mgr().getModule(module_name)
-    return str(mod.getType()) if mod else None
+    with _lock:
+        mod = mgr().getModule(module_name)
+        return str(mod.getType()) if mod else None
 
 
 def module_has_footnotes(module_name):
@@ -1146,24 +1253,26 @@ def module_has_footnotes(module_name):
     returns only the FIRST of a repeated conf key (SBLGNT's first
     GlobalOptionFilter is UTF8GreekAccents), so walk the full config
     multimap instead."""
-    try:
-        mod = mgr().getModule(module_name)
-        if mod is None:
+    with _lock:
+        try:
+            mod = mgr().getModule(module_name)
+            if mod is None:
+                return False
+            return any(str(k) == 'GlobalOptionFilter' and 'Footnotes' in str(v)
+                       for k, v in mod.getConfigMap().items())
+        except Exception:
             return False
-        return any(str(k) == 'GlobalOptionFilter' and 'Footnotes' in str(v)
-                   for k, v in mod.getConfigMap().items())
-    except Exception:
-        return False
 
 
 def is_devotional_module(module_name):
     """Return True if the module is a Daily Devotional (checks Category/Feature config)."""
-    mod = mgr().getModule(module_name)
-    if mod is None:
-        return False
-    cat  = str(mod.getConfigEntry('Category') or '').strip()
-    feat = str(mod.getConfigEntry('Feature')  or '').strip()
-    return cat == 'Daily Devotional' or feat == 'DailyDevotion'
+    with _lock:
+        mod = mgr().getModule(module_name)
+        if mod is None:
+            return False
+        cat  = str(mod.getConfigEntry('Category') or '').strip()
+        feat = str(mod.getConfigEntry('Feature')  or '').strip()
+        return cat == 'Daily Devotional' or feat == 'DailyDevotion'
 
 
 def installed_devotional_modules():
@@ -1897,19 +2006,20 @@ def installed_dict_modules():
     contributes no tab, so the peek stays clean without the filter doing it.
     """
     result = []
-    for name in module_names():
-        if name.lower() in _DICT_SKIP:
-            continue
-        if is_devotional_module(name):
-            continue
-        mod = mgr().getModule(name)
-        if mod is None:
-            continue
-        t = str(mod.getType() or '')
-        if 'Lexicon' not in t and 'Dict' not in t:
-            continue
-        desc = str(mod.getConfigEntry('Description') or name)
-        result.append((name, desc))
+    with _lock:
+        for name in module_names():
+            if name.lower() in _DICT_SKIP:
+                continue
+            if is_devotional_module(name):
+                continue
+            mod = mgr().getModule(name)
+            if mod is None:
+                continue
+            t = str(mod.getType() or '')
+            if 'Lexicon' not in t and 'Dict' not in t:
+                continue
+            desc = str(mod.getConfigEntry('Description') or name)
+            result.append((name, desc))
     return result
 
 
@@ -2236,10 +2346,12 @@ def list_available_modules():
     path = _shadow_path()
     if not path:
         raise FileNotFoundError('No module list cached yet — click Refresh first.')
-    if _catalog_cache is not None and _catalog_cache[0] == path:
+    with _lock:
+        cached = _catalog_cache
+    if cached is not None and cached[0] == path:
         installed = set(module_names())
         return [{**m, 'installed': m['name'] in installed}
-                for m in _catalog_cache[1]]
+                for m in cached[1]]
     mods_d = os.path.join(path, 'mods.d')
     installed = set(module_names())
     result = []
@@ -2309,7 +2421,8 @@ def list_available_modules():
                 'textsource': info.get('textsource', ''),
             })
     result.sort(key=lambda m: m['name'].lower())
-    _catalog_cache = (path, result)
+    with _lock:
+        _catalog_cache = (path, result)
     return [{**m, 'installed': m['name'] in installed} for m in result]
 
 
@@ -2620,9 +2733,11 @@ def refresh_source():
     except Exception as exc:
         _sword_log.warning('Could not read the Scriptura catalogue: %s', exc)
 
-    with open(os.path.join(base, ts, _SOURCES_FILE), 'w',
-              encoding='utf-8') as fh:
+    sources_path = os.path.join(base, ts, _SOURCES_FILE)
+    tmp_sources = sources_path + '.tmp'
+    with open(tmp_sources, 'w', encoding='utf-8') as fh:
         json.dump(sources, fh)
+    os.replace(tmp_sources, sources_path)
 
     # Prune superseded shadow dirs — every refresh creates a fresh
     # timestamp dir and _shadow_path only ever reads the newest, so old
@@ -3296,8 +3411,15 @@ def _write_cipher_key(module_name, key):
         if out and not out[-1].endswith('\n'):
             out[-1] += '\n'
         out.append(f'CipherKey={key}\n')
-    with open(conf, 'w', encoding='utf-8') as f:
-        f.writelines(out)
+    tmp = conf + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.writelines(out)
+        os.replace(tmp, conf)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
 
 def install_module_from_zip(zip_bytes, names, cipher_keys=None):
@@ -3389,31 +3511,30 @@ def module_books(module_name):
     """
     with _lock:
         cached = _module_dc.get(module_name)
-    if cached is not None:
-        return cached
+        if cached is not None:
+            return cached
 
-    found = []
-    try:
-        # No such SWORD module (an eBible id, say) is a real answer — none —
-        # and worth caching. A raised probe is not: caching it would make one
-        # bad moment permanent for the session.
-        mod = mgr().getModule(module_name)
-        if mod is not None:
-            vk = _verse_key(module_name)
-            for book in DEUTEROCANON:
-                vk.setText(f'{book} 1:1')
-                if str(vk.getOSISRef()).split('.')[0] != _DC_OSIS[book]:
-                    continue  # clamped — this versification has no such book
-                if mod.hasEntry(vk):
-                    found.append(book)
-    except Exception:
-        _sword_log.exception('module_books failed for %s', module_name)
-        return ()
+        found = []
+        try:
+            # No such SWORD module (an eBible id, say) is a real answer — none —
+            # and worth caching. A raised probe is not: caching it would make one
+            # bad moment permanent for the session.
+            mod = mgr().getModule(module_name)
+            if mod is not None:
+                vk = _verse_key(module_name)
+                for book in DEUTEROCANON:
+                    vk.setText(f'{book} 1:1')
+                    if str(vk.getOSISRef()).split('.')[0] != _DC_OSIS[book]:
+                        continue  # clamped — this versification has no such book
+                    if mod.hasEntry(vk):
+                        found.append(book)
+        except Exception:
+            _sword_log.exception('module_books failed for %s', module_name)
+            return ()
 
-    result = tuple(found)
-    with _lock:
+        result = tuple(found)
         _module_dc[module_name] = result
-    return result
+        return result
 
 
 def chapter_count_in(module_name, book):

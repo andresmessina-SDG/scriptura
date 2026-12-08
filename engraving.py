@@ -68,8 +68,13 @@ def _glyphs() -> dict:
     return data
 
 
+@functools.cache
+def _widths() -> dict[str, float]:
+    return {name: float(g['box'][2]) for name, g in _glyphs().items()}
+
+
 def _width(name: str) -> float:
-    return float(_glyphs()[name]['box'][2])
+    return _widths()[name]
 
 
 # ── The melody, read ────────────────────────────────────────────────────────
@@ -108,7 +113,7 @@ class Event:
     @property
     def base(self) -> int:
         """Its length without the dot."""
-        return 2 ** int(math.log2(self.length)) if self.length else 0
+        return 1 << (self.length.bit_length() - 1) if self.length else 0
 
     @property
     def dotted(self) -> bool:
@@ -121,8 +126,11 @@ class Event:
     @property
     def room(self) -> float:
         """What it needs to its right: its head, a dot, a flag."""
-        return _width(self.head) + (0.6 if self.dotted else 0) \
-            + (0.95 if self.flagged and self.up else 0)
+        b = 1 << (self.length.bit_length() - 1) if self.length else 0
+        head = 'black' if b < 32 else 'half' if b == 32 else \
+            'whole' if b == 64 else 'breve'
+        return _widths()[head] + (0.6 if self.length > b else 0) \
+            + (0.95 if b < 16 and not self.beamed and self.up else 0)
 
     @property
     def y(self) -> float:
@@ -204,6 +212,8 @@ def read(melody: dict, stanzas: int | tuple[int, ...] = 1) -> list[Event]:
     rows = _rows(melody, stanzas)
     more = _more(melody)
     n = 0
+    ri = 0
+    rows_len = len(rows)
     line, part, refrain = False, '', ''
     shared = False
     for tok in melody['notes'].split():
@@ -242,7 +252,9 @@ def read(melody: dict, stanzas: int | tuple[int, ...] = 1) -> list[Event]:
         step = _STEPS.index(letter.upper()) + (7 if letter.islower() else 0) \
             + 7 * octave.count("'") - 7 * octave.count(',')
         first = melody['words'][n]
-        keep = next(keep for at, keep in reversed(rows) if at <= n)
+        while ri + 1 < rows_len and rows[ri + 1][0] <= n:
+            ri += 1
+        keep = rows[ri][1]
         # the top row is the first stanza's, or on a later page the first
         # of its stanzas'; "=" is the first stanza's word for all
         word = first if keep[0] == 1 or more[keep[0]][n] == '=' else more[keep[0]][n]
@@ -644,7 +656,7 @@ def lay(events: list[Event], key: int, time: str, measure: Measure,
     sys_ = System(events, 0.0, key, time)
     for e in events:
         e.edge = None
-    _stems(events)
+    _mark_beams(events)
     x = 0.6 + _width('clef') + 0.7
     x += abs(key) * (1.0 if key > 0 else 0.92) + (0.5 if key else 0)
     if time:
@@ -709,6 +721,20 @@ def lay(events: list[Event], key: int, time: str, measure: Measure,
         last.x += word_end - end
     _stems(events)
     return sys_
+
+
+def _mark_beams(events: list[Event]) -> None:
+    """Set `up` and `beamed` before x-placement so `e.room` knows which notes
+    carry a flag; full stem tips wait for `_stems` once x is known."""
+    for e in events:
+        if e.kind == 'note':
+            e.up = e.step < 6
+            e.beamed = False
+    for group in _beam_groups(events):
+        far = max(group, key=lambda e: abs(e.step - 6))
+        up = far.step < 6
+        for e in group:
+            e.up, e.beamed = up, True
 
 
 def _stems(events: list[Event]) -> None:
@@ -974,15 +1000,27 @@ def incipit(melody: dict, width: float) -> System | None:
     events = [e for part in phrases(read(melody)) for e in part]
     for e in events:
         e.word, e.rows, e.refrain, e.part, e.shared = '', [''], '', '', False
-    best: dict[str, list[Event]] = {}
+    # One full-system layout establishes every event's left edge `x` (words
+    # are blank, so a prefix events[:i+1] shares exact x positions with the
+    # full list up through index i; only the tail event's own width or un-beamed
+    # flag can differ, by at most ~4.5 staff spaces). Check `lay` only near the
+    # boundary instead of once per note.
+    full = lay(events, melody['key'], melody['time'], len)
+    xs = [e.x for e in full.events]
+    safe_x = width - 5.0
+    best: dict[str, int] = {}
     for i, e in enumerate(events):
-        if e.kind in ('bar', 'note'):
-            if lay(events[:i + 1], melody['key'], melody['time'], len).width > width:
-                break
-            best[e.kind] = events[:i + 1]
-    found = best.get('bar', [])
+        if e.kind not in ('bar', 'note'):
+            continue
+        if xs[i] <= safe_x:
+            best[e.kind] = i + 1
+            continue
+        if lay(events[:i + 1], melody['key'], melody['time'], len).width > width:
+            break
+        best[e.kind] = i + 1
+    found = events[:best['bar']] if 'bar' in best else []
     if sum(e.kind == 'note' for e in found) < 4:
-        found = best.get('note', [])
+        found = events[:best['note']] if 'note' in best else []
     if not found:
         return None
     s = lay(found, melody['key'], melody['time'], len)

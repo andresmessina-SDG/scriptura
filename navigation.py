@@ -274,9 +274,12 @@ class NavigationController:
         # No separator rule — grouped by whitespace, matching the search panel
         # and the bookmarks popover so the side surfaces read as a set.
 
-        entries = settings.get('recent_passages') or []
-        entries = [e for e in entries if isinstance(e, list) and len(e) >= 2
-                   and e[0] in self.nav_books() and isinstance(e[1], int)]
+        valid_books = set(self.nav_books())
+        raw_entries = settings.get('recent_passages') or []
+        entries = [(e[0], e[1]) for e in raw_entries
+                   if isinstance(e, list) and len(e) >= 2
+                   and e[0] in valid_books
+                   and type(e[1]) is int and e[1] >= 1]
 
         if not entries:
             empty = Gtk.Label(
