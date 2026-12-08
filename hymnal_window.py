@@ -317,13 +317,22 @@ class _Incipit(Gtk.Widget):
         super().__init__(valign=Gtk.Align.CENTER, halign=Gtk.Align.END,
                          accessible_role=Gtk.AccessibleRole.PRESENTATION)
         self.add_css_class('hymnal-incipit')
-        self._system: engraving.System | None = None
+        self._hymn_id = ''
+        #: whether the hymn has its tune, which the closed mark says; the
+        #: bars themselves are engraved only when the row opens (4.7ms a
+        #: tune, for 200 rows the list binds on every keystroke)
+        self.has_tune = False
         self.open = False
 
-    def set_hymn(self, hymn_id: str) -> None:
-        self._system = _opening_bars(hymn_id)
-        self.set_visible(self._system is not None)
+    def set_hymn(self, h: dict) -> None:
+        self._hymn_id = h['id']
+        self.has_tune = hymnal.melody(h) is not None
+        self.set_visible(self.has_tune)
         self.queue_resize()
+
+    @property
+    def _system(self) -> engraving.System | None:
+        return _opening_bars(self._hymn_id) if self.has_tune else None
 
     def set_open(self, on: bool) -> None:
         if on != self.open:
@@ -343,14 +352,15 @@ class _Incipit(Gtk.Widget):
 
     def _bars_end(self) -> float:
         """Where the last whole bar that fits ends, in pixels; 0 if none."""
-        assert self._system is not None
+        system = self._system
+        assert system is not None
         space = _incipit_space()
         room = self.get_width() - space // 2 - 1
-        ends = [e.x for e in self._system.events if e.kind == 'bar'] + [self._system.width]
+        ends = [e.x for e in system.events if e.kind == 'bar'] + [system.width]
         return max((x * space for x in ends if x * space <= room), default=0.0)
 
     def do_snapshot(self, snapshot):
-        if self._system is None:
+        if not self.has_tune:
             return
         color = self.get_color()
         end = self._bars_end() if self.open else 0.0
@@ -383,7 +393,9 @@ class _Incipit(Gtk.Widget):
         cr.set_source_rgba(color.red, color.green, color.blue, color.alpha)
         cr.translate(left + space // 2, 0.5)
         cr.scale(space, space)
-        self._system.draw(cr, lambda *_a: None, space, _STAFF_INK)
+        system = self._system
+        assert system is not None
+        system.draw(cr, lambda *_a: None, space, _STAFF_INK)
 
 
 def _incipit_space() -> int:
@@ -457,7 +469,7 @@ class _Row(Gtk.Box):
         self.title.set_markup(_index_line(h, query))
         self.set_tooltip_text('\n'.join(x for x in (h['title'], h.get('first', ''), *_meta(h)) if x))
         self.who.set_markup(_who(h, query))
-        self.incipit.set_hymn(h['id'])
+        self.incipit.set_hymn(h)
         self.set_narrow(narrow)
         if self.incipit.open:
             # bound anew under the pointer (the list scrolled): this title's
@@ -468,7 +480,7 @@ class _Row(Gtk.Box):
     def set_narrow(self, narrow: bool) -> None:
         """In a narrow window a row is its title alone."""
         self.who.set_visible(not narrow)
-        self.incipit.set_visible(not narrow and self.incipit._system is not None)
+        self.incipit.set_visible(not narrow and self.incipit.has_tune)
 
 
 def _word_layout(cr: cairo.Context, font: Pango.FontDescription, text: str) -> Pango.Layout:
@@ -751,6 +763,10 @@ class HymnalWindow(Adw.Window):
         return Adw.NavigationPage(title=_('Hymnal'), tag='list', child=view)
 
     def _on_search_changed(self, entry):
+        # the field says it changed as the window opens, the text still
+        # empty: the list it would bind again is the one just bound
+        if entry.get_text() == self._query:
+            return
         self._query = entry.get_text()
         self._refilter()
 

@@ -94,6 +94,16 @@ def test_a_row_has_the_first_bars_of_its_tune():
     assert row.incipit.get_visible()
 
 
+def test_a_closed_row_engraves_no_bars():
+    # the list binds 200 rows a keystroke, and a tune's bars cost 4.7ms
+    hw._opening_bars.cache_clear()
+    row = _bound('amazing grace', letter='A')
+    assert row.incipit.has_tune and hw._opening_bars.cache_info().currsize == 0
+    row.incipit.set_open(True)
+    assert row.incipit._system is not None
+    assert hw._opening_bars.cache_info().currsize == 1
+
+
 def test_the_first_bars_grow_with_large_text(monkeypatch):
     row = _bound('amazing grace', letter='A')
     monkeypatch.setattr(hw, '_dots', lambda: 1.5)
