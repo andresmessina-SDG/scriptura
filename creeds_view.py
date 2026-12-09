@@ -38,7 +38,7 @@ import creeds
 import motion
 import settings
 from a11y import set_accessible_label
-from family_card import high_contrast, lift, redraw_on_contrast
+from family_card import high_contrast, lift
 from gtk_utils import clear_children, text_scale
 from i18n import _, book_label, ngettext
 
@@ -161,6 +161,14 @@ class CreedsPage:
         self._texts: dict[str, Gtk.Label] = {}
         self._geo: dict | None = None
         self._layout_pending = False
+        self._layout_idle = 0
+        self._paint_clock: Gdk.FrameClock | None = None
+        self._paint_handler = 0
+        self._reveal_idle = 0
+        self._lines_dirty = True
+        self._line_h: dict[str, float] = {}
+        self._inline: Gtk.Widget | None = None
+        self._suppress_tab_detail = False
         # Set when the chosen line was picked from outside the page or the
         # lines reflowed; the next layout, with settled positions, scrolls to it.
         self._bring_into_view = False
@@ -169,8 +177,11 @@ class CreedsPage:
         self._font_pt = 0
         self._chips: dict[str, Gtk.Button] = {}
 
+        self._scope_class = f'creeds-page-{id(self)}'
         self._font_provider = Gtk.CssProvider()
+        self._provider_display: Gdk.Display | None = None
         self.widget = Adw.BreakpointBin()
+        self.widget.add_css_class(self._scope_class)
         self.widget.set_size_request(300, 200)
         # One breakpoint is in force at a time, the last added that matches;
         # so the page's width is read from which one that is.
@@ -182,7 +193,9 @@ class CreedsPage:
         self.widget.add_breakpoint(self._bp_narrow)
         self.widget.connect('notify::current-breakpoint', self._on_breakpoint)
         self._dpi_handler = 0
+        self._hc_handler = 0
         self.widget.connect('realize', self._on_realize)
+        self.widget.connect('unmap', self._on_unmap)
         self.widget.connect('unrealize', self._on_unrealize)
 
     # ── building ─────────────────────────────────────────────────────────
@@ -323,8 +336,7 @@ class CreedsPage:
         self._area.set_can_target(False)
         self._area.set_draw_func(self._draw)
         self._area.set_accessible_role(Gtk.AccessibleRole.PRESENTATION)
-        self._area.connect('resize', lambda *_a: self._queue_layout())
-        redraw_on_contrast(self._area)
+        self._area.connect('resize', self._on_area_resize)
         self._overlay.add_overlay(self._area)
         self._overlay.add_overlay(self._rail)
         body.append(self._overlay)
@@ -342,6 +354,10 @@ class CreedsPage:
         esc.connect('key-pressed', self._on_escape)
         root.add_controller(esc)
         self.widget.set_child(root)
+        if not self._font_pt and self._pane is not None:
+            pt = getattr(self._pane, '_font_size', 0)
+            if pt:
+                self.apply_font_size(pt)
         self._apply_width()
         self._load()
 
@@ -385,7 +401,7 @@ class CreedsPage:
 
     # ── the creed shown ──────────────────────────────────────────────────
 
-    def _load(self):
+    def _load(self, show_detail: bool = True):
         c = creeds.creed(self._creed_id) or {}
         self._creed = c
         self._phrases = creeds.phrases(self._creed_id)
@@ -400,6 +416,9 @@ class CreedsPage:
             v['lines'].add(p['id'])
         self._sel = self._book = self._hot = None
         self._geo = None
+        self._stop_anim()
+        self._stop_bringing()
+        self._scroll.get_vadjustment().set_value(0)
         self._title.set_label(_(creeds.TITLES.get(self._creed_id, '')))
         if self._pane is not None:
             self._pane._place_changed()
@@ -410,7 +429,8 @@ class CreedsPage:
                                   else _('Latin'))
         self._set_facts()
         self._render_lines()
-        self._show_detail()
+        if show_detail:
+            self._show_detail()
 
     def _set_facts(self):
         links = len(self._all)
@@ -470,6 +490,9 @@ class CreedsPage:
         clear_children(self._lines)
         self._rows.clear()
         self._texts.clear()
+        self._line_h.clear()
+        self._inline = None
+        self._lines_dirty = True
         sections = dict((n, name) for n, name in (self._creed.get('sections') or []))
         greek = self._orig and self._creed.get('orig') == 'grc'
         self._lines.remove_css_class('creeds-greek')
@@ -496,10 +519,6 @@ class CreedsPage:
             text.set_max_width_chars(44)
             text.set_hexpand(True)
             text.add_css_class('creeds-text')
-            # A widget's own provider styles that widget only, not its
-            # children, so each line carries the reading size itself.
-            text.get_style_context().add_provider(
-                self._font_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             if absent:
                 text.add_css_class('creeds-absent')
             box = Gtk.Box(spacing=4)
@@ -543,14 +562,36 @@ class CreedsPage:
         if not pt or pt == self._font_pt:
             return
         self._font_pt = pt
-        self._font_provider.load_from_data(
-            f'.creeds-text {{ font-size: {pt}pt; }}'.encode())
+        self._font_provider.load_from_string(
+            f'.{self._scope_class} .creeds-text {{ font-size: {pt}pt; }}')
+        self._attach_font_provider()
+        self._line_h.clear()
+        self._lines_dirty = True
         self._queue_layout()
 
-    def select_line(self, pid: str | None, ref: str | None = None):
+    def _attach_font_provider(self):
+        if self._provider_display is not None or not self._font_pt:
+            return
+        display = self.widget.get_display() or Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display, self._font_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            self._provider_display = display
+
+    def _detach_font_provider(self):
+        if self._provider_display is not None:
+            Gtk.StyleContext.remove_provider_for_display(
+                self._provider_display, self._font_provider)
+            self._provider_display = None
+
+    def select_line(self, pid: str | None, ref: str | None = None, *,
+                    toggle: bool = True):
         """Pick a line (or put it down, picked twice); `ref` picks one of its
         verses in the detail."""
-        if pid is not None and pid == self._sel and ref is None:
+        if pid is not None and pid not in self._byid:
+            return
+        if toggle and pid is not None and pid == self._sel and ref is None:
             pid = None
         self._book = None
         self._hot = None
@@ -561,6 +602,8 @@ class CreedsPage:
         self._queue_layout()
 
     def select_book(self, name: str | None):
+        if name is not None and name not in self._books:
+            return
         self._sel = None
         self._hot = None
         self._book = None if name == self._book else name
@@ -573,18 +616,33 @@ class CreedsPage:
         if not self._built:
             self._build()
         if creed_id != self._creed_id and creed_id in creeds.CREED_IDS:
-            self._tabs.set_active_name(creed_id)   # → _on_tab loads it
-        self.select_line(pid)
+            self._suppress_tab_detail = True
+            try:
+                self._tabs.set_active_name(creed_id)   # → _on_tab loads it
+            finally:
+                self._suppress_tab_detail = False
+        self.select_line(pid, toggle=False)
         self._want_in_view()
         btn = self._rows.get(pid)
         if btn is not None:
-            GLib.idle_add(self._reveal, btn)
+            self._schedule_reveal(btn)
 
     def current_creed(self) -> str:
         return str(self._creed_id)
 
+    def _schedule_reveal(self, widget: Gtk.Widget):
+        self._cancel_reveal()
+        self._reveal_idle = GLib.idle_add(self._reveal, widget)
+
+    def _cancel_reveal(self):
+        if self._reveal_idle:
+            GLib.source_remove(self._reveal_idle)
+            self._reveal_idle = 0
+
     def _reveal(self, btn):
-        btn.grab_focus()
+        self._reveal_idle = 0
+        if btn.get_mapped() and btn.get_root() is not None:
+            btn.grab_focus()
         return GLib.SOURCE_REMOVE
 
     def _on_tab(self, group, _pspec):
@@ -593,12 +651,14 @@ class CreedsPage:
             return
         self._creed_id = cid
         settings.put('creeds_tab', cid)
-        self._load()
+        self._load(show_detail=not self._suppress_tab_detail)
 
     def _on_text(self, btn):
         self._orig = btn.get_active()
         settings.put('creeds_text', 'orig' if self._orig else 'en')
         self._render_lines()
+        if not self._wide and (self._sel or self._book):
+            self._show_detail()
 
     def _on_enter(self, _ctl, _x, _y, pid):
         if self._sel or self._book or self._narrow:
@@ -611,11 +671,16 @@ class CreedsPage:
             self._hot = None
             self._queue_layout()
 
-    def _on_key(self, _ctl, keyval, _code, _state):
-        from gi.repository import Gdk
+    def _on_key(self, _ctl, keyval, _code, state):
+        if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
+            return False
         if keyval not in (Gdk.KEY_Up, Gdk.KEY_Down):
             return False
-        focus = self.widget.get_root().get_focus() if self.widget.get_root() else None
+        root = self.widget.get_root()
+        focus = root.get_focus() if root is not None else None
+        if (self._inline is not None and focus is not None
+                and (focus is self._inline or focus.is_ancestor(self._inline))):
+            return False
         cur = self._sel
         for pid, btn in self._rows.items():
             if focus is not None and (focus is btn or focus.is_ancestor(btn)):
@@ -623,15 +688,18 @@ class CreedsPage:
         if cur is None:
             return False
         ids = [p['id'] for p in self._phrases]
+        if cur not in ids:
+            return False
         i = ids.index(cur) + (1 if keyval == Gdk.KEY_Down else -1)
         if not 0 <= i < len(ids):
             return True
-        self.select_line(ids[i])
+        self.select_line(ids[i], toggle=False)
         self._rows[ids[i]].grab_focus()
         return True
 
-    def _on_escape(self, _ctl, keyval, _code, _state):
-        from gi.repository import Gdk
+    def _on_escape(self, _ctl, keyval, _code, state):
+        if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
+            return False
         if keyval != Gdk.KEY_Escape or not (self._sel or self._book):
             return False
         pid = self._sel
@@ -660,14 +728,21 @@ class CreedsPage:
         self._bring_into_view = True
         if self._in_view_timer:
             GLib.source_remove(self._in_view_timer)
-        self._in_view_timer = GLib.timeout_add(1000, self._stop_bringing)
+        self._in_view_timer = GLib.timeout_add(1000, self._on_in_view_timeout)
 
-    def _stop_bringing(self):
+    def _on_in_view_timeout(self):
         self._bring_into_view = False
         self._in_view_timer = 0
         return GLib.SOURCE_REMOVE
 
+    def _stop_bringing(self):
+        self._bring_into_view = False
+        if self._in_view_timer:
+            GLib.source_remove(self._in_view_timer)
+            self._in_view_timer = 0
+
     def _on_lines_resized(self, _adj):
+        self._lines_dirty = True
         if self._bring_into_view and self._sel in self._rows:
             self._keep_in_view(self._rows[self._sel])
 
@@ -688,22 +763,49 @@ class CreedsPage:
                           adj.get_upper() - page))
 
     def _on_realize(self, _w):
-        self._dpi_handler = Gtk.Settings.get_default().connect(
-            'notify::gtk-xft-dpi', self._on_text_scale)
+        self._attach_font_provider()
+        gs = Gtk.Settings.get_default()
+        if gs is not None and not self._dpi_handler:
+            self._dpi_handler = gs.connect(
+                'notify::gtk-xft-dpi', self._on_text_scale)
+        if not self._hc_handler:
+            self._hc_handler = Adw.StyleManager.get_default().connect(
+                'notify::high-contrast', self._on_high_contrast)
+
+    def _on_unmap(self, _w):
+        self._cancel_layout()
+        self._cancel_reveal()
+        self._stop_anim()
+        self._stop_bringing()
 
     def _on_unrealize(self, _w):
+        self._on_unmap(_w)
+        self._detach_font_provider()
         if self._dpi_handler:
-            Gtk.Settings.get_default().disconnect(self._dpi_handler)
+            gs = Gtk.Settings.get_default()
+            if gs is not None:
+                gs.disconnect(self._dpi_handler)
             self._dpi_handler = 0
-        if self._in_view_timer:
-            GLib.source_remove(self._in_view_timer)
-            self._in_view_timer = 0
+        if self._hc_handler:
+            Adw.StyleManager.get_default().disconnect(self._hc_handler)
+            self._hc_handler = 0
+
+    def _on_high_contrast(self, *_a):
+        if self._built:
+            self._area.queue_draw()
+            self._hstrip.queue_draw()
 
     def _on_text_scale(self, *_a):
         # The desktop's Large Text switched while the page is up.
         if self._built:
+            self._line_h.clear()
+            self._lines_dirty = True
             self._apply_width()
             self._queue_layout()
+
+    def _on_area_resize(self, *_a):
+        self._lines_dirty = True
+        self._queue_layout()
 
     def _apply_width(self):
         self._hstrip.set_visible(self._narrow)
@@ -759,7 +861,7 @@ class CreedsPage:
             ref, self._focus_ref = self._focus_ref, None
             chip = self._chips.get(ref)
             if chip is not None:
-                GLib.idle_add(self._reveal, chip)
+                self._schedule_reveal(chip)
 
     def _detail(self) -> Gtk.Widget | None:
         if self._book:
@@ -985,12 +1087,15 @@ class CreedsPage:
 
     # ── drawing ──────────────────────────────────────────────────────────
 
-    def _animate(self):
+    def _stop_anim(self):
         if self._anim is not None:
-            self._anim.skip()
-            self._anim = None
+            anim, self._anim = self._anim, None
+            anim.skip()
+        self._progress = 1.0
+
+    def _animate(self):
+        self._stop_anim()
         if not (self._sel or self._book) or not motion.should_animate():
-            self._progress = 1.0
             return
         self._progress = 0.0
         target = Adw.CallbackAnimationTarget.new(self._on_progress)
@@ -1003,11 +1108,21 @@ class CreedsPage:
         self._progress = value
         self._area.queue_draw()
 
+    def _cancel_layout(self):
+        self._layout_pending = False
+        if self._layout_idle:
+            GLib.source_remove(self._layout_idle)
+            self._layout_idle = 0
+        if self._paint_clock is not None and self._paint_handler:
+            self._paint_clock.disconnect(self._paint_handler)
+            self._paint_clock = None
+            self._paint_handler = 0
+
     def _queue_layout(self):
         if self._layout_pending or not self._built:
             return
         self._layout_pending = True
-        GLib.idle_add(self._layout_if_pending)
+        self._layout_idle = GLib.idle_add(self._layout_if_pending)
         # Idle waits while the split or the window is dragged, and the strip
         # and its labels stayed where they were until the drag stopped. The
         # frame clock keeps going: a mapped page also lays out once the next
@@ -1016,13 +1131,17 @@ class CreedsPage:
         clock = self.widget.get_frame_clock() if self.widget.get_mapped() \
             else None
         if clock is not None:
-            def after_paint(clk):
-                clk.disconnect(handler)
-                self._layout_if_pending()
-            handler = clock.connect('after-paint', after_paint)
+            self._paint_clock = clock
+            self._paint_handler = clock.connect(
+                'after-paint', self._on_after_paint)
             clock.request_phase(Gdk.FrameClockPhase.AFTER_PAINT)
 
+    def _on_after_paint(self, _clk):
+        if self._layout_pending:
+            self._layout()
+
     def _layout_if_pending(self):
+        self._layout_idle = 0
         if self._layout_pending:
             self._layout()
         return GLib.SOURCE_REMOVE
@@ -1030,7 +1149,7 @@ class CreedsPage:
     def _layout(self):
         """Measure where everything is, then place the labels and repaint.
         Run idle: positions read inside an allocation are mid-settle."""
-        self._layout_pending = False
+        self._cancel_layout()
         for pid, btn in self._rows.items():
             btn.remove_css_class('chosen')
             btn.remove_css_class('hot')
@@ -1149,17 +1268,32 @@ class CreedsPage:
         ok_f, lab = self._labels.compute_bounds(ov)
         if not (ok_s and ok_f):
             return None
-        top = strip.get_y() + 18
-        bottom = strip.get_y() + strip.get_height() - 18
-        half = (bottom - top) / 2
+        top = float(strip.get_y()) + 18.0
+        bottom = float(strip.get_y()) + float(strip.get_height()) - 18.0
+        half = (bottom - top) / 2.0
+        span = half - 5.0
+
+        def y_of(tp: float, nt: bool) -> float:
+            return (top + half + 5 + tp * span) if nt else (top + tp * span)
 
         def y(link):
-            return (top + half + 5 + link['tp'] * (half - 5) if link['nt']
-                    else top + link['tp'] * (half - 5))
+            return y_of(link['tp'], link['nt'])
 
+        bands = [
+            (y_of(a, nt), max(0.6, y_of(z, nt) - y_of(a, nt) - 0.4),
+             0.13 if i % 2 else 0.07)
+            for i, (a, z, nt) in enumerate(creeds.book_spans())
+        ]
+        verse_ys = [
+            (ref, y_of(v['link']['tp'], v['link']['nt']),
+             1.7 + 0.9 * (len(v['lines']) - 1))
+            for ref, v in self._verses.items()
+        ]
         g = {'sx': strip.get_x(), 'lx': lab.get_x(),
-             'top': top, 'bottom': bottom, 'mid': top + half, 'y': y}
+             'top': top, 'bottom': bottom, 'mid': top + half, 'y': y,
+             'bands': bands, 'verse_ys': verse_ys, 'lengths': {}}
         g.update(self._measure_lines())
+        self._lines_dirty = False
         return g
 
     def _measure_lines(self) -> dict:
@@ -1167,13 +1301,18 @@ class CreedsPage:
         ov = self._overlay
         ok_l, lines = self._lines.compute_bounds(ov)
         ys = {}
+        line_h = self._line_h
         for pid, text in self._texts.items():
             ok, b = text.compute_bounds(ov)
             if not ok:
                 continue
-            layout = text.get_layout()
-            line = layout.get_line_readonly(0)
-            h = line.get_pixel_extents()[1].height if line else b.get_height()
+            h = line_h.get(pid)
+            if h is None:
+                layout = text.get_layout()
+                line = layout.get_line_readonly(0)
+                h = line.get_pixel_extents()[1].height if line else b.get_height()
+                if h > 0:
+                    line_h[pid] = h
             ys[pid] = b.get_y() + min(h, b.get_height()) / 2
         gx = lines.get_x() + lines.get_width() + 10 if ok_l else 0
         return {'gx': gx, 'ys': ys}
@@ -1181,9 +1320,14 @@ class CreedsPage:
     def _on_scrolled(self, _adj):
         # Not measured here: the signal comes before the lines move, so the
         # ticks are read again when the threads are drawn.
+        self._lines_dirty = True
         self._area.queue_draw()
 
     def _on_rail_scroll(self, ctl, _dx, dy):
+        event = ctl.get_current_event()
+        if (event is not None
+                and event.get_modifier_state() & Gdk.ModifierType.CONTROL_MASK):
+            return False
         adj = self._scroll.get_vadjustment()
         if ctl.get_unit() == Gdk.ScrollUnit.WHEEL:
             dy *= adj.get_page_size() ** (2 / 3)   # GTK's own wheel step
@@ -1194,15 +1338,22 @@ class CreedsPage:
         g = self._geo
         if g is None:
             return
-        g.update(self._measure_lines())
         # The strip and labels move with the pane's width. `_layout` runs
         # idle, and idle is starved while the split is dragged, so their x
         # is read here too, or the strip is painted where it was.
         ov = self._overlay
         ok_s, strip = self._strip.compute_bounds(ov)
         ok_f, lab = self._labels.compute_bounds(ov)
+        moved = False
         if ok_s and ok_f:
-            g['sx'], g['lx'] = strip.get_x(), lab.get_x()
+            new_sx, new_lx = strip.get_x(), lab.get_x()
+            if new_sx != g['sx'] or new_lx != g['lx']:
+                g['sx'], g['lx'] = new_sx, new_lx
+                moved = True
+        if self._lines_dirty or moved:
+            g.update(self._measure_lines())
+            g['lengths'].clear()
+            self._lines_dirty = False
         ink = area.get_color()
         hc = high_contrast()
 
@@ -1214,12 +1365,9 @@ class CreedsPage:
         refs_on = {link['ref'] for _p, link in active}
         sx = g['sx']
         # The strip: every book a band, the Testaments parted by a rule.
-        for i, (b, _off, _n) in enumerate(creeds.data().get('books', [])):
-            a, z, nt = creeds.data()['bookspan'][b]
-            y1 = g['y']({'tp': a, 'nt': nt})
-            y2 = g['y']({'tp': z, 'nt': nt})
-            src(0.13 if i % 2 else 0.07)
-            cr.rectangle(sx, y1, STRIP_W, max(0.6, y2 - y1 - 0.4))
+        for y1, bh, alpha in g['bands']:
+            src(alpha)
+            cr.rectangle(sx, y1, STRIP_W, bh)
             cr.fill()
         src(0.22)
         cr.set_line_width(1)
@@ -1238,12 +1386,13 @@ class CreedsPage:
             cr.line_to(g['gx'] + 4, y)
             cr.stroke()
         # One dot per verse, larger when more lines use it.
-        for ref, v in self._verses.items():
+        cx = sx + STRIP_W / 2
+        dot_alpha = 0.16 if active else 0.55
+        src(dot_alpha)
+        for ref, vy, r in g['verse_ys']:
             if active and ref in refs_on:
                 continue
-            src(0.16 if active else 0.55)
-            r = 1.7 + 0.9 * (len(v['lines']) - 1)
-            cr.arc(sx + STRIP_W / 2, g['y'](v['link']), r, 0, 2 * math.pi)
+            cr.arc(cx, vy, r, 0, 2 * math.pi)
             cr.fill()
         if active:
             ports = g.get('ports', {})
@@ -1258,6 +1407,7 @@ class CreedsPage:
                 cr.line_to(g['lx'] - 4, e['py'])
                 cr.stroke()
             prog = self._progress
+            lengths = g['lengths']
             for p, link in active:
                 e = ports.get(link['ref'])
                 y1 = g['ys'].get(p['id'])
@@ -1267,7 +1417,7 @@ class CreedsPage:
                 dx = max(24.0, (x2 - x1) * 0.5)
                 # Heavier for each older witness, as the key says; the
                 # word match is the kind's own mark, not a witness.
-                n = len([x for x in link['witness'] if x != 'Word match'])
+                n = sum(1 for x in link['witness'] if x != 'Word match')
                 width = {'w': 1.4, 't': 0.9, 'f': 1.1}[link['kind']] + 0.3 * n
                 alpha = {'w': 0.95, 't': 0.6, 'f': 0.85}[link['kind']]
                 pts = ((x1, y1), (x1 + dx, y1), (x2 - dx, y2), (x2, y2))
@@ -1278,14 +1428,18 @@ class CreedsPage:
                 else:
                     src(alpha)
                     if prog < 1:
-                        length = _bezier_length(*pts)
+                        key = (p['id'], link['ref'])
+                        length = lengths.get(key)
+                        if length is None:
+                            length = _bezier_length(*pts)
+                            lengths[key] = length
                         cr.set_dash([length * prog, length + 1])
                 cr.move_to(*pts[0])
                 cr.curve_to(*pts[1], *pts[2], *pts[3])
                 cr.stroke()
                 cr.set_dash([])
                 src(1.0)
-                cr.arc(sx + STRIP_W / 2, e['y'], 3.4, 0, 2 * math.pi)
+                cr.arc(cx, e['y'], 3.4, 0, 2 * math.pi)
                 cr.fill()
         elif g.get('books'):
             for e in g['books']:
@@ -1308,8 +1462,7 @@ class CreedsPage:
         def x(tp, nt):
             return (w / 2 + 3 + tp * (w / 2 - 3)) if nt else tp * (w / 2 - 3)
 
-        for i, (b, _o, _n) in enumerate(creeds.data().get('books', [])):
-            a, z, nt = creeds.data()['bookspan'][b]
+        for i, (a, z, nt) in enumerate(creeds.book_spans()):
             cr.set_source_rgba(ink.red, ink.green, ink.blue,
                                lift(0.13 if i % 2 else 0.07, hc))
             cr.rectangle(x(a, nt), 8, max(0.5, x(z, nt) - x(a, nt) - 0.3), 10)

@@ -85,21 +85,41 @@ def data() -> dict:
         return {}
 
 
+@functools.cache
+def _creeds_by_id() -> dict[str, dict]:
+    return {c['id']: cast(dict, c) for c in data().get('creeds', [])}
+
+
 def creed(creed_id: str) -> dict | None:
-    for c in data().get('creeds', []):
-        if c['id'] == creed_id:
-            return cast(dict, c)
-    return None
+    return _creeds_by_id().get(creed_id)
 
 
-def phrases(creed_id: str) -> list[dict]:
-    """Every line of the creed in order; each carries its article number."""
+@functools.cache
+def _phrases_cached(creed_id: str) -> tuple[dict, ...]:
     c = creed(creed_id)
     out = []
     for a in (c or {}).get('articles', []):
         for i, p in enumerate(a['phrases']):
             out.append({**p, 'art': a['n'], 'first': i == 0})
-    return out
+    return tuple(out)
+
+
+def phrases(creed_id: str) -> list[dict]:
+    """Every line of the creed in order; each carries its article number."""
+    return list(_phrases_cached(creed_id))
+
+
+@functools.cache
+def book_spans() -> tuple[tuple[float, float, bool], ...]:
+    """Ordered (start, end, is_nt) fractions for every Bible book on the strip."""
+    d = data()
+    spans = d.get('bookspan', {})
+    out: list[tuple[float, float, bool]] = []
+    for b, _off, _n in d.get('books', []):
+        span = spans.get(b)
+        if span is not None:
+            out.append((float(span[0]), float(span[1]), bool(span[2])))
+    return tuple(out)
 
 
 def is_creeds_module(name: str) -> bool:
@@ -156,14 +176,24 @@ def marker_verses(book: str, chapter: int) -> set[int]:
     return set(_same_words().get((book, chapter), {}))
 
 
+@functools.cache
+def _phrase_texts() -> dict[tuple[str, str], str]:
+    return {
+        (c['id'], p['id']): p['en'].strip().rstrip(',;:.')
+        for c in data().get('creeds', [])
+        for a in c['articles']
+        for p in a['phrases']
+    }
+
+
 def mark_tooltip(book: str, chapter: int, verse: int) -> str:
     """What the reading view's mark says: which creed, and the line."""
     found = line_for_verse(book, chapter, verse)
     if found is None:
         return ''
     cid, pid = found
-    line = next((p['en'] for p in phrases(cid) if p['id'] == pid), '')
-    return _(SAID_IN[cid]).format(line=line.strip().rstrip(',;:.'))
+    line = _phrase_texts().get((cid, pid), '')
+    return _(SAID_IN[cid]).format(line=line)
 
 
 def line_for_verse(book: str, chapter: int, verse: int,
