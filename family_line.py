@@ -18,7 +18,7 @@ from gi.repository import Adw, GLib, Gtk, Pango, PangoCairo
 
 import bible_family
 from a11y import set_accessible_label
-from family_card import paint_track, redraw_on_contrast
+from family_card import paint_track
 from i18n import _, ngettext
 
 #: The name column's width: the tracks start where it ends, in every row
@@ -99,6 +99,8 @@ class _Row(Gtk.ListBoxRow):
         super().__init__()
         self.record = record
         self.spot = bible_family.place_of(record)
+        self._line_group = line_group(self.spot)
+        self._name_lower = record['name'].lower()
         self.chip = bible_family.tradition_chip(record)
         self.era = bible_family.era(record)
         self.installed = None
@@ -131,15 +133,14 @@ class _Row(Gtk.ListBoxRow):
         text.append(self._meta)
         self._box.append(text)
 
-        self._track = Gtk.DrawingArea(hexpand=True)
-        self._track.set_content_width(160)
-        self._track.set_content_height(18)
-        self._track.set_valign(Gtk.Align.CENTER)
         if self.spot is not None:
+            self._track = Gtk.DrawingArea(hexpand=True)
+            self._track.set_content_width(160)
+            self._track.set_content_height(18)
+            self._track.set_valign(Gtk.Align.CENTER)
             spot = self.spot
             self._track.set_draw_func(lambda a, cr, w, h: paint_track(
                 cr, w, h, spot, a.get_color(), pad=TRACK_PAD, r=4.0))
-            redraw_on_contrast(self._track)
             self._box.append(self._track)
         else:
             # Said, not left blank: sorted by name or year, a Bible with no
@@ -197,16 +198,15 @@ class _Row(Gtk.ListBoxRow):
             return (self.era, 'era')
         if sort == 'name':
             return (0, '')
-        return line_group(self.spot)
+        return self._line_group
 
     def sort_key(self, sort):
-        name = self.record['name'].lower()
         if sort == 'year':
-            return (self.record['year'], name)
+            return (self.record['year'], self._name_lower)
         if sort == 'name':
-            return (name,)
+            return (self._name_lower,)
         value = self.spot.value if self.spot is not None else 0.0
-        return (self.group(sort)[0], value, name)
+        return (self._line_group[0], value, self._name_lower)
 
 
 class _Menu(Gtk.Box):
@@ -320,10 +320,15 @@ class FamilyLine:
         self._tradition = ''
         self._era = -1
         self._query = ''
+        self._query_words: list[str] = []
         self._sort = 'place'
         self._stacked = False
         self._counts: dict = {}
         self._scrolled_for = None
+        self._scroll_idle = 0
+        self._show_idle = 0
+        self._show_handler = 0
+        self._hc_handler = 0
         self._build()
 
     @property
@@ -404,9 +409,7 @@ class FamilyLine:
         self._list.add_css_class('family-line-list')
         self._list.set_selection_mode(Gtk.SelectionMode.NONE)
         self._list.set_filter_func(self._filter)
-        self._list.set_sort_func(
-            lambda a, b: (a.sort_key(self._sort) > b.sort_key(self._sort))
-            - (a.sort_key(self._sort) < b.sort_key(self._sort)))
+        self._list.set_sort_func(self._compare_rows)
         self._list.set_header_func(self._header)
         self._list.connect('row-activated', self._on_row_activated)
         set_accessible_label(self._list, _('English Bibles on the Line'))
@@ -429,6 +432,41 @@ class FamilyLine:
         narrow.connect('apply', lambda _b: self._set_stacked(True))
         narrow.connect('unapply', lambda _b: self._set_stacked(False))
         self._root.add_breakpoint(narrow)
+        self._root.connect('realize', self._on_realize)
+        self._root.connect('unmap', self._on_unmap)
+        self._root.connect('unrealize', self._on_unrealize)
+
+    def _on_realize(self, _w):
+        if not self._hc_handler:
+            self._hc_handler = Adw.StyleManager.get_default().connect(
+                'notify::high-contrast', self._on_high_contrast)
+
+    def _on_unmap(self, _w):
+        if self._scroll_idle:
+            GLib.source_remove(self._scroll_idle)
+            self._scroll_idle = 0
+        if self._show_idle:
+            GLib.source_remove(self._show_idle)
+            self._show_idle = 0
+        if self._show_handler:
+            self._scroll.get_vadjustment().disconnect(self._show_handler)
+            self._show_handler = 0
+
+    def _on_unrealize(self, _w):
+        self._on_unmap(_w)
+        if self._hc_handler:
+            Adw.StyleManager.get_default().disconnect(self._hc_handler)
+            self._hc_handler = 0
+
+    def _on_high_contrast(self, *_a):
+        for row in self._rows:
+            if row.spot is not None:
+                row._track.queue_draw()
+
+    def _compare_rows(self, a, b):
+        ka = a.sort_key(self._sort)
+        kb = b.sort_key(self._sort)
+        return (ka > kb) - (ka < kb)
 
     def _ensure_rows(self):
         if self._rows:
@@ -444,14 +482,14 @@ class FamilyLine:
     def render(self):
         """Refresh what is installed and read, then show the reading Bible."""
         self._ensure_rows()
-        installed = self._installed_keys()
+        installed = bible_family.installed_map(self._installed_keys())
         reading = self._reading_module()
+        reading_node = (bible_family.node_for_module(reading)
+                        if reading is not None else None)
         target = None
         for row in self._rows:
-            have = bible_family.installed_module(row.record['id'], installed)
-            is_reading = (reading is not None
-                          and bible_family.node_for_module(reading)
-                          is row.record)
+            have = installed.get(row.record['id'])
+            is_reading = reading_node is row.record
             row.refresh(have, is_reading)
             if is_reading:
                 target = row
@@ -461,7 +499,15 @@ class FamilyLine:
         # restored), and each one threw the reader back to their own row.
         if target is not None and target is not self._scrolled_for:
             self._scrolled_for = target
-            GLib.idle_add(lambda: (self._scroll_to(target), False)[1])
+            if self._scroll_idle:
+                GLib.source_remove(self._scroll_idle)
+
+            def _do_scroll(row=target):
+                self._scroll_idle = 0
+                self._scroll_to(row)
+                return GLib.SOURCE_REMOVE
+
+            self._scroll_idle = GLib.idle_add(_do_scroll)
 
     def reading_module(self):
         return self._reading_module()
@@ -477,6 +523,7 @@ class FamilyLine:
 
     def _on_search(self, entry):
         self._query = entry.get_text()
+        self._query_words = bible_family.fold_query(self._query)
         self._refilter()
 
     def _set_availability(self, key):
@@ -528,7 +575,8 @@ class FamilyLine:
             return False
         if self._era >= 0 and row.era != self._era:
             return False
-        if self._query and not bible_family.matches(row.record, self._query):
+        if self._query_words and not bible_family.matches_words(
+                row.record, self._query_words):
             return False
         return True
 
@@ -599,14 +647,16 @@ class FamilyLine:
     def show_can_install(self):
         """Only the Bibles that can be installed: the Module Manager's
         'See all on the Line'."""
-        self._ensure_rows()
+        if not self._rows:
+            self.render()
         self._avail_menu.pick('can')
         self._scroll.get_vadjustment().set_value(0)
 
     def show_node(self, node_id):
         """Bring one Bible's row into view and give it the keyboard. Filters
         that hide it are cleared first: a row asked for by name must show."""
-        self._ensure_rows()
+        if not self._rows:
+            self.render()
         row = next((r for r in self._rows if r.record['id'] == node_id), None)
         if row is None:
             return
@@ -614,29 +664,37 @@ class FamilyLine:
             self._search.set_text('')
             for menu in (self._avail_menu, self._trad_menu, self._era_menu):
                 menu.clear()
-            self._query, self._availability = '', 'all'
+            self._query, self._query_words, self._availability = '', [], 'all'
             self._tradition, self._era = '', -1
             self._refilter()
         self._last_row = row
         row.grab_focus()
         vadj = self._scroll.get_vadjustment()
+        if self._show_idle:
+            GLib.source_remove(self._show_idle)
+            self._show_idle = 0
+        if self._show_handler:
+            vadj.disconnect(self._show_handler)
+            self._show_handler = 0
 
         def go():
+            self._show_idle = 0
             self._scroll_to(row)
             return GLib.SOURCE_REMOVE
 
         if vadj.get_page_size() > 0:
-            GLib.idle_add(go)
+            self._show_idle = GLib.idle_add(go)
             return
-        handler = None
 
         def on_changed(_adj):
             # A pane just turned to the Family Tree has no page yet, and a
             # scroll before it has one clamps to the top.
             if vadj.get_page_size() > 0:
-                vadj.disconnect(handler)
-                GLib.idle_add(go)
-        handler = vadj.connect('changed', on_changed)
+                if self._show_handler:
+                    vadj.disconnect(self._show_handler)
+                    self._show_handler = 0
+                self._show_idle = GLib.idle_add(go)
+        self._show_handler = vadj.connect('changed', on_changed)
 
     def focus_last(self):
         """Put the keyboard back on the row whose Card just closed."""

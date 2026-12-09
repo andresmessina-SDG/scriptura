@@ -697,3 +697,39 @@ def test_a_name_s_second_line_steps_by_its_height():
     large = fv._measure(layout, 'Ag', int(11 * 1.3 * Pango.SCALE), 0.68,
                         height=True)
     assert large > small >= 12
+
+
+def test_ctrl_alt_keys_pass_through_and_hover_leave_keeps_focus_lit():
+    view, _opened = _view()
+    kjv = view._nodes['kjv']
+    assert not kjv._on_key(None, Gdk.KEY_Up, 0, Gdk.ModifierType.CONTROL_MASK)
+    assert not kjv._on_key(None, Gdk.KEY_Down, 0, Gdk.ModifierType.ALT_MASK)
+    view._on_focus('kjv', True)
+    assert view._lit is not None and 'kjv' in view._lit
+    # Moving the pointer across another node and off it keeps keyboard focus lit.
+    view._on_hover('esv', True)
+    assert 'esv' in view._lit
+    view._on_hover('esv', False)
+    assert view._lit is not None and 'kjv' in view._lit
+
+
+def test_unknown_ids_and_unbuilt_focus_last_do_not_crash(monkeypatch):
+    import family_card as fc
+    import settings
+    view, _opened = _view()
+    done = []
+    view.show_node('nonexistent', lambda: done.append(True))
+    assert done == [True]
+    card = fc.FamilyCard(lambda: None, lambda _m: None, lambda _q: None,
+                         lambda: None, lambda _i: None)
+    card.show('nonexistent', [], '')
+    assert card.node_id is None
+    store = {'family_tree_view': 'family'}
+    monkeypatch.setattr(settings, 'get', lambda k: store.get(k))
+    monkeypatch.setattr(settings, 'put', lambda k, v: store.__setitem__(k, v))
+    tree = ft.FamilyTree(None)
+    tree.render()
+    assert tree.line._rows == []      # Line stays lazy until viewed
+    tree.focus_last()
+    tree.turn_to('line')
+    assert len(tree.line._rows) > 0

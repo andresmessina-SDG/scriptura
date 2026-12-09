@@ -27,7 +27,7 @@ import settings
 import sword_bridge
 import tasks
 from a11y import set_accessible_label
-from family_card import paint_track, place_sentences, redraw_on_contrast
+from family_card import paint_track, place_sentences
 from family_line import COLUMN_MAX, STACK_BELOW, _Menu, line_group
 from gtk_utils import clear_children
 from i18n import _, book_label
@@ -112,9 +112,10 @@ def rows_for(ref, installed):
     Bible in the data with an installed text (`module`), and every one the
     app can install whose scope holds the verse (`module` None)."""
     nt = _books().index(ref[0]) >= _FIRST_NT
+    installed_by_id = bible_family.installed_map(installed)
     rows = []
     for record in bible_family.translations():
-        module = bible_family.installed_module(record['id'], installed)
+        module = installed_by_id.get(record['id'])
         if module is None:
             scope = record.get('scope')
             if (not record.get('installable') or scope == 'partial'
@@ -235,6 +236,7 @@ class _Row(Gtk.ListBoxRow):
         year.add_css_class('family-line-meta')
         year.add_css_class('numeric')
         facts.append(year)
+        self._track = None
         if self.spot is not None:
             track = Gtk.DrawingArea(hexpand=True)
             track.set_content_width(100)
@@ -243,7 +245,7 @@ class _Row(Gtk.ListBoxRow):
             spot = self.spot
             track.set_draw_func(lambda a, cr, w, h: paint_track(
                 cr, w, h, spot, a.get_color(), pad=5.0, r=3.5))
-            redraw_on_contrast(track)
+            self._track = track
             facts.append(track)
         left.append(facts)
         self._box.append(left)
@@ -312,6 +314,8 @@ class FamilyRead:
         self._stacked = False
         self._last_row = None
         self._rows_key = None
+        self._error_timer = 0
+        self._hc_handler = 0
         self._build()
 
     @property
@@ -439,6 +443,32 @@ class FamilyRead:
         narrow.connect('apply', lambda _b: self._set_stacked(True))
         narrow.connect('unapply', lambda _b: self._set_stacked(False))
         self._root.add_breakpoint(narrow)
+        self._root.connect('realize', self._on_realize)
+        self._root.connect('unmap', self._on_unmap)
+        self._root.connect('unrealize', self._on_unrealize)
+
+    def _on_realize(self, _w):
+        if not self._hc_handler:
+            self._hc_handler = Adw.StyleManager.get_default().connect(
+                'notify::high-contrast', self._on_high_contrast)
+
+    def _on_unmap(self, _w):
+        tasks.cancel(f'family-read:{id(self)}')
+        if self._error_timer:
+            GLib.source_remove(self._error_timer)
+            self._error_timer = 0
+            self._entry.remove_css_class('error')
+
+    def _on_unrealize(self, _w):
+        self._on_unmap(_w)
+        if self._hc_handler:
+            Adw.StyleManager.get_default().disconnect(self._hc_handler)
+            self._hc_handler = 0
+
+    def _on_high_contrast(self, *_a):
+        for row in self._rows:
+            if row._track is not None:
+                row._track.queue_draw()
 
     # ── the page's calls ─────────────────────────────────────────────────
 
@@ -524,7 +554,15 @@ class FamilyRead:
         ref = parse_reference(entry.get_text())
         if ref is None:
             entry.add_css_class('error')
-            GLib.timeout_add(600, lambda: (entry.remove_css_class('error'), GLib.SOURCE_REMOVE)[1])
+            if self._error_timer:
+                GLib.source_remove(self._error_timer)
+
+            def _clear_error():
+                self._error_timer = 0
+                entry.remove_css_class('error')
+                return GLib.SOURCE_REMOVE
+
+            self._error_timer = GLib.timeout_add(600, _clear_error)
             return
         self._lead(ref)
 
