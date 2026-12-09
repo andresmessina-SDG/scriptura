@@ -192,6 +192,50 @@ msgid "Commentary"
 msgstr "Comentario"
 
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+msgid "A built-in Hymnal with engraved melodies, stronger sermon tools, and faster screens across the app."
+msgstr "Un Himnario integrado con melodías grabadas, herramientas de sermones mejoradas y vistas más rápidas en toda la aplicación."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+msgid "A new Hymnal with 1,416 hymns from the Open Hymnal Project, Isaac Watts, and Olney Hymns."
+msgstr "Un nuevo Himnario con 1.416 himnos de Open Hymnal Project, Isaac Watts y Olney Hymns."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+msgid "Engraved melodies for 343 hymns, with every stanza aligned under the notes and gilt-edge page turns."
+msgstr "Melodías grabadas para 343 himnos, con cada estrofa alineada bajo las notas y paso de página por los bordes dorados."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+msgid "Search hymns by title, first line, author, or translator, with Scripture links that open in the reader."
+msgstr "Busque himnos por título, primera línea, autor o traductor, con enlaces bíblicos que se abren en el lector."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+msgid "Sermon delivery shows the series, title, and big idea up top, with a choice of elapsed time, clock, or countdown."
+msgstr "La vista de predicación muestra la serie, el título y la idea central arriba, con opción de tiempo transcurrido, reloj o cuenta regresiva."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+msgid "Duplicate an existing sermon into a fresh draft without copying its preaching dates or part number."
+msgstr "Duplique un sermón existente en un borrador nuevo sin copiar sus fechas de predicación ni el número de parte."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+msgid "Invalid Bible references in journal entries and sermons are underlined and explain what is missing."
+msgstr "Las referencias bíblicas no válidas en entradas del diario y sermones aparecen subrayadas y explican qué falta."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+msgid "Add a selected commentary quote or a voice from Voices of the Church straight into a sermon with full attribution."
+msgstr "Añada una cita seleccionada de un comentario o una voz de Voces de la Iglesia directamente a un sermón con su atribución completa."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+msgid "The Today page now fits long reading days and collects without scrolling, even after async readings arrive."
+msgstr "La página Hoy ahora ajusta los días de lectura largos y las colectas sin desplazamiento, incluso al cargarse las lecturas."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+msgid "Faster redraws, search, module filtering, sermon typing, and exports across every study view."
+msgstr "Redibujado, búsqueda, filtrado de módulos, escritura de sermones y exportaciones más rápidas en todas las vistas de estudio."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
+msgid "Fixed lifecycle, focus, keyboard, audio, and save-safety bugs across the whole app."
+msgstr "Se corrigieron errores de ciclo de vida, foco, teclado, audio y seguridad al guardar en toda la aplicación."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
 msgid "Search inside books, notes you can open, and clearer module details."
 msgstr "Búsqueda dentro de los libros, notas que se abren y detalles de módulos más claros."
 
