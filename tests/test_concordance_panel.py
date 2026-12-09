@@ -58,3 +58,36 @@ def test_clearing_the_list_clears_the_page_backlog(panel):
     panel._clear_ws()
     assert panel._ws_pending == []
     assert panel._ws_room == lexicon_panel._WS_ROW_CAP
+
+
+def test_dynamic_tags_are_cleared_between_entries(panel):
+    table = panel._def_buf.get_tag_table()
+    panel._current_strong = 'G26'
+    panel._render_def('see Mat.8:8 and G3056', heuristic_refs=False)
+    assert table.lookup('sref:Matthew:8:8') is not None
+    assert table.lookup('strg:G3056') is not None
+    panel._render_def('see Jhn.3:16', heuristic_refs=False)
+    assert table.lookup('sref:Matthew:8:8') is None
+    assert table.lookup('strg:G3056') is None
+    assert table.lookup('sref:John:3:16') is not None
+
+
+def test_more_row_updates_in_place_when_page_is_full(panel):
+    panel._ws_room = 0
+    panel._ws_pending = [('John', 3, 16, 'a'), ('John', 3, 17, 'b')]
+    panel._build_ws_page('book')
+    row1 = panel._ws_more_row
+    btn1 = panel._ws_more_btn
+    assert row1 is not None and '2' in btn1.get_label()
+    panel._ws_pending.append(('John', 3, 18, 'c'))
+    panel._build_ws_page('book')
+    assert panel._ws_more_row is row1
+    assert panel._ws_more_btn is btn1
+    assert '3' in btn1.get_label()
+
+
+def test_hide_and_unrealize_cancel_divider_timer(panel):
+    panel._reveal_if_hidden()
+    assert panel._pos_timer != 0
+    panel.hide()
+    assert panel._pos_timer == 0

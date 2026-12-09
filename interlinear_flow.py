@@ -34,6 +34,8 @@ class WordFlow(Gtk.Widget):
         super().__init__()
         self._sizes = {}       # child -> (natural_w, natural_h)
         self._rtl = False
+        self._widest = None    # cached widest visible child width
+        self._layout_cache = None  # (width, rtl, placements, total_h, line_tops)
 
     def set_rtl(self, rtl):
         """Right-to-left packing (Hebrew): reading order still follows
@@ -41,13 +43,18 @@ class WordFlow(Gtk.Widget):
         rtl = bool(rtl)
         if rtl != self._rtl:
             self._rtl = rtl
+            self._layout_cache = None
             self.queue_allocate()
 
     def append(self, child):
+        self._widest = None
+        self._layout_cache = None
         child.set_parent(self)
 
     def remove_all(self):
         self._sizes.clear()
+        self._widest = None
+        self._layout_cache = None
         child = self.get_first_child()
         while child is not None:
             nxt = child.get_next_sibling()
@@ -58,6 +65,8 @@ class WordFlow(Gtk.Widget):
         """Call after anything that changes a cell's natural size (the
         view's line-visibility chips)."""
         self._sizes.clear()
+        self._widest = None
+        self._layout_cache = None
         self.queue_resize()
 
     def _child_size(self, child):
@@ -76,11 +85,14 @@ class WordFlow(Gtk.Widget):
             child = child.get_next_sibling()
 
     def _break_lines(self, width):
-        """[(child, x, y, w, h, line_y)] placements plus total height for a
-        wrap width — the single source of truth for measure AND allocate.
-        line_y is the top of the child's line: bottom-aligned children sit
-        below it, and scroll anchoring must target the line, not the child."""
+        """[(child, x, y, w, h, line_y)] placements, total height, and
+        child -> line_y map for a wrap width — cached across measure,
+        allocate, and scroll-anchor polls until children or sizes change."""
+        cached = self._layout_cache
+        if cached is not None and cached[0] == width and cached[1] == self._rtl:
+            return cached[2], cached[3], cached[4]
         placements = []
+        line_tops = {}
         x = 0
         y = 0
         line = []          # [(child, x, w, h)] of the current line
@@ -97,6 +109,7 @@ class WordFlow(Gtk.Widget):
                 # shorter than word cells and should sit near the shared
                 # bottom edge rather than float at the top.
                 placements.append((child, cx, y + (line_h - h), w, h, y))
+                line_tops[child] = y
             y += line_h + _ROW_GAP
             x = 0
             line = []
@@ -112,7 +125,8 @@ class WordFlow(Gtk.Widget):
         if line:
             flush()
         total_h = max(0, y - _ROW_GAP) if placements else 0
-        return placements, total_h
+        self._layout_cache = (width, self._rtl, placements, total_h, line_tops)
+        return placements, total_h, line_tops
 
     def do_get_request_mode(self):
         return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
@@ -122,12 +136,14 @@ class WordFlow(Gtk.Widget):
             # Minimum = widest single child (any narrower would clip it);
             # natural the same — inside the scroller the viewport hands us
             # its width and our height follows from it.
-            widest = 0
-            for child in self._children():
-                widest = max(widest, self._child_size(child)[0])
-            return (widest, widest, -1, -1)
+            if self._widest is None:
+                widest = 0
+                for child in self._children():
+                    widest = max(widest, self._child_size(child)[0])
+                self._widest = widest
+            return (self._widest, self._widest, -1, -1)
         width = for_size if for_size > 0 else 600
-        _placements, total_h = self._break_lines(width)
+        _placements, total_h, _tops = self._break_lines(width)
         return (total_h, total_h, -1, -1)
 
     def line_top(self, target):
@@ -138,13 +154,10 @@ class WordFlow(Gtk.Widget):
         width = self.get_width()
         if width <= 0:
             return None
-        for child, _x, _y, _w, _h, line_y in self._break_lines(width)[0]:
-            if child is target:
-                return line_y
-        return None
+        return self._break_lines(width)[2].get(target)
 
     def do_size_allocate(self, width, _height, _baseline):
-        placements, _total = self._break_lines(width)
+        placements, _total, _tops = self._break_lines(width)
         rect = Gdk.Rectangle()
         for child, x, y, w, h, _line_y in placements:
             rect.x, rect.y, rect.width, rect.height = x, y, w, h

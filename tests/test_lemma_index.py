@@ -496,3 +496,8 @@ def test_the_filter_prefix_does_not_swallow_ordinary_words():
     for plain in ('strongly worded', 'morphology', 'Genesis 1:1',
                   'a-strong:G26', '"strong:G26"'):
         assert sq.split_filters(plain) == ([], plain), plain
+
+
+def test_empty_lemma_or_morph_filter_is_rejected():
+    assert li._where([sq.Filter('morph', '   ', False)]) is None
+    assert li._where([sq.Filter('lemma', '', False)]) is None

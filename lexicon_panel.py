@@ -47,18 +47,25 @@ _log = logging.getLogger('scriptura.lexicon')
 _WS_ROW_CAP = 200
 
 
+_NORM_STRONG_RE = re.compile(r'^([GH])0+(?=\d)')
+_SCAN_STRONG_RE = re.compile(r'^([GH])0*(\d+)$', re.IGNORECASE)
+_REF_LANG_RE = re.compile(r'see (?:also\s+)?(HEBREW|GREEK)\s+for\s+(\d+)', re.I)
+_REF_HEUR_RE = re.compile(r'\b(?:from|compare|and|ref|see|also)\s+(\d+)\b', re.I)
+_REF_EXPLICIT_RE = re.compile(r'\b([GH])(\d+)\b', re.I)
+
+
 def _norm_strong(strong):
     """G0746 → G746. Module markup zero-pads to four digits while
     interlinear clicks pass the plain form; every comparison between the
     two worlds must go through this."""
-    return re.sub(r'^([GH])0+(?=\d)', r'\1', strong.upper())
+    return _NORM_STRONG_RE.sub(r'\1', strong.upper())
 
 
 def _scan_pattern(strong_num):
     """Compiled regex matching strong_num in SWORD <w> markup regardless
     of zero-padding. Negative-lookahead so G65 doesn't also match G650,
     G651, G652, etc. — see lookup-side comments."""
-    m = re.match(r'^([GH])0*(\d+)$', strong_num, re.IGNORECASE)
+    m = _SCAN_STRONG_RE.match(strong_num)
     if m:
         return re.compile(rf'strong:{m.group(1)}0*{m.group(2)}(?!\d)',
                           re.IGNORECASE)
@@ -224,11 +231,16 @@ class LexiconPanel(Gtk.Box):
         # verse fetch only shows its peek while it is still the current
         # submission on this key.
         self._verse_peek_key = f'versepeek:{id(self)}'
+        self._lex_key = f'lexicon:{id(self)}'
+        self._ws_key = f'wordstudy:{id(self)}'
+        self._pos_timer = 0
+        self._dynamic_tags = []
         # Hiding the panel (close button, content-kind switch) takes the
         # def view — the peek's anchor — off screen: dismiss an open peek
         # (deliberately, so the pane's self-heal doesn't fight it) and
         # supersede an in-flight fetch so it can't pop up over nothing.
         self.connect('unmap', self._on_panel_unmap)
+        self.connect('unrealize', self._on_panel_unrealize)
         # Called the first time the panel becomes visible after being
         # hidden — lets the composer initialize the outer vertical Paned
         # position. Fires on the idle queue, after the panel has been laid
@@ -258,6 +270,7 @@ class LexiconPanel(Gtk.Box):
         self._ws_pending = []    # matches found but not yet built as rows
         self._ws_room = _WS_ROW_CAP   # rows left before the next page break
         self._ws_more_row = None
+        self._ws_more_btn = None
 
         # ── Header row ──
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -492,6 +505,10 @@ class LexiconPanel(Gtk.Box):
 
         Setting `_current_strong` here also lets late callbacks for a
         previous Strong's number short-circuit in `_show_content`."""
+        tasks.cancel(self._verse_peek_key)
+        tasks.cancel(self._ws_key)
+        if self._on_dismiss_peek:
+            self._on_dismiss_peek()
         self._history.clear()
         self._back_btn.set_sensitive(False)
         self._current_strong = strong_num
@@ -500,6 +517,8 @@ class LexiconPanel(Gtk.Box):
         self._set_title_with_phrase(strong_num, phrase_chain, phrase_text)
         self._morph_lbl.set_text('')
         self._def_buf.set_text('')
+        self._native_lbl.set_visible(False)
+        self._collect_btn.set_visible(False)
         # Clear any prior word-study list and header so the user doesn't
         # see stale content from the previous word during the fetch.
         self._clear_ws()
@@ -548,9 +567,15 @@ class LexiconPanel(Gtk.Box):
             f"<span size='small' alpha='65%'>· {suffix}</span>"
         )
 
+    def _cancel_pos_timer(self):
+        if self._pos_timer:
+            GLib.source_remove(self._pos_timer)
+            self._pos_timer = 0
+
     def hide(self):
         # Teardown path (Esc, module change via clear_state): a pending
-        # spinner timer must not fire into a hidden panel.
+        # spinner or divider-init timer must not fire into a hidden panel.
+        self._cancel_pos_timer()
         self._delayed_spinner.stop()
         self.set_visible(False)
 
@@ -578,9 +603,12 @@ class LexiconPanel(Gtk.Box):
             # the first allocation ever arrived. 120 × 16ms is two seconds
             # of frames, and `notify::max-position` catches anything slower.
             self._position_tries += 1
-            return (GLib.SOURCE_REMOVE if self._position_tries > 120
-                    else GLib.SOURCE_CONTINUE)
+            if self._position_tries > 120:
+                self._pos_timer = 0
+                return GLib.SOURCE_REMOVE
+            return GLib.SOURCE_CONTINUE
         self._position_tries = 0
+        self._pos_timer = 0
         self._h_paned.set_position(int(w * 0.67))
         return GLib.SOURCE_REMOVE
 
@@ -599,6 +627,9 @@ class LexiconPanel(Gtk.Box):
     def clear_state(self):
         """Reset transient state when the module changes — called by
         BiblePane._on_module_changed."""
+        tasks.cancel(self._lex_key)
+        tasks.cancel(self._ws_key)
+        tasks.cancel(self._verse_peek_key)
         self._history.clear()
         self._back_btn.set_sensitive(False)
         self._current_strong = None
@@ -650,7 +681,9 @@ class LexiconPanel(Gtk.Box):
         # carries one for this word.
         self._brief_text = text
         self._showing_lsj = False
-        self._lsj_btn.set_label(_('Full LSJ entry'))
+        lsj_label = _('Full LSJ entry')
+        self._lsj_btn.set_label(lsj_label)
+        set_accessible_label(self._lsj_btn, lsj_label)
         self._lsj_btn.set_visible(
             bool(text) and strong_num.startswith('G')
             and lexicon_data.has_lsj(strong_num))
@@ -713,10 +746,17 @@ class LexiconPanel(Gtk.Box):
         dark = Adw.StyleManager.get_default().get_dark()
         markup = _html_to_markup(text, dark)
         self._def_buf.set_text('')
+        # Drop the previous entry's dynamic ref tags so browsing dozens of
+        # citation-dense Abbott-Smith/LSJ articles does not bloat the table.
+        if self._dynamic_tags:
+            table = self._def_buf.get_tag_table()
+            for tag in self._dynamic_tags:
+                table.remove(tag)
+            self._dynamic_tags.clear()
         try:
             self._def_buf.insert_markup(self._def_buf.get_start_iter(), markup, -1)
         except Exception:
-            plain = re.sub(r'<[^>]+>', '', markup)
+            plain = _TAG_STRIP_RE.sub('', markup)
             self._def_buf.set_text(plain)
             _log.exception('Markup error')
         self._tag_refs(heuristic=heuristic_refs)
@@ -739,14 +779,18 @@ class LexiconPanel(Gtk.Box):
             self._render_def(self._brief_text or '',
                              heuristic_refs=self._brief_heuristic_refs)
             self._showing_lsj = False
-            self._lsj_btn.set_label(_('Full LSJ entry'))
+            label = _('Full LSJ entry')
+            self._lsj_btn.set_label(label)
+            set_accessible_label(self._lsj_btn, label)
             return
         lsj = lexicon_data.lookup_lsj(self._current_strong or '')
         if not lsj:
             return
         self._render_def(lsj, heuristic_refs=False)
         self._showing_lsj = True
-        self._lsj_btn.set_label(_('Brief entry (Abbott-Smith)'))
+        label = _('Brief entry (Abbott-Smith)')
+        self._lsj_btn.set_label(label)
+        set_accessible_label(self._lsj_btn, label)
 
     def _reveal_if_hidden(self):
         """Reveal the panel, first nudging the outer vertical paned to the
@@ -763,8 +807,9 @@ class LexiconPanel(Gtk.Box):
         if self._on_first_show:
             self._on_first_show()
         self.set_visible(True)
+        self._cancel_pos_timer()
         self._position_tries = 0
-        GLib.timeout_add(16, self.init_inner_position)
+        self._pos_timer = GLib.timeout_add(16, self.init_inner_position)
 
     def _tag_refs(self, heuristic=True):
         """Find and tag cross-reference numbers in the definition body so
@@ -777,14 +822,10 @@ class LexiconPanel(Gtk.Box):
         end = self._def_buf.get_end_iter()
         text = self._def_buf.get_text(start, end, False)
         lang = self._current_strong[0].upper() if self._current_strong else 'G'
+        table = self._def_buf.get_tag_table()
 
-        def apply_tag(m_start, m_end, prefix, raw_num):
-            num = str(int(raw_num))  # strip leading zeros
-            strong = f"{prefix}{num}"
-            s = self._def_buf.get_iter_at_offset(m_start)
-            e = self._def_buf.get_iter_at_offset(m_end)
-            tag_name = f"strg:{strong}"
-            tag = self._def_buf.get_tag_table().lookup(tag_name)
+        def get_tag(tag_name):
+            tag = table.lookup(tag_name)
             if not tag:
                 # Colour-only: at Abbott-Smith's citation density an
                 # underline per ref makes the entry read like a link
@@ -793,31 +834,33 @@ class LexiconPanel(Gtk.Box):
                     tag_name,
                     foreground='DodgerBlue',
                 )
-            self._def_buf.apply_tag(tag, s, e)
+                self._dynamic_tags.append(tag)
+            return tag
+
+        def apply_tag(m_start, m_end, prefix, raw_num):
+            num = str(int(raw_num))  # strip leading zeros
+            strong = f"{prefix}{num}"
+            s = self._def_buf.get_iter_at_offset(m_start)
+            e = self._def_buf.get_iter_at_offset(m_end)
+            self._def_buf.apply_tag(get_tag(f"strg:{strong}"), s, e)
 
         if heuristic:
             # 1. Language-switch refs: "see HEBREW for 07554"
-            for m in re.finditer(r'see (?:also\s+)?(HEBREW|GREEK)\s+for\s+(\d+)', text, re.I):
+            for m in _REF_LANG_RE.finditer(text):
                 prefix = 'H' if m.group(1).upper() == 'HEBREW' else 'G'
                 apply_tag(m.start(2), m.end(2), prefix, m.group(2))
             # 2. Same-language refs: "from 7554", "compare 1234", etc.
-            for m in re.finditer(r'\b(?:from|compare|and|ref|see|also)\s+(\d+)\b', text, re.I):
+            for m in _REF_HEUR_RE.finditer(text):
                 apply_tag(m.start(1), m.end(1), lang, m.group(1))
         # 3. Explicit G/H-prefixed refs
-        for m in re.finditer(r'\b([GH])(\d+)\b', text, re.I):
+        for m in _REF_EXPLICIT_RE.finditer(text):
             apply_tag(m.start(), m.end(), m.group(1).upper(), m.group(2))
         # 4. Scripture refs (Abbott-Smith's 'Mat.8:8' style) — clicking
-        # navigates the Bible pane, like a word-study row.
+        # opens a verse peek in place.
         import lexicon_data
         for start_off, end_off, book, ch, v in \
                 lexicon_data.scripture_refs(text):
-            tag_name = f'sref:{book}:{ch}:{v}'
-            tag = self._def_buf.get_tag_table().lookup(tag_name)
-            if not tag:
-                tag = self._def_buf.create_tag(
-                    tag_name,
-                    foreground='DodgerBlue',
-                )
+            tag = get_tag(f'sref:{book}:{ch}:{v}')
             self._def_buf.apply_tag(
                 tag, self._def_buf.get_iter_at_offset(start_off),
                 self._def_buf.get_iter_at_offset(end_off))
@@ -975,7 +1018,7 @@ class LexiconPanel(Gtk.Box):
             return running
 
         tasks.submit(
-            f'wordstudy:{id(self)}', fetch,
+            self._ws_key, fetch,
             lambda running: self._ws_finalize(strong_num, book, module,
                                               scope, running),
             on_error=lambda _exc: self._ws_finalize(strong_num, book, module,
@@ -988,6 +1031,7 @@ class LexiconPanel(Gtk.Box):
         next word's list."""
         clear_children(self._ws_list)
         self._ws_more_row = None
+        self._ws_more_btn = None
         self._ws_pending = []
         self._ws_room = _WS_ROW_CAP
 
@@ -1028,9 +1072,16 @@ class LexiconPanel(Gtk.Box):
         GtkListBox does not virtualise, and ἀγάπη alone is 104 verses
         while G3588 is most of the New Testament. The cap used to be the
         end of the list; now it is the end of a page."""
+        if self._ws_room == 0 and self._ws_more_btn is not None:
+            if self._ws_pending:
+                self._ws_more_btn.set_label(ngettext(
+                    'Show {n} more verse', 'Show {n} more verses',
+                    len(self._ws_pending)).format(n=len(self._ws_pending)))
+            return
         if self._ws_more_row is not None:
             self._ws_list.remove(self._ws_more_row)
             self._ws_more_row = None
+            self._ws_more_btn = None
         take = self._ws_pending[:self._ws_room]
         del self._ws_pending[:self._ws_room]
         self._ws_room -= len(take)
@@ -1038,7 +1089,7 @@ class LexiconPanel(Gtk.Box):
             self._ws_list.append(
                 self._build_ws_row(ref_book, c, v_num, markup, scope))
         if self._ws_pending:
-            self._ws_more_row = self._make_more_row(scope)
+            self._ws_more_row, self._ws_more_btn = self._make_more_row(scope)
             self._ws_list.append(self._ws_more_row)
 
     def _make_more_row(self, scope):
@@ -1051,7 +1102,7 @@ class LexiconPanel(Gtk.Box):
         row.set_activatable(False)
         row.set_selectable(False)
         row.set_child(btn)
-        return row
+        return row, btn
 
     def _on_show_more(self, _btn, scope):
         self._ws_room = _WS_ROW_CAP
@@ -1099,7 +1150,7 @@ class LexiconPanel(Gtk.Box):
         try:
             text_lbl.set_markup(markup)
         except Exception:
-            text_lbl.set_text(re.sub(r'<[^>]+>', '', markup))
+            text_lbl.set_text(_TAG_STRIP_RE.sub('', markup))
         card.append(ref_lbl)
         card.append(text_lbl)
         row.set_child(card)
@@ -1112,6 +1163,15 @@ class LexiconPanel(Gtk.Box):
     # ── Verse peek (clicking a scripture citation) ───────────────────────
 
     def _on_panel_unmap(self, _widget):
+        tasks.cancel(self._verse_peek_key)
+        if self._on_dismiss_peek:
+            self._on_dismiss_peek()
+
+    def _on_panel_unrealize(self, _widget):
+        self._cancel_pos_timer()
+        self._delayed_spinner.stop()
+        tasks.cancel(self._lex_key)
+        tasks.cancel(self._ws_key)
         tasks.cancel(self._verse_peek_key)
         if self._on_dismiss_peek:
             self._on_dismiss_peek()
@@ -1186,7 +1246,7 @@ class LexiconPanel(Gtk.Box):
             want = sword_bridge.map_target_verse(module, book, chapter, verse)
             for v_num, html in verses:
                 if v_num == want:
-                    return re.sub(r'<[^>]+>', '', str(html)).strip()
+                    return _TAG_STRIP_RE.sub('', str(html)).strip()
             return ''
 
         def show(text):
@@ -1224,13 +1284,18 @@ class LexiconPanel(Gtk.Box):
         word-study scan. Latest-wins per panel: fast back-to-back
         navigations render only the newest entry (the older lookup used
         to race it to the buffer)."""
+        self._delayed_spinner.start()
+
         def apply(text):
+            if self._current_strong != strong_num:
+                return
+            self._delayed_spinner.stop()
             self._show_content(strong_num, text)
             self._load_word_study(strong_num)
 
-        tasks.submit(f'lexicon:{id(self)}',
+        tasks.submit(self._lex_key,
                      lambda _task: sword_bridge.lookup_strong(strong_num),
-                     apply, on_error=lambda _exc: None)
+                     apply, on_error=lambda _exc: apply(None))
 
     def _on_def_click(self, gesture, n_press, x, y):
         # Any click in the view dismisses an open verse peek (the shared

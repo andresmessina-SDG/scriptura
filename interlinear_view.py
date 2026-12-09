@@ -23,7 +23,7 @@ import re
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Gtk, GLib, Pango
+from gi.repository import Gtk, GLib
 
 import interlinear_data
 import settings
@@ -31,13 +31,7 @@ import sword_bridge
 import tasks
 from a11y import set_accessible_label
 from interlinear_flow import WordFlow
-from i18n import _, book_label
-
-
-def N_(message):
-    """No-op gettext marker — the chip labels below are translated at
-    display time (same pattern as open_data._SOURCES)."""
-    return message
+from i18n import _, N_, book_label
 
 
 # Line id → (settings default, chip label). Order = stack order in the cell.
@@ -70,6 +64,9 @@ class InterlinearReader:
         self._chapter = None
         self._verse_anchors = {}     # verse -> first cell widget (scroll targets)
         self._cells = []             # (cell_box, line_labels dict)
+        self._task_key = f'interlinear:{id(self)}'
+        self._build_idle = 0
+        self._scroll_idle = 0
         self._scroll_timer = None
         self._lines = self._load_line_prefs()
         self._build_widget()
@@ -82,7 +79,8 @@ class InterlinearReader:
 
     def _build_widget(self):
         self._root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self._root.connect('unrealize', lambda *_a: self._cancel_scroll())
+        self._root.connect('unmap', self._on_unmap)
+        self._root.connect('unrealize', self._on_unrealize)
 
         # Chip strip: which analysis lines show. Same capsule idiom as the
         # module picker's filter chips.
@@ -167,6 +165,22 @@ class InterlinearReader:
 
     # ── rendering ───────────────────────────────────────────────────────────
 
+    def _cancel_build(self):
+        if self._build_idle:
+            GLib.source_remove(self._build_idle)
+            self._build_idle = 0
+
+    def _on_unmap(self, _w=None):
+        self._cancel_scroll()
+
+    def _on_unrealize(self, _w=None):
+        tasks.cancel(self._task_key)
+        self._cancel_build()
+        self._cancel_scroll()
+        self._flow.remove_all()
+        self._cells = []
+        self._verse_anchors = {}
+
     def render_for(self, module, book, chapter, verse):
         """Load and show a chapter; scrolls to `verse` when it's > 1.
         Re-renders only on a module/chapter change — a verse broadcast
@@ -175,6 +189,8 @@ class InterlinearReader:
                                        self._chapter):
             self._scroll_to_verse(verse)
             return
+        self._cancel_build()
+        self._cancel_scroll()
         self._module = module
         self._rtl = interlinear_data.is_hebrew(module)
         self._book, self._chapter = book, chapter
@@ -195,7 +211,7 @@ class InterlinearReader:
         # newer chapter cancels it mid-build. (apply/on_error fire from the
         # main loop, so closing over `task` is race-free here.)
         task = tasks.submit(
-            f'interlinear:{id(self)}',
+            self._task_key,
             lambda _t: load(module, book, chapter),
             lambda words: self._show_chapter(task, words, verse),
             on_error=lambda _exc: self._show_chapter(task, [], verse))
@@ -203,6 +219,8 @@ class InterlinearReader:
     def _show_chapter(self, task, words, verse):
         if not task.is_current():
             return GLib.SOURCE_REMOVE
+        self._cancel_build()
+        self._cancel_scroll()
         self._flow.remove_all()
         self._cells = []
         self._verse_anchors = {}
@@ -218,6 +236,7 @@ class InterlinearReader:
                 if self._rtl else
                 _('The Greek New Testament begins at Matthew.'))
             self._empty.set_visible(True)
+            self._scroll.get_vadjustment().set_value(0)
             return GLib.SOURCE_REMOVE
         self._flow.set_visible(True)
         self._empty.set_visible(False)
@@ -226,6 +245,7 @@ class InterlinearReader:
         # Chunked build: append _CHUNK cells per idle tick so the first
         # screenful paints immediately and long chapters never stall input.
         def build(start):
+            self._build_idle = 0
             if not task.is_current():
                 return GLib.SOURCE_REMOVE
             last_verse = words[start - 1].verse if start else 0
@@ -235,11 +255,11 @@ class InterlinearReader:
                     last_verse = w.verse
                 self._append_cell(w)
             if start + _CHUNK < len(words):
-                GLib.idle_add(build, start + _CHUNK)
+                self._build_idle = GLib.idle_add(build, start + _CHUNK)
             elif verse and verse > 1:
                 # Layout needs a tick after the last append before anchor
                 # positions are meaningful.
-                GLib.idle_add(self._scroll_to_verse, verse)
+                self._scroll_idle = GLib.idle_add(self._scroll_to_verse, verse)
             return GLib.SOURCE_REMOVE
 
         build(0)
@@ -344,12 +364,10 @@ class InterlinearReader:
         align = Gtk.Align.END if self._rtl else Gtk.Align.START
         for lbl in (strongs, translit, surface, gloss, parse):
             lbl.set_halign(align)
-            lbl.set_ellipsize(Pango.EllipsizeMode.NONE)
             cell.append(lbl)
         if variants is not None:
             for lbl in variants:
                 lbl.set_halign(align)
-                lbl.set_ellipsize(Pango.EllipsizeMode.NONE)
             variants.set_visible(
                 self._lines['ketiv' if self._rtl else 'variants'])
             cell.append(variants)
@@ -420,8 +438,10 @@ class InterlinearReader:
         settings.put(_SETTINGS_KEY, dict(self._lines))
         for _cell, labels in self._cells:
             full = labels['_surface_full']
-            labels['surface'].set_label(
-                full if on else _CANTILLATION_RE.sub('', full))
+            shown = full if on else _CANTILLATION_RE.sub('', full)
+            if labels['_variant_cell']:
+                shown = f'⟦{shown}⟧'
+            labels['surface'].set_label(shown)
         # Mark widths change with the marks — reflow with fresh sizes.
         self._flow.invalidate_sizes()
 
@@ -448,6 +468,9 @@ class InterlinearReader:
 
     def _cancel_scroll(self):
         self._scroll_gen = getattr(self, '_scroll_gen', 0) + 1
+        if self._scroll_idle:
+            GLib.source_remove(self._scroll_idle)
+            self._scroll_idle = 0
         if self._scroll_timer is not None:
             GLib.source_remove(self._scroll_timer)
             self._scroll_timer = None
@@ -459,8 +482,9 @@ class InterlinearReader:
         adjustment upper — poll until the upper stabilizes and can reach the
         anchor, then set the value once. (Fixed delays lose this race; a
         newer scroll/render supersedes any pending poll via the gen.)"""
+        self._scroll_idle = 0
         if not verse:
-            return   # nothing to anchor to — don't spin the poll for 4 s
+            return GLib.SOURCE_REMOVE   # nothing to anchor to — don't spin the poll for 4 s
         self._cancel_scroll()
         gen = self._scroll_gen
         state = {'last_upper': -1.0, 'ticks': 0, 'on_target': 0}

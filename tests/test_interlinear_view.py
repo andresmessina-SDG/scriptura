@@ -181,3 +181,33 @@ def test_the_ketiv_chip_shows_the_written_form_under_the_read_one(
     assert _texts(labels['variants']) == ['אַחוֹתַי', '“sister my”']
     reader._chip_btns['ketiv'].set_active(False)
     assert not labels['variants'].get_visible()
+
+
+def test_wordflow_caches_layout_and_unrealize_cleans_children(display):
+    from gi.repository import Gtk
+    from interlinear_flow import WordFlow
+    from interlinear_view import InterlinearReader
+    flow = WordFlow()
+    lbls = [Gtk.Label(label=f'w{i}') for i in range(12)]
+    for lbl in lbls:
+        flow.append(lbl)
+    flow.get_width = lambda: 200
+    flow.do_measure(Gtk.Orientation.VERTICAL, 200)
+    first_cache = flow._layout_cache
+    assert first_cache is not None
+    flow.do_size_allocate(200, 400, -1)
+    assert flow._layout_cache is first_cache
+    assert flow.line_top(lbls[0]) == 0
+    assert flow._layout_cache is first_cache
+    flow.set_rtl(True)
+    assert flow._layout_cache is None
+    flow.remove_all()
+    assert flow.get_first_child() is None
+
+    reader = InterlinearReader(pane=None)
+    reader._append_verse_number(1)
+    reader._scroll_to_verse(1)
+    assert reader._scroll_timer is not None
+    reader._on_unrealize()
+    assert reader._scroll_timer is None
+    assert reader._flow.get_first_child() is None

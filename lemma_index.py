@@ -27,7 +27,6 @@ between them, so this module needs no SWORD import to sort its answers.
 """
 
 import re
-import sqlite3
 import unicodedata
 from typing import NamedTuple, Optional
 
@@ -127,11 +126,17 @@ def _where(filters) -> Optional[tuple[str, list]]:
             expr = ("(strongs = ? OR instr(' ' || strongs_all || ' ', ?) > 0)")
             args = [num, f' {num} ']
         elif f.field == 'lemma':
+            val = _norm_lemma(f.value)
+            if not val:
+                return None
             expr = 'lemma = ?'
-            args = [_norm_lemma(f.value)]
+            args = [val]
         elif f.field == 'morph':
+            val = f.value.strip()
+            if not val:
+                return None
             expr = 'instr(morph, ?) > 0'
-            args = [f.value.strip()]
+            args = [val]
         else:
             continue
         if f.negate:
@@ -182,7 +187,8 @@ def _target_modules(filters) -> list[str]:
     return [m for m in installed if m in wanted] if wanted else installed
 
 
-def _query(filters, columns: str, rendered_only: bool = True):
+def _query(filters, columns: str, rendered_only: bool = True,
+           distinct: bool = False):
     """Run one SELECT against every installed database and chain the rows.
 
     `rendered_only` keeps the answer to the text the interlinear actually
@@ -197,14 +203,13 @@ def _query(filters, columns: str, rendered_only: bool = True):
     clause, params = where
     if rendered_only:
         clause = f'({clause}) AND in_stream = 1'
+    kw = 'SELECT DISTINCT' if distinct else 'SELECT'
     for name in _target_modules(filters):
-        conn = sqlite3.connect(interlinear_data._DB_FILES[name])
-        try:
-            interlinear_data._migrate(conn, name)
-            yield from conn.execute(
-                f'SELECT {columns} FROM words WHERE {clause}', params)
-        finally:
-            conn.close()
+        conn = interlinear_data._open_ro(name)
+        if conn is None:
+            continue
+        yield from conn.execute(
+            f'{kw} {columns} FROM words WHERE {clause}', params)
 
 
 def refs(filters) -> list[tuple[str, int, int]]:
@@ -213,9 +218,10 @@ def refs(filters) -> list[tuple[str, int, int]]:
     This is the concordance's spine and the search panel's join key: the
     references come from the interlinear data, the text from whichever
     translation the reader has chosen."""
-    seen = set()
-    out = []
-    for book, chapter, verse in _query(filters, 'book, chapter, verse'):
+    seen: set[tuple[str, int, int]] = set()
+    out: list[tuple[str, int, int]] = []
+    for book, chapter, verse in _query(
+            filters, 'book, chapter, verse', distinct=True):
         key = (book, chapter, verse)
         if key not in seen:
             seen.add(key)
@@ -272,12 +278,18 @@ def senses(filters) -> list[Sense]:
     """
     tally: dict[tuple[str, str, str], int] = {}
     translits: dict[tuple[str, str, str], str] = {}
+    norm_lemmas: dict[str, str] = {}
     for strongs, lemma, translit, gloss, surface in _query(
             filters, 'strongs, lemma, translit, lemma_gloss, surface'):
         key = (strongs, lemma, gloss)
         tally[key] = tally.get(key, 0) + 1
-        if key not in translits and _norm_lemma(surface) == _norm_lemma(lemma):
-            translits[key] = translit
+        if key not in translits:
+            n_lem = norm_lemmas.get(lemma)
+            if n_lem is None:
+                n_lem = _norm_lemma(lemma)
+                norm_lemmas[lemma] = n_lem
+            if _norm_lemma(surface) == n_lem:
+                translits[key] = translit
     out = [Sense(s, le, translits.get((s, le, g), ''), g, n)
            for (s, le, g), n in tally.items()]
     # Commonest first, then by number and gloss: two senses with the same
