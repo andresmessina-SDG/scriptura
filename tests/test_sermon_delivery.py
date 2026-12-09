@@ -336,3 +336,19 @@ def test_duplicate_opens_a_copy_and_leaves_the_first_alone(
         assert sermons.get('s1')['title'] == 'The Sower'
     finally:
         win.destroy()
+
+
+def test_ctrl_alt_chords_pass_through_and_destroy_stops_clock(display):
+    from gi.repository import Gdk, GLib
+    win = sermon_delivery.DeliveryWindow('The Sower', _SERMON)
+    tick_id = win._tick
+    assert tick_id > 0
+    # Ctrl+C must not toggle the clock (let copy work)
+    assert not win._on_key(None, Gdk.KEY_c, 0, Gdk.ModifierType.CONTROL_MASK)
+    assert not win._wall
+    assert not win._on_key(None, Gdk.KEY_Right, 0, Gdk.ModifierType.ALT_MASK)
+    # destroy() stops the 1-second timer and detaches the CSS provider
+    win.destroy()
+    assert win._tick == 0
+    assert GLib.MainContext.default().find_source_by_id(tick_id) is None
+    assert win._css_display is None

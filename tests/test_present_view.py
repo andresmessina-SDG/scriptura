@@ -181,3 +181,36 @@ def test_each_translation_projects_its_own_superscription(view):
     assert 'choirmaster' in view._verse_markup(1, 'Have mercy on me', False,
                                                secondary=True)
     assert 'choirmaster' not in view._verse_markup(1, 'Have mercy', False)
+
+
+def test_ebible_module_skips_sword_chapter_titles_and_parallel_fits_once(view, monkeypatch):
+    import ebible_bridge
+    title_calls = []
+    monkeypatch.setattr(sword_bridge, 'chapter_titles',
+                        lambda m, b, c: title_calls.append(m) or {})
+    view.load_chapter('John', 3, 'BSB', [(16, 'For God so loved')],
+                      secondary=('KJV', [(16, 'For God so loved')]),
+                      module=f'{ebible_bridge.PREFIX}eng-bsb', secondary_module='KJV',
+                      parallel=True)
+    assert title_calls == ['KJV']
+    assert view.parallel and view._parallel_header.get_visible()
+
+
+def test_exiting_present_mode_cancels_inflight_load(view, monkeypatch):
+    import tasks
+    cancelled = []
+    monkeypatch.setattr(tasks, 'cancel', lambda k: cancelled.append(k))
+    win = types.SimpleNamespace(
+        _present_view=view,
+        _reading_mode=False,
+        _set_reading_mode=lambda *a, **kw: None,
+        is_fullscreen=lambda: False,
+        unfullscreen=lambda: None,
+    )
+    ctrl = present_mode.PresentController(win)
+    ctrl._present_mode = True
+    ctrl._present_controls_shown = False
+    ctrl._present_was_fullscreen = False
+    ctrl._present_was_reading = False
+    ctrl._set_present_mode(False)
+    assert f'present:{id(ctrl)}' in cancelled
