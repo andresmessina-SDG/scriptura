@@ -2810,10 +2810,12 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         """Everything the window re-derives when a pane changes module."""
         self._update_fnote_sensitivity()
         self._sync_nav_books()
-        # A Line beside it marks the Bible being read; that may have changed.
+        # A Line or Harmony beside it reads from the Bible in the other pane.
         for pane in (self.pane1, self.pane2):
-            if pane._is_family:
+            if getattr(pane, '_is_family', False):
                 pane._family_tree.render()
+            elif getattr(pane, '_is_harmony', False):
+                pane._harmony.render()
 
     def _update_fnote_sensitivity(self):
         """Enable the f* toggle only when a loaded module can actually show
@@ -3784,8 +3786,13 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # it; a refresh alone left a Bible just installed from Read the
         # difference offering to be installed, and the Line calling it not.
         for pane in (self.pane1, self.pane2):
-            if pane._is_family:
+            hm = getattr(pane, '_harmony', None)
+            if hm is not None:
+                hm.invalidate_texts()
+            if getattr(pane, '_is_family', False):
                 pane._family_tree.render()
+            elif getattr(pane, '_is_harmony', False) and hm is not None:
+                hm.render()
         # A same-module refresh doesn't fire on_module_switched, but an
         # install can still change capability (e.g. an eBible re-download
         # that now carries notes).

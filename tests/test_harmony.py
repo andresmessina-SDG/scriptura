@@ -150,3 +150,19 @@ def test_the_passion_is_dense_but_bounded():
                              ('John', 21)) for c in range(1, n + 1))
     assert worst == 14
     assert list(harmony.section_starts('Mark', 14).values()).count('152') == 1
+
+
+def test_same_verse_starts_and_matt_8_1_resolve():
+    """Multiple multi-Gospel sections starting on the same verse are all kept
+    by section_starts_all(), and Matt 8:1 resolves to §54 without adding a
+    spurious RV-omission fact."""
+    assert harmony.section_starts_all('Mark', 1)[14] == ('34', '37')
+    assert harmony.section_starts_all('Luke', 22)[54] == ('155', '156')
+    assert harmony.section_starts_all('Mark', 15)[1] == ('157', '159')
+    assert harmony.section_for_verse('Matthew', 8, 1) == '54'
+    assert not any('8:1' in f for f, _v in harmony.facts('54'))
+
+
+def test_words_collapses_spaces_left_by_dropped_notes():
+    got = harmony.words('God <note type="x">n</note> loved')
+    assert ''.join(t for t, _n in got) == 'God loved'

@@ -775,7 +775,7 @@ class _VerseRender:
 
     __slots__ = ('start_v', 'end_v', 'html', 'is_commentary', 'anno',
                  'start_mark', 'text_mark', 'has_artifact', 'has_lineage',
-                 'has_creed', 'harmony_sid',
+                 'has_creed', 'harmony_sid', 'harmony_sids',
                  'cap_index', 'fn_markers', 'vnotes', 'poetry_lines')
 
     def __init__(self, start_v, end_v, html, is_commentary):
@@ -790,6 +790,7 @@ class _VerseRender:
         self.has_lineage = False
         self.has_creed = False
         self.harmony_sid = None
+        self.harmony_sids = ()
         # Filled in by the Bible branch only; a commentary produces none of
         # them, and the plain-text fallback resets them to exactly this.
         self.cap_index = None
@@ -2991,9 +2992,11 @@ class BiblePane(Gtk.Box):
         start = self._buffer.get_iter_at_mark(r.start_mark)
         self._buffer.apply_tag(tag, start,
                                self._buffer.get_iter_at_mark(r.text_mark))
-        self._harmony_signs.append((self._buffer.create_mark(None, start, True),
-                                    r.harmony_sid, harmony.told(r.harmony_sid),
-                                    self._harmony_here))
+        sids = r.harmony_sids or ((r.harmony_sid,) if r.harmony_sid else ())
+        for sid in sids:
+            self._harmony_signs.append((self._buffer.create_mark(None, start, True),
+                                        sid, harmony.told(sid),
+                                        self._harmony_here))
 
     def _clear_harmony_signs(self):
         """Forget the last chapter's signs. They keep marks of their own
@@ -3072,7 +3075,7 @@ class BiblePane(Gtk.Box):
                         else creeds.marker_verses(book, chapter))
         # Verses where a section of the Gospel harmony begins.
         harmony_starts = ({} if is_commentary
-                          else harmony.section_starts(book, chapter))
+                          else harmony.section_starts_all(book, chapter))
         self._harmony_here = harmony.gospel_of(book)
         self._clear_harmony_signs()
         self._artifact_markers = []  # rebuilt below; old ones died with set_text('')
@@ -3254,7 +3257,8 @@ class BiblePane(Gtk.Box):
             r.has_artifact = start_v in art_verses
             r.has_lineage = start_v in gen_verses
             r.has_creed = start_v in creed_verses
-            r.harmony_sid = harmony_starts.get(start_v)
+            r.harmony_sids = harmony_starts.get(start_v, ())
+            r.harmony_sid = r.harmony_sids[0] if r.harmony_sids else None
 
             # 1. Verse number — inline for Bibles, bold section header for commentaries
             if is_commentary:

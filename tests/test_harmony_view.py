@@ -6,6 +6,10 @@ failure).
 """
 import time
 
+import gi
+gi.require_version('Gtk', '4.0')
+gi.require_version('Adw', '1')
+gi.require_version('Gdk', '4.0')
 import pytest
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
@@ -292,3 +296,52 @@ def test_a_page_not_on_screen_is_left_at_full_opacity(page):
     page.select('55')
     assert page._content.get_opacity() == 1.0
     assert page._whole_left == 0
+
+
+def test_build_applies_initial_pane_font_size_and_single_contrast_handler():
+    class _StubPane:
+        _font_size = 19
+
+        def get_root(self):
+            return None
+
+        def _place_changed(self):
+            pass
+
+    pg = hv.HarmonyPage(_StubPane())
+    pg.render()
+    assert pg._font_pt == 19
+    assert pg._contrast_handler > 0
+    assert pg._font_provider_attached
+    pg._on_unrealize()
+    assert pg._contrast_handler == 0
+    assert not pg._font_provider_attached
+
+
+def test_take_it_away_keeps_focus_and_unmap_clears_repaint():
+    win = Adw.Window()
+    win.set_default_size(1100, 720)
+    pg = hv.HarmonyPage(None)
+    win.set_content(pg.widget)
+    pg.render()
+    win.present()
+    _pump(0.15)
+    pg.select('39')
+    _pump(0.1)
+    tid, btn = next(iter(pg._beside_btns.items()))
+    btn.grab_focus()
+    _pump(0.05)
+    pg._set_beside(tid)
+    _pump(0.05)
+    assert win.get_focus() is pg._beside_btns[tid]
+    pg._set_beside(None)
+    _pump(0.05)
+    assert win.get_focus() is pg._beside_btns[tid]
+    # Hiding during whole-section repaint restores full opacity and clears count
+    pg.select('72')
+    win.set_visible(False)
+    _pump(0.05)
+    assert pg._whole_left == 0
+    assert pg._content.get_opacity() == 1.0
+    win.close()
+    win.destroy()

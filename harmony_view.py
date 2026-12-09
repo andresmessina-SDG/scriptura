@@ -38,7 +38,7 @@ from a11y import set_accessible_label
 import motion
 from creeds_view import (THREAD_MS, _MARK, _THREAD, _bezier_length, _label,
                          _quotation, _swatch, _vbox)
-from family_card import high_contrast, lift, redraw_on_contrast
+from family_card import high_contrast, lift
 from gtk_utils import clear_children
 from i18n import _, book_label, ngettext
 
@@ -160,6 +160,7 @@ class HarmonyPage:
         self._width = 0
         self._module: str | None = None
         self._rows: dict[str, Gtk.Button] = {}
+        self._sign_areas: list[Gtk.DrawingArea] = []
         self._cells: list[dict] = []
         self._account_rows: list[dict] | None = None
         self._grid: Gtk.Grid | None = None
@@ -172,9 +173,18 @@ class HarmonyPage:
         self._band_anim: Adw.TimedAnimation | None = None
         self._band_progress = 1.0
         self._whole_left = 0
+        self._whole_clock: Gdk.FrameClock | None = None
+        self._whole_handler = 0
+        self._keep_idle = 0
+        self._reveal_idle = 0
+        self._read_idle = 0
+        self._contrast_handler = 0
         self._texts: dict[tuple, list] = {}
+        self._pane_css_class = f'harmony-pane-{id(self)}'
         self._font_provider = Gtk.CssProvider()
+        self._font_provider_attached = False
         self.widget = Adw.BreakpointBin()
+        self.widget.add_css_class(self._pane_css_class)
         self.widget.set_size_request(300, 200)
         # One breakpoint is in force at a time, the last added that matches.
         self._bp_medium = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(
@@ -184,6 +194,9 @@ class HarmonyPage:
         self.widget.add_breakpoint(self._bp_medium)
         self.widget.add_breakpoint(self._bp_narrow)
         self.widget.connect('notify::current-breakpoint', self._on_breakpoint)
+        self.widget.connect('realize', self._on_realize)
+        self.widget.connect('unmap', self._on_unmap)
+        self.widget.connect('unrealize', self._on_unrealize)
 
     # ── building ─────────────────────────────────────────────────────────
 
@@ -268,8 +281,62 @@ class HarmonyPage:
         esc.connect('key-pressed', self._on_escape)
         root.add_controller(esc)
         self.widget.set_child(root)
+        self._connect_contrast()
+        self.apply_font_size(getattr(self._pane, '_font_size', None))
         self._apply_width()
         self._show()
+
+    def _connect_contrast(self):
+        if not self._contrast_handler:
+            self._contrast_handler = Adw.StyleManager.get_default().connect(
+                'notify::high-contrast', self._on_contrast)
+
+    def _on_contrast(self, *_a):
+        for area in self._sign_areas:
+            area.queue_draw()
+        if self._band_area is not None:
+            self._band_area.queue_draw()
+
+    def _attach_font_provider(self):
+        if not self._font_provider_attached:
+            disp = Gdk.Display.get_default()
+            if disp is not None:
+                Gtk.StyleContext.add_provider_for_display(
+                    disp, self._font_provider,
+                    Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+                self._font_provider_attached = True
+
+    def _detach_font_provider(self):
+        if self._font_provider_attached:
+            disp = Gdk.Display.get_default()
+            if disp is not None:
+                Gtk.StyleContext.remove_provider_for_display(
+                    disp, self._font_provider)
+            self._font_provider_attached = False
+
+    def _on_realize(self, *_a):
+        self._connect_contrast()
+        if self._font_pt:
+            self._attach_font_provider()
+
+    def _on_unmap(self, *_a):
+        self._stop_repaint_whole()
+        if self._band_anim is not None:
+            self._band_anim.skip()
+            self._band_anim = None
+        for attr in ('_keep_idle', '_reveal_idle', '_read_idle'):
+            sid = getattr(self, attr)
+            if sid:
+                GLib.source_remove(sid)
+                setattr(self, attr, 0)
+        tasks.cancel(f'harmony:{id(self)}')
+
+    def _on_unrealize(self, *_a):
+        self._on_unmap()
+        if self._contrast_handler:
+            Adw.StyleManager.get_default().disconnect(self._contrast_handler)
+            self._contrast_handler = 0
+        self._detach_font_provider()
 
     def _fill_outline(self):
         for part in harmony.data().get('parts', []):
@@ -281,6 +348,7 @@ class HarmonyPage:
                 num.add_css_class('harmony-num')
                 num.set_size_request(30, -1)
                 sign = _sign(s.get('gospels', []))
+                self._sign_areas.append(sign)
                 sign.set_valign(Gtk.Align.START)
                 sign.set_margin_top(6)
                 title = Gtk.Label(label=s.get('heading', ''), xalign=0,
@@ -319,14 +387,21 @@ class HarmonyPage:
         elif self._reading_module() != self._module:
             self._show()
 
-    def apply_font_size(self, pt: int):
+    def invalidate_texts(self):
+        """Drop cached Bible passages (called when modules are installed,
+        updated or removed)."""
+        self._texts.clear()
+        self._module = None
+
+    def apply_font_size(self, pt: int | None):
         """The Gospel text follows the pane's reading size; the rest is
         chrome and follows the desktop."""
         if not pt or pt == self._font_pt:
             return
         self._font_pt = pt
-        self._font_provider.load_from_data(
-            f'.harmony-text {{ font-size: {pt}pt; }}'.encode())
+        self._attach_font_provider()
+        self._font_provider.load_from_string(
+            f'.{self._pane_css_class} .harmony-text {{ font-size: {pt}pt; }}')
 
     def select(self, sid: str | None):
         if sid is not None and harmony.section(sid) is None:
@@ -340,7 +415,12 @@ class HarmonyPage:
         self._main.get_vadjustment().set_value(0)
         btn = self._rows.get(sid or '')
         if btn is not None and self._wide:
-            GLib.idle_add(self._keep_in_view, btn)
+            self._schedule_keep(btn)
+
+    def _schedule_keep(self, btn):
+        if self._keep_idle:
+            GLib.source_remove(self._keep_idle)
+        self._keep_idle = GLib.idle_add(self._keep_in_view, btn)
 
     def _on_row(self, _btn, sid: str):
         # Up and Down walk the rows with the popover open; a click closes it.
@@ -351,7 +431,7 @@ class HarmonyPage:
     def _on_outline_open(self, _pop):
         btn = self._rows.get(self._sel or '')
         if btn is not None:
-            GLib.idle_add(self._keep_in_view, btn)
+            self._schedule_keep(btn)
 
     def show_section(self, sid: str):
         """Open the page at a section (for a door from elsewhere)."""
@@ -360,7 +440,9 @@ class HarmonyPage:
         self.select(sid)
         btn = self._rows.get(sid)
         if btn is not None and self._wide:
-            GLib.idle_add(self._reveal, btn)
+            if self._reveal_idle:
+                GLib.source_remove(self._reveal_idle)
+            self._reveal_idle = GLib.idle_add(self._reveal, btn)
 
     def current_section(self) -> str | None:
         return self._sel
@@ -368,6 +450,9 @@ class HarmonyPage:
     def _keep_in_view(self, btn):
         """Scroll the outline so the chosen row shows, unless it already
         does; focus stays where it is."""
+        self._keep_idle = 0
+        if btn.get_root() is None:
+            return GLib.SOURCE_REMOVE
         ok, b = btn.compute_bounds(self._outline)
         if ok:
             adj = self._outline_scroll.get_vadjustment()
@@ -378,7 +463,9 @@ class HarmonyPage:
         return GLib.SOURCE_REMOVE
 
     def _reveal(self, btn):
-        btn.grab_focus()
+        self._reveal_idle = 0
+        if btn.get_root() is not None:
+            btn.grab_focus()
         return GLib.SOURCE_REMOVE
 
     def _step(self, d: int):
@@ -405,6 +492,7 @@ class HarmonyPage:
         for sid, btn in self._rows.items():
             if focus is not None and (focus is btn or focus.is_ancestor(btn)):
                 cur = sid
+                break
         ids = harmony.section_ids()
         if cur not in ids:
             return False
@@ -494,14 +582,14 @@ class HarmonyPage:
             self._content.append(self._opening())
             return
         self._repaint_whole()
+        links = harmony.other_links(self._sel)
         self._content.append(self._header(self._sel))
-        self._content.append(self._band(self._sel))
+        self._content.append(self._band(self._sel, links))
         self._content.append(self._accounts(self._sel))
         canon_x = self._canon_x(self._sel)
         if canon_x is not None:
             self._content.append(canon_x)
         self._links_box = None
-        links = harmony.other_links(self._sel)
         if links:
             self._content.append(self._links(links))
         # Facts about the text come after it, not before (his call).
@@ -511,6 +599,15 @@ class HarmonyPage:
     #: Frames the section is repainted whole after a change: one per
     #: buffer GTK may keep in turn, and one over.
     _WHOLE_FRAMES = 4
+
+    def _stop_repaint_whole(self):
+        if self._whole_clock is not None and self._whole_handler:
+            self._whole_clock.disconnect(self._whole_handler)
+        self._whole_clock = None
+        self._whole_handler = 0
+        self._whole_left = 0
+        if self._built:
+            self._content.set_opacity(1.0)
 
     def _repaint_whole(self):
         """Repaint the whole section for the next few frames, not only what
@@ -528,21 +625,25 @@ class HarmonyPage:
         """
         box = self._content
         clock = box.get_frame_clock()
-        if clock is None or self._whole_left:
-            self._whole_left = self._WHOLE_FRAMES if clock is not None else 0
+        if clock is None:
+            self._stop_repaint_whole()
             return
+        if self._whole_left and clock is self._whole_clock:
+            self._whole_left = self._WHOLE_FRAMES
+            return
+        self._stop_repaint_whole()
         self._whole_left = self._WHOLE_FRAMES
+        self._whole_clock = clock
         box.set_opacity(0.99)
 
         def after(c):
             self._whole_left -= 1
             if self._whole_left <= 0:
-                c.disconnect(handler)
-                box.set_opacity(1.0)
+                self._stop_repaint_whole()
                 return
             box.set_opacity(0.98 if box.get_opacity() > 0.985 else 0.99)
             c.request_phase(Gdk.FrameClockPhase.PAINT)
-        handler = clock.connect('after-paint', after)
+        self._whole_handler = clock.connect('after-paint', after)
 
     def _header(self, sid: str) -> Gtk.Widget:
         s = harmony.section(sid) or {}
@@ -633,7 +734,7 @@ class HarmonyPage:
 
     # ── the pillars ──────────────────────────────────────────────────────
 
-    def _band(self, sid: str) -> Gtk.Widget:
+    def _band(self, sid: str, links: list[dict] | None = None) -> Gtk.Widget:
         """Each Gospel from first verse to last, the section lit where it
         falls and the passages it links to marked in their strokes; threads
         join the section's accounts Gospel to Gospel, and each linked passage
@@ -656,7 +757,7 @@ class HarmonyPage:
             for b, spans in harmony.gospel_spans(sid).items():
                 marks[b] += [(harmony.place(r), 'section', own, None)
                              for r in spans]
-            for m in harmony.other_links(sid):
+            for m in (harmony.other_links(sid) if links is None else links):
                 for r in m['spans']:
                     marks[r['book']].append((harmony.place(r), m['kind'],
                                              tuple(m['witnesses']),
@@ -675,7 +776,6 @@ class HarmonyPage:
                             _threads([marks[b] for b in harmony.GOSPELS]),
                             names))
         area.set_accessible_role(Gtk.AccessibleRole.PRESENTATION)
-        redraw_on_contrast(area)
         grid.attach(area, 1, 0, 1, len(harmony.GOSPELS))
         set_accessible_label(grid, _('Where the section falls in each Gospel'))
         self._band_area = area
@@ -759,7 +859,9 @@ class HarmonyPage:
                                                key=lambda m: m[1] == 'section'):
                 if kind == 'section':
                     src(0.85)
-                    cr.rectangle(a * w, y - half, max(2.5, (z - a) * w), STRIP_H)
+                    bw = max(2.5, (z - a) * w)
+                    bx = min(a * w, max(0.0, w - bw))
+                    cr.rectangle(bx, y - half, bw, STRIP_H)
                     cr.fill()
                     continue
                 x = _mark_x((a, z), kind, w)
@@ -835,17 +937,25 @@ class HarmonyPage:
         does not move, and its threads do not draw in again."""
         if target == self._beside or self._sel is None:
             return
+        prev = self._beside
         had_focus = any(b.is_focus() for b in self._beside_btns.values())
+        old_h = (self._accounts_box.get_height()
+                 if self._accounts_box is not None else 0)
         self._beside = target
+        self._cells = []
         for old, make in ((self._accounts_box, lambda: self._accounts(self._sel)),
                           (self._links_box, lambda: self._links(
                               harmony.other_links(self._sel)))):
             if old is None:
                 continue
             new = make()
+            if new is self._accounts_box and old_h > 0 and not self._cells:
+                # Hold the accounts box's height while uncached passages load
+                # off the main loop so the page does not jump.
+                new.set_size_request(-1, old_h)
             self._content.insert_child_after(new, old)
             self._content.remove(old)
-        btn = self._beside_btns.get(target or '')
+        btn = self._beside_btns.get(target or prev or '')
         if had_focus and btn is not None:
             btn.grab_focus()
 
@@ -874,6 +984,7 @@ class HarmonyPage:
                 self._fill(rows, module)
 
         def start():
+            self._read_idle = 0
             if self._account_rows is rows:
                 tasks.submit(f'harmony:{id(self)}', work, done,
                              lambda _exc: done({}))
@@ -882,11 +993,15 @@ class HarmonyPage:
         if missing:
             # After the frame that draws the section: a reading thread holds
             # the interpreter half the time, and the window's frame waits.
-            GLib.idle_add(start)
+            if self._read_idle:
+                GLib.source_remove(self._read_idle)
+            self._read_idle = GLib.idle_add(start)
         else:
             self._fill(rows, module)
 
     def _fill(self, rows: list[dict], module: str):
+        if self._accounts_box is not None:
+            self._accounts_box.set_size_request(-1, -1)
         self._cells = []
         tagged = False
         for r in rows:
@@ -952,8 +1067,6 @@ class HarmonyPage:
         text.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         text.set_markup(_markup(verses, shared))
         text.add_css_class('harmony-text')
-        text.get_style_context().add_provider(
-            self._font_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         text.set_selectable(True)
         box.append(text)
         return box
@@ -967,7 +1080,8 @@ class HarmonyPage:
         for child in list(grid):
             grid.remove(child)
         slots = self._slots()
-        per = self._per_line(self._width)
+        width = self._width or self._probe.get_width()
+        per = self._per_line(width)
         aligned = per >= len(slots)
         y = 0
         for r in self._cells:
@@ -1211,5 +1325,4 @@ def _sign(gospels: list[str]) -> Gtk.DrawingArea:
             cr.fill() if on else cr.stroke()
 
     area.set_draw_func(draw)
-    redraw_on_contrast(area)
     return area
