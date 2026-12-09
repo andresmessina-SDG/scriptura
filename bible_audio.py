@@ -238,6 +238,10 @@ _NUMBERED = {
 }
 
 
+_BY_MODULE: dict[str, _Reading] = {
+    mod: reading for reading in READINGS for mod in reading.modules
+}
+
 _NON_ALPHA_RE = re.compile(r'[^a-z]')
 
 
@@ -253,11 +257,7 @@ def _key(module_name: str) -> str:
 
 def reading_for_module(module_name: str) -> _Reading | None:
     """The reading that is a reading of the module on screen, if any."""
-    key = _key(module_name)
-    for reading in READINGS:
-        if key in reading.modules:
-            return reading
-    return None
+    return _BY_MODULE.get(_key(module_name))
 
 
 def chapter_url(reading: _Reading, book: str, chapter: int) -> str | None:
@@ -311,18 +311,22 @@ def trim_cache(keep: int = CACHE_KEEP) -> None:
     reader over.
     """
     directory = os.path.join(paths.cache_dir(), CACHE_SUBDIR)
+    dated: list[tuple[float, str]] = []
     try:
-        entries = [os.path.join(directory, n) for n in os.listdir(directory)
-                   if n.endswith('.mp3')]
+        with os.scandir(directory) as it:
+            for entry in it:
+                if not entry.name.endswith('.mp3'):
+                    continue
+                try:
+                    dated.append((entry.stat().st_mtime, entry.path))
+                except OSError:
+                    continue
     except OSError:
         return
-    if len(entries) <= keep:
+    if len(dated) <= keep:
         return
-    try:
-        entries.sort(key=os.path.getmtime)
-    except OSError:
-        return
-    for path in entries[:len(entries) - keep]:
+    dated.sort()
+    for _mtime, path in dated[:len(dated) - keep]:
         try:
             os.unlink(path)
         except OSError:

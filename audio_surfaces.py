@@ -167,6 +167,7 @@ class DevotionalAudio(_Surface):
             show=lambda: self._devot_progress.set_visible(True),
             tick=self._devot_progress.pulse,
             hide=self._clear_devot_band)
+        audio.connect('unrealize', lambda _w: self.stop())
 
     def sync(self):
         """Offer the player for the pane's day, or withdraw it entirely.
@@ -203,7 +204,9 @@ class DevotionalAudio(_Surface):
 
     def _on_devot_index(self, date_obj):
         """The feed index has arrived; offer the control if it helps."""
-        if self._devotional_date != date_obj:
+        if (not settings.get('show_audio')
+                or not devotional_audio.covers_module(self._module)
+                or self._devotional_date != date_obj):
             return
         session = devotional_audio.session_for_hour(
             datetime.datetime.now().hour)
@@ -223,6 +226,8 @@ class DevotionalAudio(_Surface):
         playing — so it has to be relabelled the moment it is used, or it goes
         on offering the reading you just chose.
         """
+        if getattr(self, '_devot_date', None) is None:
+            return
         self._devot_session = ('evening' if self._devot_session == 'morning'
                                else 'morning')
         self.stop()
@@ -259,6 +264,9 @@ class DevotionalAudio(_Surface):
             return
         if self._devot_player is not None and self._devot_player.playing:
             self._devot_player.pause()
+            if self._devot_tick is not None:
+                GLib.source_remove(self._devot_tick)
+                self._devot_tick = None
             self._devot_play_btn.set_icon_name('scriptura-media-playback-start-symbolic')
             mpris.update(self._devot_media)
             return
@@ -359,7 +367,8 @@ class DevotionalAudio(_Surface):
         if self._devot_player.ended():
             self.stop()
             return GLib.SOURCE_REMOVE
-        self._devot_progress.set_fraction(self._devot_player.progress())
+        frac = self._devot_player.progress()
+        self._devot_progress.set_fraction(frac)
         self._devot_progress.set_visible(True)
         return GLib.SOURCE_CONTINUE
 
@@ -464,6 +473,7 @@ class ReadingAudio(_Surface):
                                on_switch=self._on_reading_switch,
                                on_return=self._on_reading_return)
         self._pill.set_rate(settings.get('reading_rate'))
+        self._pill.connect('unrealize', lambda _w: self.stop())
 
     @property
     def pill(self):
@@ -549,6 +559,10 @@ class ReadingAudio(_Surface):
         cannot take the controls of a reading already under way with it."""
         if not self._reading_is_live():
             self._pill.dismiss()
+        else:
+            # Clear any stale switch button from a previous covered chapter
+            # and keep the return offer aligned with the new screen position.
+            self._restate_pill_reading()
 
     def _live_reference(self):
         """What the pill's controls are acting on — the reading that is
@@ -584,16 +598,28 @@ class ReadingAudio(_Surface):
         else:
             self._pill.set_reading(self._reading_reference)
         on_screen = self._reading_reference if self._reading_url else ''
-        parted = live is not None and on_screen and on_screen != live
-        self._pill.set_switch(on_screen if parted else '')
-        # The way back is offered in the same state and no other: while the
-        # two agree, the reference on the pill is the page under it and there
-        # is nowhere for it to lead.
-        self._pill.set_return(
-            live if parted and self._live_location() is not None else '')
+        parted_switch = live is not None and bool(on_screen) and on_screen != live
+        self._pill.set_switch(on_screen if parted_switch else '')
+        # The way back is offered whenever the pane is showing another chapter
+        # (even in a translation or book that has no reading of its own), and
+        # withdrawn while the pane already sits on the sounding chapter.
+        live_loc = self._live_location()
+        if live_loc is not None and live is not None:
+            nav = getattr(self, '_is_verse_navigable', None)
+            if nav is None or nav():
+                cur = (getattr(self, '_book', live_loc[0]),
+                       getattr(self, '_chapter', live_loc[1]))
+                parted_return = live_loc != cur
+            else:
+                parted_return = False
+        else:
+            parted_return = False
+        self._pill.set_return(live if parted_return else '')
 
     def _on_psalm_index(self, chapter):
-        if self._book != 'Psalms' or self._chapter != chapter:
+        if (not settings.get('show_audio')
+                or not self._is_verse_navigable()
+                or self._book != 'Psalms' or self._chapter != chapter):
             return
         # The scripture reading may have claimed the control while the index
         # was in flight (a translation switch), and it outranks this one.
@@ -676,7 +702,8 @@ class ReadingAudio(_Surface):
         """Fifteen seconds back. Backward only, because the need that arises
         while reading along is "I missed that" and never "get on with it"."""
         if self._reading_player is not None:
-            self._reading_player.seek_relative(-15)
+            if self._reading_player.seek_relative(-15):
+                self._pill.set_progress(self._reading_player.progress())
 
     def _on_reading_return(self):
         """Go back to the chapter being read aloud.
@@ -727,6 +754,9 @@ class ReadingAudio(_Surface):
             return
         if self._reading_player is not None and self._reading_player.playing:
             self._reading_player.pause()
+            if self._reading_tick is not None:
+                GLib.source_remove(self._reading_tick)
+                self._reading_tick = None
             self._pill.set_state('idle')
             mpris.update(self._reading_media)
             return
@@ -838,7 +868,9 @@ class ReadingAudio(_Surface):
             self._report_audio_failure(
                 self._pill, _('Could not play the reading'))
             return
-        self._reading_player.set_rate(sane_rate(settings.get('reading_rate')))
+        rate = sane_rate(settings.get('reading_rate'))
+        if rate != getattr(self._reading_player, 'rate', 1.0):
+            self._reading_player.set_rate(rate)
         if self._sounding is None or self._sounding[0] != path:
             # A different file: its length is not the last one's, and is not
             # answerable yet either.

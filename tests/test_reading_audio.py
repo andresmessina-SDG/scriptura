@@ -1368,3 +1368,65 @@ def test_a_missing_element_means_no_playback(monkeypatch):
     monkeypatch.setattr(devotional_audio, '_available', None)
     monkeypatch.setattr(devotional_audio.Player, '_gst', staticmethod(lambda: Gst))
     assert devotional_audio.playback_available() is False
+
+
+def test_navigating_to_uncovered_clears_stale_switch_and_keeps_return(monkeypatch):
+    """Listening to John 3, paging to John 4 (switch offered), then switching
+    to an uncovered chapter must drop the stale 'John 4' switch while keeping
+    the 'John 3' return offer."""
+    _runner(monkeypatch)
+    _settings(monkeypatch)
+    c = _listening(monkeypatch, player=FakePlayer())
+    c._chapter = 4
+    c.sync()
+    assert c._pill.switch == 'John 4'
+    assert c._pill.back_to == 'John 3'
+    c.covered = False
+    c._chapter = 5
+    c.sync()
+    assert c._pill.visible
+    assert c._pill.switch == ''
+    assert c._pill.back_to == 'John 3'
+
+
+def test_pausing_stops_progress_tick_and_back_fifteen_updates_progress(monkeypatch):
+    _runner(monkeypatch)
+    _settings(monkeypatch)
+    player = FakePlayer()
+    c = Reading(cached='/tmp/John_003.mp3', player=player)
+    c._on_reading_play()
+    assert c._reading_tick is not None
+    # Pausing cancels the 500ms polling timer so idle playback sleeps.
+    c._on_reading_play()
+    assert c._reading_tick is None
+    # Pressing Back 15s updates the pill's progress bar immediately even paused.
+    player.progress = lambda: 0.25
+    c._on_reading_back()
+    assert c._pill.fraction == 0.25
+    # Resuming restarts the polling timer.
+    c._on_reading_play()
+    assert c._reading_tick is not None
+    c.stop()
+
+
+def test_pill_caches_appearance_and_unrealize_stops_timers(monkeypatch):
+    import audio_pill as ap
+    pill = _real_pill()
+    monkeypatch.setattr(ap, '_paper_colors', None)
+    loads = []
+    pill.set_appearance('#faf8f5', '#242424')
+    orig_load = ap._paper_css.load_from_string
+    monkeypatch.setattr(ap._paper_css, 'load_from_string',
+                        lambda css: loads.append(css) or orig_load(css))
+    # Unchanged colors skip re-parsing CSS.
+    pill.set_appearance('#faf8f5', '#242424')
+    assert loads == []
+    # Changed colors update once.
+    pill.set_appearance('#1e1e1e', '#e0e0e0')
+    assert len(loads) == 1
+    # Unrealize stops any pending fetch pulse timer and animation.
+    pill.present()
+    pill.set_state('fetching')
+    pill._on_unrealize(pill)
+    assert pill._anim is None
+    assert pill._wait._timer == 0

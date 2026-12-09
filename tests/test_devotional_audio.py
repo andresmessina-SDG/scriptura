@@ -169,3 +169,69 @@ def test_items_without_a_title_or_enclosure_are_skipped():
            '<enclosure url="https://example.test/ok.mp3"/></item>'
            '</channel></rss>')
     assert da.parse_feed(xml) == {'07-21:morning': 'https://example.test/ok.mp3'}
+
+
+def test_index_cache_reuses_parsed_file_and_invalidates_on_change(monkeypatch,
+                                                                  tmp_path):
+    feed = da.PSALMS_FEED_URL
+    monkeypatch.setattr(da.paths, 'cache_dir', lambda: str(tmp_path))
+    _write_index(tmp_path, feed, {'1': ['https://example.test/1.mp3', 'One']},
+                 age=datetime.timedelta(minutes=5))
+    first = da._load_index(feed)
+    second = da._load_index(feed)
+    assert first is second
+    assert first['1'][0] == 'https://example.test/1.mp3'
+    # Overwriting with different content invalidates the cache.
+    _write_index(tmp_path, feed, {'1': ['https://example.test/2.mp3', 'Two'],
+                                  '2': ['https://example.test/3.mp3', 'Three']},
+                 age=datetime.timedelta(minutes=1))
+    third = da._load_index(feed)
+    assert third['1'][0] == 'https://example.test/2.mp3'
+    # Removing the file evicts the cache cleanly.
+    os.unlink(da._index_path(feed))
+    assert da._load_index(feed) == {}
+
+
+def test_player_set_rate_rejects_nonpositive_and_ended_drains_eos(monkeypatch):
+    class _Msg:
+        def __init__(self, mtype):
+            self.type = mtype
+
+    class _Bus:
+        def __init__(self, msgs):
+            self._msgs = list(msgs)
+
+        def pop(self):
+            return self._msgs.pop(0) if self._msgs else None
+
+    class _FakeGst:
+        class MessageType:
+            EOS = 1
+            ERROR = 2
+            TAG = 4
+
+        class Format:
+            TIME = 0
+
+    class _Pipe:
+        def __init__(self, bus):
+            self._bus = bus
+
+        def get_bus(self):
+            return self._bus
+
+        def query_position(self, _fmt):
+            return True, 95
+
+        def query_duration(self, _fmt):
+            return True, 100
+
+    monkeypatch.setattr(da.Player, '_gst', classmethod(lambda cls: _FakeGst))
+    p = da.Player()
+    assert p.set_rate(0.0) is False
+    assert p.set_rate(-1.5) is False
+    assert p.rate == 1.0
+    # VBR MP3 that hits EOS at 95% still ends cleanly.
+    p._pipeline = _Pipe(_Bus([_Msg(_FakeGst.MessageType.TAG),
+                              _Msg(_FakeGst.MessageType.EOS)]))
+    assert p.ended() is True
