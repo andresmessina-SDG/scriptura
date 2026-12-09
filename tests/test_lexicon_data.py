@@ -139,3 +139,25 @@ def test_to_panel_html_restores_hebrew_list_commas():
     out = ldata.to_panel_html('for מִלָּה ,אֵמֶר, etc.')
     assert '⁩, ⁨' in out
     assert '⁩ ,⁨' not in out
+
+
+def test_connection_is_reused_and_closed_on_remove(tmp_path, monkeypatch):
+    import sqlite3
+    db = tmp_path / 'lex.sqlite'
+    conn = sqlite3.connect(str(db))
+    for tbl in ('tbesg', 'tflsj'):
+        conn.execute(
+            f'CREATE TABLE {tbl} (strongs TEXT PRIMARY KEY, lemma TEXT, '
+            'translit TEXT, pos TEXT, gloss TEXT, entry TEXT) WITHOUT ROWID')
+        conn.execute(f'INSERT INTO {tbl} VALUES (?,?,?,?,?,?)',
+                     ('G26', 'ἀγάπη', 'agapē', 'N-F', 'love', '<b>love</b>'))
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(ldata, '_DB_FILE', str(db))
+    assert ldata.has_brief('G0026')
+    c1 = ldata._db()
+    assert ldata.has_lsj('G26')
+    assert ldata._db() is c1
+    ldata.remove()
+    assert not db.exists()
+    assert ldata._db() is None

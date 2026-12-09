@@ -165,15 +165,18 @@ class ParsedRow(NamedTuple):
 _REF_RE = re.compile(
     r'^([0-9A-Za-z]{2,3})\.(\d+)\.(\d+)(?:\([0-9.]+\))?#(\d+)=(\S+)$')
 _SURFACE_RE = re.compile(r'^(.*?)\s*\(([^)]*)\)\s*$')
+_NORM_STRONGS_RE = re.compile(r'^([GH])0*(\d+)', re.IGNORECASE)
+_PARASHAH_RE = re.compile(r'\s+[פס]$')
 
 
 def _norm_strongs(ext: str) -> str:
     """'G0011' / 'G2424G' / 'H7225G' → the app's plain form ('G11' /
     'G2424' / 'H7225'): letter + digits with leading zeros stripped,
     disambiguation suffix dropped — the key shape lookup_strong expects."""
-    m = re.match(r'^([GH])0*(\d+)', ext.strip(), re.IGNORECASE)
+    s = ext.strip()
+    m = _NORM_STRONGS_RE.match(s)
     if not m:
-        return ext.strip().upper()
+        return s.upper()
     return m.group(1).upper() + m.group(2)
 
 
@@ -279,7 +282,7 @@ def parse_line_hebrew(line: str) -> Optional[ParsedRow]:
     surface = fields[1].replace('\\', '').replace('/', '').strip()
     # Parashah layout markers (petuchah פ / setumah ס) trail the last word
     # of a paragraph after a space — layout, not text; sof pasuq is kept.
-    surface = re.sub(r'\s+[פס]$', '', surface).strip()
+    surface = _PARASHAH_RE.sub('', surface).strip()
 
     translit = fields[2].replace('/', '').strip()
     gloss = ' '.join(fields[3].replace('/', ' ').split())
@@ -394,7 +397,7 @@ def download_and_build(
     db_file = _DB_FILES[name]
     parse = spec['parse']
     os.makedirs(os.path.dirname(db_file), exist_ok=True)
-    tmp = db_file + '.tmp'
+    tmp = f'{db_file}.{os.getpid()}.{threading.get_ident()}.tmp'
     if os.path.exists(tmp):
         os.remove(tmp)
     conn = sqlite3.connect(tmp)
@@ -490,6 +493,11 @@ def download_and_build(
         raise
     conn.close()
     os.replace(tmp, db_file)
+    _close_thread_conn(name)
+    with _migrate_lock:
+        _migrated.discard(name)
+    _chapter_count_cache.pop(name, None)
+    _needs_rebuild_cache.pop(name, None)
 
 
 def _content_lengths(urls: list[str]) -> list[int]:
@@ -511,20 +519,76 @@ def _content_lengths(urls: list[str]) -> list[int]:
 
 
 def remove(name: str) -> None:
+    _close_thread_conn(name)
+    with _migrate_lock:
+        _migrated.discard(name)
+    _chapter_count_cache.pop(name, None)
+    _needs_rebuild_cache.pop(name, None)
     if name in _DB_FILES and os.path.exists(_DB_FILES[name]):
         os.remove(_DB_FILES[name])
 
 
 # ── Queries ───────────────────────────────────────────────────────────────────
-# A fresh connection per query: chapter loads are rare (navigation-paced)
-# and callers run on pane worker threads, so per-call connections avoid
-# cross-thread sharing entirely.
+# Thread-local read-only connections keyed by (db_file, mtime_ns, size), so
+# chapter loads and lemma scans avoid reopening SQLite while still picking up
+# rebuilds, removals, and test monkeypatches.
 
 _migrated: set[str] = set()     # module names migrated this process
 # Two panes can load chapters concurrently (dual-pane session restore);
 # without the lock both threads pass the flag check and race the ALTER on
 # separate connections — the loser raises OperationalError.
 _migrate_lock = threading.Lock()
+_conn_local = threading.local()
+_chapter_count_cache: dict[str, tuple[tuple[str, int, int], dict[str, int]]] = {}
+_needs_rebuild_cache: dict[str, tuple[tuple[str, int, int], bool]] = {}
+
+
+def _close_thread_conn(name: str) -> None:
+    conns: Optional[dict[str, tuple[tuple[str, int, int], sqlite3.Connection]]] = getattr(
+        _conn_local, 'conns', None)
+    if not conns or name not in conns:
+        return
+    _sig, conn = conns.pop(name)
+    try:
+        conn.close()
+    except sqlite3.Error:
+        pass
+
+
+def _open_ro(name: str, *, migrate: bool = True) -> Optional[sqlite3.Connection]:
+    if name not in _DB_FILES:
+        return None
+    db_file = _DB_FILES[name]
+    try:
+        st = os.stat(db_file)
+    except OSError:
+        _close_thread_conn(name)
+        return None
+    if migrate and name not in _migrated:
+        wconn = sqlite3.connect(db_file)
+        try:
+            _migrate(wconn, name)
+        finally:
+            wconn.close()
+        try:
+            st = os.stat(db_file)
+        except OSError:
+            _close_thread_conn(name)
+            return None
+    sig = (db_file, st.st_mtime_ns, st.st_size)
+    conns: Optional[dict[str, tuple[tuple[str, int, int], sqlite3.Connection]]] = getattr(
+        _conn_local, 'conns', None)
+    if conns is None:
+        conns = {}
+        _conn_local.conns = conns
+    hit = conns.get(name)
+    if hit is not None and hit[0] == sig:
+        return hit[1]
+    _close_thread_conn(name)
+    uri_path = db_file.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
+    conn = sqlite3.connect(f'file:{uri_path}?mode=ro', uri=True)
+    conns[name] = (sig, conn)
+    return conn
 
 
 def _migrate(conn: sqlite3.Connection, name: str) -> None:
@@ -565,19 +629,15 @@ def _migrate(conn: sqlite3.Connection, name: str) -> None:
 
 def load_chapter(name: str, book: str, chapter: int) -> list[Word]:
     """The rendered-stream words of one chapter, in canonical order."""
-    if not is_installed(name):
+    conn = _open_ro(name)
+    if conn is None:
         return []
-    conn = sqlite3.connect(_DB_FILES[name])
-    try:
-        _migrate(conn, name)
-        rows = conn.execute(
-            'SELECT verse, pos, surface, translit, gloss, strongs, '
-            'strongs_all, morph, lemma, lemma_gloss FROM words '
-            'WHERE book=? AND chapter=? AND in_stream=1 '
-            'ORDER BY verse, pos',
-            (book, chapter)).fetchall()
-    finally:
-        conn.close()
+    rows = conn.execute(
+        'SELECT verse, pos, surface, translit, gloss, strongs, '
+        'strongs_all, morph, lemma, lemma_gloss FROM words '
+        'WHERE book=? AND chapter=? AND in_stream=1 '
+        'ORDER BY verse, pos',
+        (book, chapter)).fetchall()
     return [Word(*r) for r in rows]
 
 
@@ -585,19 +645,15 @@ def load_chapter_full(name: str, book: str, chapter: int) -> list[Word]:
     """Every word of one chapter, the ones the reading stream leaves out
     included, each with its apparatus fields — what the interlinear shows
     with the Variants chip on."""
-    if not is_installed(name):
+    conn = _open_ro(name)
+    if conn is None:
         return []
-    conn = sqlite3.connect(_DB_FILES[name])
-    try:
-        _migrate(conn, name)
-        rows = conn.execute(
-            'SELECT verse, pos, surface, translit, gloss, strongs, '
-            'strongs_all, morph, lemma, lemma_gloss, in_stream, wtype, '
-            'editions, variant, note FROM words '
-            'WHERE book=? AND chapter=? ORDER BY verse, pos',
-            (book, chapter)).fetchall()
-    finally:
-        conn.close()
+    rows = conn.execute(
+        'SELECT verse, pos, surface, translit, gloss, strongs, '
+        'strongs_all, morph, lemma, lemma_gloss, in_stream, wtype, '
+        'editions, variant, note FROM words '
+        'WHERE book=? AND chapter=? ORDER BY verse, pos',
+        (book, chapter)).fetchall()
     return [Word(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9],
                  bool(r[10]), r[11], r[12], r[13], r[14]) for r in rows]
 
@@ -605,13 +661,24 @@ def load_chapter_full(name: str, book: str, chapter: int) -> list[Word]:
 def needs_rebuild(name: str) -> bool:
     """Whether an installed database predates the apparatus columns and a
     re-download would fill them. False when nothing is installed."""
-    if not is_installed(name):
+    if name not in _DB_FILES:
         return False
-    conn = sqlite3.connect(_DB_FILES[name])
+    db_file = _DB_FILES[name]
     try:
-        return int(conn.execute('PRAGMA user_version').fetchone()[0]) < SCHEMA_VERSION
-    finally:
-        conn.close()
+        st = os.stat(db_file)
+    except OSError:
+        _needs_rebuild_cache.pop(name, None)
+        return False
+    sig = (db_file, st.st_mtime_ns, st.st_size)
+    hit = _needs_rebuild_cache.get(name)
+    if hit is not None and hit[0] == sig:
+        return hit[1]
+    conn = _open_ro(name, migrate=False)
+    if conn is None:
+        return False
+    res = int(conn.execute('PRAGMA user_version').fetchone()[0]) < SCHEMA_VERSION
+    _needs_rebuild_cache[name] = (sig, res)
+    return res
 
 
 def chapter_variants(name: str, book: str, chapter: int) -> list[VariantWord]:
@@ -624,18 +691,14 @@ def chapter_variants(name: str, book: str, chapter: int) -> list[VariantWord]:
     words the streams disagree about, and half of those are the ones the
     critical text omits. So this selects the lot, and lets the caller judge.
     """
-    if not is_installed(name):
+    conn = _open_ro(name)
+    if conn is None:
         return []
-    conn = sqlite3.connect(_DB_FILES[name])
-    try:
-        _migrate(conn, name)
-        rows = conn.execute(
-            'SELECT verse, pos, surface, gloss, editions, in_stream, wtype, '
-            'variant, note FROM words WHERE book=? AND chapter=? '
-            'ORDER BY verse, pos',
-            (book, chapter)).fetchall()
-    finally:
-        conn.close()
+    rows = conn.execute(
+        'SELECT verse, pos, surface, gloss, editions, in_stream, wtype, '
+        'variant, note FROM words WHERE book=? AND chapter=? '
+        'ORDER BY verse, pos',
+        (book, chapter)).fetchall()
     return [VariantWord(v, p, s, g, e, bool(i), t, va, n)
             for v, p, s, g, e, i, t, va, n in rows]
 
@@ -647,6 +710,7 @@ def chapter_variants(name: str, book: str, chapter: int) -> list[VariantWord]:
 #: The eight editions TAGNT collates, in its own order. Anything else in an
 #: edition list (KJV, P66, Latin…) keeps the order it came in, after these.
 EDITION_ORDER = ('NA28', 'NA27', 'Tyn', 'SBL', 'WH', 'Treg', 'TR', 'Byz')
+_EDITION_RANK = {e: i for i, e in enumerate(EDITION_ORDER)}
 _ORDER_MARK_RE = re.compile(r'[»«].*$')
 
 
@@ -660,8 +724,8 @@ def editions_of(raw: str) -> list[str]:
         name = _ORDER_MARK_RE.sub('', part).strip()
         if name and name not in seen:
             seen.append(name)
-    rank = {e: i for i, e in enumerate(EDITION_ORDER)}
-    return sorted(seen, key=lambda e: (rank.get(e, len(rank)), 0))
+    n_known = len(_EDITION_RANK)
+    return sorted(seen, key=lambda e: (_EDITION_RANK.get(e, n_known), 0))
 
 
 _READING_RE = re.compile(r'^(.+?)\s*\(([A-Za-z]+)=([^)]*)\)\s*(.*)$')
@@ -794,12 +858,25 @@ def chapter_count(name: str, book: str) -> int:
     """Highest chapter present for a book (0 when absent) — keeps the
     interlinear's navigation self-contained rather than assuming the
     KJV shape."""
-    if not is_installed(name):
+    if name not in _DB_FILES:
         return 0
-    conn = sqlite3.connect(_DB_FILES[name])
+    db_file = _DB_FILES[name]
     try:
-        row = conn.execute(
-            'SELECT MAX(chapter) FROM words WHERE book=?', (book,)).fetchone()
-    finally:
-        conn.close()
-    return int(row[0] or 0)
+        st = os.stat(db_file)
+    except OSError:
+        _chapter_count_cache.pop(name, None)
+        return 0
+    sig = (db_file, st.st_mtime_ns, st.st_size)
+    hit = _chapter_count_cache.get(name)
+    if hit is not None and hit[0] == sig:
+        return hit[1].get(book, 0)
+    conn = _open_ro(name, migrate=False)
+    if conn is None:
+        return 0
+    counts = {
+        str(b): int(c or 0)
+        for b, c in conn.execute(
+            'SELECT book, MAX(chapter) FROM words GROUP BY book')
+    }
+    _chapter_count_cache[name] = (sig, counts)
+    return counts.get(book, 0)

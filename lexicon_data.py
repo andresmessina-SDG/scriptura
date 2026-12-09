@@ -25,6 +25,7 @@ data not be re-hosted), gzip-negotiated like the interlinear downloads.
 import os
 import re
 import sqlite3
+import threading
 import unicodedata
 import zlib
 from typing import Callable, Optional
@@ -79,7 +80,7 @@ def download_and_build(
     failure; atomic (.tmp sibling + os.replace). Same gzip-negotiating
     stream as interlinear_data — progress counts wire bytes."""
     os.makedirs(os.path.dirname(_DB_FILE), exist_ok=True)
-    tmp = _DB_FILE + '.tmp'
+    tmp = f'{_DB_FILE}.{os.getpid()}.{threading.get_ident()}.tmp'
     if os.path.exists(tmp):
         os.remove(tmp)
     conn = sqlite3.connect(tmp)
@@ -146,6 +147,7 @@ def download_and_build(
         raise
     conn.close()
     os.replace(tmp, _DB_FILE)
+    _close_thread_conn()
 
 
 def _content_lengths() -> list[int]:
@@ -163,6 +165,7 @@ def _content_lengths() -> list[int]:
 
 
 def remove() -> None:
+    _close_thread_conn()
     if os.path.exists(_DB_FILE):
         os.remove(_DB_FILE)
 
@@ -261,27 +264,63 @@ def scripture_refs(text: str) -> list[tuple[int, int, str, int, int]]:
 
 
 # ── Lookups ───────────────────────────────────────────────────────────────────
-# Fresh connection per call (click-paced; callers run on worker threads).
+# Thread-local read-only connection keyed by (path, mtime_ns, size), so
+# repeated word clicks and has_brief/has_lsj probes avoid reopening SQLite
+# while still picking up installs, removals, and test monkeypatches.
+
+_NORM_KEY_RE = re.compile(r'^([GH])0*(\d+)', re.IGNORECASE)
+_conn_local = threading.local()
+
+
+def _close_thread_conn() -> None:
+    conn: Optional[sqlite3.Connection] = getattr(_conn_local, 'conn', None)
+    if conn is not None:
+        try:
+            conn.close()
+        except sqlite3.Error:
+            pass
+        _conn_local.conn = None
+        _conn_local.sig = None
+
+
+def _db() -> Optional[sqlite3.Connection]:
+    path = _DB_FILE
+    try:
+        st = os.stat(path)
+    except OSError:
+        _close_thread_conn()
+        return None
+    sig = (path, st.st_mtime_ns, st.st_size)
+    conn: Optional[sqlite3.Connection] = getattr(_conn_local, 'conn', None)
+    if conn is not None and getattr(_conn_local, 'sig', None) == sig:
+        return conn
+    _close_thread_conn()
+    try:
+        uri_path = path.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
+        conn = sqlite3.connect(f'file:{uri_path}?mode=ro', uri=True)
+    except sqlite3.Error:
+        return None
+    _conn_local.conn = conn
+    _conn_local.sig = sig
+    return conn
+
 
 def _norm_key(strongs: str) -> str:
     """Callers pass both normalized ('G26') and raw zero-padded module
     forms ('G0026') — fold to the stored key shape."""
-    m = re.match(r'^([GH])0*(\d+)', (strongs or '').strip(), re.IGNORECASE)
+    m = _NORM_KEY_RE.match((strongs or '').strip())
     if not m:
         return (strongs or '').strip().upper()
     return m.group(1).upper() + m.group(2)
 
 
 def _lookup(table: str, strongs: str) -> Optional[str]:
-    if not is_installed():
+    conn = _db()
+    if conn is None:
         return None
-    conn = sqlite3.connect(_DB_FILE)
-    try:
-        row = conn.execute(
-            f'SELECT entry FROM {table} WHERE strongs = ?',
-            (_norm_key(strongs),)).fetchone()
-    finally:
-        conn.close()
+    row = conn.execute(
+        f'SELECT entry FROM {table} WHERE strongs = ?',
+        (_norm_key(strongs),)).fetchone()
     return to_panel_html(row[0]) if row else None
 
 
@@ -296,15 +335,12 @@ def lookup_lsj(strongs: str) -> Optional[str]:
 
 
 def _has(table: str, strongs: str) -> bool:
-    if not is_installed():
+    conn = _db()
+    if conn is None:
         return False
-    conn = sqlite3.connect(_DB_FILE)
-    try:
-        row = conn.execute(
-            f'SELECT 1 FROM {table} WHERE strongs = ?',
-            (_norm_key(strongs),)).fetchone()
-    finally:
-        conn.close()
+    row = conn.execute(
+        f'SELECT 1 FROM {table} WHERE strongs = ?',
+        (_norm_key(strongs),)).fetchone()
     return row is not None
 
 
