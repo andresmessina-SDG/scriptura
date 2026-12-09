@@ -215,3 +215,23 @@ def test_latin_still_reads_in_newsreader():
     """The guard on the guard: a chain that fixed Russian by giving up the
     app's own serif for English would be a regression, not a fix."""
     assert _resolved_family('In the beginning', verse_card.SERIF) == 'Newsreader'
+
+
+def test_fit_reuses_single_layout_and_handles_start_at_floor(monkeypatch):
+    import cairo
+    made = []
+    real = verse_card._layout
+    monkeypatch.setattr(verse_card, '_layout',
+                        lambda *a, **kw: made.append(1) or real(*a, **kw))
+    ctx = cairo.Context(cairo.ImageSurface(cairo.FORMAT_RGB24, 1080, 1080))
+    layout = verse_card._fit(ctx, LONG, 800, 560, 67)
+    assert len(made) == 1
+    assert layout.get_pixel_size().height <= 560
+    # When start <= floor and text fits at floor, it must not ellipsize.
+    small = verse_card._fit(ctx, 'Short.', 800, 560, 16, floor=16)
+    assert not small.is_ellipsized()
+
+
+def test_nearest_paper_rejects_short_hex():
+    assert nearest_paper('#fff') == CARD_PAPERS[0][1]
+    assert nearest_paper('#1234') == CARD_PAPERS[0][1]

@@ -13,7 +13,7 @@ Copying a card does NOT: it is 45–75ms measured, and a clipboard action that
 lands after the reader has moved on is worse than one that costs a frame.
 """
 import logging
-
+import os
 import re
 
 import cairo
@@ -118,7 +118,10 @@ def export_passage(pane, verses, popover=None):
     """
     if popover is not None:
         popover.popdown()
-    ExportSheet(pane, verses).present(pane.get_root())
+    root = pane.get_root()
+    if root is None:
+        return
+    ExportSheet(pane, verses).present(root)
 
 
 class ExportSheet:
@@ -235,10 +238,13 @@ class ExportSheet:
 
     # ── The save ─────────────────────────────────────────────────────────
     def _choose_file(self):
+        root = self._pane.get_root()
+        if root is None:
+            return
         dialog = Gtk.FileDialog()
         dialog.set_title(_('Export passage'))
         dialog.set_initial_name(self._suggested_name())
-        dialog.save(self._pane.get_root(), None, self._on_chosen)
+        dialog.save(root, None, self._on_chosen)
 
     def _on_chosen(self, dialog, result):
         try:
@@ -259,18 +265,31 @@ class ExportSheet:
                   for key, row in self._layer_rows.items()}
         markdown = self._markdown()
 
-        def work(_token):
+        def work(token):
+            if token is not None and not token.is_current():
+                return None
             document = passage_export.build(
                 module, book, chapter, verses,
                 notes=notes, markdown=markdown, **layers)
-            with open(path, 'w', encoding='utf-8') as out:
-                out.write(document)
+            if token is not None and not token.is_current():
+                return None
+            tmp = path + '.tmp'
+            try:
+                with open(tmp, 'w', encoding='utf-8') as out:
+                    out.write(document)
+                os.replace(tmp, path)
+            except Exception:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
             return path
 
         tasks.submit(key=f'passage-export:{id(pane)}', work=work,
-                     apply=lambda _p: self._report(
+                     apply=lambda p: self._report(
                          _('Exported {name}').format(
-                             name=GLib.path_get_basename(path))),
+                             name=GLib.path_get_basename(path))) if p else None,
                      on_error=lambda _e: self._report(
                          _('Could not write the file')))
 
@@ -290,7 +309,10 @@ def share_as_image(pane, verses, popover=None):
         if pane._on_toast:
             pane._on_toast(_('There is no text here to put on a card'))
         return
-    CardSheet(pane, verses).present(pane.get_root())
+    root = pane.get_root()
+    if root is None:
+        return
+    CardSheet(pane, verses).present(root)
 
 
 class CardSheet:
@@ -471,11 +493,12 @@ class CardSheet:
         self._preview.queue_draw()
         self._preview.update_property([Gtk.AccessibleProperty.LABEL],
                                       [args['reference']])
-        if self._is_cut():
+        is_cut = self._is_cut()
+        if is_cut:
             self._cut_note.set_label(
                 _('The card shows {shown}; the rest does not fit.').format(
                     shown=args['reference']))
-        self._cut_note.set_visible(self._is_cut())
+        self._cut_note.set_visible(is_cut)
 
     def _copy(self):
         """Put the card on the clipboard, the way the imagery plates do.
@@ -491,12 +514,16 @@ class CardSheet:
         worse than a copy that costs a frame.
         """
         try:
+            root = self._pane.get_root()
+            if root is None:
+                self._report(_('Could not copy the image'))
+                return
             png = GLib.Bytes.new(self._card_bytes())
             provider = Gdk.ContentProvider.new_union([
                 Gdk.ContentProvider.new_for_bytes('image/png', png),
                 Gdk.ContentProvider.new_for_value(Gdk.Texture.new_from_bytes(png)),
             ])
-            if not self._pane.get_root().get_clipboard().set_content(provider):
+            if not root.get_clipboard().set_content(provider):
                 self._report(_('Could not copy the image'))
                 return
         except Exception:
@@ -515,12 +542,15 @@ class CardSheet:
         cr.paint()
 
     def _choose_file(self):
+        root = self._pane.get_root()
+        if root is None:
+            return
         dialog = Gtk.FileDialog()
         dialog.set_title(_('Share as image'))
         stem = self._reference().replace(':', '.').replace(
             passage_export.EN_DASH, '-')
         dialog.set_initial_name(f'{stem}.png')
-        dialog.save(self._pane.get_root(), None, self._on_chosen)
+        dialog.save(root, None, self._on_chosen)
 
     def _on_chosen(self, dialog, result):
         try:
@@ -536,13 +566,15 @@ class CardSheet:
         self._dialog.close()
         pane, args = self._pane, self._card_args()
 
-        def work(_token):
+        def work(token):
+            if token is not None and not token.is_current():
+                return None
             return verse_card.render(path, **args)
 
         tasks.submit(key=f'verse-card:{id(pane)}', work=work,
-                     apply=lambda _p: self._report(
+                     apply=lambda p: self._report(
                          _('Saved {name}').format(
-                             name=GLib.path_get_basename(path))),
+                             name=GLib.path_get_basename(path))) if p else None,
                      on_error=lambda _e: self._report(
                          _('Could not write the image')))
 

@@ -12,6 +12,7 @@ passage-level entries (e.g. the John 7:53-8:11 pericope) surface on each
 verse they cover.
 """
 
+from bisect import bisect_left
 import gzip
 import logging
 import os
@@ -47,23 +48,26 @@ _UNKNOWN_YEAR = 9999
 _AUTHOR_NAMES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                  'data', 'author_names')
 _author_names: dict[str, dict[str, str]] = {}
+_author_names_lock = threading.Lock()
 
 
 def author_name(name: str, lang: str) -> str:
     """`name` as a reader of `lang` knows it, or unchanged."""
-    if lang not in _author_names:
-        table: dict[str, str] = {}
+    table = _author_names.get(lang)
+    if table is None:
+        loaded: dict[str, str] = {}
         try:
             with open(os.path.join(_AUTHOR_NAMES_DIR, f'{lang}.tsv'),
                       encoding='utf-8') as f:
                 for line in f:
                     cols = line.rstrip('\n').split('\t')
                     if not line.startswith('#') and len(cols) == 2:
-                        table[cols[0]] = cols[1]
+                        loaded[cols[0]] = cols[1]
         except OSError:
             pass
-        _author_names[lang] = table
-    return _author_names[lang].get(name, name)
+        with _author_names_lock:
+            table = _author_names.setdefault(lang, loaded)
+    return table.get(name, name)
 
 
 class CatenaEntry(TypedDict):
@@ -113,6 +117,7 @@ def _db() -> sqlite3.Connection | None:
     _conn_local.conn = conn
     _conn_local.gen = gen
     _conn_local.has_category = None   # recomputed lazily for this connection
+    _conn_local.installed = None      # recomputed lazily for this connection
     return conn
 
 
@@ -154,10 +159,15 @@ def is_installed() -> bool:
     conn = _db()
     if conn is None:
         return False
+    cached = getattr(_conn_local, 'installed', None)
+    if cached is not None:
+        return bool(cached)
     try:
-        return conn.execute('SELECT 1 FROM quotes LIMIT 1').fetchone() is not None
+        present = conn.execute('SELECT 1 FROM quotes LIMIT 1').fetchone() is not None
     except sqlite3.Error:
-        return False
+        present = False
+    _conn_local.installed = present
+    return present
 
 
 def module_names() -> list[str]:
@@ -214,6 +224,49 @@ def lookup(book: str, chapter: int, verse: int) -> list[CatenaEntry]:
             wiki_url=r[7], text=r[8])
         for r in rows
     ]
+
+
+_lookup_one = lookup
+
+
+def lookup_verses(book: str, chapter: int,
+                  verses: list[int]) -> list[tuple[int, list[CatenaEntry]]]:
+    """Commentary entries for every verse in `verses`, in one SQLite query.
+
+    Returns `(verse, entries)` pairs in `verses` order (skipping verses with no
+    commentary), preserving the exact chronological sort of `lookup()`.
+    """
+    if not verses:
+        return []
+    conn = _db()
+    if conn is None:
+        return []
+    unique_sorted = sorted(set(verses))
+    keys = [_encode(chapter, v) for v in unique_sorted]
+    lo, hi = keys[0], keys[-1]
+    cat_col = 'category' if _has_category(conn) else 'NULL AS category'
+    try:
+        rows = conn.execute(
+            f'SELECT loc_start, loc_end, author, author_suffix, year, era, '
+            f'{cat_col}, source_title, source_url, wiki_url, text FROM quotes '
+            'WHERE book = ? AND loc_start <= ? AND loc_end >= ? '
+            'ORDER BY (year IS NULL OR year = ?), year, author',
+            (book, hi, lo, _UNKNOWN_YEAR)).fetchall()
+    except sqlite3.Error:
+        _log.exception('catena batch lookup failed for %s %s', book, chapter)
+        return []
+    buckets: dict[int, list[CatenaEntry]] = {}
+    for r in rows:
+        start_k, end_k = r[0], r[1]
+        entry = CatenaEntry(
+            author=r[2], author_suffix=r[3], year=r[4], era=r[5],
+            category=r[6] or '', source_title=r[7], source_url=r[8],
+            wiki_url=r[9], text=r[10])
+        i = bisect_left(keys, start_k)
+        while i < len(keys) and keys[i] <= end_k:
+            buckets.setdefault(unique_sorted[i], []).append(entry)
+            i += 1
+    return [(v, buckets[v]) for v in verses if v in buckets]
 
 
 def download_and_install(on_progress: Callable[[int, int], None] | None = None,

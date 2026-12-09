@@ -448,3 +448,36 @@ def test_sheet_without_its_verse_leaves_it_out(monkeypatch):
 def test_card_quotes_only_the_verses_it_cites(monkeypatch):
     _sword(monkeypatch, titles=SUPERSCRIPTION)
     assert 'Musician' not in passage_export.verse_text('KJV', 'Psalms', 51, [15])
+
+
+def test_demote_headings_fast_path_preserves_plain_text():
+    plain = 'First paragraph.\n\nSecond paragraph.'
+    assert passage_export._demote_headings(plain) is plain
+    assert passage_export._demote_headings('# Title\nbody') == '### Title\nbody'
+
+
+def test_catena_rows_uses_batch_lookup_on_real_pack(tmp_path, monkeypatch):
+    import sqlite3
+    import catena_bridge
+    db = tmp_path / 'catena.db'
+    conn = sqlite3.connect(str(db))
+    conn.executescript("""
+        CREATE TABLE quotes (
+            book TEXT, loc_start INTEGER, loc_end INTEGER, author TEXT,
+            author_suffix TEXT, year INTEGER, era TEXT, category TEXT,
+            condemned INTEGER, source_title TEXT, source_url TEXT,
+            wiki_url TEXT, text TEXT);
+        CREATE TABLE pack_meta (key TEXT PRIMARY KEY, value TEXT);
+    """)
+    enc = 3 * 1_000_000 + 16
+    conn.execute(
+        "INSERT INTO quotes VALUES ('John',?,?,'Augustine',NULL,420,'Early',"
+        "'Western & Medieval Theology',0,NULL,NULL,NULL,'For God so loved')",
+        (enc, enc))
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(catena_bridge.paths, 'catena_db_path', lambda: str(db))
+    catena_bridge._reset()
+    rows = passage_export.catena_rows('John', 3, [15, 16, 17])
+    assert len(rows) == 1 and rows[0][0] == 16
+    assert rows[0][1][0]['author'] == 'Augustine'

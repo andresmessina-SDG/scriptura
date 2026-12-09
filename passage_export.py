@@ -187,7 +187,7 @@ def _plain(html: str) -> str:
 _DIVINE_NAME = re.compile(r'<divineName[^>]*>(.*?)</divineName>', re.DOTALL)
 
 
-def quote_text(html: str) -> str:
+def quote_text(html: str, *, smallcaps: bool | None = None) -> str:
     """A verse as plain text for a quotation: copy, export and print.
 
     `_plain`, except for the divine name. The KJV marks it in its markup and
@@ -197,9 +197,12 @@ def quote_text(html: str) -> str:
     capitals, which is what plain text makes of small caps. With it off, the
     copy reads as the page does.
     """
-    if settings.get('smallcaps_divine'):
-        html = _DIVINE_NAME.sub(lambda m: _plain(m.group(1)).upper(), str(html))
-    return _plain(html)
+    raw = str(html)
+    if smallcaps is None:
+        smallcaps = bool(settings.get('smallcaps_divine'))
+    if smallcaps and '<divineName' in raw:
+        raw = _DIVINE_NAME.sub(lambda m: _plain(m.group(1)).upper(), raw)
+    return _plain(raw)
 
 
 def _md(text: str, markdown: bool) -> str:
@@ -240,8 +243,9 @@ def passage_rows(module: str, book: str, chapter: int,
     seen: set[str] = set()
     once = []
     for v, html in rows:
-        if str(html) not in seen:
-            seen.add(str(html))
+        raw = str(html)
+        if raw not in seen:
+            seen.add(raw)
             once.append((v, html))
     return once
 
@@ -277,7 +281,8 @@ def pericope_verses(module: str, book: str, chapter: int,
     if not verses:
         return []
     heads = sorted(sword_bridge.chapter_headings(module, book, chapter) or {})
-    starts = [v for v in heads if v in verses]
+    verse_set = set(verses)
+    starts = [v for v in heads if v in verse_set]
     if not starts:
         return verses
     first = max((v for v in starts if v <= verse), default=verses[0])
@@ -382,10 +387,12 @@ def catena_rows(book: str, chapter: int,
                 verses: list[int] | None = None
                 ) -> list[tuple[int, list]]:
     """The fathers' voices on each verse."""
-    if not catena_bridge.is_installed():
+    if not verses or not catena_bridge.is_installed():
         return []
+    if catena_bridge.lookup is catena_bridge._lookup_one:
+        return catena_bridge.lookup_verses(book, chapter, verses)
     out = []
-    for verse in (verses or []):
+    for verse in verses:
         entries = catena_bridge.lookup(book, chapter, verse)
         if entries:
             out.append((verse, entries))
@@ -491,7 +498,8 @@ def build(module: str, book: str, chapter: int,
     heading, no note of absence. The reader knows what they have.
     """
     wanted = set(verses) if verses else None
-    rows = [(v, quote_text(t))
+    smallcaps = bool(settings.get('smallcaps_divine'))
+    rows = [(v, quote_text(t, smallcaps=smallcaps))
             for v, t in passage_rows(module, book, chapter, verses)]
     numbers = [v for v, _t in rows]
     heading = rendered_reference(module, book, chapter, verses if wanted else None,
@@ -724,6 +732,8 @@ def _demote_headings(body: str, under: int = 2) -> str:
     Markdown goes; a line that is only hashes is not a heading and is left
     alone.
     """
+    if '#' not in body:
+        return body
     out = []
     for line in body.split('\n'):
         m = _ATX_HEADING_RE.match(line)

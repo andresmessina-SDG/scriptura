@@ -94,3 +94,58 @@ def test_a_pseudonymous_author_is_never_named_as_the_real_one():
     import catena_bridge
     for lang in ('es', 'ru'):
         assert catena_bridge.author_name('Pseudo-Athanasius', lang) == 'Pseudo-Athanasius'
+
+
+def test_catena_reader_cancels_copy_timers_and_batches_sermon_lookup(monkeypatch):
+    import pytest
+    from gi.repository import Gdk, Gtk
+    Gtk.init_check()
+    if Gdk.Display.get_default() is None:
+        pytest.skip('needs a display')
+    import catena_bridge
+    import sermons
+
+    entries = [
+        {'author': f'Father {i}', 'author_suffix': None, 'year': 200 + i,
+         'era': 'Early', 'category': 'Early Fathers (Pre-Nicaea)' if i % 2 == 0
+         else 'Western & Medieval Theology', 'source_title': 'Homily',
+         'source_url': None, 'wiki_url': None, 'text': 'Grace and peace.'}
+        for i in range(10)
+    ]
+    monkeypatch.setattr(catena_bridge, 'lookup', lambda *_a: list(entries))
+    sermon_calls = []
+    monkeypatch.setattr(
+        sermons, 'most_recent',
+        lambda: sermon_calls.append(1) or {'id': 's1', 'title': 'Draft'})
+
+    reader = catena_reader.CatenaReader()
+    reader.render_for('John', 3, 16)
+    # One sermons.most_recent() call per rebuild, not once per voice.
+    assert len(sermon_calls) == 1
+
+    # Tradition chips stay intact across author-search rebuilds.
+    first_chip = reader._chip_box.get_first_child()
+    assert first_chip is not None
+    reader._author_query = 'father 1'
+    reader._rebuild()
+    assert reader._chip_box.get_first_child() is first_chip
+
+    # apply_font_size skips redundant CSS loads for the same point size.
+    loads = []
+    orig_load = reader._font_provider.load_from_data
+    monkeypatch.setattr(
+        reader._font_provider, 'load_from_data',
+        lambda data: (loads.append(data), orig_load(data))[1])
+    reader.apply_font_size(14)
+    reader.apply_font_size(14)
+    assert len(loads) == 1
+
+    # _on_copy tracks timers and _rebuild cancels them cleanly.
+    btn = Gtk.Button()
+    reader._on_copy(btn, entries[0], 'Grace')
+    assert btn in reader._copy_timers
+    first_sid = reader._copy_timers[btn]
+    reader._on_copy(btn, entries[0], 'Grace')
+    assert reader._copy_timers[btn] != first_sid
+    reader._rebuild()
+    assert reader._copy_timers == {}
