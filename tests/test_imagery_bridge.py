@@ -279,9 +279,19 @@ def test_pack_info(pack):
 def test_remove_pack(pack):
     _seed(str(pack), imagery=[_img('illustration', 'engraving', 'X', 'John', 1, 1)])
     assert imagery_bridge.is_installed()
+    assert getattr(imagery_bridge._conn_local, 'conn', None) is not None
     imagery_bridge.remove_pack()
+    assert getattr(imagery_bridge._conn_local, 'conn', None) is None
     assert not imagery_bridge.is_installed()
     assert not pack.exists()
+
+
+def test_db_closes_stale_connection_if_file_disappears(pack):
+    _seed(str(pack), imagery=[_img('illustration', 'engraving', 'X', 'John', 1, 1)])
+    assert imagery_bridge._db() is not None
+    pack.unlink()
+    assert imagery_bridge._db() is None
+    assert getattr(imagery_bridge._conn_local, 'conn', None) is None
 
 
 def test_download_and_install_from_local_targz(tmp_path, monkeypatch):

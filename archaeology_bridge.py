@@ -153,7 +153,8 @@ def _t(text: str) -> str:
     the gallery's opening body ends in a newline the TOML's own syntax adds,
     and an id off by that one character finds nothing.
     """
-    return _(text.strip()) if text.strip() else text
+    s = text.strip()
+    return _(s) if s else text
 
 
 def _credit(text: str) -> str:
@@ -303,38 +304,48 @@ def document() -> Document:
 
 
 _verse_index: dict[tuple[str, int, int], Entry] | None = None
+_chapter_index: dict[tuple[str, int], frozenset[int]] | None = None
+_index_doc: Document | None = None
+
+
+def _ensure_index() -> tuple[dict[tuple[str, int, int], Entry],
+                             dict[tuple[str, int], frozenset[int]]]:
+    """Build (book, chapter, verse) → Entry and (book, chapter) → verses
+    tables tied to the current language's cached document."""
+    global _verse_index, _chapter_index, _index_doc
+    doc = document()
+    if _verse_index is not None and _chapter_index is not None and _index_doc is doc:
+        return _verse_index, _chapter_index
+    idx: dict[tuple[str, int, int], Entry] = {}
+    by_ch: dict[tuple[str, int], set[int]] = {}
+    for chap in doc['chapters']:
+        for entry in chap['entries']:
+            for r in entry['refs']:
+                key = (r['book'], r['chapter'], r['verse'])
+                idx.setdefault(key, entry)
+                by_ch.setdefault((r['book'], r['chapter']), set()).add(r['verse'])
+    _verse_index = idx
+    _chapter_index = {k: frozenset(v) for k, v in by_ch.items()}
+    _index_doc = doc
+    return _verse_index, _chapter_index
 
 
 def _index() -> dict[tuple[str, int, int], Entry]:
     """(book, chapter, verse) → the artifact entry that references it, for the
     Bible pane's per-verse 'related artifact' markers. Cached."""
-    global _verse_index
-    if _verse_index is None:
-        idx: dict[tuple[str, int, int], Entry] = {}
-        for chap in document()['chapters']:
-            for entry in chap['entries']:
-                for r in entry['refs']:
-                    idx.setdefault((r['book'], r['chapter'], r['verse']), entry)
-        _verse_index = idx
-    return _verse_index
+    return _ensure_index()[0]
 
 
 def artifact_title(book: str, chapter: int, verse: int) -> str:
     """The title of the artifact a verse's mark opens, in the reader's
     language ('' when none)."""
-    entry = _index().get((book, chapter, verse))
-    if entry is None:
-        return ''
-    for chap in document()['chapters']:
-        for e in chap['entries']:
-            if e['image'] == entry['image']:
-                return e['title']
-    return ''
+    entry = _ensure_index()[0].get((book, chapter, verse))
+    return entry['title'] if entry is not None else ''
 
 
 def verses_with_artifacts(book: str, chapter: int) -> set[int]:
     """The verse numbers in this chapter that a gallery artifact references."""
-    return {v for (b, c, v) in _index() if b == book and c == chapter}
+    return set(_ensure_index()[1].get((book, chapter), ()))
 
 
 def info() -> dict[str, str]:

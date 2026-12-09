@@ -38,7 +38,7 @@ from a11y import set_accessible_label
 from gtk_utils import clear_children, fade_in
 
 import imagery_bridge
-from i18n import _, ngettext, book_label
+from i18n import _, N_, ngettext, book_label
 
 _log = logging.getLogger('scriptura.imagery')
 
@@ -61,12 +61,6 @@ class _ImageryPicture(Gtk.Picture):
                     m = n
             return (m, n, -1, -1)   # horizontal measures carry no baseline
         return (m, n, mb, nb)
-
-
-def N_(message):
-    """No-op gettext marker for strings in module-level data; translated at
-    display time via _()."""
-    return message
 
 
 _TRADITION_LABEL = {
@@ -164,6 +158,8 @@ def present_place_dialog(root, place):
     the place' — so the cross-link never has to displace either pane (with
     two panes, swapping one to the imagery module would evict the Bible or
     the commentary the user is reading)."""
+    if root is None:
+        return
     dialog = Adw.Dialog()
     dialog.set_title(imagery_bridge.place_display_name(place['ancient_name']))
     dialog.set_content_width(460)
@@ -190,8 +186,7 @@ def present_place_dialog(root, place):
 
     view.set_content(box)
     dialog.set_child(view)
-    if root is not None:
-        dialog.present(root)
+    dialog.present(root)
 
 
 class _ZoomViewer(Gtk.ScrolledWindow):
@@ -224,10 +219,14 @@ class _ZoomViewer(Gtk.ScrolledWindow):
         self.crisp_layer = Gtk.Picture()    # dialog pins this over the view
         self.crisp_layer.set_visible(False)
         self.crisp_layer.set_can_target(False)   # input falls through
-        self._render_id = None
+        self._render_id = 0
         self._render_gen = 0
+        self._svg_lock = threading.Lock()
+        self._anchor_tick = 0
+        self._grab_cursor: Gdk.Cursor | None = None
         for adj in (self.get_hadjustment(), self.get_vadjustment()):
             adj.connect('value-changed', lambda *_a: self._invalidate_crisp())
+            adj.connect('notify::page-size', self._on_viewport_resized)
         self._scale = None        # None == fitted; otherwise display/natural
         self._pan0 = (0.0, 0.0)
         self._pending = None      # (frac_x, frac_y, vx, vy) anchor after a zoom
@@ -267,9 +266,22 @@ class _ZoomViewer(Gtk.ScrolledWindow):
 
     def _on_unrealize(self, *_a):
         self._render_gen += 1
-        if self._render_id is not None:
+        if self._render_id:
             GLib.source_remove(self._render_id)
-            self._render_id = None
+            self._render_id = 0
+        if self._anchor_tick:
+            self.remove_tick_callback(self._anchor_tick)
+            self._anchor_tick = 0
+        self._pending = None
+        self.crisp_layer.set_paintable(None)
+        self.crisp_layer.set_visible(False)
+        self._svg = None
+        self._tex = None
+
+    def _on_viewport_resized(self, *_a):
+        self._invalidate_crisp()
+        if self._changed_cb is not None:
+            self._changed_cb()
 
     _PAN_STEP = 64      # px per arrow press, at the current display scale
 
@@ -311,6 +323,9 @@ class _ZoomViewer(Gtk.ScrolledWindow):
         self._nw = texture.get_width() or 1
         self._nh = texture.get_height() or 1
         self._pic.set_paintable(texture)
+        if self._scale is not None:
+            self._pic.set_size_request(int(self._nw * self._scale),
+                                       int(self._nh * self._scale))
         self._svg = None
         if vector_path is not None and Rsvg is not None:
             try:
@@ -325,18 +340,23 @@ class _ZoomViewer(Gtk.ScrolledWindow):
     # the SVG at display resolution off the main thread and overlaid.
 
     def _invalidate_crisp(self):
+        self._render_gen += 1
+        if self._render_id:
+            GLib.source_remove(self._render_id)
+            self._render_id = 0
         if self._svg is None:
+            self.crisp_layer.set_visible(False)
             return
         self.crisp_layer.set_visible(False)
-        if self._render_id is not None:
-            GLib.source_remove(self._render_id)
-            self._render_id = None
         if self._scale is None or self._eff() <= 1.001:
             return    # the natural-size decode is already exact
         self._render_id = GLib.timeout_add(120, self._start_crisp_render)
 
     def _start_crisp_render(self):
-        self._render_id = None
+        self._render_id = 0
+        svg = self._svg
+        if svg is None or self._scale is None:
+            return GLib.SOURCE_REMOVE
         self._render_gen += 1
         s = min(self._eff(), self._MAX)
         sf = self.get_scale_factor() or 1
@@ -348,29 +368,37 @@ class _ZoomViewer(Gtk.ScrolledWindow):
         oy = self.get_vadjustment().get_value() - max(0.0, (vh - dh) / 2)
         threading.Thread(
             target=self._crisp_worker, daemon=True,
-            args=(self._render_gen, self._svg, sf,
+            args=(self._render_gen, svg, sf,
                   int(vw * sf), int(vh * sf),
                   ox * sf, oy * sf, dw * sf, dh * sf)).start()
         return GLib.SOURCE_REMOVE
 
     def _crisp_worker(self, gen, svg, sf, w, h, ox, oy, dw, dh):
-        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-        cr = cairo.Context(surf)
-        cr.translate(-ox, -oy)
-        vp = Rsvg.Rectangle()
-        vp.x = vp.y = 0
-        vp.width, vp.height = dw, dh
-        try:
-            svg.render_document(cr, vp)
-        except GLib.Error:
+        if gen != self._render_gen or w <= 0 or h <= 0:
             return
-        surf.flush()
-        data = GLib.Bytes.new(bytes(surf.get_data()))
-        GLib.idle_add(self._apply_crisp, gen, data, w, h, surf.get_stride())
+        with self._svg_lock:
+            if gen != self._render_gen:
+                return
+            surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+            cr = cairo.Context(surf)
+            cr.translate(-ox, -oy)
+            vp = Rsvg.Rectangle()
+            vp.x = vp.y = 0
+            vp.width, vp.height = dw, dh
+            try:
+                svg.render_document(cr, vp)
+            except GLib.Error:
+                return
+            surf.flush()
+            data = GLib.Bytes.new(bytes(surf.get_data()))
+            stride = surf.get_stride()
+        if gen == self._render_gen:
+            GLib.idle_add(self._apply_crisp, gen, data, w, h, stride)
 
     def _apply_crisp(self, gen, data, w, h, stride):
         # a pan/zoom after this render started has already queued a fresh one
-        if gen != self._render_gen or self._scale is None:
+        if (gen != self._render_gen or self._scale is None
+                or not self.get_realized()):
             return GLib.SOURCE_REMOVE
         self.crisp_layer.set_paintable(Gdk.MemoryTexture.new(
             w, h, Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED, data, stride))
@@ -412,9 +440,13 @@ class _ZoomViewer(Gtk.ScrolledWindow):
             self._pic.set_vexpand(False)
             self._pic.set_size_request(int(self._nw * self._scale),
                                        int(self._nh * self._scale))
-            self.set_cursor(Gdk.Cursor.new_from_name('grab', None))
+            if self._grab_cursor is None:
+                self._grab_cursor = Gdk.Cursor.new_from_name('grab', None)
+            self.set_cursor(self._grab_cursor)
         if self._pending is not None:
-            self.add_tick_callback(self._restore_anchor)
+            if self._anchor_tick:
+                self.remove_tick_callback(self._anchor_tick)
+            self._anchor_tick = self.add_tick_callback(self._restore_anchor)
         self._invalidate_crisp()
         if self._changed_cb is not None:
             self._changed_cb()
@@ -429,20 +461,24 @@ class _ZoomViewer(Gtk.ScrolledWindow):
             fy = min(max((vy - my) / ih, 0.0), 1.0) if ih else 0.5
         else:
             dw, dh = self._nw * self._scale, self._nh * self._scale
-            fx = (self.get_hadjustment().get_value() + vx) / dw
-            fy = (self.get_vadjustment().get_value() + vy) / dh
+            mx, my = max(0.0, (vw - dw) / 2), max(0.0, (vh - dh) / 2)
+            fx = min(max((self.get_hadjustment().get_value() + vx - mx) / dw, 0.0), 1.0)
+            fy = min(max((self.get_vadjustment().get_value() + vy - my) / dh, 0.0), 1.0)
         return fx, fy
 
     def _restore_anchor(self, *_a):
+        self._anchor_tick = 0
         if self._pending is None or self._scale is None:
             return GLib.SOURCE_REMOVE
         fx, fy, vx, vy = self._pending
         self._pending = None
+        vw, vh = self.get_width(), self.get_height()
         dw, dh = self._nw * self._scale, self._nh * self._scale
+        mx, my = max(0.0, (vw - dw) / 2), max(0.0, (vh - dh) / 2)
         ha, va = self.get_hadjustment(), self.get_vadjustment()
-        ha.set_value(min(max(fx * dw - vx, 0.0),
+        ha.set_value(min(max(fx * dw + mx - vx, 0.0),
                          max(0.0, ha.get_upper() - ha.get_page_size())))
-        va.set_value(min(max(fy * dh - vy, 0.0),
+        va.set_value(min(max(fy * dh + my - vy, 0.0),
                          max(0.0, va.get_upper() - va.get_page_size())))
         return GLib.SOURCE_REMOVE
 
@@ -505,6 +541,8 @@ class ImageryReader:
         self._book = None
         self._chapter = None
         self._verse = None
+        self._render_gen = -1
+        self._pointer_cursor: Gdk.Cursor | None = None
         self._build_widget()
 
     @property
@@ -528,12 +566,12 @@ class ImageryReader:
         self._root.append(self._switcher)
         self._root.append(self._stack)
 
-        self._art_box, art_scroll = self._scrolling_list()
-        self._where_box, where_scroll = self._scrolling_list()
+        self._art_box, self._art_scroll = self._scrolling_list()
+        self._where_box, self._where_scroll = self._scrolling_list()
         self._stack.add_titled_with_icon(
-            art_scroll, 'art', _('Art'), 'scriptura-image-x-generic-symbolic')
+            self._art_scroll, 'art', _('Art'), 'scriptura-image-x-generic-symbolic')
         self._stack.add_titled_with_icon(
-            where_scroll, 'where', _('Where'), 'scriptura-find-location-symbolic')
+            self._where_scroll, 'where', _('Where'), 'scriptura-find-location-symbolic')
 
     def _scrolling_list(self):
         scroll = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
@@ -563,15 +601,20 @@ class ImageryReader:
         # Skip redundant rebuilds: the same verse can be broadcast again (e.g.
         # the back-broadcast between synced panes), and rebuilding re-queries
         # the catalog and reloads every card image from disk for no change.
-        if (book, chapter, verse) == (self._book, self._chapter, self._verse):
+        gen = imagery_bridge._generation
+        if (book, chapter, verse, gen) == (
+                self._book, self._chapter, self._verse, self._render_gen):
             return
         self._book, self._chapter, self._verse = book, chapter, verse
+        self._render_gen = gen
         # New verse's imagery arrives with a soft fade instead of a pop
         # (the redundant-rebuild skip above never re-fades a same-verse
         # broadcast). First frame paints after the rebuild below.
         fade_in(self._stack)
         clear_children(self._art_box)
         clear_children(self._where_box)
+        self._art_scroll.get_vadjustment().set_value(0)
+        self._where_scroll.get_vadjustment().set_value(0)
 
         if not (book and chapter and verse):
             self._header.set_text(_('Bible Imagery'))
@@ -628,18 +671,30 @@ class ImageryReader:
                                'See this scene in other traditions ({n})',
                                len(others)).format(n=len(others)))
             expander.set_margin_top(4)
-            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            inner.set_margin_top(8)
-            prev = None
-            tgrid = None
-            for it in others:
-                if it['tradition'] != prev:
-                    inner.append(self._tradition_divider(it['tradition']))
-                    tgrid = self._card_grid()
-                    inner.append(tgrid)
-                    prev = it['tradition']
-                tgrid.insert(self._image_card(it), -1)
-            expander.set_child(inner)
+            # Defer decoding the hidden traditions until the reader expands
+            # the disclosure — avoids decoding 5-10 unused images on every
+            # verse navigation.
+            built = False
+
+            def _on_expand(exp, _pspec, items=others):
+                nonlocal built
+                if built or not exp.get_expanded():
+                    return
+                built = True
+                inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+                inner.set_margin_top(8)
+                prev = None
+                tgrid = None
+                for it in items:
+                    if it['tradition'] != prev:
+                        inner.append(self._tradition_divider(it['tradition']))
+                        tgrid = self._card_grid()
+                        inner.append(tgrid)
+                        prev = it['tradition']
+                    tgrid.insert(self._image_card(it), -1)
+                exp.set_child(inner)
+
+            expander.connect('notify::expanded', _on_expand)
             self._art_box.append(expander)
 
     def _tradition_divider(self, tradition):
@@ -795,12 +850,16 @@ class ImageryReader:
         return pic
 
     def _pointer(self):
-        return Gdk.Cursor.new_from_name('pointer', None)
+        if self._pointer_cursor is None:
+            self._pointer_cursor = Gdk.Cursor.new_from_name('pointer', None)
+        return self._pointer_cursor
 
     def _zoom(self, item):
         if not (item['path'] and os.path.exists(item['path'])):
             return
         root = self._root.get_root()
+        if root is None:
+            return
         dialog = Adw.Dialog()
         dialog.set_title(item.get('title') or _('Image'))
         dialog.set_content_width(960)
@@ -871,8 +930,7 @@ class ImageryReader:
             view.add_top_bar(header)
             view.set_content(pic)
             dialog.set_child(toaster)
-            if root is not None:
-                dialog.present(root)
+            dialog.present(root)
             return
 
         is_svg = item['path'].lower().endswith('.svg')
@@ -902,6 +960,7 @@ class ImageryReader:
                 _('Switch between Bible-time and present-day names'))
             era_btn.connect('toggled', _on_era)
             header.pack_end(era_btn)
+            dialog.connect('closed', lambda *_a: era_textures.clear())
 
         out_btn = Gtk.Button(icon_name='scriptura-zoom-out-symbolic')
         out_btn.set_tooltip_text(_('Zoom out'))
@@ -934,8 +993,7 @@ class ImageryReader:
         overlay.add_overlay(viewer.crisp_layer)
         view.set_content(overlay)
         dialog.set_child(toaster)
-        if root is not None:
-            dialog.present(root)
+        dialog.present(root)
 
     # ── helpers ───────────────────────────────────────────────────────────────
 

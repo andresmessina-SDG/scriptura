@@ -26,3 +26,68 @@ def test_a_name_unchanged_today_is_said_once(display):
     # OpenBible's numeric suffix is not a different name.
     assert _heading('Samaria 2', 'Samaria') == 'Samaria'
     assert _heading('Самария', 'Самария') == 'Самария'
+
+
+def test_other_traditions_expander_builds_lazily(display):
+    from gi.repository import Adw, Gtk
+    Adw.init()
+    reader = imagery_reader.ImageryReader()
+    items = [
+        {'kind': 'illustration', 'tradition': 'engraving', 'title': 'Main',
+         'caption': None, 'passage_label': 'Gen 1:1', 'path': None,
+         'source': 's', 'source_url': None, 'license': 'PD',
+         'attribution': 'A', 'artist': 'Art', 'year': 1866,
+         'book': 'Genesis', 'chapter': 1, 'verse': 1},
+        {'kind': 'painting', 'tradition': 'old_master', 'title': 'Oil',
+         'caption': None, 'passage_label': 'Gen 1:1', 'path': None,
+         'source': 's', 'source_url': None, 'license': 'PD',
+         'attribution': 'A', 'artist': 'Art', 'year': 1600,
+         'book': 'Genesis', 'chapter': 1, 'verse': 1},
+    ]
+    reader._build_art(items)
+    # Second child of _art_box is the collapsed Gtk.Expander; its inner box
+    # is deferred until expanded.
+    first = reader._art_box.get_first_child()
+    exp = first.get_next_sibling()
+    assert isinstance(exp, Gtk.Expander)
+    assert exp.get_child() is None
+    exp.set_expanded(True)
+    assert exp.get_child() is not None
+
+
+def test_render_for_rebuilds_after_pack_reset(display, monkeypatch):
+    from gi.repository import Adw
+    Adw.init()
+    import imagery_bridge
+    calls = []
+    monkeypatch.setattr(imagery_bridge, 'art_for',
+                        lambda b, c, v: calls.append((b, c, v)) or [])
+    monkeypatch.setattr(imagery_bridge, 'maps_for', lambda b, c, v: [])
+    monkeypatch.setattr(imagery_bridge, 'places_for', lambda b, c, v: [])
+    reader = imagery_reader.ImageryReader()
+    reader.render_for('John', 3, 16)
+    reader.render_for('John', 3, 16)
+    assert len(calls) == 1
+    imagery_bridge._reset()
+    reader.render_for('John', 3, 16)
+    assert len(calls) == 2
+
+
+def test_zoom_viewer_centering_anchor_and_unrealize(display):
+    from gi.repository import Adw, Gdk, GLib
+    Adw.init()
+    # 200x100 texture (2:1 panoramic map) in a 400x400 viewport at scale=2.5
+    # gives dw=500 (>400, mx=0) and dh=250 (<400, my=75).
+    data = GLib.Bytes.new(bytes(200 * 100 * 4))
+    tex = Gdk.MemoryTexture.new(
+        200, 100, Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED, data, 200 * 4)
+    viewer = imagery_reader._ZoomViewer(tex)
+    viewer._scale = 2.5
+    viewer.get_width = lambda: 400
+    viewer.get_height = lambda: 400
+    fx, fy = viewer._content_fraction_at(200.0, 200.0)
+    assert abs(fy - 0.5) < 1e-6
+    assert abs(fx - 200.0 / 500.0) < 1e-6
+    viewer._on_unrealize()
+    assert viewer._tex is None and viewer._svg is None
+    assert viewer._render_id == 0 and viewer._anchor_tick == 0

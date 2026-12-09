@@ -108,23 +108,32 @@ class Place(TypedDict):
 _conn_local = threading.local()
 _generation = 0
 _gen_lock = threading.Lock()
+_lang_cache: dict[tuple[int, str], dict[str, tuple]] = {}
+
+
+def _close_thread_conn() -> None:
+    conn: sqlite3.Connection | None = getattr(_conn_local, 'conn', None)
+    if conn is not None:
+        try:
+            conn.close()
+        except sqlite3.Error:
+            pass
+        _conn_local.conn = None
+        _conn_local.gen = -1
 
 
 def _db() -> sqlite3.Connection | None:
     """Thread-local read-only connection, or None when no pack is installed."""
     path = paths.imagery_db_path()
     if not os.path.exists(path):
+        _close_thread_conn()
         return None
     with _gen_lock:
         gen = _generation
     conn: sqlite3.Connection | None = getattr(_conn_local, 'conn', None)
     if conn is not None and getattr(_conn_local, 'gen', -1) == gen:
         return conn
-    if conn is not None:
-        try:
-            conn.close()
-        except sqlite3.Error:
-            pass
+    _close_thread_conn()
     try:
         uri_path = path.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
         conn = sqlite3.connect(f'file:{uri_path}?mode=ro', uri=True)
@@ -141,6 +150,8 @@ def _reset() -> None:
     global _generation
     with _gen_lock:
         _generation += 1
+        _lang_cache.clear()
+    _close_thread_conn()
 
 
 def _abs(rel: str | None) -> str | None:
@@ -228,6 +239,32 @@ def _item(row: sqlite3.Row | tuple) -> ImageryItem:
 _ITEM_COLS = ('kind, tradition, title, caption, passage_label, file_path, '
               'source, source_url, license, attribution, artist, year, '
               'book, loc_start')
+_ART_SQL = (f'SELECT {_ITEM_COLS} FROM imagery '
+            f'WHERE book = ? AND kind IN ({",".join("?" for _ in _ART_KINDS)}) '
+            f'AND loc_start <= ? AND loc_end >= ?')
+_MAPS_SQL = (f'SELECT {_ITEM_COLS} FROM imagery '
+             f"WHERE book = ? AND kind = 'map' "
+             f'AND loc_start <= ? AND loc_end >= ? '
+             f"ORDER BY (source <> 'generated_maps'), (year IS NULL), "
+             f'year, title')
+
+
+def _map_lang_overrides(conn: sqlite3.Connection, lang: str) -> dict[str, tuple]:
+    with _gen_lock:
+        gen = _generation
+        cached = _lang_cache.get((gen, lang))
+    if cached is not None:
+        return cached
+    try:
+        local = {r[0]: r[1:] for r in conn.execute(
+            'SELECT file_path, lang_path, source_url, license, attribution '
+            'FROM imagery_lang WHERE lang = ?', (lang,))}
+    except sqlite3.OperationalError:
+        local = {}      # a pack built before the table existed
+    with _gen_lock:
+        if _generation == gen:
+            _lang_cache[(gen, lang)] = local
+    return local
 
 
 def art_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
@@ -240,13 +277,8 @@ def art_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
     if conn is None:
         return []
     key = _encode(chapter, verse)
-    placeholders = ','.join('?' for _ in _ART_KINDS)
     try:
-        rows = conn.execute(
-            f'SELECT {_ITEM_COLS} FROM imagery '
-            f'WHERE book = ? AND kind IN ({placeholders}) '
-            f'AND loc_start <= ? AND loc_end >= ?',
-            (book, *_ART_KINDS, key, key)).fetchall()
+        rows = conn.execute(_ART_SQL, (book, *_ART_KINDS, key, key)).fetchall()
     except sqlite3.Error:
         _log.exception('imagery art lookup failed for %s %s:%s',
                        book, chapter, verse)
@@ -270,34 +302,26 @@ def maps_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
         return []
     key = _encode(chapter, verse)
     try:
-        rows = conn.execute(
-            f'SELECT {_ITEM_COLS} FROM imagery '
-            f"WHERE book = ? AND kind = 'map' "
-            f'AND loc_start <= ? AND loc_end >= ? '
-            f"ORDER BY (source <> 'generated_maps'), (year IS NULL), "
-            f'year, title',
-            (book, key, key)).fetchall()
+        rows = conn.execute(_MAPS_SQL, (book, key, key)).fetchall()
     except sqlite3.Error:
         _log.exception('imagery map lookup failed for %s %s:%s',
                        book, chapter, verse)
+        return []
+    if not rows:
         return []
     items = [_item(r) for r in rows]
     # A map Commons also has in the reader's language shows that file, with
     # its own credit. One SVG with <switch systemLanguage> would not do: the
     # pane loads through glycin, whose loader never sees LANGUAGE.
-    try:
-        local = {r[0]: r[1:] for r in conn.execute(
-            'SELECT file_path, lang_path, source_url, license, attribution '
-            'FROM imagery_lang WHERE lang = ?', (current_language(),))}
-    except sqlite3.OperationalError:
-        local = {}      # a pack built before the table existed
-    for item, row in zip(items, rows):
-        if row[5] in local:
-            path, url, lic, credit = local[row[5]]
-            item['path'] = _abs(path)
-            item['source_url'] = url
-            item['license'] = lic
-            item['attribution'] = credit
+    local = _map_lang_overrides(conn, current_language())
+    if local:
+        for item, row in zip(items, rows):
+            if row[5] in local:
+                path, url, lic, credit = local[row[5]]
+                item['path'] = _abs(path)
+                item['source_url'] = url
+                item['license'] = lic
+                item['attribution'] = credit
     return items
 
 
@@ -475,8 +499,19 @@ def download_and_install(on_progress: Callable[[int, int], None] | None = None,
             # Damaged or unsafe, and resuming would only add to it.
             transfer.discard(tmp_archive)
             raise
-        shutil.rmtree(dest_dir, ignore_errors=True)
-        os.replace(staging, dest_dir)
+        backup = dest_dir + '.old'
+        shutil.rmtree(backup, ignore_errors=True)
+        had_dest = os.path.exists(dest_dir)
+        if had_dest:
+            os.replace(dest_dir, backup)
+        try:
+            os.replace(staging, dest_dir)
+        except OSError:
+            if had_dest and os.path.exists(backup) and not os.path.exists(dest_dir):
+                os.replace(backup, dest_dir)
+            raise
+        if had_dest:
+            shutil.rmtree(backup, ignore_errors=True)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     transfer.discard(tmp_archive)
