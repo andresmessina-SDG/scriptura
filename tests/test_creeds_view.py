@@ -56,7 +56,8 @@ def page():
     pg = cv.CreedsPage(None)
     pg.render()
     _pump()
-    return pg
+    yield pg
+    pg._detach_font_provider()
 
 
 def test_the_page_opens_on_the_apostles_creed(page):
@@ -225,3 +226,71 @@ def test_a_label_wider_than_its_column_widens_it(page):
     field = page._field.get_size_request()[0]
     assert page._rail_room.get_size_request()[0] == (
         field + cv.STRIP_W + 300 + cv.RAIL_END)
+
+
+def test_show_line_twice_keeps_the_line_selected(page):
+    """Clicking a creed mark twice (or two verses sharing a line) keeps the
+    line open instead of toggling it off."""
+    page.show_line('nicene', '7c')
+    _pump()
+    assert page._sel == '7c'
+    page.show_line('nicene', '7c')
+    _pump()
+    assert page._sel == '7c'
+
+
+def test_ctrl_and_alt_arrows_are_not_stolen_and_unknown_ids_are_safe(page):
+    page.select_line('1a')
+    assert not page._on_key(None, Gdk.KEY_Down, 0, Gdk.ModifierType.CONTROL_MASK)
+    assert not page._on_key(None, Gdk.KEY_Down, 0, Gdk.ModifierType.ALT_MASK)
+    assert page._sel == '1a'
+    # Unknown line/book ids must not crash.
+    page.select_line('nonexistent')
+    assert page._sel == '1a'
+    page.select_book('NotABook')
+    assert page._book is None
+
+
+def test_switching_language_in_compact_width_keeps_inline_detail(page):
+    page._wide, page._narrow = False, False
+    page._apply_width()
+    page.select_line('1a')
+    _pump()
+    assert page._inline is not None and page._inline.get_parent() is page._lines
+    page._text_orig.set_active(True)
+    _pump()
+    assert page._inline is not None and page._inline.get_parent() is page._lines
+
+
+def test_initial_font_size_follows_the_pane():
+    from types import SimpleNamespace
+    from gi.repository import Pango
+    pane = SimpleNamespace(_font_size=24, _place_changed=lambda: None)
+    pg = cv.CreedsPage(pane)
+    pg.render()
+    _pump()
+    text = next(iter(pg._texts.values()))
+    assert text.get_pango_context().get_font_description().get_size() == (
+        32 * Pango.SCALE)
+    pg._detach_font_provider()
+
+
+def test_tab_switch_resets_scroll_to_top(page):
+    win = Gtk.Window(default_width=1000, default_height=500)
+    win.set_child(page.widget)
+    win.present()
+    _pump(30)
+    page._tabs.set_active_name('athanasian')
+    _pump(20)
+    adj = page._scroll.get_vadjustment()
+    adj.set_value(adj.get_upper())
+    assert adj.get_value() > 0
+    page._tabs.set_active_name('apostles')
+    _pump(20)
+    assert adj.get_value() == 0
+    win.destroy()
+    _pump(10)
+    assert page._in_view_timer == 0
+    assert page._layout_idle == 0
+    assert page._reveal_idle == 0
+    assert page._provider_display is None
