@@ -111,6 +111,7 @@ class PresentController:
             self._toast(
                 _('Presentation — Esc to exit, controls at the bottom edge'))
         else:
+            tasks.cancel(f'present:{id(self)}')
             self._present_show_controls(False)
             self._present_view.set_visible(False)
             if not getattr(self, '_present_was_fullscreen', False):
@@ -179,8 +180,8 @@ class PresentController:
                 abbreviation=_module_abbreviation(self._present_module),
                 secondary_abbreviation=(
                     _module_abbreviation(self._present_module_b) if bi else None),
-                module=self._present_module, secondary_module=self._present_module_b)
-            self._present_view.set_parallel(bool(bi))
+                module=self._present_module, secondary_module=self._present_module_b,
+                parallel=bool(bi))
         self._present_view.set_visible(True)
         self._sync_present_controls()
 
@@ -298,11 +299,8 @@ class PresentController:
             abbreviation=_module_abbreviation(self._present_module),
             secondary_abbreviation=(
                 _module_abbreviation(self._present_module_b) if secondary else None),
-            module=self._present_module, secondary_module=self._present_module_b)
-        # Honour the session's parallel intent, but only where the second column
-        # actually loaded (an out-of-coverage chapter shows single).
-        self._present_view.set_parallel(
-            bool(secondary) and getattr(self, '_present_bilingual', False))
+            module=self._present_module, secondary_module=self._present_module_b,
+            parallel=bool(secondary) and getattr(self, '_present_bilingual', False))
         self._sync_present_controls()
         return GLib.SOURCE_REMOVE
 

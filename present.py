@@ -15,10 +15,13 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gdk, GLib
 
 from pane import _html_to_markup, scripture_title_markup
+import ebible_bridge
 import present_paging
 import present_align
 import sword_bridge
 from i18n import book_label
+
+_TAG_RE = re.compile(r'<[^>]+>')
 
 
 class PresentView(Gtk.Box):
@@ -47,7 +50,8 @@ class PresentView(Gtk.Box):
         self._css_display = None
         self._attach_css()
         self.connect('realize', lambda _w: self._attach_css())
-        self.connect('unrealize', lambda _w: self._detach_css())
+        self.connect('unmap', lambda _w: self._cancel_idles())
+        self.connect('unrealize', self._on_unrealize)
 
         self._eyebrow = Gtk.Label()
         self._eyebrow.add_css_class('present-eyebrow')
@@ -119,6 +123,7 @@ class PresentView(Gtk.Box):
         body.add_overlay(self._parallel_divider)
         self.append(body)
 
+        self._markup_cache = {}
         self._book = None          # canonical English book, or None (placeholder)
         self._chapter = 0
         self._translation = ''
@@ -153,6 +158,8 @@ class PresentView(Gtk.Box):
         self._ink = ''
         self._family = ''
         self._reflow_pending = None
+        self._scroll_idle = 0
+        self._markup_cache = {}
         self._alloc_key = (0, 0, 0)
         self._viewport_hint = 0
 
@@ -173,6 +180,18 @@ class PresentView(Gtk.Box):
             Gtk.StyleContext.add_provider_for_display(
                 display, self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             self._css_display = display
+
+    def _cancel_idles(self):
+        if self._reflow_pending is not None:
+            GLib.source_remove(self._reflow_pending)
+            self._reflow_pending = None
+        if self._scroll_idle:
+            GLib.source_remove(self._scroll_idle)
+            self._scroll_idle = 0
+
+    def _on_unrealize(self, _w):
+        self._cancel_idles()
+        self._detach_css()
 
     def _detach_css(self):
         if self._css_display is not None:
@@ -223,7 +242,6 @@ class PresentView(Gtk.Box):
         self._reflow()
         if self._present_pt == old_pt:
             self._size_step -= delta      # no visible effect → don't bank it
-            self._reflow()
 
     def _scale_font(self, target, natural):
         """Scale the rendered font toward making the page measure `target` px,
@@ -250,13 +268,17 @@ class PresentView(Gtk.Box):
         # markup updates the label's layout synchronously. Family/weight are
         # constant per appearance, so their async CSS application is harmless.
         weight = 'bold' if self._bold else 'normal'
-        self._css.load_from_data((
-            '.present-view { '
-            f'background-color: {self._surface}; color: {self._ink}; '
-            f'font-family: {self._family}; }} '
-            '.present-text { '
-            f'font-weight: {weight}; }}'
-        ).encode())
+        view_rules = []
+        if self._surface:
+            view_rules.append(f'background-color: {self._surface};')
+        if self._ink:
+            view_rules.append(f'color: {self._ink};')
+        if self._family:
+            view_rules.append(f'font-family: {self._family};')
+        parts = [f'.present-text {{ font-weight: {weight}; }}']
+        if view_rules:
+            parts.insert(0, f'.present-view {{ {" ".join(view_rules)} }}')
+        self._css.load_from_string(' '.join(parts))
 
     def _sized(self, markup):
         """Wrap painted markup in an absolute Pango size span. Driving the font
@@ -272,7 +294,8 @@ class PresentView(Gtk.Box):
                      land='first', show_numbers=None, focus_verse=None,
                      secondary=None, abbreviation=None,
                      secondary_abbreviation=None, module=None,
-                     secondary_module=None, focus_app_verse=None):
+                     secondary_module=None, focus_app_verse=None,
+                     parallel=None):
         """Show `verses` (a [(verse, source_html), …] list) for one chapter.
         `land` decides which page to open on — 'first' (default) or 'last',
         used when rolling backward into the previous chapter. `focus_verse`,
@@ -286,6 +309,9 @@ class PresentView(Gtk.Box):
         project both; `None` (or an empty secondary) leaves the surface single."""
         if show_numbers is not None:
             self._show_numbers = bool(show_numbers)
+        if parallel is not None:
+            self._bilingual = bool(parallel)
+        self._markup_cache = {}
         self._book = book
         self._chapter = chapter
         self._translation = translation
@@ -295,10 +321,13 @@ class PresentView(Gtk.Box):
         primary, self._refs = self._project(module, book, chapter, verses)
         self._primary_projection = primary
         self._titles = (sword_bridge.chapter_titles(module, book, chapter)
-                        if module else {})
+                        if module and not ebible_bridge.is_ebible_module(module)
+                        else {})
         self._titles_b = (sword_bridge.chapter_titles(secondary_module, book,
                                                       chapter)
-                          if secondary is not None and secondary_module else {})
+                          if (secondary is not None and secondary_module
+                              and not ebible_bridge.is_ebible_module(secondary_module))
+                          else {})
         if secondary is not None:
             self._translation_b, verses_b = secondary
             projected, self._refs_b = self._project(
@@ -331,7 +360,7 @@ class PresentView(Gtk.Box):
         # tall earlier chapter shouldn't permanently over-page later ones); the
         # measured fit-check then refines it.
         self._recompute_capacity()
-        self._paginate()
+        self._paginate(render=False)
         if focus_verse is not None and self._go_to_verse(focus_verse):
             pass
         elif land == 'last':
@@ -341,7 +370,7 @@ class PresentView(Gtk.Box):
     @staticmethod
     def _project(module, book, chapter, verses):
         visible = [(v, str(h)) for v, h in verses
-                   if re.sub(r'<[^>]+>', '', str(h)).strip()]
+                   if _TAG_RE.sub('', str(h)).strip()]
         if module is None:
             projection = present_align.project(visible, lambda v: v, lambda v: v)
             refs = {v: (book, chapter, v) for v, _h in visible}
@@ -359,7 +388,7 @@ class PresentView(Gtk.Box):
             # omissions in other modules (critical texts omit verses too).
             if (module == 'RusSynodal' and book == 'Psalms' and chapter == 116
                     and 8 in projection.source_to_app
-                    and any(v == 9 and not re.sub(r'<[^>]+>', '', str(h)).strip()
+                    and any(v == 9 and not _TAG_RE.sub('', str(h)).strip()
                             for v, h in verses)):
                 projection = projection._replace(aliases={
                     **projection.aliases, 9: projection.source_to_app[8]})
@@ -450,6 +479,7 @@ class PresentView(Gtk.Box):
 
     def show_placeholder(self, message):
         """No navigable passage to project (e.g. a lexicon module is showing)."""
+        self._markup_cache = {}
         self._book = None
         self._chapter = 0
         self._translation = ''
@@ -478,7 +508,7 @@ class PresentView(Gtk.Box):
     def _verse_weight(html):
         # Visible text length drives the screenful estimate — strip tags, and
         # count at least 1 so an empty verse still advances the accumulator.
-        return max(1, len(re.sub(r'<[^>]+>', '', str(html))))
+        return max(1, len(_TAG_RE.sub('', str(html))))
 
     # ── Verse numbers ─────────────────────────────────────────────────────────
     def set_show_numbers(self, on):
@@ -519,8 +549,12 @@ class PresentView(Gtk.Box):
         on = bool(on)
         if on == self._bilingual:
             return
+        if not self._has_secondary:
+            self._bilingual = on
+            return
         verse = self._current_verse_number()
         self._bilingual = on
+        self._markup_cache = {}
         self._reflow()
         if verse is not None and self._go_to_verse(verse):
             self._render()
@@ -623,10 +657,11 @@ class PresentView(Gtk.Box):
                     self._stepper.go_to(pi)
                     break
 
-    def _paginate(self):
+    def _paginate(self, render=True):
         self._build_pages()
         self._fit_chapter()     # one font + pagination for the whole chapter
-        self._render()
+        if render:
+            self._render()
 
     def do_size_allocate(self, width, height, baseline):
         Gtk.Box.do_size_allocate(self, width, height, baseline)
@@ -642,7 +677,8 @@ class PresentView(Gtk.Box):
 
     def _reflow_idle(self):
         self._reflow_pending = None
-        self._reflow()
+        if self.get_visible() and self.get_root() is not None:
+            self._reflow()
         return GLib.SOURCE_REMOVE
 
     def _tallest_natural(self, width):
@@ -702,8 +738,10 @@ class PresentView(Gtk.Box):
         # point so it can't exit still overflowing. Ends with tallest ≤ safe, or
         # the font at its floor (a lone verse taller than the screen — the scroller
         # is the intended backstop).
+        last_natural = 0
         for _ in range(64):
             idx, natural = self._tallest_natural(width)   # measure every page
+            last_natural = natural
             if natural <= safe:
                 break
             start, end = self._pages[idx]      # the genuinely tallest one
@@ -726,7 +764,7 @@ class PresentView(Gtk.Box):
         # more, so height is super-linear in pt), so any grow that breaches safe is
         # reverted. Monotone up and capped ⇒ the exit height is always ≤ safe.
         if have_real:
-            natural = self._tallest_natural(width)[1]
+            natural = last_natural
             for _ in range(64):
                 if natural >= fill:
                     break
@@ -743,7 +781,8 @@ class PresentView(Gtk.Box):
         # Font and pagination are fixed per chapter by _fit_chapter, so a step is
         # a plain repaint — same size on every slide.
         self._paint_page()
-        GLib.idle_add(self._scroll_to_top)
+        if not self._scroll_idle:
+            self._scroll_idle = GLib.idle_add(self._scroll_to_top)
 
     def _current_page(self):
         if not self._pages:
@@ -797,19 +836,25 @@ class PresentView(Gtk.Box):
         source = self._parts_b if secondary else self._parts
         refs = self._refs_b if secondary else self._refs
         titles = self._titles_b if secondary else self._titles
+        title_list = tuple(titles.get(verse, ()))
+        key = (verse, dark, self._show_numbers, secondary, title_list)
+        cached = self._markup_cache.get(key)
+        if cached is not None:
+            return cached
         # Scripture above the verse with no number of its own: it rides with
         # the verse, so verse-at-a-time puts it on that verse's slide.
-        parts = [scripture_title_markup(t, dark)
-                 for t in titles.get(verse, ())]
-        for key, raw in source.get(verse, [(verse, html)]):
+        parts = [scripture_title_markup(t, dark) for t in title_list]
+        for k, raw in source.get(verse, [(verse, html)]):
             text = _html_to_markup(raw, dark).strip()
-            number = refs.get(key, ('', 0, key))[2]
+            number = refs.get(k, ('', 0, k))[2]
             if text and self._show_numbers and number:
                 text = (f'<span size="55%" rise="7000" fgalpha="42000">'
                         f'{number} </span>{text}')
             if text:
                 parts.append(text)
-        return '\n'.join(parts)
+        result = '\n'.join(parts)
+        self._markup_cache[key] = result
+        return result
 
     def _cell(self, html, dark, justify, xalign, verse, secondary=False):
         lbl = Gtk.Label()
@@ -894,5 +939,6 @@ class PresentView(Gtk.Box):
         return '   ·   '.join(parts)
 
     def _scroll_to_top(self):
+        self._scroll_idle = 0
         self._scroller.get_vadjustment().set_value(0)
         return GLib.SOURCE_REMOVE

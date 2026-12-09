@@ -61,10 +61,13 @@ class DeliveryWindow(Adw.Window):
     def __init__(self, title, body, idea='', series='', **kw):
         super().__init__(**kw)
         self.add_css_class('sermon-delivery')
+        self._win_css_class = f'delivery-win-{id(self)}'
+        self.add_css_class(self._win_css_class)
         self.set_title(title or _('Sermon'))
         self._title = title
         self._started = time.monotonic()
         self._size = 0
+        self._fit_width = 0
         # The clock: time since the start, or the time of day (C). Minutes
         # allowed, once set (+ −), turn the first into time left. Neither is
         # stored: the same sermon is given forty minutes one Sunday and
@@ -140,9 +143,9 @@ class DeliveryWindow(Adw.Window):
         self.set_content(page)
 
         self._css = Gtk.CssProvider()
-        self._view.get_style_context().add_provider(
-            self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2)
-        self.connect('realize', lambda *_a: self._fit())
+        self._css_display = None
+        self.connect('realize', self._on_realize)
+        self.connect('unrealize', lambda *_a: self._cleanup())
 
         keys = Gtk.EventControllerKey()
         keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
@@ -152,7 +155,6 @@ class DeliveryWindow(Adw.Window):
         self._tick = GLib.timeout_add_seconds(1, self._on_tick)
         self._on_tick()
         self.connect('close-request', self._on_close)
-        self.connect('destroy', lambda *_a: self._stop_tick())
         self._sync_place()
         self.fullscreen()
 
@@ -182,19 +184,49 @@ class DeliveryWindow(Adw.Window):
         buf.create_tag('delivery-idea', style=Pango.Style.ITALIC,
                        pixels_below_lines=28)
 
-    def _fit(self):
+    def _attach_css(self):
+        if self._css_display is not None:
+            return
+        display = self.get_display() or Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display, self._css,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2)
+            self._css_display = display
+
+    def _detach_css(self):
+        if self._css_display is not None:
+            Gtk.StyleContext.remove_provider_for_display(
+                self._css_display, self._css)
+            self._css_display = None
+
+    def _on_realize(self, *_a):
+        self._attach_css()
+        self._fit()
+
+    def do_size_allocate(self, width, height, baseline):
+        Adw.Window.do_size_allocate(self, width, height, baseline)
+        if width > 0 and width != self._fit_width:
+            self._fit(width)
+
+    def _fit(self, width=0):
         """Size the type and the measure to the screen the window fills.
 
         Read off the monitor at realize, before the first frame: sized from
         its own allocation the window would paint once at the size it had
-        before going full-screen, then jump.
+        before going full-screen, then jump. Also re-fits if the window is
+        un-fullscreened, resized or moved to another monitor.
         """
-        surface = self.get_surface()
-        monitor = (self.get_display().get_monitor_at_surface(surface)
-                   if surface is not None else None)
-        if monitor is None:
+        if not width:
+            surface = self.get_surface()
+            monitor = (self.get_display().get_monitor_at_surface(surface)
+                       if surface is not None else None)
+            width = (monitor.get_geometry().width
+                     if monitor is not None else self.get_width())
+        if width <= 0:
             return
-        width = monitor.get_geometry().width
+        self._fit_width = width
+        self._attach_css()
         base = max(_TYPE_MIN, round(width * _TYPE_SHARE))
         face = settings.get('writing_font')
         if face not in writing_page.WRITING_FONTS:
@@ -210,8 +242,8 @@ class DeliveryWindow(Adw.Window):
             layout = self._layout(f, base)
             layout.set_text(sample, -1)
             widths.append(layout.get_size()[0])
-        ratio = widths[0] / widths[1]
-        size = max(base, round(base / ratio))
+        ratio = widths[0] / widths[1] if widths[1] > 0 else 1.0
+        size = max(base, round(base / ratio)) if ratio > 0 else base
         self._size = size
         column = round(_MEASURE_EMS * base * max(1.0, ratio))
         # The reader's Line spacing, read as ems: 1.5× is 1.5em on every
@@ -223,11 +255,13 @@ class DeliveryWindow(Adw.Window):
         two = layout.get_size()[1]
         layout.set_text('x', -1)
         natural = (two - layout.get_size()[1]) / Pango.SCALE
-        factor = settings.get('line_spacing') * size / natural
-        self._css.load_from_data((
-            f"textview.delivery-text {{ font-family: '{face}', 'Noto Serif', "
+        factor = (settings.get('line_spacing') * size / natural
+                  if natural > 0 else settings.get('line_spacing'))
+        self._css.load_from_string(
+            f".{self._win_css_class} textview.delivery-text "
+            f"{{ font-family: '{face}', 'Noto Serif', "
             f"serif; font-size: {size}px; "
-            f"line-height: {factor:.3f}; }}").encode())
+            f"line-height: {factor:.3f}; }}")
         side = max(24, (width - column) // 2)
         self._view.set_left_margin(side)
         self._view.set_right_margin(side)
@@ -312,6 +346,8 @@ class DeliveryWindow(Adw.Window):
             adj.set_value(target)
 
     def _on_key(self, _ctl, keyval, _code, state):
+        if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
+            return False
         adj = self._scroll.get_vadjustment()
         line = (self._size or _TYPE_MIN) * settings.get('line_spacing')
         page = adj.get_page_size() * 0.85
@@ -376,8 +412,16 @@ class DeliveryWindow(Adw.Window):
             GLib.source_remove(self._tick)
             self._tick = 0
 
-    def _on_close(self, _win):
+    def _cleanup(self):
         self._stop_tick()
+        self._detach_css()
+
+    def destroy(self):
+        self._cleanup()
+        super().destroy()
+
+    def _on_close(self, _win):
+        self._cleanup()
         return False
 
 

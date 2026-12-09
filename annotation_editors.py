@@ -2056,6 +2056,9 @@ class SermonEditor(_ProseEditor):
         win = sermon_delivery.DeliveryWindow(shown[1], body, idea=shown[3],
                                              series=shown[4],
                                              transient_for=self.get_root())
+        win.connect('close-request',
+                    lambda w: setattr(self, '_delivery', (None, None))
+                    if getattr(self, '_delivery', (None, None))[1] is w else None)
         self._delivery = (shown, win)
         win.present()
         return win
