@@ -12,6 +12,7 @@ rather than shrinking its type (the genealogy lesson). The outline is the
 same family as an indented list, for readers who want it without a drawing.
 """
 
+import functools
 import math
 
 import cairo
@@ -101,17 +102,21 @@ class _Node(Gtk.Button):
 
         self.connect('clicked', lambda _b: view._open_card(self))
         motion = Gtk.EventControllerMotion()
-        motion.connect('enter', lambda *_a: view._light(self.record['id']))
-        motion.connect('leave', lambda *_a: view._light(None))
+        motion.connect('enter', lambda *_a: view._on_hover(self.record['id'], True))
+        motion.connect('leave', lambda *_a: view._on_hover(self.record['id'], False))
         self.add_controller(motion)
         focus = Gtk.EventControllerFocus()
-        focus.connect('enter', lambda *_a: view._light(self.record['id']))
-        focus.connect('leave', lambda *_a: view._light(None))
+        focus.connect('enter', lambda *_a: view._on_focus(self.record['id'], True))
+        focus.connect('leave', lambda *_a: view._on_focus(self.record['id'], False))
         self.add_controller(focus)
         keys = Gtk.EventControllerKey()
-        keys.connect('key-pressed', lambda _c, kv, _kc, _st:
-                     view._walk(self, kv))
+        keys.connect('key-pressed', self._on_key)
         self.add_controller(keys)
+
+    def _on_key(self, _c, kv, _kc, st):
+        if st & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
+            return False
+        return self._view._walk(self, kv)
 
     def set_left(self, left):
         """Run the label left of the mark (True) or right of it."""
@@ -123,19 +128,20 @@ class _Node(Gtk.Button):
                   else (self._dot, self._name, self._year)):
             self._box.append(w)
 
-    def box(self):
+    def box(self, nat=None):
         """The node's rectangle on the drawing: (x0, y0, x1, y1)."""
-        nat = self.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+        if nat is None:
+            nat = self.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
         side = DOT * 2 + 8
         pad = 4     # the flat button's own padding, left and right
         x0 = (self.x - nat + pad + side / 2) if self.left \
             else (self.x - pad - side / 2)
         return (x0, self.y - NODE_H / 2, x0 + nat, self.y + NODE_H / 2)
 
-    def label_box(self):
+    def label_box(self, nat=None):
         """The rectangle of its name and year alone, not its mark: where a
         line of descent is cut so it never strikes through them."""
-        x0, _y0, x1, _y1 = self.box()
+        x0, _y0, x1, _y1 = self.box(nat)
         half = (DOT * 2 + 8) / 2
         if self.left:
             x1 = self.x - half
@@ -197,41 +203,51 @@ def _overlap(a, b, slack=2):
             and a[1] < b[3] - slack and b[1] < a[3] - slack)
 
 
-def _clashes(node, others, bars=()):
+def _clashes(node, others, bars=(), widths=None):
     """What `node`'s label would run into: other nodes, and the range bars
     and brackets drawn under other Bibles (a bar through a label reads as a
     strike-through — the RNJB's bracket crossed NASB 2020)."""
-    box = node.box()
-    hits = [o for o in others if o is not node and _overlap(box, o.box())]
+    box = node.box(widths.get(node) if widths is not None else None)
+    hits = [o for o in others if o is not node
+            and _overlap(box, o.box(widths.get(o) if widths is not None else None))]
     hits += [o for o, bar in bars if o is not node and _overlap(box, bar)]
     return hits
 
 
-def _settle(node, placed, bars=()):
+def _settle(node, placed, bars=(), widths=None):
     """Find `node` a side for its label clear of those already placed and
     of every bar: its own side, else the other; failing both, flip the
     neighbour it hits (HCSB, a year and a lane from TNIV, took both of
     TNIV's sides)."""
-    if not _clashes(node, placed, bars):
+    if not _clashes(node, placed, bars, widths):
         return
     node.set_left(not node.left)
-    if not _clashes(node, placed, bars):
+    if not _clashes(node, placed, bars, widths):
         return
     node.set_left(not node.left)
-    for other in _clashes(node, placed):
+    for other in _clashes(node, placed, widths=widths):
         other.set_left(not other.left)
-        if _clashes(other, placed + [node], bars):
+        if _clashes(other, placed + [node], bars, widths):
             other.set_left(not other.left)
+
+
+@functools.cache
+def _font_desc(serif: bool, bold: bool, italic: bool, size_units: int):
+    desc = Pango.FontDescription.from_string(
+        'Newsreader' if serif else 'Adwaita Sans')
+    desc.set_size(size_units)
+    if bold:
+        desc.set_weight(Pango.Weight.BOLD)
+    if italic:
+        desc.set_style(Pango.Style.ITALIC)
+    return desc
 
 
 def _measure(layout, text, base_size, size, bold=True, height=False):
     """How wide (or tall) `text` sets in the sans at `size` of the base:
     bold, as a lane name, unless told otherwise."""
-    desc = Pango.FontDescription.from_string('Adwaita Sans')
-    desc.set_size(int(size * base_size))
-    if bold:
-        desc.set_weight(Pango.Weight.BOLD)
-    layout.set_font_description(desc)
+    layout.set_font_description(
+        _font_desc(False, bold, False, int(size * base_size)))
     layout.set_width(-1)
     layout.set_text(text, -1)
     return layout.get_pixel_size()[1 if height else 0]
@@ -289,6 +305,12 @@ class FamilyView:
         self._on_open_card = on_open_card
         self._nodes: dict[str, _Node] = {}
         self._lit: set | None = None
+        self._hover_id: str | None = None
+        self._focus_id: str | None = None
+        self._lineage_cache: dict[str, set[str]] = {}
+        self._lane_cache: dict[tuple, tuple] = {}
+        self._zone_cache: dict[tuple, tuple] = {}
+        self._comp_cache: dict[tuple, float] = {}
         self._last = None
         self._arrangement = arrangement
         self._animation = None
@@ -302,6 +324,9 @@ class FamilyView:
         self._fold = 1.0
         self._fold_anim = None
         self.on_root = None
+        self._resettle_idle = 0
+        self._scroll_idle = 0
+        self._scroll_handler = 0
 
         # The painting is the lines, axis and lane names: presentation, so a
         # screen reader walks the Bibles and notes instead.
@@ -318,6 +343,8 @@ class FamilyView:
         overlay.add_overlay(self._fixed)
         self._scroll = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
         self._scroll.set_child(overlay)
+        self._scroll.connect('unmap', self._on_unmap)
+        self._scroll.connect('unrealize', self._on_unmap)
         self.widget = self._scroll
 
         # The root's own line at the top, which folds and opens it. First
@@ -374,20 +401,42 @@ class FamilyView:
         self._apply_fold(self._fold)
         self._resettling = False
 
-    def _check_placing(self):
+    def _on_unmap(self, _w):
+        if self._resettle_idle:
+            GLib.source_remove(self._resettle_idle)
+            self._resettle_idle = 0
+            self._resettling = False
+        if self._scroll_idle:
+            GLib.source_remove(self._scroll_idle)
+            self._scroll_idle = 0
+        if self._scroll_handler:
+            self._scroll.get_vadjustment().disconnect(self._scroll_handler)
+            self._scroll_handler = 0
+        if self._fold_anim is not None:
+            anim, self._fold_anim = self._fold_anim, None
+            anim.pause()
+        if self._animation is not None:
+            anim, self._animation = self._animation, None
+            anim.skip()
+
+    def _check_placing(self, widths=None):
         """A label left of its mark is placed by its width, and the width
         changes under it: measured before the stylesheet reached it, and
         again after a theme switch, the 1769 KJV's mark sat 6px off its
         lane. Checked at each paint; any node that moved is placed again,
         after the paint, where a widget may move."""
-        if self._resettling or self._animation is not None:
+        if (self._resettling or self._animation is not None
+                or self._fold_anim is not None):
             return
-        if any(n.placed_x is not None and abs(n.box()[0] - n.placed_x) > 0.5
-               for n in self._nodes.values()):
+        if any(n.placed_x is not None
+               and abs(n.box(widths.get(nid) if widths is not None else None)[0]
+                       - n.placed_x) > 0.5
+               for nid, n in self._nodes.items()):
             self._resettling = True
-            GLib.idle_add(self._resettle)
+            self._resettle_idle = GLib.idle_add(self._resettle)
 
     def _resettle(self):
+        self._resettle_idle = 0
         self._resettling = False
         self._settle_labels()
         for node in self._nodes.values():
@@ -458,14 +507,15 @@ class FamilyView:
         """How far a root Bible has sunk toward the rule."""
         return (ROOT_RULE - y) * self._fold if nid in self._root_ids else 0.0
 
-    def _room_left(self, y, h):
+    def _room_left(self, y, h, widths=None):
         """Where the leftmost Bible label between `y` and `y + h` begins, in
         the drawing's own units; far right when none does."""
         edge = float(fl.WIDTH)
-        for node in self._nodes.values():
+        for nid, node in self._nodes.items():
             if not node.get_visible():
                 continue
-            x0, y0, _x1, y1 = node.box()
+            x0, y0, _x1, y1 = node.box(
+                widths.get(nid) if widths is not None else None)
             sink = self._dy(node) + self._shift()
             if y0 + sink < y + h and y1 + sink > y:
                 edge = min(edge, x0)
@@ -517,19 +567,22 @@ class FamilyView:
                 child = self._nodes[e.child]
                 stubs.append((child, (child.x - 2, ROOT_RULE,
                                       child.x + 2, child.y - DOT)))
+        obstacles = bars + stubs
+        widths = {n: n.measure(Gtk.Orientation.HORIZONTAL, -1)[1] for n in order}
         placed: list[_Node] = []
         for node in order:
             node.set_left(fl.label_left(node.x, node.root))
-            _settle(node, placed, bars + stubs)
+            _settle(node, placed, obstacles, widths)
             placed.append(node)
         # A bar no label could dodge (a bracket spans a whole zone) goes
         # above its own Bible instead, when that side is clear.
+        boxes = {o: o.box(widths[o]) for o in order}
         for owner, _b in bars:
-            if any(_overlap(o.box(), _bar(owner)) for o in order
-                   if o is not owner):
+            bar = _bar(owner)
+            if any(_overlap(boxes[o], bar) for o in order if o is not owner):
                 owner.bar_above = True
-                if any(_overlap(o.box(), _bar(owner)) for o in order
-                       if o is not owner):
+                bar = _bar(owner)
+                if any(_overlap(boxes[o], bar) for o in order if o is not owner):
                     owner.bar_above = False
 
     # ── the arrangements ─────────────────────────────────────────────────
@@ -585,14 +638,14 @@ class FamilyView:
     # ── the pane's calls ─────────────────────────────────────────────────
 
     def refresh(self, installed, reading):
+        installed_by_id = bible_family.installed_map(installed)
         reading_node = (bible_family.node_for_module(reading)
                         if reading else None)
         target = None
         for nid, node in self._nodes.items():
             is_reading = reading_node is not None and \
                 reading_node['id'] == nid
-            node.refresh(is_reading,
-                         bible_family.installed_module(nid, installed))
+            node.refresh(is_reading, installed_by_id.get(nid))
             if is_reading:
                 target = node
         return target
@@ -605,26 +658,35 @@ class FamilyView:
             self.set_root_open(True, animate=False)
         vadj = self._scroll.get_vadjustment()
         hadj = self._scroll.get_hadjustment()
+        if self._scroll_idle:
+            GLib.source_remove(self._scroll_idle)
+            self._scroll_idle = 0
+        if self._scroll_handler:
+            vadj.disconnect(self._scroll_handler)
+            self._scroll_handler = 0
 
         def go():
+            self._scroll_idle = 0
             vadj.set_value(max(0.0, node.y + self._dy(node)
                                - vadj.get_page_size() / 3))
             hadj.set_value(max(0.0, node.x - hadj.get_page_size() / 2))
             if then is not None:
                 then()
+            return GLib.SOURCE_REMOVE
 
         if vadj.get_page_size() > 0:
             go()
             return
-        handler = None
 
         def on_changed(_adj):
             if vadj.get_page_size() > 0:
-                vadj.disconnect(handler)
+                if self._scroll_handler:
+                    vadj.disconnect(self._scroll_handler)
+                    self._scroll_handler = 0
                 # Not inside the layout that sent this: a scroll set there
                 # moved the value but never the drawing.
-                GLib.idle_add(lambda: (go(), GLib.SOURCE_REMOVE)[1])
-        handler = vadj.connect('changed', on_changed)
+                self._scroll_idle = GLib.idle_add(go)
+        self._scroll_handler = vadj.connect('changed', on_changed)
 
     def focus_last(self):
         if self._last is not None and self._last.get_mapped():
@@ -633,7 +695,12 @@ class FamilyView:
     def show_node(self, node_id, then=None):
         """Give one Bible the keyboard, which lights its line, and scroll
         to it; `then` runs once it is in view."""
-        node = self._last = self._nodes[node_id]
+        node = self._nodes.get(node_id)
+        if node is None:
+            if then is not None:
+                then()
+            return
+        self._last = node
         if node.root:
             self.set_root_open(True, animate=False)
         node.grab_focus()
@@ -647,6 +714,9 @@ class FamilyView:
 
     def _lineage(self, nid):
         """This Bible, everything it came from and everything from it."""
+        cached = self._lineage_cache.get(nid)
+        if cached is not None:
+            return cached
         seen = {nid}
         for direction in ('up', 'down'):
             stack = [nid]
@@ -659,10 +729,33 @@ class FamilyView:
                     if nxt is not None and nxt not in seen:
                         seen.add(nxt)
                         stack.append(nxt)
+        self._lineage_cache[nid] = seen
         return seen
 
+    def _on_hover(self, nid, entered):
+        if entered:
+            self._hover_id = nid
+        elif self._hover_id == nid:
+            self._hover_id = None
+        self._apply_lit(self._hover_id or self._focus_id)
+
+    def _on_focus(self, nid, entered):
+        if entered:
+            self._focus_id = nid
+        elif self._focus_id == nid:
+            self._focus_id = None
+        self._apply_lit(self._hover_id or self._focus_id)
+
     def _light(self, nid):
-        self._lit = self._lineage(nid) if nid else None
+        self._hover_id = None
+        self._focus_id = None
+        self._apply_lit(nid)
+
+    def _apply_lit(self, nid):
+        new_lit = self._lineage(nid) if nid else None
+        if new_lit == self._lit:
+            return
+        self._lit = new_lit
         for k, node in self._nodes.items():
             if self._lit is not None and k not in self._lit:
                 node.add_css_class('dim')
@@ -714,11 +807,13 @@ class FamilyView:
     # ── painting ─────────────────────────────────────────────────────────
 
     def _draw(self, area, cr, w, h):
-        self._check_placing()
+        widths = {nid: n.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+                  for nid, n in self._nodes.items()}
+        self._check_placing(widths)
         self._paint(cr, w, h, area.get_color(),
                     area.get_pango_context().get_font_description().get_size(),
                     self._lit, hc=high_contrast(), fold=self._fold,
-                    caption=False, text_k=text_scale(area))
+                    caption=False, text_k=text_scale(area), widths=widths)
 
     def _unplaced(self, node_id):
         """Whether a Bible stands in Not placed: arranged by literalness,
@@ -728,7 +823,7 @@ class FamilyView:
                 and not node.root)
 
     def _paint(self, cr, w, h, ink, base_size, lit, hc=False, fold=0.0,
-               caption=True, text_k=1.0):
+               caption=True, text_k=1.0, widths=None):
         """The drawing under the Bibles: axis, lanes or zones, lines of
         descent, bars. `ink` is anything with red/green/blue; `lit` the
         Bibles to keep bright (None for all); `hc` lifts the faint inks for
@@ -738,6 +833,9 @@ class FamilyView:
         it. The poster calls it too, with the root open. `text_k` is the
         desktop's text scaling, already inside `base_size`: the labels that
         must fit a fixed space may shrink back by it, no further."""
+        if widths is None:
+            widths = {nid: n.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+                      for nid, n in self._nodes.items()}
         cr.save()
         shift = round(fold * FOLD_SHIFT)
         cr.translate(0, -shift)
@@ -756,14 +854,8 @@ class FamilyView:
 
         def text(s, x, y, size=0.8, italic=False, bold=False, width=None,
                  alpha=0.6, serif=False, anchor='left', knock=False):
-            desc = Pango.FontDescription.from_string(
-                'Newsreader' if serif else 'Adwaita Sans')
-            desc.set_size(int(size * base_size))
-            if italic:
-                desc.set_style(Pango.Style.ITALIC)
-            if bold:
-                desc.set_weight(Pango.Weight.BOLD)
-            layout.set_font_description(desc)
+            layout.set_font_description(
+                _font_desc(serif, bold, italic, int(size * base_size)))
             layout.set_width(int(width * Pango.SCALE) if width else -1)
             layout.set_wrap(Pango.WrapMode.WORD)
             layout.set_text(s, -1)
@@ -774,7 +866,7 @@ class FamilyView:
             cr.move_to(x + dx, y)
             rgba(lift(alpha, hc, text=True))
             PangoCairo.show_layout(cr, layout)
-            return layout.get_pixel_size()[1]
+            return th
 
         # Before 1611: the root, and a rule under it.
         # Translated, so in the sans: Newsreader has no Cyrillic. The notes
@@ -803,12 +895,16 @@ class FamilyView:
         # Beside the axis, and clear of any Bible's label at that height
         # (the 1769 KJV's): with Large Text the two grew into each other.
         word, y = _('⋮ compressed'), fl.year_y(1745) - 8
-        size = 0.75
-        room = self._room_left(y, _measure(layout, word, base_size, size,
-                                           bold=False, height=True)) - 24 - 8
-        while (size > 0.75 / text_k
-               and _measure(layout, word, base_size, size, bold=False) > room):
-            size -= 0.02
+        base_h = _measure(layout, word, base_size, 0.75, bold=False, height=True)
+        room = self._room_left(y, base_h, widths) - 24 - 8
+        comp_key = (base_size, text_k, round(room))
+        size = self._comp_cache.get(comp_key)
+        if size is None:
+            size = 0.75
+            while (size > 0.75 / text_k
+                   and _measure(layout, word, base_size, size, bold=False) > room):
+                size -= 0.02
+            self._comp_cache[comp_key] = size
         text(word, 24, y, size=size, alpha=0.45)
 
         if self._arrangement == 'family':
@@ -818,12 +914,19 @@ class FamilyView:
             # In title case: in capitals "JERUSALEM" alone outran its lane
             # (60px of 59) and ran into "HOLMAN · CSB". A name that still
             # will not fit sets the whole row a size down.
-            size, labels = lane_labels(
-                self._lanes, lambda t, sz: _measure(layout, t, base_size, sz),
-                floor=0.56 / text_k)
-            # A name's lines step by their own height, not 13px: Large Text
-            # set the second line over the first.
-            pitch = _measure(layout, 'Ag', base_size, size, height=True)
+            lane_key = (base_size, text_k)
+            cached_lanes = self._lane_cache.get(lane_key)
+            if cached_lanes is None:
+                size, labels = lane_labels(
+                    self._lanes, lambda t, sz: _measure(layout, t, base_size, sz),
+                    floor=0.56 / text_k)
+                # A name's lines step by their own height, not 13px: Large Text
+                # set the second line over the first.
+                pitch = _measure(layout, 'Ag', base_size, size, height=True)
+                cached_lanes = (size, labels, pitch)
+                self._lane_cache[lane_key] = cached_lanes
+            else:
+                size, labels, pitch = cached_lanes
             for lane, lines in labels:
                 for k, line in enumerate(reversed(lines)):
                     text(line, lane.x, fl.AXIS_TOP - 24 - pitch * k,
@@ -839,19 +942,26 @@ class FamilyView:
                 cr.line_to(x, h - 20)
             cr.stroke()
             cr.set_dash([])
-            zones, lo = [], 0.0
-            for bound, name in bible_family.ZONES:
-                zones.append((fl.line_x(lo), fl.line_x(min(bound, 1.0)),
-                              _(name).upper()))
-                lo = bound
-            # Each name within its zone. With Large Text "THOUGHT FOR
-            # THOUGHT" ran into "FREE": the row may shrink back to its
-            # normal size, no further.
-            zsize = 0.68
-            while zsize > 0.68 / text_k and any(
-                    _measure(layout, t, base_size, zsize) > x1 - x0 - 8
-                    for x0, x1, t in zones):
-                zsize -= 0.02
+            zone_key = (base_size, text_k)
+            cached_zones = self._zone_cache.get(zone_key)
+            if cached_zones is None:
+                zones, lo = [], 0.0
+                for bound, name in bible_family.ZONES:
+                    zones.append((fl.line_x(lo), fl.line_x(min(bound, 1.0)),
+                                  _(name).upper()))
+                    lo = bound
+                # Each name within its zone. With Large Text "THOUGHT FOR
+                # THOUGHT" ran into "FREE": the row may shrink back to its
+                # normal size, no further.
+                zsize = 0.68
+                while zsize > 0.68 / text_k and any(
+                        _measure(layout, t, base_size, zsize) > x1 - x0 - 8
+                        for x0, x1, t in zones):
+                    zsize -= 0.02
+                cached_zones = (zones, zsize)
+                self._zone_cache[zone_key] = cached_zones
+            else:
+                zones, zsize = cached_zones
             for x0, x1, name in zones:
                 text(name, (x0 + x1) / 2, fl.AXIS_TOP - 34, size=zsize,
                      bold=True, anchor='center', alpha=0.55, knock=True)
@@ -902,7 +1012,7 @@ class FamilyView:
         for nid, node in self._nodes.items():
             if node.root and fold >= 1.0:
                 continue
-            x0, y0, x1, y1 = node.label_box()
+            x0, y0, x1, y1 = node.label_box(widths.get(nid))
             sink = self._sink(nid, node.y) if fold else 0.0
             knockouts.append((x0, y0 + sink, x1 - x0, y1 - y0))
 
@@ -976,14 +1086,15 @@ def key_widget():
     marks, the bar and the bracket, each drawn and named."""
     box = Adw.WrapBox(child_spacing=14, line_spacing=2)
 
-    def item(draw, words, width=16):
+    def item(draw, words, width=16, hc_watch=False):
         cell = Gtk.Box(spacing=5)
         area = Gtk.DrawingArea(accessible_role=Gtk.AccessibleRole.PRESENTATION)
         area.set_content_width(width)
         area.set_content_height(16)
         area.set_valign(Gtk.Align.CENTER)
         area.set_draw_func(lambda a, cr, w, h: draw(cr, w, h, a.get_color()))
-        redraw_on_contrast(area)
+        if hc_watch:
+            redraw_on_contrast(area)
         cell.append(area)
         label = Gtk.Label(label=words)
         label.add_css_class('family-line-meta')
@@ -1021,8 +1132,8 @@ def key_widget():
     item(mark('band'), _('published charts place it'))
     item(mark('measured'), _('measured in Scriptura'))
     item(mark('class'), _('described by its makers'))
-    item(bar, _('published range'), width=22)
-    item(bracket, _('its makers’ word'), width=22)
+    item(bar, _('published range'), width=22, hc_watch=True)
+    item(bracket, _('its makers’ word'), width=22, hc_watch=True)
     return box
 
 

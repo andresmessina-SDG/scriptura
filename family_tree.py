@@ -46,6 +46,7 @@ class FamilyTree:
         self.family = None          # built on first show: 37 widgets
         self.outline = None
         self._scrolled_for = None
+        self._scroll_idle = 0
         self._showing = None        # a Bible the Card asked to show
         self._read_asked = False    # Compare chose the verse to read
 
@@ -158,12 +159,20 @@ class FamilyTree:
         # pane that opens on a Bible would lay out every family for nothing
         # (0.18s of a launch, two panes).
         box.connect('map', lambda _w: self._show_view())
+        box.connect('unmap', self._on_unmap)
+        box.connect('unrealize', self._on_unmap)
         self._show_view()
+
+    def _on_unmap(self, _w):
+        if self._scroll_idle:
+            GLib.source_remove(self._scroll_idle)
+            self._scroll_idle = 0
 
     # ── the pane's calls ─────────────────────────────────────────────────
 
     def render(self):
-        self.line.render()
+        if self.view == 'line' or self.line._rows:
+            self.line.render()
         if self.view == 'read':
             self.read.render()
         if self.family is not None:
@@ -207,8 +216,10 @@ class FamilyTree:
 
     def focus_last(self):
         name = self._stack.get_visible_child_name()
-        {'line': self.line, 'read': self.read, 'family': self.family,
-         'outline': self.outline}[name].focus_last()
+        target = {'line': self.line, 'read': self.read, 'family': self.family,
+                  'outline': self.outline}.get(name)
+        if target is not None:
+            target.focus_last()
 
     # ── views ────────────────────────────────────────────────────────────
 
@@ -230,6 +241,8 @@ class FamilyTree:
             # by Compare, show_read has set the verse already.
             if not self._read_asked:
                 self.read.turned_to()
+        elif btn is None and view == 'line' and not self.line._rows:
+            self.line.render()
         self._show_view()
 
     def _on_notes(self, btn):
@@ -308,8 +321,16 @@ class FamilyTree:
         # a theme switch re-renders too, and must leave the reader be.
         if target is not None and target is not self._scrolled_for:
             self._scrolled_for = target
-            GLib.idle_add(lambda: (self._showing is None
-                                   and self.family.scroll_to(target), False)[1])
+            if self._scroll_idle:
+                GLib.source_remove(self._scroll_idle)
+
+            def _do_scroll(node=target):
+                self._scroll_idle = 0
+                if self._showing is None and self.family is not None:
+                    self.family.scroll_to(node)
+                return GLib.SOURCE_REMOVE
+
+            self._scroll_idle = GLib.idle_add(_do_scroll)
 
     def can_print(self):
         """Whether the poster can be printed now: from the Family drawn,

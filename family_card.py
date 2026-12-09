@@ -209,6 +209,9 @@ class FamilyCard(Gtk.Box):
         self._from_family = False
         self._can_open = True
         self._can_show_family = True
+        self._link_idle = 0
+        self.connect('unmap', self._on_unmap)
+        self.connect('unrealize', self._on_unmap)
 
         header = Gtk.Box(spacing=6)
         header.set_margin_start(8)
@@ -276,24 +279,39 @@ class FamilyCard(Gtk.Box):
 
     # ── navigation ───────────────────────────────────────────────────────
 
+    def _on_unmap(self, _w):
+        if self._link_idle:
+            GLib.source_remove(self._link_idle)
+            self._link_idle = 0
+
     def _go_to(self, node_id):
         if bible_family.node(node_id) is not None:
             self._render(node_id)
-            self._back.grab_focus()
+            if self._back.get_mapped():
+                self._back.grab_focus()
 
     def _go_back(self):
         if len(self._history) > 1:
             self._history.pop()
             self._render(self._history.pop())
-            (self._back if self._back.get_visible()
-             else self._close_btn).grab_focus()
+            target = self._back if self._back.get_visible() else self._close_btn
+            if target.get_mapped():
+                target.grab_focus()
 
     def _on_link(self, _label, uri):
         if uri.startswith('card:'):
             # After the click has finished: the Card is rebuilt, and the
             # label that was clicked, and held the keyboard, goes with it.
             node_id = uri[len('card:'):]
-            GLib.idle_add(lambda: (self._go_to(node_id), GLib.SOURCE_REMOVE)[1])
+            if self._link_idle:
+                GLib.source_remove(self._link_idle)
+
+            def _run():
+                self._link_idle = 0
+                self._go_to(node_id)
+                return GLib.SOURCE_REMOVE
+
+            self._link_idle = GLib.idle_add(_run)
             return True
         return False        # a web source: GTK opens it in the browser
 
@@ -301,6 +319,8 @@ class FamilyCard(Gtk.Box):
 
     def _render(self, node_id):
         record = bible_family.node(node_id)
+        if record is None:
+            return
         self._history.append(node_id)
         self._back.set_visible(len(self._history) > 1)
         child = self._body.get_first_child()
@@ -503,7 +523,7 @@ class FamilyCard(Gtk.Box):
         # Not on the Card the Family itself opened: it is showing already.
         opened_on = self._from_family and record['id'] == self._history[0]
         if (self._can_show_family
-                and record['id'] in bible_family.family_members()
+                and record['id'] in bible_family.family_member_set()
                 and not opened_on):
             fam = Gtk.Button(label=_('Show in the Family'))
             fam.add_css_class('pill')

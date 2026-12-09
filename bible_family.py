@@ -131,6 +131,18 @@ def node_for_module(module: str) -> dict | None:
     return _by_module().get(module.removeprefix(ebible_bridge.PREFIX))
 
 
+def installed_map(installed: list[str]) -> dict[str, str]:
+    """Map node id → first installed module key in `installed`."""
+    out: dict[str, str] = {}
+    by_mod = _by_module()
+    prefix = ebible_bridge.PREFIX
+    for m in installed:
+        n = by_mod.get(m.removeprefix(prefix))
+        if n is not None and n['id'] not in out:
+            out[n['id']] = m
+    return out
+
+
 def installed_module(node_id: str, installed: list[str]) -> str | None:
     """The first of `installed` (app keys) that is a text of this Bible."""
     return next((m for m in installed
@@ -168,9 +180,15 @@ def zone_label(value: float) -> str:
 
 def order_by_line(modules: list[str]) -> list[str]:
     """Placed modules from word for word to free, then the rest as given."""
-    placed = [(p.value, m) for m in modules if (p := place(m)) is not None]
+    placed: list[tuple[float, str]] = []
+    rest: list[str] = []
+    for m in modules:
+        p = place(m)
+        if p is not None:
+            placed.append((p.value, m))
+        else:
+            rest.append(m)
     placed.sort(key=lambda pm: pm[0])
-    rest = [m for m in modules if place(m) is None]
     return [m for _v, m in placed] + rest
 
 
@@ -184,6 +202,22 @@ def _edges() -> list[dict]:
     return edges
 
 
+@functools.cache
+def _edges_by_to() -> dict[str, tuple[dict, ...]]:
+    by_to: dict[str, list[dict]] = {}
+    for e in _edges():
+        by_to.setdefault(e['to'], []).append(e)
+    return {k: tuple(v) for k, v in by_to.items()}
+
+
+@functools.cache
+def _edges_by_from() -> dict[str, tuple[dict, ...]]:
+    by_from: dict[str, list[dict]] = {}
+    for e in _edges():
+        by_from.setdefault(e['from'], []).append(e)
+    return {k: tuple(v) for k, v in by_from.items()}
+
+
 def descent(node_id: str) -> list[tuple[dict, str | None]]:
     """The main line back to the root: [(this Bible, None), (its parent,
     'rev' | 'para'), …]. Where a Bible has two parents (Matthew's Bible,
@@ -191,12 +225,13 @@ def descent(node_id: str) -> list[tuple[dict, str | None]]:
     listed by `drew_on`."""
     path: list[tuple[dict, str | None]] = []
     seen = set()
+    by_to = _edges_by_to()
     cur, rel = node(node_id), None
     while cur is not None and cur['id'] not in seen:
         seen.add(cur['id'])
         path.append((cur, rel))
-        up = next((e for e in _edges()
-                   if e['to'] == cur['id'] and e['type'] != 'drew'), None)
+        up = next((e for e in by_to.get(cur['id'], ())
+                   if e['type'] != 'drew'), None)
         cur, rel = (node(up['from']), up['type']) if up else (None, None)
     return path
 
@@ -206,15 +241,23 @@ def drew_on(node_id: str) -> list[dict]:
     and any second parent the main line passed over."""
     main = descent(node_id)
     parent = main[1][0]['id'] if len(main) > 1 else None
-    return [n for e in _edges()
-            if e['to'] == node_id and e['from'] != parent
+    return [n for e in _edges_by_to().get(node_id, ())
+            if e['from'] != parent
             and (n := node(e['from'])) is not None]
 
 
 def descendants(node_id: str) -> list[dict]:
     """The Bibles that revise, reword or draw on this one."""
-    return [n for e in _edges()
-            if e['from'] == node_id and (n := node(e['to'])) is not None]
+    return [n for e in _edges_by_from().get(node_id, ())
+            if (n := node(e['to'])) is not None]
+
+
+@functools.cache
+def _charted() -> tuple[tuple[float, dict], ...]:
+    items = [(p.value, n) for n in _data().get('node', [])
+             if (p := place_of(n)) is not None and p.kind == 'band']
+    items.sort(key=lambda pn: pn[0])
+    return tuple(items)
 
 
 def neighbours(node_id: str) -> tuple[dict | None, dict | None]:
@@ -226,13 +269,19 @@ def neighbours(node_id: str) -> tuple[dict | None, dict | None]:
     here = place_of(me) if me else None
     if here is None or here.kind == 'class':
         return None, None
-    charted = [(p.value, n) for n in _data().get('node', [])
-               if n['id'] != node_id and (p := place_of(n)) is not None
-               and p.kind == 'band']
-    below = [pn for pn in charted if pn[0] <= here.value]
-    above = [pn for pn in charted if pn[0] > here.value]
-    return (max(below, key=lambda pn: pn[0])[1] if below else None,
-            min(above, key=lambda pn: pn[0])[1] if above else None)
+    below: dict | None = None
+    below_val = float('-inf')
+    above: dict | None = None
+    for val, n in _charted():
+        if n['id'] == node_id:
+            continue
+        if val <= here.value:
+            if below is None or val > below_val:
+                below, below_val = n, val
+        elif above is None:
+            above = n
+            break
+    return below, above
 
 
 # ── words for the Card ────────────────────────────────────────────────────
@@ -401,10 +450,11 @@ def _haystacks() -> dict[str, str]:
             for n in _data().get('node', []) if 'id' in n}
 
 
-def matches(record: dict, query: str) -> bool:
-    """Whether every word of `query` is in the Bible's name, abbreviation,
-    year or one of its editions ('nasb 1995', 'douay', 'kjv 1611')."""
-    words = _fold(query).split()
+def fold_query(query: str) -> list[str]:
+    return _fold(query).split()
+
+
+def matches_words(record: dict, words: list[str]) -> bool:
     if not words:
         return True
     rid = record.get('id')
@@ -417,37 +467,59 @@ def matches(record: dict, query: str) -> bool:
     return all(word in hay for word in words)
 
 
+def matches(record: dict, query: str) -> bool:
+    """Whether every word of `query` is in the Bible's name, abbreviation,
+    year or one of its editions ('nasb 1995', 'douay', 'kjv 1611')."""
+    return matches_words(record, fold_query(query))
+
+
 def era(record: dict) -> int:
     """The index into ERAS of the era a Bible belongs to."""
     return next(i for i, (lo, hi, _label) in enumerate(ERAS)
                 if lo <= record['year'] <= hi)
 
 
+@functools.cache
+def _translations_tuple() -> tuple[dict, ...]:
+    return tuple(r for r in _data().get('node', [])
+                 if r.get('kind', 'translation') == 'translation')
+
+
 def translations() -> list[dict]:
     """Every English Bible in the data, in file order (no source texts)."""
-    return [r for r in _data().get('node', [])
-            if r.get('kind', 'translation') == 'translation']
+    return list(_translations_tuple())
 
 
 # ── the Family view ───────────────────────────────────────────────────────
+
+@functools.cache
+def _family_members_tuple() -> tuple[str, ...]:
+    seeds = [r['id'] for r in _translations_tuple()
+             if r.get('read') or r.get('landmark')]
+    members = set(seeds)
+    stack = list(seeds)
+    by_to = _edges_by_to()
+    while stack:
+        here = stack.pop()
+        for e in by_to.get(here, ()):
+            if e['type'] in ('rev', 'para') and e['from'] not in members:
+                members.add(e['from'])
+                stack.append(e['from'])
+    by_id = _by_id()
+    return tuple(sorted(members, key=lambda i: (by_id[i]['year'], i)))
+
 
 def family_members() -> list[str]:
     """The Bibles the Family draws: every Bible read today or needed as a
     landmark, and every Bible they revise or reword, back to the root. A
     rule, not a list: change who is read and the Family follows. 'Drew on'
     debts do not pull a Bible in; they are secondary (§5.3)."""
-    seeds = [r['id'] for r in translations()
-             if r.get('read') or r.get('landmark')]
-    members = set(seeds)
-    stack = list(seeds)
-    while stack:
-        here = stack.pop()
-        for e in _edges():
-            if (e['to'] == here and e['type'] in ('rev', 'para')
-                    and e['from'] not in members):
-                members.add(e['from'])
-                stack.append(e['from'])
-    return sorted(members, key=lambda i: (_by_id()[i]['year'], i))
+    return list(_family_members_tuple())
+
+
+@functools.cache
+def family_member_set() -> frozenset[str]:
+    return frozenset(_family_members_tuple())
 
 
 def family_data() -> dict:
