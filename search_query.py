@@ -30,6 +30,7 @@ inherently case-insensitive; callers wanting case-sensitive results run the
 plain terms (see `plain_terms`) as a post-filter over the matched text.
 """
 
+import functools
 import re
 import unicodedata
 from typing import NamedTuple
@@ -37,6 +38,7 @@ from typing import NamedTuple
 # A token is: an optional leading '-', then either a "quoted phrase" or a bare
 # run of non-space characters, with an optional trailing '*' for prefix match.
 _TOKEN_RE = re.compile(r'-?"[^"]*"\*?|-?\S+')
+_ASCII_WORD_RE = re.compile(r'[A-Za-z0-9]+')
 
 
 def _fts_quote(value):
@@ -141,6 +143,10 @@ def _case_tokens(text):
     unicode61 uses letters, numbers and private-use characters as tokens;
     combining marks belong to their preceding word, not a new word.
     """
+    if not text:
+        return []
+    if text.isascii():
+        return _ASCII_WORD_RE.findall(text)
     words, word = [], []
     for char in unicodedata.normalize('NFC', text):
         category = unicodedata.category(char)
@@ -155,6 +161,48 @@ def _case_tokens(text):
     return words
 
 
+@functools.lru_cache(maxsize=256)
+def _compiled_case_groups(query):
+    """Compile positive terms into OR-joined AND-groups of (tokens, prefix)."""
+    positives, _neg, connectors = _parse(split_filters(query)[1])
+    if not positives:
+        return ()
+    groups = []
+    for i, (fts, plain) in enumerate(positives):
+        term = (tuple(_case_tokens(plain)), fts.endswith('*'))
+        if not groups or connectors[i] == 'OR':
+            groups.append([term])
+        else:
+            groups[-1].append(term)
+    return tuple(tuple(g) for g in groups)
+
+
+def _term_matches(body, words, prefix):
+    n = len(words)
+    if not n:
+        return False
+    if n == 1:
+        w0 = words[0]
+        if prefix:
+            return any(tok.startswith(w0) for tok in body)
+        return w0 in body
+    limit = len(body) - n + 1
+    if limit <= 0:
+        return False
+    first = words[0]
+    mid = words[1:-1]
+    last = words[-1]
+    for start in range(limit):
+        if body[start] != first:
+            continue
+        if mid and tuple(body[start + 1:start + n - 1]) != mid:
+            continue
+        tail = body[start + n - 1]
+        if tail.startswith(last) if prefix else tail == last:
+            return True
+    return False
+
+
 def case_matches(query, text):
     """Whether `text` carries the query's positive terms in the case they were
     typed — the post-filter both backends run for "Match case".
@@ -164,26 +212,18 @@ def case_matches(query, text):
     threw away 959 of the KJV's 1,217 hits, every one of them cased exactly as
     asked. A query with no usable positive term filters nothing.
     """
-    positives, _neg, connectors = _parse(split_filters(query)[1])
-    if not positives:
+    groups = _compiled_case_groups(query or '')
+    if not groups:
         return True
     # Match token sequences, keeping phrases adjacent and allowing only the
     # final token of a prefix term to match the beginning of a word.
     body = _case_tokens(text or '')
-    groups = []
-    for i, (fts, plain) in enumerate(positives):
-        words = _case_tokens(plain)
-        prefix = fts.endswith('*')
-        matched = bool(words) and any(
-            body[start:start + len(words) - 1] == words[:-1]
-            and (body[start + len(words) - 1].startswith(words[-1])
-                 if prefix else body[start + len(words) - 1] == words[-1])
-            for start in range(len(body) - len(words) + 1))
-        if not groups or connectors[i] == 'OR':
-            groups.append(matched)
-        else:
-            groups[-1] = groups[-1] and matched
-    return any(groups)
+    if not body:
+        return False
+    for group in groups:
+        if all(_term_matches(body, words, prefix) for words, prefix in group):
+            return True
+    return False
 
 
 def plain_terms(query):

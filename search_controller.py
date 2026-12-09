@@ -28,7 +28,7 @@ _TAG_STRIP_RE = re.compile(r'<[^>]+>')
 
 def search_backend(module, query, case_sensitive,
                    on_indexing_start=None, on_indexing_progress=None,
-                   on_indexing_done=None):
+                   on_indexing_done=None, is_current=None):
     """Run one module's search via its owning backend. Blocking — call from a
     worker thread. Returns the backend's raw rows (possibly with a trailing
     truncation sentinel).
@@ -39,7 +39,8 @@ def search_backend(module, query, case_sensitive,
     references first and the chosen translation supplies the text."""
     filters, rest = search_query.split_filters(query)
     if filters:
-        return search_original(module, filters, rest, case_sensitive)
+        return search_original(module, filters, rest, case_sensitive,
+                               is_current=is_current)
     return _text_backend(module, query, case_sensitive,
                          on_indexing_start, on_indexing_progress,
                          on_indexing_done)
@@ -60,7 +61,7 @@ def _text_backend(module, query, case_sensitive,
         case_sensitive=case_sensitive)
 
 
-def search_original(module, filters, rest, case_sensitive):
+def search_original(module, filters, rest, case_sensitive, is_current=None):
     """Verses whose original-language word matches `filters`, rendered in
     `module`. Blocking — call from a worker thread.
 
@@ -77,12 +78,16 @@ def search_original(module, filters, rest, case_sensitive):
     about this path.
     """
     refs = lemma_index.refs(filters)
+    if is_current and not is_current():
+        return []
     refs, truncated = _narrow(
         refs, rest, lambda q: _text_backend(module, q, case_sensitive))
+    if is_current and not is_current():
+        return []
     truncated = truncated or len(refs) > sword_bridge.MAX_SEARCH_RESULTS
     if len(refs) > sword_bridge.MAX_SEARCH_RESULTS:
         refs = refs[:sword_bridge.MAX_SEARCH_RESULTS]
-    out = _texts_for(module, refs)
+    out = _texts_for(module, refs, is_current=is_current)
     if truncated:
         out.append(('', 0, 0, ''))
     return out
@@ -111,7 +116,7 @@ def _narrow(refs, rest, run_text):   # -> (refs, inexact)
     way the caller is told the answer is inexact rather than left to
     present it as complete.
     """
-    if not rest.strip():
+    if not refs or not rest.strip():
         return refs, False
     inexact = False
     if search_query.build_match(rest) is not None:
@@ -119,6 +124,8 @@ def _narrow(refs, rest, run_text):   # -> (refs, inexact)
         inexact = inexact or cut
         keep = {(b, c, v) for b, c, v, _t in rows}
         refs = [r for r in refs if r in keep]
+        if not refs:
+            return refs, inexact
     drop_query = search_query.exclusions(rest)
     if drop_query:
         rows, cut = split_truncation(run_text(drop_query))
@@ -128,7 +135,7 @@ def _narrow(refs, rest, run_text):   # -> (refs, inexact)
     return refs, inexact
 
 
-def _texts_for(module, refs):
+def _texts_for(module, refs, is_current=None):
     """Fill app-space references with `module`'s own verse text.
 
     One chapter load per chapter, not per verse — a common word touches
@@ -147,6 +154,8 @@ def _texts_for(module, refs):
     for book, chapter, verse in refs:
         by_chapter.setdefault((book, chapter), []).append(verse)
     for (book, chapter), verses in by_chapter.items():
+        if is_current and not is_current():
+            return []
         try:
             loaded = {v: html for v, html
                       in content.load_chapter(module, book, chapter)}
@@ -184,18 +193,22 @@ def bible_modules():
 
 
 def search_all_bibles(query, case_sensitive, on_indexing_start=None,
-                      on_indexing_progress=None, on_indexing_done=None):
+                      on_indexing_progress=None, on_indexing_done=None,
+                      is_current=None):
     """Union of unique verse references across every installed Bible — the
     'I don't remember which translation' case. One row per (book, chapter,
     verse), snippet taken from the first translation that matched, returned in
     canonical order. Truncation sentinel appended when capped."""
     filters, rest = search_query.split_filters(query)
     if filters:
-        return _all_bibles_original(filters, rest, case_sensitive)
+        return _all_bibles_original(filters, rest, case_sensitive,
+                                    is_current=is_current)
     seen = set()
     out = []
     truncated = False
     for module in bible_modules():
+        if is_current and not is_current():
+            return []
         rows, t = split_truncation(search_backend(
             module, query, case_sensitive,
             on_indexing_start=on_indexing_start,
@@ -227,6 +240,10 @@ class SearchRunner:
     def __init__(self):
         self._key = f'search:{id(self)}'
 
+    def cancel(self):
+        """Cancel any in-flight search so its results cannot land later."""
+        tasks.cancel(self._key)
+
     def run(self, search_fn, on_done):
         """`search_fn()` runs on a worker thread and returns raw backend rows.
         `on_done(rows, truncated)` runs on the main loop, only if this run is
@@ -241,7 +258,7 @@ class SearchRunner:
                      on_error=lambda _exc: apply([]))
 
 
-def _all_bibles_original(filters, rest, case_sensitive):
+def _all_bibles_original(filters, rest, case_sensitive, is_current=None):
     """'All Bibles' for an original-language query.
 
     The references do not depend on the translation — the Greek behind
@@ -256,6 +273,8 @@ def _all_bibles_original(filters, rest, case_sensitive):
         rows = []
         cut = False
         for module in bible_modules():
+            if is_current and not is_current():
+                return []
             got, t = split_truncation(
                 _text_backend(module, query, case_sensitive))
             rows.extend(got)
@@ -263,16 +282,23 @@ def _all_bibles_original(filters, rest, case_sensitive):
         return (rows + [('', 0, 0, '')]) if cut else rows
 
     refs = lemma_index.refs(filters)
+    if is_current and not is_current():
+        return []
     refs, truncated = _narrow(refs, rest, across_all)
+    if is_current and not is_current():
+        return []
     truncated = truncated or len(refs) > sword_bridge.MAX_SEARCH_RESULTS
     if len(refs) > sword_bridge.MAX_SEARCH_RESULTS:
         refs = refs[:sword_bridge.MAX_SEARCH_RESULTS]
     found = {}
     for module in bible_modules():
+        if is_current and not is_current():
+            return []
         missing = [r for r in refs if r not in found]
         if not missing:
             break
-        for book, chapter, verse, text in _texts_for(module, missing):
+        for book, chapter, verse, text in _texts_for(
+                module, missing, is_current=is_current):
             found[(book, chapter, verse)] = text
     out = [(b, c, v, found[(b, c, v)]) for (b, c, v) in refs
            if (b, c, v) in found]

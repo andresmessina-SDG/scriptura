@@ -89,3 +89,49 @@ def test_runner_raised_search_delivers_empty():
 
     r.run(boom, lambda rows, t: got.append((rows, t)))
     assert _pump_until(lambda: got == [([], False)])
+
+
+def test_runner_cancel_drops_in_flight_search():
+    r = sc.SearchRunner()
+    got = []
+    release = threading.Event()
+
+    def slow_search():
+        release.wait(2)
+        return [('John', 3, 16, 'late')]
+
+    r.run(slow_search, lambda rows, t: got.append(rows))
+    r.cancel()
+    release.set()
+    _pump_until(lambda: False, timeout_s=0.06)
+    assert got == []
+
+
+def test_narrow_skips_text_backend_when_refs_empty():
+    calls = []
+
+    def run_text(q):
+        calls.append(q)
+        return []
+
+    assert sc._narrow([], 'love -hate', run_text) == ([], False)
+    assert calls == []
+
+    # When positive intersection empties refs, exclusions are skipped too.
+    assert sc._narrow([('John', 3, 16)], 'love -hate', run_text) == ([], False)
+    assert calls == ['love -hate']
+
+
+def test_search_all_stops_early_when_cancelled(monkeypatch):
+    monkeypatch.setattr(sc, 'bible_modules', lambda: ['A', 'B', 'C'])
+    seen = []
+    alive = [True]
+
+    def backend(m, q, c, **k):
+        seen.append(m)
+        alive[0] = False
+        return [('John', 3, 16, f'hit {m}')]
+
+    monkeypatch.setattr(sc, 'search_backend', backend)
+    assert sc.search_all_bibles('x', False, is_current=lambda: alive[0]) == []
+    assert seen == ['A']

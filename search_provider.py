@@ -16,6 +16,7 @@ running. In that mode the app opens no window and quits once idle.
 """
 
 import re
+import time
 from urllib.parse import quote
 
 from gi.repository import Gio, GLib
@@ -97,13 +98,26 @@ def _module():
     return bibles[0] if bibles else None
 
 
+def _lookup(terms):
+    ref = parse(terms)
+    if ref is None:
+        return None, None, None
+    module = _module()
+    if module is None:
+        return None, None, None
+    book, chapter, verse = ref
+    text = passage_export.verse_text(
+        module, book, chapter, [verse] if verse else None)
+    if not text:
+        return None, None, None
+    return identifier(ref), module, text
+
+
 def results(terms):
     """The identifiers to show: one reference, or none when the terms are
     not one or the reader has no Bible holding that verse."""
-    ref = parse(terms)
-    if ref is None or _text(ref) is None:
-        return []
-    return [identifier(ref)]
+    ident, _module_name, _verse_text = _lookup(terms)
+    return [ident] if ident is not None else []
 
 
 def _text(ref):
@@ -116,12 +130,13 @@ def _text(ref):
     return text or None
 
 
-def meta(ident):
+def meta(ident, text=None):
     """The Shell's row for an identifier `results` gave."""
     ref = parse(ident.split())
     if ref is None:
         return None
-    text = _text(ref) or ''
+    if text is None:
+        text = _text(ref) or ''
     if len(text) > _DESCRIPTION_CHARS:
         text = text[:_DESCRIPTION_CHARS].rsplit(' ', 1)[0] + '…'
     book, chapter, verse = ref
@@ -136,9 +151,12 @@ class SearchProvider:
     """The D-Bus object. Every call holds the app for its length, which is
     what keeps a service-mode app alive between keystrokes."""
 
+    _RECENT_TTL_S = 5.0
+
     def __init__(self, app):
         self._app = app
         self._registration = 0
+        self._recent = None
 
     def register(self, connection):
         node = Gio.DBusNodeInfo.new_for_xml(_XML)
@@ -150,19 +168,36 @@ class SearchProvider:
             connection.unregister_object(self._registration)
             self._registration = 0
 
+    def _query_results(self, terms):
+        ident, module, text = _lookup(terms)
+        if ident is None:
+            self._recent = None
+            return []
+        self._recent = (ident, module, text, time.monotonic())
+        return [ident]
+
+    def _meta_for(self, ident):
+        cached = self._recent
+        if (cached is not None
+                and cached[0] == ident
+                and time.monotonic() - cached[3] < self._RECENT_TTL_S
+                and cached[1] == _module()):
+            return meta(ident, text=cached[2])
+        return meta(ident)
+
     def _on_call(self, _connection, _sender, _path, _iface, method, params,
                  invocation):
         self._app.hold()
         try:
             args = params.unpack()
             if method == 'GetInitialResultSet':
-                reply = GLib.Variant('(as)', (results(args[0]),))
+                reply = GLib.Variant('(as)', (self._query_results(args[0]),))
             elif method == 'GetSubsearchResultSet':
-                reply = GLib.Variant('(as)', (results(args[1]),))
+                reply = GLib.Variant('(as)', (self._query_results(args[1]),))
             elif method == 'GetResultMetas':
                 metas = []
                 for ident in args[0]:
-                    row = meta(ident)
+                    row = self._meta_for(ident)
                     if row is not None:
                         metas.append({k: GLib.Variant('s', v)
                                       for k, v in row.items()})
@@ -182,6 +217,9 @@ class SearchProvider:
                     'org.freedesktop.DBus.Error.UnknownMethod', method)
                 return
             invocation.return_value(reply)
+        except Exception as exc:
+            invocation.return_dbus_error(
+                'org.freedesktop.DBus.Error.Failed', str(exc))
         finally:
             self._app.release()
 

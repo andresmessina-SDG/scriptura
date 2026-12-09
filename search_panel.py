@@ -15,7 +15,7 @@ import paths
 import search_controller
 import search_query
 from empty_state import compact_empty_state
-from i18n import _, ngettext, book_label, C_
+from i18n import _, ngettext, book_label, C_, N_
 
 _HISTORY_FILE = paths.search_history_path()
 # Searches run on worker threads, so overlapping searches (fast typing) can
@@ -23,12 +23,6 @@ _HISTORY_FILE = paths.search_history_path()
 # can't race on the shared tmp file or drop each other's entries.
 _HISTORY_LOCK = threading.Lock()
 _HISTORY_MAX = 10
-
-
-def N_(message):
-    """No-op gettext marker for strings in module-level data; translated at
-    display time via _()."""
-    return message
 
 
 def _load_history():
@@ -48,15 +42,20 @@ def _load_history():
 def _write_history(history):
     # Atomic write (tmp + fsync + os.replace), matching the other state
     # stores — a killed write can't leave a truncated/malformed file.
+    tmp = _HISTORY_FILE + '.tmp'
     try:
-        tmp = _HISTORY_FILE + '.tmp'
+        os.makedirs(os.path.dirname(_HISTORY_FILE) or '.', exist_ok=True)
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(history, f, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, _HISTORY_FILE)
     except Exception:
-        pass
+        try:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        except OSError:
+            pass
 
 
 def _save_history(query, module):
@@ -96,6 +95,23 @@ SECTIONS = [
 ]
 
 _BOOK_TO_SECTION = {book: sec for sec, books in SECTIONS for book in books}
+_SECTION_BOOK_SETS = {sec: frozenset(books) for sec, books in SECTIONS}
+
+
+def _own_row_matches(row, needle):
+    for field in ('note', 'title', 'idea', 'body'):
+        val = row.get(field)
+        if val and needle in val.casefold():
+            return True
+    series = row.get('series')
+    if isinstance(series, dict):
+        name = series.get('name')
+        if name and needle in name.casefold():
+            return True
+    for tag in row.get('tags') or ():
+        if tag and needle in tag.casefold():
+            return True
+    return False
 
 
 def _searchable_modules():
@@ -136,6 +152,13 @@ class SearchPanel(Gtk.Box):
         self._filter_book = None
         self._expanded_section = None
         self._populate_gen = 0
+        self._populate_idle = 0
+        self._history_idle = 0
+        self._search_gen = 0
+        self._keys = []
+        self._counts_for = None
+        self._cached_sec_counts = {}
+        self._cached_book_counts = {}
         # Shared search execution (dispatch + threading + stale-result
         # guarding + the 'all Bibles' union) lives in search_controller.
         self._runner = search_controller.SearchRunner()
@@ -153,6 +176,25 @@ class SearchPanel(Gtk.Box):
         self.set_overflow(Gtk.Overflow.HIDDEN)
 
         self._build_ui()
+        self.connect('unrealize', self._on_unrealize)
+
+    def _on_unrealize(self, _w):
+        self._search_gen += 1
+        self._runner.cancel()
+        self._delayed_spinner.stop()
+        self._populate_gen += 1
+        self._cancel_populate_idle()
+        self._cancel_history_idle()
+
+    def _cancel_populate_idle(self):
+        if self._populate_idle:
+            GLib.source_remove(self._populate_idle)
+            self._populate_idle = 0
+
+    def _cancel_history_idle(self):
+        if self._history_idle:
+            GLib.source_remove(self._history_idle)
+            self._history_idle = 0
 
     def _build_ui(self):
         # ── Header — matches the app menu (title-4, no rule) so the two side
@@ -186,8 +228,9 @@ class SearchPanel(Gtk.Box):
         controls.set_margin_top(8)
         controls.set_margin_bottom(6)
 
+        self._keys, labels = self._module_choices()
         self._module_drop = Gtk.DropDown(
-            model=Gtk.StringList.new(self._module_labels()), hexpand=True)
+            model=Gtk.StringList.new(labels), hexpand=True)
         self._module_drop.set_tooltip_text(
             _('Search one module, or “All Bibles” for every translation at once'))
         controls.append(self._module_drop)
@@ -313,6 +356,13 @@ class SearchPanel(Gtk.Box):
         self._entry.set_text(query)
         self._on_search()
 
+    def _module_choices(self):
+        """Return (keys, labels) in a single scan of searchable modules."""
+        mods = _searchable_modules()
+        keys = [search_controller.ALL_BIBLES] + mods
+        labels = [_('All Bibles')] + [sword_bridge.display_name(n) for n in mods]
+        return keys, labels
+
     def _module_keys(self):
         """Picker keys: the 'All Bibles' sentinel first, then every searchable
         module."""
@@ -323,27 +373,29 @@ class SearchPanel(Gtk.Box):
                                     for n in _searchable_modules()]
 
     def set_module(self, module_name):
-        keys = self._module_keys()
-        self._module_drop.set_model(Gtk.StringList.new(self._module_labels()))
-        if module_name in keys:
-            self._module_drop.set_selected(keys.index(module_name))
+        self._keys, labels = self._module_choices()
+        self._module_drop.set_model(Gtk.StringList.new(labels))
+        if module_name in self._keys:
+            self._module_drop.set_selected(self._keys.index(module_name))
 
     # ── Search ────────────────────────────────────────────────────────────────
 
-    def _on_indexing_start(self):
-        GLib.idle_add(self._update_indexing_status,
+    def _on_indexing_start(self, gen=None):
+        GLib.idle_add(self._update_indexing_status, gen,
                       _('Building search index…'), True)
 
-    def _on_indexing_progress(self, book_idx, total, book_name):
-        GLib.idle_add(self._update_indexing_status,
+    def _on_indexing_progress(self, book_idx, total, book_name, gen=None):
+        GLib.idle_add(self._update_indexing_status, gen,
                       _('Building search index… {book} ({idx}/{total})').format(
                           book=book_label(book_name), idx=book_idx, total=total),
                       True)
 
-    def _on_indexing_done(self):
-        GLib.idle_add(self._update_indexing_status, "", False)
+    def _on_indexing_done(self, gen=None):
+        GLib.idle_add(self._update_indexing_status, gen, "", False)
 
-    def _update_indexing_status(self, text, show_spinner):
+    def _update_indexing_status(self, gen, text, show_spinner):
+        if gen is not None and gen != self._search_gen:
+            return GLib.SOURCE_REMOVE
         self._count_label.set_text(text)
         # Rate-limited: indexing restates itself once per book (66 of them),
         # and a screen reader would read every one.
@@ -357,27 +409,40 @@ class SearchPanel(Gtk.Box):
         return GLib.SOURCE_REMOVE
 
     def _current_module(self):
-        keys = self._module_keys()
         idx = self._module_drop.get_selected()
-        return keys[idx] if keys and idx < len(keys) else None
+        return self._keys[idx] if self._keys and idx < len(self._keys) else None
+
+    def _reset_to_history(self):
+        self._search_gen += 1
+        self._runner.cancel()
+        self._delayed_spinner.stop()
+        self._cancel_history_idle()
+        self._results = []
+        self._own = []
+        self._counts_for = None
+        self._current_idx = -1
+        self._filter_book = None
+        self._expanded_section = None
+        self._clear_chart()
+        self._clear_word_header()
+        self._show_history()
 
     def _on_search(self, *_a):
         query = self._entry.get_text().strip()
         if not query:
             # Empty query returns to the recent-searches view.
-            self._results = []
-            self._current_idx = -1
-            self._filter_book = None
-            self._expanded_section = None
-            self._clear_chart()
-            self._clear_word_header()
-            self._show_history()
+            self._reset_to_history()
             return
         module = self._current_module()
         if not module:
             return
 
+        self._cancel_history_idle()
+        self._search_gen += 1
+        gen = self._search_gen
         self._results = []
+        self._own = []
+        self._counts_for = None
         self._current_idx = -1
         self._filter_book = None
         self._expanded_section = None
@@ -402,6 +467,10 @@ class SearchPanel(Gtk.Box):
         # Only the run whose results are accepted is ever read back, so the
         # generation guard covers this too.
         found = {}
+        is_current = lambda g=gen: self._search_gen == g
+        on_start = lambda g=gen: self._on_indexing_start(g)
+        on_prog = lambda i, n, b, g=gen: self._on_indexing_progress(i, n, b, g)
+        on_done = lambda g=gen: self._on_indexing_done(g)
 
         def _search():
             if filters:
@@ -409,14 +478,16 @@ class SearchPanel(Gtk.Box):
             if module == search_controller.ALL_BIBLES:
                 return search_controller.search_all_bibles(
                     query, case,
-                    on_indexing_start=self._on_indexing_start,
-                    on_indexing_progress=self._on_indexing_progress,
-                    on_indexing_done=self._on_indexing_done)
+                    on_indexing_start=on_start,
+                    on_indexing_progress=on_prog,
+                    on_indexing_done=on_done,
+                    is_current=is_current)
             return search_controller.search_backend(
                 module, query, case,
-                on_indexing_start=self._on_indexing_start,
-                on_indexing_progress=self._on_indexing_progress,
-                on_indexing_done=self._on_indexing_done)
+                on_indexing_start=on_start,
+                on_indexing_progress=on_prog,
+                on_indexing_done=on_done,
+                is_current=is_current)
 
         self._runner.run(_search, lambda rows, truncated:
                          self._on_search_done(rows, truncated, query, module,
@@ -585,13 +656,7 @@ class SearchPanel(Gtk.Box):
         # Emptying the field (typically via the clear-✕) returns to recents.
         # Typing does NOT auto-search — indexing is too costly; Enter searches.
         if not entry.get_text().strip():
-            self._results = []
-            self._own = []
-            self._current_idx = -1
-            self._filter_book = None
-            self._expanded_section = None
-            self._clear_chart()
-            self._show_history()
+            self._reset_to_history()
 
     def _show_history(self):
         self._chart_scroll.set_visible(False)
@@ -646,32 +711,49 @@ class SearchPanel(Gtk.Box):
             row.set_child(box)
             self._results_list.append(row)
 
+    def _schedule_history_refresh(self):
+        self._cancel_history_idle()
+        self._history_idle = GLib.idle_add(self._refresh_history_idle)
+
+    def _refresh_history_idle(self):
+        self._history_idle = 0
+        if not self._entry.get_text().strip():
+            self._show_history()
+        return GLib.SOURCE_REMOVE
+
     def _on_delete_history_entry(self, _btn, entry):
         _delete_history(entry)
         # Rebuild after the click event finishes — we're removing the row
         # that owns the button being clicked.
-        GLib.idle_add(self._show_history)
+        self._schedule_history_refresh()
 
     def _on_clear_history(self, _btn):
         _clear_history()
-        GLib.idle_add(self._show_history)
+        self._schedule_history_refresh()
 
     # ── Chart ─────────────────────────────────────────────────────────────────
 
-    def _section_counts(self):
-        counts = {sec: 0 for sec, _ in SECTIONS}
+    def _ensure_counts(self):
+        if self._counts_for is self._results:
+            return
+        sec_counts = {sec: 0 for sec, _ in SECTIONS}
+        book_counts = {}
         for book, *_rest in self._results:
+            book_counts[book] = book_counts.get(book, 0) + 1
             sec = _BOOK_TO_SECTION.get(book)
             if sec:
-                counts[sec] += 1
-        return counts
+                sec_counts[sec] += 1
+        self._cached_sec_counts = sec_counts
+        self._cached_book_counts = book_counts
+        self._counts_for = self._results
+
+    def _section_counts(self):
+        self._ensure_counts()
+        return self._cached_sec_counts
 
     def _book_counts(self, books):
-        counts = {b: 0 for b in books}
-        for book, *_rest in self._results:
-            if book in counts:
-                counts[book] += 1
-        return counts
+        self._ensure_counts()
+        return {b: self._cached_book_counts.get(b, 0) for b in books}
 
     def _clear_chart(self):
         clear_children(self._chart_box)
@@ -765,7 +847,7 @@ class SearchPanel(Gtk.Box):
         if self._filter_book:
             return [r for r in self._results if r[0] == self._filter_book]
         if self._expanded_section:
-            sec_books = set(next((b for s, b in SECTIONS if s == self._expanded_section), []))
+            sec_books = _SECTION_BOOK_SETS.get(self._expanded_section, ())
             return [r for r in self._results if r[0] in sec_books]
         return self._results
 
@@ -787,7 +869,7 @@ class SearchPanel(Gtk.Box):
         under it, so `strong:G26` matches none of it and the literal
         string "strong:g26 charity" matches nothing at all — while the
         word they actually typed, charity, is sitting in a sermon."""
-        q = search_query.split_filters(query)[1].strip().lower()
+        q = search_query.split_filters(query)[1].strip().casefold()
         if not q:
             return []
         # Imported here rather than at module level: this is the only path
@@ -796,15 +878,7 @@ class SearchPanel(Gtk.Box):
         import annotations_window
         out = []
         for row in annotations_window._all_entries():
-            hay = ' '.join([
-                (row.get('note') or ''),
-                (row.get('title') or ''),
-                (row.get('idea') or ''),
-                ((row.get('series') or {}).get('name') or ''),
-                (row.get('body') or ''),
-                ' '.join(row.get('tags') or []),
-            ]).lower()
-            if q in hay:
+            if _own_row_matches(row, q):
                 out.append(row)
                 if len(out) >= self._OWN_CAP:
                     break
@@ -901,6 +975,7 @@ class SearchPanel(Gtk.Box):
 
     def _clear_results(self):
         self._populate_gen += 1  # cancel any in-progress batch
+        self._cancel_populate_idle()
         clear_children(self._results_list)
 
     def _make_result_row(self, book, ch, v, text):
@@ -933,20 +1008,25 @@ class SearchPanel(Gtk.Box):
     def _populate_results(self, results):
         self._clear_results()
         self._append_own(results)
-        gen = self._populate_gen
         total = len(results)
-        pending = list(results[:self._DISPLAY_CAP])
+        if not total:
+            return
+        gen = self._populate_gen
+        pending = results[:self._DISPLAY_CAP]
         display_truncated = total > self._DISPLAY_CAP
+        offset = 0
 
         def add_batch():
+            nonlocal offset
+            self._populate_idle = 0
             if self._populate_gen != gen:
                 return GLib.SOURCE_REMOVE
-            batch = pending[:100]
-            del pending[:100]
-            for book, ch, v, text in batch:
+            end = offset + 100
+            for book, ch, v, text in pending[offset:end]:
                 self._results_list.append(self._make_result_row(book, ch, v, text))
-            if pending and self._populate_gen == gen:
-                GLib.idle_add(add_batch)
+            offset = end
+            if offset < len(pending) and self._populate_gen == gen:
+                self._populate_idle = GLib.idle_add(add_batch)
             elif display_truncated and self._populate_gen == gen:
                 # Final batch done — append a footer row hinting that
                 # the visible list is capped. F3 still steps through the
@@ -959,7 +1039,7 @@ class SearchPanel(Gtk.Box):
                 self._results_list.append(hint)
             return GLib.SOURCE_REMOVE
 
-        GLib.idle_add(add_batch)
+        self._populate_idle = GLib.idle_add(add_batch)
 
     def _on_row_activated(self, _listbox, row):
         if hasattr(row, '_sermon_id'):

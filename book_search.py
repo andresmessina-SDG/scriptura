@@ -13,10 +13,16 @@ _TAG_RE = re.compile(r'<[^>]*>')
 
 
 def plain_text(raw):
-    raw = _AUTO_MOD_RE.sub('', raw)
-    raw = _HI_NOTE_RE.sub('', raw)
-    raw = _BLOCK_BREAK_RE.sub(' ', raw)
-    return ' '.join(html.unescape(_TAG_RE.sub('', raw)).split())
+    if '<' in raw:
+        if '<note' in raw or '<Note' in raw or '<NOTE' in raw:
+            raw = _AUTO_MOD_RE.sub('', raw)
+        if 'n="note"' in raw:
+            raw = _HI_NOTE_RE.sub('', raw)
+        raw = _BLOCK_BREAK_RE.sub(' ', raw)
+        raw = _TAG_RE.sub('', raw)
+    if '&' in raw:
+        raw = html.unescape(raw)
+    return ' '.join(raw.split())
 
 
 def search_book(module, query, case_sensitive, task, limit=None):
