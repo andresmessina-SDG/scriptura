@@ -18,6 +18,7 @@ document you open and read, so it ignores the partnered Bible's navigation and
 renders once. A Contents button jumps between chapters.
 """
 
+from collections import deque
 import logging
 import math
 import re
@@ -26,8 +27,7 @@ import cairo
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-gi.require_version('GdkPixbuf', '2.0')
-from gi.repository import Gtk, Adw, GLib, Gio, Gdk, Graphene, GdkPixbuf
+from gi.repository import Gtk, Adw, GLib, Gio, Gdk, Graphene
 
 import archaeology_bridge
 import motion
@@ -112,18 +112,30 @@ class ArchaeologyReader:
         self._entry_anchors: dict[str, Gtk.Widget] = {}
         self._sections: list[tuple] = []     # (divider, [(plate, search_text)])
         self._lazy: list[tuple] = []         # (plate, picture, image path)
-        self._to_load: list[tuple] = []      # queued for the idle loader
+        self._to_load: deque[tuple] = deque()  # queued for the idle loader
         self._load_source = 0
+        self._focus_idle = 0
+        self._pump_idle = 0
+        self._jump_idle = 0
+        self._flash_timer = 0
+        self._flash_widget: Gtk.Widget | None = None
         self._apparatus: list[Gtk.Widget] = []  # glossary / further-reading
         self._front = None
         self._apocrypha: list = []          # what the Apocrypha is, quoted
         self._scroll_target = None
         self._scroll_tries = 0
-        self._scroll_timer = None
+        self._scroll_timer = 0
+        self._font_pt = 0
+        self._scope_class = f'stone-page-{id(self)}'
+        self._provider_display: Gdk.Display | None = None
+        self._pointer_cursor: Gdk.Cursor | None = None
         self._map_points: list = []
         self._map_screen: list = []
         self._map_pts_raw: list = []
-        self._map_pixbuf = None
+        self._map_src: tuple | None = None
+        self._map_base_surf = None
+        self._map_base_key = None
+        self._map_here_pos = None
         self._map_dialog = None
         self._map_area = None
         self._map_hover = None      # entry under the cursor (hover-to-identify)
@@ -134,6 +146,9 @@ class ArchaeologyReader:
         self._tl_points: list = []
         self._tl_screen: list = []
         self._tl_hover = None
+        self._tl_base_surf = None
+        self._tl_base_key = None
+        self._tl_dark_handler = 0
         self._build_widget()
 
     @property
@@ -155,8 +170,10 @@ class ArchaeologyReader:
         # When the page appears, GTK hands the focus on from the hidden
         # reading view to the first field it finds: this one, so every visit
         # opened on a lit search box. Let it go; a click or Tab reaches it.
-        self._root.connect('map', lambda *_a: GLib.idle_add(self._release_focus))
-        self._root.connect('unrealize', lambda *_a: self._cancel_scroll_timer())
+        self._root.connect('map', self._on_map)
+        self._root.connect('unmap', self._on_unmap)
+        self._root.connect('realize', self._on_realize)
+        self._root.connect('unrealize', self._on_unrealize)
         self._contents_btn = Gtk.MenuButton(
             icon_name='scriptura-view-list-symbolic', tooltip_text=_('Contents'))
         self._contents_btn.add_css_class('flat')
@@ -191,6 +208,7 @@ class ArchaeologyReader:
             hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         self._page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
         self._page.add_css_class('stone-page')
+        self._page.add_css_class(self._scope_class)
         self._scroller.set_child(self._page)
         self._root.append(self._scroller)
 
@@ -204,10 +222,9 @@ class ArchaeologyReader:
 
         # Font scaling: the reading text follows the app's reading size
         # (apply_font_size, called by the pane); titles, meta lines, chips
-        # and credits follow the desktop, as on the Creeds page. Scaled whole,
-        # a large reading size set every meta line and chip at reading size.
-        # A widget's own provider styles that widget only, so each reading
-        # label carries it (see _label).
+        # and credits follow the desktop, as on the Creeds page. Scoped to
+        # this page's unique class on the display provider so meta/chips and
+        # zoom dialogs stay untouched without per-label StyleContext calls.
         self._font_provider = Gtk.CssProvider()
 
         # Trimmed right-click menu for the read-only prose. GtkLabel's stock
@@ -228,7 +245,47 @@ class ArchaeologyReader:
         model.append(_('Select All'), 'stonetext.select-all')
         self._text_menu = Gtk.PopoverMenu.new_from_model(model)
         self._text_menu.set_has_arrow(False)
-        self._text_menu.set_parent(self._root)
+
+    def _pointer(self):
+        if self._pointer_cursor is None:
+            self._pointer_cursor = Gdk.Cursor.new_from_name('pointer', None)
+        return self._pointer_cursor
+
+    def _on_realize(self, _w):
+        self._attach_font_provider()
+
+    def _on_map(self, _w):
+        if self._focus_idle:
+            GLib.source_remove(self._focus_idle)
+        self._focus_idle = GLib.idle_add(self._release_focus)
+        if self._built:
+            self._schedule_pump()
+
+    def _on_unmap(self, _w=None):
+        if self._focus_idle:
+            GLib.source_remove(self._focus_idle)
+            self._focus_idle = 0
+        if self._pump_idle:
+            GLib.source_remove(self._pump_idle)
+            self._pump_idle = 0
+        if self._load_source:
+            GLib.source_remove(self._load_source)
+            self._load_source = 0
+        self._to_load.clear()
+        if self._jump_idle:
+            GLib.source_remove(self._jump_idle)
+            self._jump_idle = 0
+        self._cancel_scroll_timer()
+        self._clear_flash()
+        self._text_menu.popdown()
+        self._contents_pop.popdown()
+
+    def _on_unrealize(self, _w=None):
+        self._on_unmap()
+        self._detach_font_provider()
+        if self._text_menu.get_parent() is not None:
+            self._text_menu.unparent()
+        self._menu_target = None
 
     @staticmethod
     def _clamp(child, width):
@@ -239,9 +296,6 @@ class ArchaeologyReader:
     def _label(self, text, css, selectable=False, xalign=0):
         lbl = Gtk.Label(label=text, xalign=xalign, wrap=True)
         lbl.add_css_class(css)
-        if css in _READING or css in _TITLES:
-            lbl.get_style_context().add_provider(
-                self._font_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         if selectable:
             lbl.set_selectable(True)
             # A selectable label shows a blinking text caret only while it has
@@ -268,6 +322,8 @@ class ArchaeologyReader:
         rect = Gdk.Rectangle()
         rect.x, rect.y, rect.width, rect.height = (
             (int(pt.x), int(pt.y), 1, 1) if ok else (0, 0, 1, 1))
+        if self._text_menu.get_parent() is None:
+            self._text_menu.set_parent(self._root)
         self._text_menu.set_pointing_to(rect)
         self._text_menu.popup()
 
@@ -306,10 +362,12 @@ class ArchaeologyReader:
                 self._page.append(plate)
                 self._entry_anchors[entry['image']] = plate
                 plates.append((plate, self._search_text(entry)))
-                # Map each referenced verse to this plate, so a Bible 'related
-                # artifact' marker can scroll the gallery straight to it.
+                # Map each referenced verse to the first plate that attests it,
+                # matching archaeology_bridge._ensure_index() so the Bible
+                # pane's tooltip and jump target always agree.
                 for r in entry['refs']:
-                    self._verse_anchors[(r['book'], r['chapter'], r['verse'])] = plate
+                    self._verse_anchors.setdefault(
+                        (r['book'], r['chapter'], r['verse']), plate)
             self._sections.append((divider, plates))
 
         # Closing reference sections (scholarly apparatus).
@@ -330,7 +388,7 @@ class ArchaeologyReader:
         # The adjustment's `changed` covers the normal path; this covers a
         # reader rendered into a pane that is already laid out, where nothing
         # about the scroller is about to change.
-        GLib.idle_add(lambda: (self._pump_images(), False)[1])
+        self._schedule_pump()
 
     def _frontispiece(self, doc):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -397,7 +455,7 @@ class ArchaeologyReader:
         click = Gtk.GestureClick()
         click.connect('released', lambda *_a, e=entry: self._zoom(e))
         pic.add_controller(click)
-        pic.set_cursor(Gdk.Cursor.new_from_name('pointer', None))
+        pic.set_cursor(self._pointer())
         n_views = 1 + len(entry.get('details', []))
         pic.set_tooltip_text(
             _('Click to enlarge') if n_views == 1
@@ -498,6 +556,7 @@ class ArchaeologyReader:
         return plate
 
     def _release_focus(self):
+        self._focus_idle = 0
         win = self._root.get_root()
         focus = win.get_focus() if win is not None else None
         if focus is not None and (focus is self._search
@@ -574,11 +633,12 @@ class ArchaeologyReader:
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar())
         if len(pages) == 1:
-            view.set_content(self._zoom_page(*pages[0]))
+            view.set_content(self._zoom_page(*pages[0], alt=entry['title']))
         else:
             carousel = Adw.Carousel(hexpand=True, vexpand=True)
-            for img, cap in pages:
-                carousel.append(self._zoom_page(img, cap))
+            for idx, (img, cap) in enumerate(pages):
+                carousel.append(self._zoom_page(
+                    img, cap, alt=entry['title'] if idx == 0 else cap or entry['title']))
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             box.append(carousel)
             box.append(Adw.CarouselIndicatorDots(carousel=carousel,
@@ -587,12 +647,13 @@ class ArchaeologyReader:
         dialog.set_child(view)
         dialog.present(root)
 
-    def _zoom_page(self, image, caption):
+    def _zoom_page(self, image, caption, alt=''):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
         pic = Gtk.Picture.new_for_filename(archaeology_bridge.image_path(image))
         pic.set_content_fit(Gtk.ContentFit.CONTAIN)
         pic.set_can_shrink(True)
+        pic.set_alternative_text(alt or '')
         scroll.set_child(pic)
         box.append(scroll)
         if caption:
@@ -652,10 +713,10 @@ class ArchaeologyReader:
         parts += entry.get('notes', [])
         parts += [r['label'] for r in entry['refs']]
         parts += [r['title'] for r in entry.get('related', [])]
-        return ' '.join(parts).lower()
+        return ' '.join(parts).casefold()
 
     def _on_search(self, search):
-        q = search.get_text().strip().lower()
+        q = search.get_text().strip().casefold()
         # Frontispiece and the reference sections aren't artifacts — hide them
         # while a query is active so the result list reads clean.
         searching = bool(q)
@@ -670,17 +731,38 @@ class ArchaeologyReader:
                 plate.set_visible(hit)
                 any_visible = any_visible or hit
             divider.set_visible(any_visible)
+        self._schedule_pump()
 
     # ── font scaling ──────────────────────────────────────────────────────────
     def apply_font_size(self, pt):
         """Set the reading text at the app's reading font size. Called on
         render and whenever the pane's appearance changes."""
-        if not pt:
+        if not pt or pt == self._font_pt:
             return
-        sel = ', '.join('.' + c for c in sorted(_READING))
+        self._font_pt = pt
+        scope = f'.{self._scope_class}'
+        sel = ', '.join(f'{scope} .{c}' for c in sorted(_READING))
         rules = [f'{sel} {{ font-size: {pt}pt; }}']
-        rules += [f'.{c} {{ font-size: {pt * k:.1f}pt; }}' for c, k in _TITLES.items()]
-        self._font_provider.load_from_data('\n'.join(rules).encode())
+        rules += [f'{scope} .{c} {{ font-size: {pt * k:.1f}pt; }}'
+                  for c, k in _TITLES.items()]
+        self._font_provider.load_from_string('\n'.join(rules))
+        self._attach_font_provider()
+
+    def _attach_font_provider(self):
+        if self._provider_display is not None or not self._font_pt:
+            return
+        display = self._root.get_display() or Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display, self._font_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+            self._provider_display = display
+
+    def _detach_font_provider(self):
+        if self._provider_display is not None:
+            Gtk.StyleContext.remove_provider_for_display(
+                self._provider_display, self._font_provider)
+            self._provider_display = None
 
     # ── contents jump ─────────────────────────────────────────────────────────
     def _build_contents(self, doc):
@@ -709,6 +791,16 @@ class ArchaeologyReader:
         self._contents_pop.set_child(box)
 
     # ── photographs, decoded only where the reader can see them ───────────
+    def _schedule_pump(self):
+        if self._pump_idle:
+            return
+        self._pump_idle = GLib.idle_add(self._run_pump_idle)
+
+    def _run_pump_idle(self):
+        self._pump_idle = 0
+        self._pump_images()
+        return GLib.SOURCE_REMOVE
+
     def _pump_images(self):
         """Load the plates in view, drop the ones long out of it.
 
@@ -726,6 +818,8 @@ class ArchaeologyReader:
         middle = top + page / 2
         want = []
         for plate, pic, path in self._lazy:
+            if not plate.get_visible():
+                continue
             ok, rect = plate.compute_bounds(self._page)
             if not ok:
                 continue
@@ -740,7 +834,7 @@ class ArchaeologyReader:
         # Nearest the middle of the view first, so what the reader is looking
         # at arrives before what is merely close.
         want.sort(key=lambda w: w[0])
-        self._to_load = [(pic, path) for _d, pic, path in want]
+        self._to_load = deque((pic, path) for _d, pic, path in want)
         if self._to_load and self._load_source == 0:
             self._load_source = GLib.idle_add(self._load_one)
 
@@ -753,33 +847,60 @@ class ArchaeologyReader:
         back between files, so the gallery fills in while it moves.
         """
         while self._to_load:
-            pic, path = self._to_load.pop(0)
+            pic, path = self._to_load.popleft()
             if pic.get_paintable() is None:
                 pic.set_filename(path)
-                return True
+                return GLib.SOURCE_CONTINUE
         self._load_source = 0
-        return False
+        return GLib.SOURCE_REMOVE
+
+    def _reveal_for_navigation(self, target):
+        """Clear an active search filter if it is hiding the jump target."""
+        if not target.get_visible() and self._search.get_text():
+            self._search.set_text('')
+            # GtkSearchEntry debounces search-changed (~150ms), so apply the
+            # clear immediately before the jump/scroll timer computes bounds.
+            self._on_search(self._search)
 
     def _jump(self, chapter_id):
         self._contents_pop.popdown()
         anchor = self._chapter_anchors.get(chapter_id)
         if anchor is None:
             return
+        self._reveal_for_navigation(anchor)
+        if self._jump_idle:
+            GLib.source_remove(self._jump_idle)
 
         def scroll():
+            self._jump_idle = 0
             ok, rect = anchor.compute_bounds(self._page)
             if ok:
                 self._scroller.get_vadjustment().set_value(rect.get_y())
-            return False
+            return GLib.SOURCE_REMOVE
 
         # Defer so a freshly-realised layout has valid bounds.
-        GLib.idle_add(scroll)
+        self._jump_idle = GLib.idle_add(scroll)
 
     def _cancel_scroll_timer(self):
-        if self._scroll_timer is not None:
+        if self._scroll_timer:
             GLib.source_remove(self._scroll_timer)
-            self._scroll_timer = None
+            self._scroll_timer = 0
         self._scroll_target = None
+
+    def _clear_flash(self):
+        if self._flash_timer:
+            GLib.source_remove(self._flash_timer)
+            self._flash_timer = 0
+        if self._flash_widget is not None:
+            self._flash_widget.remove_css_class('stone-flash')
+            self._flash_widget = None
+
+    def _end_flash(self):
+        self._flash_timer = 0
+        if self._flash_widget is not None:
+            self._flash_widget.remove_css_class('stone-flash')
+            self._flash_widget = None
+        return GLib.SOURCE_REMOVE
 
     # ── scroll to a specific artifact (from a Bible verse marker) ──────────────
     def scroll_to_verse(self, book, chapter, verse):
@@ -790,6 +911,7 @@ class ArchaeologyReader:
         w = self._verse_anchors.get((book, chapter, verse))
         if w is None:
             return
+        self._reveal_for_navigation(w)
         self._cancel_scroll_timer()
         self._scroll_target = w
         self._scroll_tries = 0
@@ -798,23 +920,24 @@ class ArchaeologyReader:
     def _do_scroll(self):
         w = self._scroll_target
         if w is None:
-            self._scroll_timer = None
-            return False
+            self._scroll_timer = 0
+            return GLib.SOURCE_REMOVE
         self._scroll_tries += 1
         ok, rect = w.compute_bounds(self._page)
         if not ok:
             if self._scroll_tries < 25:         # retry until the pane lays out
-                return True
-            self._scroll_timer = None
+                return GLib.SOURCE_CONTINUE
+            self._scroll_timer = 0
             self._scroll_target = None
-            return False
+            return GLib.SOURCE_REMOVE
         self._scroller.get_vadjustment().set_value(max(0, rect.get_y() - 8))
+        self._clear_flash()
+        self._flash_widget = w
         w.add_css_class('stone-flash')
-        GLib.timeout_add(motion.FLASH_HOLD_MS,
-                         lambda: (w.remove_css_class('stone-flash'), False)[1])
-        self._scroll_timer = None
+        self._flash_timer = GLib.timeout_add(motion.FLASH_HOLD_MS, self._end_flash)
+        self._scroll_timer = 0
         self._scroll_target = None
-        return False
+        return GLib.SOURCE_REMOVE
 
     def scroll_to_entry(self, image):
         """Scroll to a specific artifact's plate (used by the map) and flash it."""
@@ -822,6 +945,7 @@ class ArchaeologyReader:
         w = self._entry_anchors.get(image)
         if w is None:
             return
+        self._reveal_for_navigation(w)
         self._cancel_scroll_timer()
         self._scroll_target = w
         self._scroll_tries = 0
@@ -838,6 +962,8 @@ class ArchaeologyReader:
         root = self._root.get_root()
         if root is None:
             return
+        self.render()
+        self._on_map_closed(None)
         pts = [e for c in archaeology_bridge.document()['chapters']
                for e in c['entries']
                if e.get('lat') is not None and e.get('lon') is not None]
@@ -845,16 +971,18 @@ class ArchaeologyReader:
         self._map_screen = []
         self._map_hover = None
         self._map_here = self._current_entry()
+        self._map_here_pos = None
+        self._map_base_surf = None
+        self._map_base_key = None
         try:
-            self._map_pixbuf = GdkPixbuf.Pixbuf.new_from_file(
-                archaeology_bridge.map_path())
+            self._map_src = self._load_map_surface(archaeology_bridge.map_path())
         except Exception:
             _log.exception('failed to load the biblical-world map')
-            self._map_pixbuf = None
+            self._map_src = None
 
         area = Gtk.DrawingArea(hexpand=True, vexpand=True)
         area.set_draw_func(self._draw_map, None)
-        area.set_cursor(Gdk.Cursor.new_from_name('pointer', None))
+        area.set_cursor(self._pointer())
         self._map_area = area
         click = Gtk.GestureClick()
         click.connect('released', self._on_map_click)
@@ -893,6 +1021,16 @@ class ArchaeologyReader:
             self._map_area.remove_tick_callback(self._map_tick)
         self._map_tick = 0
         self._map_area = None
+        self._map_dialog = None
+        self._map_src = None
+        self._map_base_surf = None
+        self._map_base_key = None
+        self._map_points = []
+        self._map_pts_raw = []
+        self._map_screen = []
+        self._map_hover = None
+        self._map_here = None
+        self._map_here_pos = None
 
     def _current_entry(self):
         """The artifact whose plate is at the top of the viewport — used so the
@@ -904,7 +1042,7 @@ class ArchaeologyReader:
                     if e.get('lat') is not None and e.get('lon') is not None}
         best, best_y = None, -1.0
         for image, w in self._entry_anchors.items():
-            if image not in by_image:
+            if image not in by_image or not w.get_visible():
                 continue
             ok, rect = w.compute_bounds(self._page)
             if not ok:
@@ -1002,30 +1140,46 @@ class ArchaeologyReader:
         cr.move_to(x, y)
         cr.show_text(text)
 
-    def _draw_map(self, _area, cr, w, h, _data):
-        pb = self._map_pixbuf
-        if pb is None:
-            return
-        pw, ph = pb.get_width(), pb.get_height()
+    @staticmethod
+    def _load_map_surface(path):
+        tex = Gdk.Texture.new_from_filename(path)
+        dl = Gdk.TextureDownloader.new(tex)
+        dl.set_format(Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED)
+        gbytes, stride = dl.download_bytes()
+        buf = bytearray(gbytes.get_data())
+        surf = cairo.ImageSurface.create_for_data(
+            buf, cairo.FORMAT_ARGB32, tex.get_width(), tex.get_height(), stride)
+        return surf, buf
+
+    def _ensure_map_base(self, src_surf, w, h):
+        """Render the static base map, orientation labels, city pills, and
+        unhovered markers once per size into an offscreen surface so 60fps
+        pulse ticks and hover motion only blit it and draw overlays."""
+        key = (w, h, id(src_surf), len(self._map_points), id(self._map_here))
+        if self._map_base_surf is not None and self._map_base_key == key:
+            return self._map_base_surf
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        bcr = cairo.Context(surf)
+        pw, ph = src_surf.get_width(), src_surf.get_height()
         scale = min(w / pw, h / ph)
         dw, dh = pw * scale, ph * scale
         ox, oy = (w - dw) / 2, (h - dh) / 2
-        cr.save()
-        cr.translate(ox, oy)
-        cr.scale(scale, scale)
-        Gdk.cairo_set_source_pixbuf(cr, pb, 0, 0)
-        cr.paint()
-        cr.restore()
+        bcr.save()
+        bcr.translate(ox, oy)
+        bcr.scale(scale, scale)
+        bcr.set_source_surface(src_surf, 0, 0)
+        bcr.paint()
+        bcr.restore()
 
         # Orientation labels (drawn under the markers).
         inside = (ox + 6, ox + dw - 6)
         for lat, lon, text in _SEA_LABELS:
             px, py = self._project(lon, lat, ox, oy, dw, dh)
-            self._stroked_text(cr, px, py, _(text), 13, italic=True,
+            self._stroked_text(bcr, px, py, _(text), 13, italic=True,
                                align='center', alpha=0.75, bounds=inside)
         for lat, lon, text in _REGION_LABELS:
             px, py = self._project(lon, lat, ox, oy, dw, dh)
-            self._stroked_text(cr, px, py, _(text), 13, bold=True,
+            self._stroked_text(bcr, px, py, _(text), 13, bold=True,
                                align='center', alpha=0.7, bounds=inside)
         # City labels as legible pills above their (often dense) swarm, with the
         # nearby find-count folded in so a busy spot reads as "Jerusalem · 14".
@@ -1034,41 +1188,57 @@ class ArchaeologyReader:
             n = self._nearby_count(lat, lon)
             name = _(name)
             text = f'{name} · {n}' if n >= 3 else name
-            self._pill_label(cr, px, py - 30, text, bounds=inside)
+            self._pill_label(bcr, px, py - 30, text, bounds=inside)
 
-        # Markers.
+        # Unhovered markers + hit-test screen positions.
         self._map_screen = []
+        self._map_here_pos = None
         for lat, lon, jx, jy, e in self._map_points:
             bx, by = self._project(lon, lat, ox, oy, dw, dh)
             px, py = bx + jx, by + jy
             self._map_screen.append((px, py, e))
-            hovered = e is self._map_hover
-            rr, ir = (7.5, 5.0) if hovered else (5.5, 3.4)
-            cr.set_source_rgba(1, 1, 1, 0.96)             # white ring
-            cr.arc(px, py, rr, 0, 6.2831853)
-            cr.fill()
-            cr.set_source_rgba(0.70, 0.42, 0.26, 1)       # clay dot
-            cr.arc(px, py, ir, 0, 6.2831853)
-            cr.fill()
+            if e is self._map_here:
+                self._map_here_pos = (px, py)
+            bcr.set_source_rgba(1, 1, 1, 0.96)             # white ring
+            bcr.arc(px, py, 5.5, 0, 6.2831853)
+            bcr.fill()
+            bcr.set_source_rgba(0.70, 0.42, 0.26, 1)       # clay dot
+            bcr.arc(px, py, 3.4, 0, 6.2831853)
+            bcr.fill()
+
+        self._map_base_surf = surf
+        self._map_base_key = key
+        return surf
+
+    def _draw_map(self, _area, cr, w, h, _data):
+        if self._map_src is None or w <= 0 or h <= 0:
+            return
+        surf = self._ensure_map_base(self._map_src[0], w, h)
+        cr.set_source_surface(surf, 0, 0)
+        cr.paint()
 
         # "You are here" ring on the currently-read artifact (gentle pulse).
-        if self._map_here is not None:
-            for px, py, e in self._map_screen:
-                if e is self._map_here:
-                    pulse = 0.5
-                    if self._map_tick:
-                        t = GLib.get_monotonic_time() / 1e6
-                        pulse = 0.5 + 0.5 * math.sin(t * 3.0)
-                    cr.set_source_rgba(0.20, 0.52, 0.89, 0.85)
-                    cr.set_line_width(2.5)
-                    cr.arc(px, py, 11 + 3 * pulse, 0, 6.2831853)
-                    cr.stroke()
-                    break
+        if self._map_here_pos is not None:
+            px, py = self._map_here_pos
+            pulse = 0.5
+            if self._map_tick:
+                t = GLib.get_monotonic_time() / 1e6
+                pulse = 0.5 + 0.5 * math.sin(t * 3.0)
+            cr.set_source_rgba(0.20, 0.52, 0.89, 0.85)
+            cr.set_line_width(2.5)
+            cr.arc(px, py, 11 + 3 * pulse, 0, 6.2831853)
+            cr.stroke()
 
-        # Hover name card (drawn last, on top of everything).
+        # Hovered marker + name card (drawn last, on top of everything).
         if self._map_hover is not None:
             for px, py, e in self._map_screen:
                 if e is self._map_hover:
+                    cr.set_source_rgba(1, 1, 1, 0.96)
+                    cr.arc(px, py, 7.5, 0, 6.2831853)
+                    cr.fill()
+                    cr.set_source_rgba(0.70, 0.42, 0.26, 1)
+                    cr.arc(px, py, 5.0, 0, 6.2831853)
+                    cr.fill()
                     self._draw_name_card(cr, px, py, e, w, h)
                     break
 
@@ -1083,10 +1253,11 @@ class ArchaeologyReader:
         cw = max(tw, pw_) + 22
         ch = 44 if place else 28
         # Prefer above the marker; flip below / clamp to stay on screen.
-        cx = min(max(px - cw / 2, 6), w - cw - 6)
+        cx = max(6, min(px - cw / 2, w - cw - 6))
         cy = py - ch - 14
         if cy < 6:
             cy = py + 16
+        cy = max(6, min(cy, h - ch - 6))
         self._rounded_rect(cr, cx, cy, cw, ch, 8)
         cr.set_source_rgba(0.12, 0.10, 0.09, 0.92)
         cr.fill()
@@ -1194,6 +1365,7 @@ class ArchaeologyReader:
         if root is None:
             return
         self.render()
+        self._on_tl_closed(None)
         items = []
         for c in archaeology_bridge.document()['chapters']:
             for e in c['entries']:
@@ -1204,29 +1376,47 @@ class ArchaeologyReader:
         self._tl_points = items
         self._tl_screen = []
         self._tl_hover = None
+        self._tl_base_surf = None
+        self._tl_base_key = None
 
         area = Gtk.DrawingArea(hexpand=True, vexpand=True)
         area.set_draw_func(self._draw_timeline, None)
-        area.set_cursor(Gdk.Cursor.new_from_name('pointer', None))
+        area.set_cursor(self._pointer())
         self._tl_area = area
         click = Gtk.GestureClick()
         click.connect('released', self._on_tl_click)
         area.add_controller(click)
-        motion = Gtk.EventControllerMotion()
-        motion.connect('motion', self._on_tl_motion)
-        motion.connect('leave', self._on_tl_leave)
-        area.add_controller(motion)
+        hover = Gtk.EventControllerMotion()
+        hover.connect('motion', self._on_tl_motion)
+        hover.connect('leave', self._on_tl_leave)
+        area.add_controller(hover)
+        sm = Adw.StyleManager.get_default()
+        self._tl_dark_handler = sm.connect(
+            'notify::dark', lambda *_a: area.queue_draw())
 
         dialog = Adw.Dialog()
         dialog.set_title(_('When they date from'))
         dialog.set_content_width(1080)
         dialog.set_content_height(540)
+        dialog.connect('closed', self._on_tl_closed)
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar())
         view.set_content(area)
         dialog.set_child(view)
         self._tl_dialog = dialog
         dialog.present(root)
+
+    def _on_tl_closed(self, _dialog):
+        if self._tl_dark_handler:
+            Adw.StyleManager.get_default().disconnect(self._tl_dark_handler)
+            self._tl_dark_handler = 0
+        self._tl_dialog = None
+        self._tl_area = None
+        self._tl_points = []
+        self._tl_screen = []
+        self._tl_hover = None
+        self._tl_base_surf = None
+        self._tl_base_key = None
 
     @staticmethod
     def _year_label(yv):
@@ -1239,50 +1429,56 @@ class ArchaeologyReader:
             return _('{year} BC').format(year=-yv)
         return _('AD {year}').format(year=yv if yv > 0 else 1)
 
-    def _draw_timeline(self, _area, cr, w, h, _data):
-        items = self._tl_points
-        if not items:
-            return
+    def _ensure_timeline_base(self, items, w, h, dark):
+        key = (w, h, dark, len(items))
+        if self._tl_base_surf is not None and self._tl_base_key == key:
+            return self._tl_base_surf
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        bcr = cairo.Context(surf)
         years = [y for y, _ in items]
         lo, hi = min(years), max(years)
         span = max(hi - lo, 100)
         lo, hi = lo - span * 0.04, hi + span * 0.04
         ml, mr, axis_y = 56, 28, h - 64
         plot_w = w - ml - mr
+        if plot_w <= 0:
+            self._tl_screen = []
+            self._tl_base_surf = surf
+            self._tl_base_key = key
+            return surf
 
         def xof(year):
             return ml + (year - lo) / (hi - lo) * plot_w
 
         # Unlike the map (which sits on a dark photo), the timeline sits on the
         # themed dialog background — so its grid/axis/labels follow the theme.
-        ink = (1, 1, 1) if Adw.StyleManager.get_default().get_dark() else (0, 0, 0)
+        ink = (1, 1, 1) if dark else (0, 0, 0)
 
         # Century gridlines + labels.
         step = 100 if (hi - lo) <= 1300 else 200
-        cr.set_line_width(1)
+        bcr.set_line_width(1)
         gv = math.ceil(lo / step) * step
         while gv <= hi:
             gx = xof(gv)
-            cr.set_source_rgba(*ink, 0.09)
-            cr.move_to(gx, 30)
-            cr.line_to(gx, axis_y)
-            cr.stroke()
-            self._axis_text(cr, gx, axis_y + 20, self._year_label(gv), 11,
+            bcr.set_source_rgba(*ink, 0.09)
+            bcr.move_to(gx, 30)
+            bcr.line_to(gx, axis_y)
+            bcr.stroke()
+            self._axis_text(bcr, gx, axis_y + 20, self._year_label(gv), 11,
                             ink, 0.7)
             gv += step
 
         # Axis line.
-        cr.set_source_rgba(*ink, 0.32)
-        cr.set_line_width(1.5)
-        cr.move_to(ml, axis_y)
-        cr.line_to(w - mr, axis_y)
-        cr.stroke()
+        bcr.set_source_rgba(*ink, 0.32)
+        bcr.set_line_width(1.5)
+        bcr.move_to(ml, axis_y)
+        bcr.line_to(w - mr, axis_y)
+        bcr.stroke()
 
         # Lay artifacts out in stacked lanes so close dates don't overlap.
-        self._tl_screen = []
         lanes: list[float] = []
-        rowh, base, mingap = 17, axis_y - 26, 15
-        placed = []
+        base, mingap = axis_y - 26, 15
+        lane_rows = []
         for year, e in items:
             x = xof(year)
             lane = next((i for i, lx in enumerate(lanes) if x - lx > mingap), None)
@@ -1291,27 +1487,49 @@ class ArchaeologyReader:
                 lane = len(lanes) - 1
             else:
                 lanes[lane] = x
-            placed.append((x, base - lane * rowh, e))
+            lane_rows.append((x, lane, e))
 
-        for x, y, e in placed:
+        max_lane = max((lane for _x, lane, _e in lane_rows), default=0)
+        rowh = min(17.0, max(8.0, (base - 24) / max_lane)) if max_lane else 17.0
+
+        self._tl_screen = []
+        for x, lane, e in lane_rows:
+            y = base - lane * rowh
             self._tl_screen.append((x, y, e))
-            hovered = e is self._tl_hover
-            cr.set_source_rgba(0.70, 0.42, 0.26, 0.45)   # stem to the axis
-            cr.set_line_width(1)
-            cr.move_to(x, axis_y)
-            cr.line_to(x, y)
-            cr.stroke()
-            rr, ir = (7.0, 4.5) if hovered else (5.0, 3.2)
-            cr.set_source_rgba(1, 1, 1, 0.96)
-            cr.arc(x, y, rr, 0, 6.2831853)
-            cr.fill()
-            cr.set_source_rgba(0.70, 0.42, 0.26, 1)
-            cr.arc(x, y, ir, 0, 6.2831853)
-            cr.fill()
+            bcr.set_source_rgba(0.70, 0.42, 0.26, 0.45)   # stem to the axis
+            bcr.set_line_width(1)
+            bcr.move_to(x, axis_y)
+            bcr.line_to(x, y)
+            bcr.stroke()
+            bcr.set_source_rgba(1, 1, 1, 0.96)
+            bcr.arc(x, y, 5.0, 0, 6.2831853)
+            bcr.fill()
+            bcr.set_source_rgba(0.70, 0.42, 0.26, 1)
+            bcr.arc(x, y, 3.2, 0, 6.2831853)
+            bcr.fill()
+
+        self._tl_base_surf = surf
+        self._tl_base_key = key
+        return surf
+
+    def _draw_timeline(self, _area, cr, w, h, _data):
+        items = self._tl_points
+        if not items or w <= 0 or h <= 0:
+            return
+        dark = Adw.StyleManager.get_default().get_dark()
+        surf = self._ensure_timeline_base(items, w, h, dark)
+        cr.set_source_surface(surf, 0, 0)
+        cr.paint()
 
         if self._tl_hover is not None:
             for x, y, e in self._tl_screen:
                 if e is self._tl_hover:
+                    cr.set_source_rgba(1, 1, 1, 0.96)
+                    cr.arc(x, y, 7.0, 0, 6.2831853)
+                    cr.fill()
+                    cr.set_source_rgba(0.70, 0.42, 0.26, 1)
+                    cr.arc(x, y, 4.5, 0, 6.2831853)
+                    cr.fill()
                     self._draw_name_card(cr, x, y, e, w, h)
                     break
 

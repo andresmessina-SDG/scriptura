@@ -281,3 +281,109 @@ def test_the_bible_mark_names_the_artifact():
     import archaeology_bridge as ab
     assert ab.artifact_title('2 Kings', 3, 4) == 'The Mesha Stele'
     assert ab.artifact_title('Genesis', 1, 1) == ''
+
+
+def test_artifact_title_and_verses_follow_language_switch(monkeypatch):
+    monkeypatch.setattr(ab, '_doc', None)
+    monkeypatch.setattr(ab, '_doc_lang', None)
+    monkeypatch.setattr(ab.i18n, 'current_language', lambda: 'en')
+    monkeypatch.setattr(ab, '_', str.upper)
+    assert ab.artifact_title('2 Kings', 3, 4) == 'THE MESHA STELE'
+    assert 4 in ab.verses_with_artifacts('2 Kings', 3)
+    monkeypatch.setattr(ab.i18n, 'current_language', lambda: 'ru')
+    monkeypatch.setattr(ab, '_', str.lower)
+    assert ab.artifact_title('2 Kings', 3, 4) == 'the mesha stele'
+
+
+def test_shared_verse_anchor_matches_artifact_title():
+    """When multiple plates attest the same verse (e.g. 1 Kings 9:15), the
+    Bible pane tooltip and the plate jump target must agree on the first one."""
+    import gi
+    gi.require_version('Adw', '1')
+    from gi.repository import Adw, Gdk
+    if Gdk.Display.get_default() is None:
+        pytest.skip('needs a display')
+    Adw.init()
+    import archaeology_reader as ar
+    reader = ar.ArchaeologyReader()
+    reader.render()
+    # 1 Kings 9:15 is attested by Tel Hazor, Gezer, and Megiddo.
+    first_entry = ab._index()[('1 Kings', 9, 15)]
+    assert reader._verse_anchors[('1 Kings', 9, 15)] is reader._entry_anchors[first_entry['image']]
+    # 2 Kings 18:13 is attested by Lachish Reliefs and Taylor Prism.
+    first_18 = ab._index()[('2 Kings', 18, 13)]
+    assert reader._verse_anchors[('2 Kings', 18, 13)] is reader._entry_anchors[first_18['image']]
+
+
+def test_navigation_clears_hiding_search_and_teardown_cancels_sources():
+    import gi
+    gi.require_version('Adw', '1')
+    from gi.repository import Adw, Gdk
+    if Gdk.Display.get_default() is None:
+        pytest.skip('needs a display')
+    Adw.init()
+    import archaeology_reader as ar
+    reader = ar.ArchaeologyReader()
+    reader.render()
+    reader.apply_font_size(16)
+    assert reader._provider_display is not None
+
+    # Filter to a single artifact so another artifact is hidden.
+    reader._search.set_text('mesha')
+    reader._on_search(reader._search)
+    target_img = ab.document()['chapters'][0]['entries'][0]['image']
+    assert not reader._entry_anchors[target_img].get_visible()
+    reader.scroll_to_entry(target_img)
+    assert reader._search.get_text() == ''
+    assert reader._entry_anchors[target_img].get_visible()
+    assert reader._scroll_timer != 0
+
+    # Teardown cancels timers/idles and detaches the display CSS provider.
+    reader._on_unrealize()
+    assert reader._scroll_timer == 0
+    assert reader._pump_idle == 0
+    assert reader._load_source == 0
+    assert reader._provider_display is None
+    assert reader._text_menu.get_parent() is None
+
+
+def test_map_and_timeline_cache_base_and_release_on_close():
+    cairo = pytest.importorskip('cairo')
+    import gi
+    gi.require_version('Adw', '1')
+    from gi.repository import Adw, Gdk
+    if Gdk.Display.get_default() is None:
+        pytest.skip('needs a display')
+    Adw.init()
+    import archaeology_reader as ar
+    reader = ar.ArchaeologyReader()
+    pts = [e for c in ab.document()['chapters'] for e in c['entries']
+           if e.get('lat') is not None and e.get('lon') is not None]
+    reader._map_points = reader._jitter(pts)
+    reader._map_here = pts[0]
+    reader._map_src = reader._load_map_surface(ab.map_path())
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 800, 500)
+    cr = cairo.Context(surf)
+    reader._draw_map(None, cr, 800, 500, None)
+    base1 = reader._map_base_surf
+    assert base1 is not None and reader._map_here_pos is not None
+    reader._draw_map(None, cr, 800, 500, None)
+    assert reader._map_base_surf is base1
+    reader._on_map_closed(None)
+    assert reader._map_src is None and reader._map_base_surf is None
+    assert reader._map_screen == []
+
+    items = sorted(
+        [(reader._parse_year(e['date_key']), e)
+         for c in ab.document()['chapters'] for e in c['entries']
+         if reader._parse_year(e['date_key']) is not None
+         and -1450 <= reader._parse_year(e['date_key']) <= 150],
+        key=lambda t: t[0])
+    reader._tl_points = items
+    reader._draw_timeline(None, cr, 800, 500, None)
+    tl_base = reader._tl_base_surf
+    assert tl_base is not None and len(reader._tl_screen) == len(items)
+    reader._draw_timeline(None, cr, 800, 500, None)
+    assert reader._tl_base_surf is tl_base
+    reader._on_tl_closed(None)
+    assert reader._tl_base_surf is None and reader._tl_points == []
