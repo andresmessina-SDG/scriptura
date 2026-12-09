@@ -182,3 +182,19 @@ def test_download_and_install_from_local_gz(tmp_path, monkeypatch):
     assert len(catena_bridge.lookup('John', 3, 16)) == 1
     assert prog and prog[-1] > 0
     assert not (dest.parent / (dest.name + '.gz.part')).exists()  # temp cleaned
+
+
+def test_lookup_verses_matches_single_lookup_and_handles_ranges(pack):
+    _seed(str(pack), [
+        _q('John', 3, 16, 'Later', 1500, 'Reformation'),
+        _q('John', 3, 16, 'Earliest', 220, 'Ante-Nicene'),
+        _q('John', 3, 16, 'NoDate', 9999, 'Unknown'),
+        # Pericope spanning 3:15-17
+        _q('John', 3, 15, 'Chrysostom', 390, 'Nicene', end=_enc(3, 17)),
+        _q('John', 3, 20, 'Augustine', 420, 'Nicene'),
+    ])
+    batch = catena_bridge.lookup_verses('John', 3, [15, 16, 17, 18, 20])
+    assert [v for v, _ in batch] == [15, 16, 17, 20]
+    for v, entries in batch:
+        assert entries == catena_bridge.lookup('John', 3, v)
+    assert catena_bridge.lookup_verses('John', 3, []) == []

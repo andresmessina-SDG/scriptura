@@ -387,3 +387,25 @@ def test_a_failed_safety_copy_does_not_stop_the_restore(isolated, monkeypatch):
     assert backup.restore(backup.validate(
         {'format': backup.FORMAT, 'version': 1})) == []
     assert sermons.all_sermons() == []
+
+
+def test_newest_daily_copy_missing_folder_returns_none(tmp_path):
+    assert backup.newest_daily_copy(str(tmp_path / 'does-not-exist')) is None
+
+
+def test_daily_copy_returns_path_even_if_old_prune_fails(isolated, monkeypatch):
+    folder = isolated / 'backups'
+    folder.mkdir()
+    for i in range(backup.DAILY_KEEP + 2):
+        (folder / f'{backup._DAILY_PREFIX}2026-01-{i + 1:02d}.json').write_text(
+            '{}', encoding='utf-8')
+    real_remove = backup.os.remove
+
+    def fail_old(p):
+        if '2026-01-01' in p:
+            raise PermissionError('locked')
+        return real_remove(p)
+
+    monkeypatch.setattr(backup.os, 'remove', fail_old)
+    written = backup.daily_copy(str(folder), datetime.date(2026, 2, 1))
+    assert written is not None and written.endswith('2026-02-01.json')

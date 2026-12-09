@@ -163,7 +163,10 @@ def daily_copy(folder: str | None = None,
         # DAILY_KEEP days of use, not of the calendar.
         copies = _daily_copies(folder)
         for name in copies[:-DAILY_KEEP]:
-            os.remove(os.path.join(folder, name))
+            try:
+                os.remove(os.path.join(folder, name))
+            except OSError:
+                _log.warning('could not prune old backup %s', name)
         return written
     except Exception:
         _log.exception('daily copy failed')
@@ -215,5 +218,7 @@ def safety_copy(folder: str | None = None) -> str | None:
 def newest_daily_copy(folder: str | None = None) -> str | None:
     """The most recent daily copy, or None when there is none yet."""
     folder = folder or paths.backups_dir()
+    if not os.path.isdir(folder):
+        return None
     copies = _daily_copies(folder)
     return os.path.join(folder, copies[-1]) if copies else None

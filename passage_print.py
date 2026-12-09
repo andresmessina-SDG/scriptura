@@ -92,9 +92,11 @@ class PassagePrinter:
             # breaks halve toward the end. Measured, after it did exactly
             # that.
             line_top, line_bottom = walker.get_line_yrange()
-            if line_bottom / Pango.SCALE - self._page_tops[-1] > page_height:
+            top_pt = line_top / Pango.SCALE
+            if (line_bottom / Pango.SCALE - self._page_tops[-1] > page_height
+                    and top_pt > self._page_tops[-1]):
                 # This line does not fit: it begins the next page, whole.
-                self._page_tops.append(line_top / Pango.SCALE)
+                self._page_tops.append(top_pt)
             if not walker.next_line():
                 break
         operation.set_n_pages(len(self._page_tops))

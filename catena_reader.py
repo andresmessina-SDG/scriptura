@@ -67,6 +67,9 @@ _CATEGORIES = {
 }
 _CATEGORY_ORDER = list(_CATEGORIES)
 _CATEGORY_RANK = {cat: i for i, cat in enumerate(_CATEGORY_ORDER)}
+_SENTENCE_END_RE = re.compile(r'[.!?]["”’)]?(?=\s)')
+_ALL_BOOK_SET = frozenset(sword_bridge._ALL_BOOKS) | frozenset(
+    sword_bridge.DEUTEROCANON)
 
 # Quotes longer than this get a Read more/Show less toggle (the voice shows
 # only a short preview string until expanded) so a 1,000-word Augustine
@@ -97,6 +100,11 @@ class CatenaReader:
         self._category_filter = None  # None == "All"
         self._author_query = ''  # per-figure substring filter
         self._show_all = False   # cap rendered voices until the user asks
+        self._applied_font_pt = None
+        self._places_key = None
+        self._chips_key = None
+        self._syncing_chips = False
+        self._copy_timers: dict[Gtk.Button, int] = {}
         self._build_widget()
 
     @property
@@ -176,6 +184,7 @@ class CatenaReader:
         self._font_provider = Gtk.CssProvider()
         self._list.get_style_context().add_provider(
             self._font_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._root.connect('unrealize', lambda _w: self._cancel_copy_timers())
 
     # ── public drive ──────────────────────────────────────────────────────────
 
@@ -209,12 +218,18 @@ class CatenaReader:
         """Scale the voice column from the app's reading font size (the
         .catena-* sizes are em-relative). Called on render and whenever the
         pane's appearance changes."""
-        if not pt:
+        if not pt or pt == self._applied_font_pt:
             return
+        self._applied_font_pt = pt
         self._font_provider.load_from_data(
             f'.catena-page {{ font-size: {pt}pt; }}'.encode())
 
     # ── rendering ──────────────────────────────────────────────────────────────
+
+    def _cancel_copy_timers(self):
+        for sid in self._copy_timers.values():
+            GLib.source_remove(sid)
+        self._copy_timers.clear()
 
     def _clear(self, box):
         clear_children(box)
@@ -224,12 +239,17 @@ class CatenaReader:
         # pop (verse steps, filter changes); the chip row is chrome and
         # swaps in place. First frame paints after the rebuild below, so
         # starting the fade here covers every exit path.
+        self._cancel_copy_timers()
         fade_in(self._list)
         self._clear(self._list)
-        self._clear(self._chip_box)
-        self._build_place_chips()
+        place_key = (self._book, self._chapter, self._verse)
+        if place_key != self._places_key:
+            self._places_key = place_key
+            self._build_place_chips()
 
         if not self._book:
+            self._chips_key = None
+            self._clear(self._chip_box)
             self._header.set_text(_('Historical Commentaries'))
             self._search_btn.set_visible(False)
             self._list.append(self._status(
@@ -242,16 +262,17 @@ class CatenaReader:
         n = len(self._entries)
         self._search_btn.set_visible(n > _AUTHOR_FILTER_MIN)
 
+        q = self._author_query
         shown = [
             e for e in self._entries
             if (self._category_filter is None
                 or e['category'] == self._category_filter)
-            and (not self._author_query
-                 or self._author_query in e['author'].lower()
-                 or self._author_query in _author_name(e['author']).lower())
+            and (not q
+                 or q in e['author'].casefold()
+                 or q in _author_name(e['author']).casefold())
         ]
 
-        filtering = self._category_filter is not None or bool(self._author_query)
+        filtering = self._category_filter is not None or bool(q)
         if not n:
             self._header.set_text(ref)
         else:
@@ -287,12 +308,13 @@ class CatenaReader:
             return
 
         display = shown if self._show_all else shown[:_VOICE_CAP]
+        sermon = sermons.most_recent()
         prev_cat = None
         for e in display:
             if e['category'] != prev_cat:
                 self._list.append(self._category_header(e['category']))
                 prev_cat = e['category']
-            self._list.append(self._voice(e))
+            self._list.append(self._voice(e, sermon))
 
         if len(shown) > len(display):
             more = Gtk.Button(label=ngettext(
@@ -303,26 +325,52 @@ class CatenaReader:
             self._list.append(more)
 
     def _build_chips(self):
-        present = {e['category'] for e in self._entries}
+        present = frozenset(e['category'] for e in self._entries)
         if len(present) <= 1:
+            self._chips_key = None
+            self._clear(self._chip_box)
             self._chip_box.set_visible(False)
             return
         self._chip_box.set_visible(True)
+        chips_key = (present, current_language())
+        if chips_key == self._chips_key:
+            self._sync_chip_states()
+            return
+        self._chips_key = chips_key
+        self._clear(self._chip_box)
         ordered = ['All'] + [c for c in _CATEGORY_ORDER if c in present]
-        for value in ordered:
-            label = _('All') if value == 'All' else _category_name(value)
-            chip = Gtk.ToggleButton(label=label)
-            chip.add_css_class('catena-chip')
-            active = (value == 'All' and self._category_filter is None) \
-                or (value == self._category_filter)
-            if active:
-                chip.set_active(True)
-            chip.connect('toggled', self._on_chip_toggled, value)
-            # Each chip filters the commentary list below it; without the
-            # relation AT sees an unattached toggle.
-            a11y.set_role(chip, Gtk.AccessibleRole.RADIO)
-            a11y.controls(chip, self._list)
-            self._chip_box.append(chip)
+        self._syncing_chips = True
+        try:
+            for value in ordered:
+                label = _('All') if value == 'All' else _category_name(value)
+                chip = Gtk.ToggleButton(label=label)
+                chip._cat_value = value
+                chip.add_css_class('catena-chip')
+                active = (value == 'All' and self._category_filter is None) \
+                    or (value == self._category_filter)
+                if active:
+                    chip.set_active(True)
+                chip.connect('toggled', self._on_chip_toggled, value)
+                # Each chip filters the commentary list below it; without the
+                # relation AT sees an unattached toggle.
+                a11y.set_role(chip, Gtk.AccessibleRole.RADIO)
+                a11y.controls(chip, self._list)
+                self._chip_box.append(chip)
+        finally:
+            self._syncing_chips = False
+
+    def _sync_chip_states(self):
+        want = 'All' if self._category_filter is None else self._category_filter
+        self._syncing_chips = True
+        try:
+            child = self._chip_box.get_first_child()
+            while child is not None:
+                active = getattr(child, '_cat_value', None) == want
+                if child.get_active() != active:
+                    child.set_active(active)
+                child = child.get_next_sibling()
+        finally:
+            self._syncing_chips = False
 
     def _build_place_chips(self):
         self._clear(self._place_box)
@@ -354,12 +402,17 @@ class CatenaReader:
             self._place_box.append(chip)
 
     def _on_place_chip(self, _btn, place):
+        root = self._root.get_root()
+        if root is None:
+            return
         # Imported here, not at module top: imagery_reader pulls in the zoom
         # viewer machinery, which the catena pane otherwise never needs.
         from imagery_reader import present_place_dialog
-        present_place_dialog(self._root.get_root(), place)
+        present_place_dialog(root, place)
 
     def _on_chip_toggled(self, chip, value):
+        if self._syncing_chips:
+            return
         if not chip.get_active():
             # Keep exactly one chip active: re-press if the user untoggled it.
             current = ('All' if self._category_filter is None
@@ -390,7 +443,7 @@ class CatenaReader:
         self._search_btn.set_active(False)   # Esc folds the filter away
 
     def _on_author_search(self, entry):
-        q = entry.get_text().strip().lower()
+        q = entry.get_text().strip().casefold()
         if q == self._author_query:
             return  # guard the programmatic clear in render_for
         self._author_query = q
@@ -412,7 +465,7 @@ class CatenaReader:
             box.append(sub)
         return box
 
-    def _voice(self, e):
+    def _voice(self, e, sermon=None):
         """One voice of the catena — the author eyebrow (with year and the
         copy action), the source title, and the serif quote. No card box:
         voices sit on the window background, separated by rhythm alone."""
@@ -448,7 +501,6 @@ class CatenaReader:
         head.append(copy)
         # Into the sermon being written, when there is one — the same door,
         # under the same name, as the verse menu's.
-        sermon = sermons.most_recent()
         if sermon is not None:
             label = _('Add to “{title}”').format(
                 title=sermon['title'] or _('Untitled sermon'))
@@ -553,11 +605,16 @@ class CatenaReader:
         btn.get_clipboard().set(f'{text}\n{line}')
         # Quiet confirmation: the icon flips to a check for a moment.
         btn.set_icon_name('scriptura-object-select-symbolic')
+        prev = self._copy_timers.pop(btn, 0)
+        if prev:
+            GLib.source_remove(prev)
 
         def _restore():
-            btn.set_icon_name('scriptura-edit-copy-symbolic')
+            self._copy_timers.pop(btn, None)
+            if btn.get_parent() is not None:
+                btn.set_icon_name('scriptura-edit-copy-symbolic')
             return GLib.SOURCE_REMOVE
-        GLib.timeout_add(1200, _restore)
+        self._copy_timers[btn] = GLib.timeout_add(1200, _restore)
 
     def _status(self, title, detail):
         page = Adw.StatusPage()
@@ -575,7 +632,7 @@ def _preview(text):
     ellipsis when the final sentence break comes too early. A sentence-ended
     preview keeps its own punctuation and no ellipsis."""
     cut = text[:_PREVIEW_CHARS]
-    ends = [m.end() for m in re.finditer(r'[.!?]["”’)]?(?=\s)', cut)]
+    ends = [m.end() for m in _SENTENCE_END_RE.finditer(cut)]
     if ends and ends[-1] >= int(_PREVIEW_CHARS * 0.6):
         return cut[:ends[-1]].rstrip()
     # The word cut sheds any clause punctuation it landed on ("flesh,…" —
@@ -600,7 +657,7 @@ def _author_name(name):
     """An author as the reader's language names them. A Bible book quoted as
     a voice takes the app's own book name; anyone else, the name in
     data/author_names, or the English where that has none."""
-    if name in sword_bridge._ALL_BOOKS or name in sword_bridge.DEUTEROCANON:
+    if name in _ALL_BOOK_SET:
         return book_label(name)
     return catena_bridge.author_name(name, current_language())
 

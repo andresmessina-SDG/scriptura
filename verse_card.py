@@ -22,6 +22,7 @@ reading pane, so exporting a card can never disturb the scroll invariant.
 from __future__ import annotations
 
 import io
+import os
 
 import cairo
 import gi
@@ -75,6 +76,8 @@ READABLE = 0.03
 
 def _rgb(hex_colour: str) -> tuple[float, float, float]:
     h = hex_colour.lstrip('#')
+    if len(h) != 6:
+        raise ValueError(f'expected 6 hex digits, got {hex_colour!r}')
     return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))  # type: ignore
 
 
@@ -157,26 +160,31 @@ def _fit(ctx, text, width, max_height, start, floor=16):
     60-verse selection set 1080px of type into a 1080px card; a whole Psalm
     119 set 3168px). An ellipsis at least says there is more.
     """
-    def fits(px):
-        layout = _layout(ctx, text, SERIF, px, width, markup=True)
-        return layout if layout.get_pixel_size().height <= max_height else None
-
-    if start > floor and (layout := fits(start)):
+    start = max(start, floor)
+    layout = _layout(ctx, text, SERIF, start, width, markup=True)
+    if layout.get_pixel_size().height <= max_height:
         return layout
-    best = fits(floor) if start > floor else None
-    if best is None:
-        layout = _layout(ctx, text, SERIF, floor, width, markup=True)
+    desc = layout.get_font_description().copy()
+
+    def fits(px):
+        desc.set_absolute_size(px * Pango.SCALE)
+        layout.set_font_description(desc)
+        return layout.get_pixel_size().height <= max_height
+
+    if start == floor or not fits(floor):
         layout.set_ellipsize(Pango.EllipsizeMode.END)
         layout.set_height(int(max_height) * Pango.SCALE)
         return layout
     low, high = floor, start             # low fits, high does not
     while high - low > 1:
         mid = (low + high) // 2
-        if (layout := fits(mid)):
-            low, best = mid, layout
+        if fits(mid):
+            low = mid
         else:
             high = mid
-    return best
+    desc.set_absolute_size(low * Pango.SCALE)
+    layout.set_font_description(desc)
+    return layout
 
 
 def _balanced(layout, width):
@@ -248,9 +256,10 @@ def shown_count(texts: list[str], shape: str = 'square',
     room = height * VERSE_SHARE - _extras(ctx, width, height, heading,
                                           original)[2]
 
+    layout = _layout(ctx, '', SERIF, px, column, markup=True)
+
     def fits(n):
-        layout = _layout(ctx, ' '.join(texts[:n]).strip(), SERIF, px, column,
-                         markup=True)
+        layout.set_markup(' '.join(texts[:n]).strip(), -1)
         return layout.get_pixel_size().height <= room
 
     if fits(len(texts)):
@@ -267,8 +276,18 @@ def shown_count(texts: list[str], shape: str = 'square',
 
 def render(path: str, **card) -> str:
     """Draw the card (see `_draw` for its fields) and write it to `path`
-    as a PNG."""
-    _draw(**card).write_to_png(path)
+    as a PNG atomically."""
+    surface = _draw(**card)
+    tmp = path + '.tmp'
+    try:
+        surface.write_to_png(tmp)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
     return path
 
 
@@ -325,9 +344,11 @@ def _draw(*, text: str, reference: str, translation: str,
     gap = int(height * 0.055)
     y = int((height - (verse_h + used + gap + ref.get_pixel_size().height)) / 2)
 
+    ink_rgb = _rgb(ink)
+
     def show(layout, alpha, x=left):
         ctx.save()
-        ctx.set_source_rgba(*_rgb(ink), alpha)
+        ctx.set_source_rgba(*ink_rgb, alpha)
         ctx.move_to(x, y)
         PangoCairo.show_layout(ctx, layout)
         ctx.restore()
@@ -350,7 +371,7 @@ def _draw(*, text: str, reference: str, translation: str,
         mark = _layout(ctx, 'SCRIPTURA', SANS, mark_px, column,
                        tracking=mark_px * 0.30)
         ctx.save()
-        ctx.set_source_rgba(*_rgb(ink), 0.45)
+        ctx.set_source_rgba(*ink_rgb, 0.45)
         ctx.move_to(left, height - margin - mark.get_pixel_size().height)
         PangoCairo.show_layout(ctx, mark)
         ctx.restore()

@@ -82,3 +82,42 @@ def test_the_handout_says_which_translation_it_is(monkeypatch, tmp_path):
     assert 'King James Version' in document
     op, _out = _export(tmp_path, [1])
     assert op.get_n_pages_to_print() == 1
+
+
+def test_oversized_first_line_does_not_create_duplicate_zero_page():
+    """If the very first line exceeds page height, begin_print must not
+    append a duplicate 0.0 page top."""
+    from types import SimpleNamespace
+    import gi
+    gi.require_version('Pango', '1.0')
+    from gi.repository import Pango
+    import passage_print
+
+    class FakeIter:
+        def __init__(self):
+            self._lines = [(0, 100 * Pango.SCALE),
+                           (100 * Pango.SCALE, 120 * Pango.SCALE)]
+            self._i = 0
+
+        def get_line_yrange(self):
+            return self._lines[self._i]
+
+        def next_line(self):
+            self._i += 1
+            return self._i < len(self._lines)
+
+    class FakeLayout:
+        def set_font_description(self, _d): pass
+        def set_width(self, _w): pass
+        def set_wrap(self, _w): pass
+        def set_text(self, _t, _l): pass
+        def get_iter(self): return FakeIter()
+
+    pages = []
+    op = SimpleNamespace(set_n_pages=lambda n: pages.append(n))
+    ctx = SimpleNamespace(create_pango_layout=lambda: FakeLayout(),
+                          get_width=lambda: 400.0, get_height=lambda: 50.0)
+    printer = passage_print.PassagePrinter('line1\nline2')
+    printer.begin_print(op, ctx)
+    assert printer._page_tops == [0.0, 100.0]
+    assert pages == [2]
