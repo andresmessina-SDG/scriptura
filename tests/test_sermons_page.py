@@ -1083,3 +1083,75 @@ def test_the_part_takes_only_a_number(isolated, display):
         assert part.get_text() == '12'
     finally:
         win.destroy()
+
+
+def test_dim_markers_skips_redundant_tag_writes_when_theme_unchanged(
+        isolated, display, monkeypatch):
+    _sower()
+    win = _open_sermons()
+    try:
+        win.select_sermon('s1')
+        ed = win._sermon_editor
+        buf = ed.body.get_buffer()
+        ed._restyle_body(buf)
+        writes = []
+        marker = ed._md_tags['md-marker']
+        orig = marker.set_property
+        monkeypatch.setattr(
+            marker, 'set_property',
+            lambda k, v: (writes.append(k), orig(k, v))[1])
+        ed._dim_markers(buf)
+        assert writes == []
+    finally:
+        win.destroy()
+
+
+def test_unknown_writing_font_falls_back_safely(isolated, display, monkeypatch):
+    import settings
+    real_get = settings.get
+    monkeypatch.setattr(settings, 'get',
+                        lambda k: 'NoSuchFont' if k == 'writing_font'
+                        else real_get(k))
+    win = _open_sermons()
+    try:
+        ed = win._sermon_editor
+        assert ed._font_label.get_label() == settings.default('writing_font')
+        ed._sync_font_choice(None)
+    finally:
+        win.destroy()
+
+
+def test_sermon_editor_shutdown_cancels_regroup_and_unselect_idles(
+        isolated, display):
+    _sower()
+    win = _open_sermons()
+    try:
+        win.select_sermon('s1')
+        ed = win._sermon_editor
+        ed._schedule_unselect_title(None)
+        ed._group_at_focus = None
+        ed.series.set_text('Parables')
+        ed._regroup_if_moved()
+        assert ed._unselect_source != 0
+        assert ed._regroup_id is not None
+        ed.shutdown()
+        assert ed._unselect_source == 0
+        assert ed._regroup_id is None
+        assert ed._delivery == (None, None)
+    finally:
+        win.destroy()
+
+
+def test_paste_html_ignored_after_editor_shutdown(isolated, display):
+    _sower()
+    win = _open_sermons()
+    try:
+        win.select_sermon('s1')
+        ed = win._sermon_editor
+        buf = ed.body.get_buffer()
+        before = buf.get_text(*buf.get_bounds(), True)
+        ed.shutdown()
+        ed._paste_html(None, b'<p><b>late paste</b></p>')
+        assert buf.get_text(*buf.get_bounds(), True) == before
+    finally:
+        win.destroy()

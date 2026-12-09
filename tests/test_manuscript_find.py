@@ -157,3 +157,20 @@ def test_replace_all_is_one_edit_and_keeps_the_cursor(bar):
     # Five letters gone before it; the word it stood on is gone too, so it
     # sits where that word began.
     assert buf.get_iter_at_mark(buf.get_insert()).get_offset() == 24
+
+
+def test_closing_find_bar_cancels_pending_edit_refresh(bar):
+    """Editing with the bar open queues an idle refresh; closing the bar
+    before that idle runs must cancel it so highlight tags are not
+    re-applied while the bar is hidden."""
+    bar.entry.set_text('grace')
+    bar.open()
+    buf = bar._buf
+    buf.insert(buf.get_end_iter(), ' Grace again.')
+    assert bar._refresh_source != 0
+    assert bar.close() is True
+    assert bar._refresh_source == 0
+    # Even if invoked directly while hidden, it must not re-apply tags.
+    bar._refresh_after_edit()
+    it = buf.get_start_iter()
+    assert not it.has_tag(bar._tag)

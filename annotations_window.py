@@ -9,7 +9,7 @@ gi.require_version('Adw', '1')
 gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gio, Gtk, Adw, GLib, Pango
 from a11y import set_accessible_label
-from i18n import _, ngettext, C_, book_label, current_language, format_date, format_short_date
+from i18n import N_, _, ngettext, C_, book_label, current_language, format_date, format_short_date
 from gtk_utils import Autosave, clear_children, file_dialog_failed
 import annotation_editors
 from annotation_editors import _HL_NAMES
@@ -54,12 +54,6 @@ _HL_DOT_CLASS = {
 # Cap the synchronous list build so a large store doesn't rebuild every rich
 # row on each filter keystroke; a footer pulls the next slice on demand.
 _RENDER_CAP = 200
-
-
-def N_(message):
-    """No-op gettext marker for strings in module-level data; translated at
-    display time via _()."""
-    return message
 
 
 # Highlight-color display names (shown as swatch tooltips), translated at
@@ -773,6 +767,9 @@ class AnnotationsWindow(Adw.Window):
         self.connect('close-request', self._on_close_request)
         self._verse_cache = {}
         self._store_reload_pending = False
+        self._store_reload_source = 0
+        self._drop_row_sources: set[int] = set()
+        self._cleaned_up = False
 
         self._build_ui()
         self._reload()
@@ -1283,15 +1280,26 @@ class AnnotationsWindow(Adw.Window):
         # made here are left alone: this window is the active one while the
         # reader types or clicks in it, and a rebuild under the cursor
         # throws their place away (see MarkEditor.write).
-        if (not self.get_visible() or self.is_active()
+        if (self._cleaned_up or not self.get_visible() or self.is_active()
                 or self._store_reload_pending):
             return
         self._store_reload_pending = True
-        GLib.idle_add(self._reload_from_store)
+        self._store_reload_source = GLib.idle_add(self._on_store_reload_idle)
+
+    def _on_store_reload_idle(self):
+        self._store_reload_source = 0
+        if self._cleaned_up:
+            self._store_reload_pending = False
+            return GLib.SOURCE_REMOVE
+        return self._reload_from_store()
 
     def _reload_from_store(self):
+        if self._store_reload_source:
+            GLib.source_remove(self._store_reload_source)
+            self._store_reload_source = 0
         self._store_reload_pending = False
-        self._reload()
+        if not self._cleaned_up:
+            self._reload()
         return GLib.SOURCE_REMOVE
 
     def _reload(self):
@@ -1378,7 +1386,7 @@ class AnnotationsWindow(Adw.Window):
         all_tags = _('All tags')
         bf_key = self._selected_book_key()
         tag_filter = self._dropdown_text(self._tag_drop) or all_tags
-        q = self._search_entry.get_text().strip().lower()
+        q = self._search_entry.get_text().strip().casefold()
         floor = self._date_floor()
 
         result = []
@@ -1410,26 +1418,8 @@ class AnnotationsWindow(Adw.Window):
                 when = _entry_date(e)
                 if not when or when < floor:
                     continue
-            if q:
-                if e['book'] is None:
-                    ref = ''
-                else:
-                    disp_book = book_label(e['book'])
-                    ref = (f'{disp_book} {e["chapter"]}'
-                           if e.get('is_chapter_note') or is_writing
-                           else f'{disp_book} {e["chapter"]}:{e["app_verse"]}')
-                haystack = ' '.join([
-                    (e['book'] or '').lower(),
-                    ref.lower(),
-                    (e['note'] or '').lower(),
-                    (e.get('title') or '').lower(),
-                    (e.get('idea') or '').lower(),
-                    _series_name(e).lower(),
-                    (e.get('body') or '').lower(),
-                    ' '.join(t.lower() for t in e.get('tags', [])),
-                ])
-                if q not in haystack:
-                    continue
+            if q and not self._entry_matches_query(e, q, is_writing):
+                continue
             result.append(e)
 
         sort = self._sort_drop.get_selected()
@@ -1509,9 +1499,14 @@ class AnnotationsWindow(Adw.Window):
 
         self._preserve = self._preserve_select
         self._preserve_select = None
-        if self._preserve is None and open_key is not None and any(
+        preserve_present = False
+        if self._preserve is not None:
+            preserve_present = any(
+                _entry_key(e) == self._preserve for e in self._filtered)
+        elif open_key is not None and any(
                 _entry_key(e) == open_key for e in self._filtered):
             self._preserve = open_key
+            preserve_present = True
 
         if not self._filtered:
             # "None yet" and "none that match" are different things to be
@@ -1544,8 +1539,6 @@ class AnnotationsWindow(Adw.Window):
         # Render the first slice. If a preserved entry (set by save/delete)
         # still exists further down, keep materialising slices until it
         # appears so the edited row stays selected after the reload.
-        preserve_present = self._preserve is not None and any(
-            _entry_key(e) == self._preserve for e in self._filtered)
         target_row = self._append_rows()
         while (target_row is None and preserve_present
                and self._shown < len(self._filtered)):
@@ -1953,33 +1946,74 @@ class AnnotationsWindow(Adw.Window):
         if self._split_view.get_collapsed():
             self._split_view.set_show_sidebar(False)
 
+    @staticmethod
+    def _entry_matches_query(e, q, is_writing):
+        """Field-by-field substring match against `q` (already casefolded),
+        checking cheap metadata before copying/folding long bodies."""
+        title = e.get('title')
+        if title and q in title.casefold():
+            return True
+        book = e['book']
+        if book is not None:
+            if q in book.casefold():
+                return True
+            disp_book = book_label(book)
+            ref = (f'{disp_book} {e["chapter"]}'
+                   if e.get('is_chapter_note') or is_writing
+                   else f'{disp_book} {e["chapter"]}:{e["app_verse"]}')
+            if q in ref.casefold():
+                return True
+        series = _series_name(e)
+        if series and q in series.casefold():
+            return True
+        idea = e.get('idea')
+        if idea and q in idea.casefold():
+            return True
+        for tag in e.get('tags', ()):
+            if q in tag.casefold():
+                return True
+        note = e['note']
+        if note and q in note.casefold():
+            return True
+        body = e.get('body')
+        if body and q in body.casefold():
+            return True
+        return False
+
     def _on_close_request(self, _win):
-        self._autosave.flush()
-        self._stop_following_store()
+        self._cleanup()
         return False
 
     def _stop_following_store(self):
         if annotations._on_change == self._on_store_saved:
             annotations.set_change_handler(None)
 
-    def destroy(self):
-        """Never leave a write armed on a window that is going away.
+    def _cleanup(self):
+        """Flush pending edits and tear down editors and idle callbacks once.
 
-        `close-request` covers the reader closing it, but not a window
-        destroyed outright — and **a GLib timeout outlives its window**, so a
-        pending write lands later, into whatever the store points at by then.
-        GTK4 has no ::destroy signal to hang this on and `unrealize` never
-        fires for a window that was never shown, so the override goes here:
-        destroy() is the one teardown path everything takes.
-
-        Flush rather than cancel: the words are the reader's, and a window
-        being taken down is not them changing their mind.
+        Called from both `close-request` (user closes the window — GTK4
+        destroys the C window without invoking Python's `destroy()` override)
+        and `destroy()` (programmatic/test teardown).
         """
+        if self._cleaned_up:
+            return
+        self._cleaned_up = True
         self._autosave.flush()
         self._stop_following_store()
+        if self._store_reload_source:
+            GLib.source_remove(self._store_reload_source)
+            self._store_reload_source = 0
+            self._store_reload_pending = False
+        for sid in list(self._drop_row_sources):
+            GLib.source_remove(sid)
+        self._drop_row_sources.clear()
         self._entry_editor.shutdown()
         self._sermon_editor.shutdown()
         self._mark_editor.shutdown()
+
+    def destroy(self):
+        """Never leave a write armed on a window that is going away."""
+        self._cleanup()
         super().destroy()
 
     #: Which editor, and which page of the stack, one row belongs to.
@@ -2115,8 +2149,19 @@ class AnnotationsWindow(Adw.Window):
             return
         if entry in self._entries:
             self._entries.remove(entry)
+        if self._cleaned_up:
+            return
         # After the selection settles: the list is mid-signal here.
-        GLib.idle_add(self._drop_row_of, entry)
+        box = [0]
+
+        def _run():
+            self._drop_row_sources.discard(box[0])
+            if self._cleaned_up:
+                return GLib.SOURCE_REMOVE
+            return self._drop_row_of(entry)
+
+        box[0] = GLib.idle_add(_run)
+        self._drop_row_sources.add(box[0])
 
     def _drop_row_of(self, entry):
         row = self._row_for_entry(entry)
@@ -2268,6 +2313,8 @@ class AnnotationsWindow(Adw.Window):
         """
         self._autosave.flush()
         key = ('entry', entry_id)
+        if not any(_entry_key(e) == key for e in self._entries):
+            self._reload()
         if not any(_entry_key(e) == key for e in self._entries):
             return False
         self.set_mode('journal')
@@ -2786,7 +2833,7 @@ class AnnotationsWindow(Adw.Window):
             if file_dialog_failed(err):
                 self._toast(_('Could not open the file chooser'))
             return
-        added, failed = 0, 0
+        batch, failed = [], 0
         for i in range(files.get_n_items()):
             path = files.get_item(i).get_path()
             if not path:
@@ -2806,10 +2853,16 @@ class AnnotationsWindow(Adw.Window):
             if entry is None:
                 failed += 1
                 continue
-            journal.save(journal.new_id(), date=entry['date'],
-                         title=entry['title'], body=entry['body'],
-                         tags=entry['tags'])
-            added += 1
+            batch.append({
+                'id': journal.new_id(),
+                'date': entry['date'],
+                'title': entry['title'],
+                'body': entry['body'],
+                'tags': entry['tags'],
+            })
+        if batch:
+            journal.save_many(batch)
+        added = len(batch)
         self.set_mode('journal')
         self._reload()
         if added:
