@@ -376,3 +376,25 @@ def test_a_new_leading_is_the_systems_laid_at_it():
     moved = engraving.with_lead(engraving.systems(m, 130, _measure, 4), engraving.LEAD_MAX)
     assert [(s.top, s.words, s.bottom, s.lead) for s in at] == \
         [(s.top, s.words, s.bottom, s.lead) for s in moved]
+
+
+def test_dashed_tie_carries_across_system_break():
+    """A stanza-specific tie (tie2) at a system break carries onto the next
+    system's `before` and draws without error."""
+    import cairo
+    m = hymnal.melody(_hymn('For All the Saints'))
+    syss = engraving.systems(m, 100.0, _measure, 5)
+    assert any(s.before is not None and s.before.tie2 for s in syss[1:])
+    cr = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1200, 300))
+    for s in syss:
+        s.draw(cr, lambda *_a: None, 9)
+
+
+def test_prepared_table_does_not_alias_packed_and_even():
+    m = hymnal.melody(_hymn('Holy, Holy, Holy'))
+    prep = engraving.prepare(m, 130.0, _measure, 4)
+    packed = engraving.systems_from(prep, even=False)
+    xs_before = [[e.x for e in s.events] for s in packed]
+    even = engraving.systems_from(prep, even=True)
+    assert even
+    assert [[e.x for e in s.events] for s in packed] == xs_before

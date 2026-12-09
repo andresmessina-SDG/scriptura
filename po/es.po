@@ -11876,8 +11876,8 @@ msgstr "Buscar himnos"
 msgid "Hymns"
 msgstr "Himnos"
 
-msgid "No hymn has “{query}” in its title or first line."
-msgstr "Ningún himno tiene «{query}» en el título ni en el primer verso."
+msgid "No hymn has “{query}” in its title, first line or author."
+msgstr "Ningún himno tiene «{query}» en el título, el primer verso ni el autor."
 
 msgid "Copy the words"
 msgstr "Copiar la letra"

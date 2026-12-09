@@ -3521,11 +3521,13 @@ button.harmony-beside:checked:hover {
     padding: 0;
     min-width: 0;
 }
-/* hovered, a light on the paper's edge that fades toward the words */
-.hymn-edge.next:hover {
+/* hovered or keyboard-focused, a light on the paper's edge that fades toward the words */
+.hymn-edge.next:hover,
+.hymn-edge.next:focus-visible {
     background-image: linear-gradient(to left, alpha(currentColor, 0.06), transparent);
 }
-.hymn-edge.back:hover {
+.hymn-edge.back:hover,
+.hymn-edge.back:focus-visible {
     background-image: linear-gradient(to right, alpha(currentColor, 0.06), transparent);
 }
 .hymn-edge.next:active {

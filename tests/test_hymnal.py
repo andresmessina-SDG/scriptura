@@ -253,3 +253,21 @@ def test_a_name_a_letter_off_finds_it_where_nothing_else_does():
     # not a short word, and not where something is found as it is
     assert hymnal.search('Wats') == [] or all('wats' in h['_title'] + h['_first'] + h['_by']
                                              for h in hymnal.search('Wats'))
+
+
+def test_text_labeled_and_cleaned_credits():
+    """Hymns labelled 'Text:' in Open Hymnal keep their author and do not
+    duplicate their copyright notice into the author line."""
+    thirst = hymnal.by_id('openhymnal:281')
+    assert thirst is not None
+    assert thirst['author'] == 'Anthony Robertson'
+    assert hymnal.plain_text(thirst).count('All other rights reserved.') == 1
+    arm = hymnal.by_id('openhymnal:334')
+    assert arm is not None
+    assert arm['author'] == 'Edward H. Plumptre' and arm['year'] == '1864'
+    bianco = hymnal.by_id('openhymnal:140')
+    assert bianco is not None and bianco['author'] == 'Bianco of Siena'
+    spirit = hymnal.by_id('openhymnal:30')
+    assert spirit is not None
+    assert spirit.get('translator') == 'Catherine Winkworth'
+    assert 'by by' not in spirit.get('credit', '')

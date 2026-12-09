@@ -34,7 +34,6 @@ import cairo
 import engraving
 import hymnal
 from a11y import set_accessible_label
-from family_card import high_contrast
 from gtk_utils import clear_children
 from i18n import C_, _, book_label, ngettext
 
@@ -90,6 +89,10 @@ _OVER_TITLE, _OVER_WORDS = (0.3, 64), (0.16, 36)
 
 #: The words' line pitch in ems, whatever the face (see _leading).
 _PITCH = 1.42
+
+
+def high_contrast() -> bool:
+    return bool(Adw.StyleManager.get_default().get_high_contrast())
 
 
 def _dots() -> float:
@@ -341,32 +344,37 @@ class _Incipit(Gtk.Widget):
             self.queue_resize()
 
     def do_measure(self, orientation, _for_size):
-        mark = round(_MARK * math.sqrt(_dots()))
+        dots = _dots()
+        mark = round(_MARK * math.sqrt(dots))
         if not self.open:
             return mark, mark, -1, -1
+        space = _incipit_space(dots)
         if orientation == Gtk.Orientation.HORIZONTAL:
             # as many bars as the title leaves room for: none, the mark
-            return mark, (_INCIPIT_LONG + 1) * _incipit_space() + 1, -1, -1
-        pixels = 4 * _incipit_space() + 1
+            return mark, (_INCIPIT_LONG + 1) * space + 1, -1, -1
+        pixels = 4 * space + 1
         return pixels, pixels, -1, -1
 
     def _bars_end(self) -> float:
         """Where the last whole bar that fits ends, in pixels; 0 if none."""
         system = self._system
-        assert system is not None
+        if system is None:
+            return 0.0
         space = _incipit_space()
         room = self.get_width() - space // 2 - 1
-        ends = [e.x for e in system.events if e.kind == 'bar'] + [system.width]
+        ends = [e.x + engraving._bar_width(e.text) for e in system.events if e.kind == 'bar'] \
+            + [system.width]
         return max((x * space for x in ends if x * space <= room), default=0.0)
 
     def do_snapshot(self, snapshot):
         if not self.has_tune:
             return
         color = self.get_color()
+        dots = _dots()
         end = self._bars_end() if self.open else 0.0
         if not end:
             # a quarter note, a sloped head and its stem, at the right
-            size = round(_MARK * math.sqrt(_dots()))
+            size = round(_MARK * math.sqrt(dots))
             cr = snapshot.append_cairo(Graphene.Rect().init(0, 0, self.get_width(), self.get_height()))
             cr.translate(self.get_width() - size, (self.get_height() - size) // 2)
             cr.set_source_rgba(color.red, color.green, color.blue, color.alpha)
@@ -382,7 +390,10 @@ class _Incipit(Gtk.Widget):
             cr.line_to(size * 0.4 + size * 0.22, size * 0.05)
             cr.stroke()
             return
-        space = _incipit_space()
+        system = self._system
+        if system is None:
+            return
+        space = _incipit_space(dots)
         over = 6 * space
         # whole bars, standing at the right, by the hand that wrote them
         left = self.get_width() - (end + space // 2 + 1)
@@ -393,16 +404,15 @@ class _Incipit(Gtk.Widget):
         cr.set_source_rgba(color.red, color.green, color.blue, color.alpha)
         cr.translate(left + space // 2, 0.5)
         cr.scale(space, space)
-        system = self._system
-        assert system is not None
         system.draw(cr, lambda *_a: None, space, _STAFF_INK)
 
 
-def _incipit_space() -> int:
+def _incipit_space(dots: float | None = None) -> int:
     """An index staff's space in whole pixels, so that its lines fall on
     pixels: larger with Large Text, but less than the words beside it, which
     a row is no taller for (9 at 1.5, 10 at 2)."""
-    return max(_INCIPIT_SPACE, round(_INCIPIT_SPACE * math.sqrt(_dots())))
+    d = _dots() if dots is None else dots
+    return max(_INCIPIT_SPACE, round(_INCIPIT_SPACE * math.sqrt(d)))
 
 
 @functools.lru_cache(maxsize=512)
@@ -466,14 +476,22 @@ class _Row(Gtk.Box):
     def _hold_title(self) -> None:
         """The title keeps the room it has: the bars take what is left."""
         whole = self.title.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-        if self.title.get_width():
-            whole = min(whole, self.title.get_width())
+        # When rebound while already hovered/open, title's own width reflects
+        # the previous hymn's hold; title + incipit together hold the row's
+        # actual room, minus the note mark if this hymn has a tune.
+        span = self.title.get_width() + self.incipit.get_width()
+        if span:
+            mark = round(_MARK * math.sqrt(_dots())) if self.incipit.get_visible() else 0
+            avail = max(0, span - mark) if self.incipit.open else self.title.get_width()
+            if avail:
+                whole = min(whole, avail)
         self.title.set_size_request(whole, -1)
 
     def set_hymn(self, h: dict, letter: str, query: str, narrow: bool) -> None:
         self.letter.set_label(letter)
-        self.title.set_markup(_index_line(h, query))
-        self.set_tooltip_text('\n'.join(x for x in (h['title'], h.get('first', ''), *_meta(h)) if x))
+        meta = _meta(h)
+        self.title.set_markup(_index_line(h, query, meta))
+        self.set_tooltip_text('\n'.join(x for x in (h['title'], h.get('first', ''), *meta) if x))
         self.who.set_markup(_who(h, query))
         self.incipit.set_hymn(h)
         self.set_narrow(narrow)
@@ -599,6 +617,7 @@ class _Stand(Gtk.ScrolledWindow):
         super().__init__(vexpand=True)
         self._on_resize = on_resize
         self._size = (0, 0)
+        self._idle_id = 0
 
     def do_size_allocate(self, width, height, baseline):
         Gtk.ScrolledWindow.do_size_allocate(self, width, height, baseline)
@@ -606,9 +625,17 @@ class _Stand(Gtk.ScrolledWindow):
             self._size = (width, height)
             # ahead of the frames: an idle's own priority waits out the slide
             # that brings the page in, and the words would jump after it
-            GLib.idle_add(self._resized, priority=GLib.PRIORITY_DEFAULT)
+            if not self._idle_id:
+                self._idle_id = GLib.idle_add(self._resized, priority=GLib.PRIORITY_DEFAULT)
+
+    def do_unmap(self):
+        if self._idle_id:
+            GLib.source_remove(self._idle_id)
+            self._idle_id = 0
+        Gtk.ScrolledWindow.do_unmap(self)
 
     def _resized(self):
+        self._idle_id = 0
         self._on_resize()
         return GLib.SOURCE_REMOVE
 
@@ -622,11 +649,16 @@ class HymnalWindow(Adw.Window):
         #: (BiblePane.reading_appearance), so a hymn reads like Scripture.
         self._appearance = appearance
         self._results: list[dict] = []
+        self._entries: dict[str, _Entry] = {h['id']: _Entry(h) for h in hymnal.hymns()}
         self._narrow = False
         self._query = ''
         self._rows: set[_Row] = set()
         self._hymn: dict | None = None
         self._look: dict | None = None
+        self._size: float | None = None
+        self._stand: _Stand | None = None
+        self._refit_id = 0
+        self._leading_cache: dict[tuple[str, float], float] = {}
         #: each stanza's height and its widest line, per point of type
         self._measured: tuple[list[float], list[float]] | None = None
         #: the stand's last choice (columns, size, pages) and the room it was for
@@ -648,10 +680,12 @@ class HymnalWindow(Adw.Window):
         self.maximize()
 
         self._css = Gtk.CssProvider()
+        self._css_attached = True
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), self._css,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.connect('close-request', self._on_close_request)
+        self.connect('unrealize', lambda *_a: self._cleanup())
 
         self._toasts = Adw.ToastOverlay()
         self._nav = Adw.NavigationView()
@@ -778,7 +812,8 @@ class HymnalWindow(Adw.Window):
 
     def _refilter(self):
         self._results = hymnal.search(self._query)
-        self._model.splice(0, self._model.get_n_items(), [_Entry(h) for h in self._results])
+        self._model.splice(0, self._model.get_n_items(),
+                           [self._entries[h['id']] for h in self._results])
         n = len(self._results)
         if self._searching():
             text = ngettext('{n} hymn found', '{n} hymns found', n)
@@ -789,7 +824,7 @@ class HymnalWindow(Adw.Window):
         self._scroller.set_visible(n > 0)
         self._empty.set_visible(n == 0)
         if n == 0:
-            self._empty.set_label(_('No hymn has “{query}” in its title or first line.')
+            self._empty.set_label(_('No hymn has “{query}” in its title, first line or author.')
                                   .format(query=self._query.strip()))
         self._scroller.get_vadjustment().set_value(0)
         self._mark_letter()
@@ -897,6 +932,11 @@ class HymnalWindow(Adw.Window):
 
     def open_hymn(self, h: dict) -> None:
         self._hymn = h
+        self._stand = None
+        self._size = None
+        if self._refit_id:
+            GLib.source_remove(self._refit_id)
+            self._refit_id = 0
         self._apply_appearance()
         view = Adw.ToolbarView()
         # The whole window is the leaf: the bar is the same paper, and where
@@ -1070,16 +1110,16 @@ class HymnalWindow(Adw.Window):
             self._words.set_margin_end(0)
             self._words.append(self._music_page(parts))
             return
-        gutter = round(_GAP * size * _dots())
+        gutter = round(_GAP * size * (dots := _dots()))
         self._words.set_spacing(gutter)
         several = len(self._pages) > 1
         wide = 0
         if several and self._measured:
-            wide = math.ceil(max(self._measured[1]) * size * _dots())
+            wide = math.ceil(max(self._measured[1]) * size * dots)
         total = (columns - 1) * gutter
         room = self._stand.get_width() - 2 * _SIDE \
-            if getattr(self, '_stand', None) is not None else 0
-        gap = round(_STANZA_GAP * size * _dots())
+            if self._stand is not None else 0
+        gap = round(_STANZA_GAP * size * dots)
         if self._measured and not several:
             gap = self._open_up(parts, size)
         first = bool((self._hymn or {}).get('refrain_first'))
@@ -1101,7 +1141,7 @@ class HymnalWindow(Adw.Window):
                 if again is not None and not first:
                     col.append(again)
             if self._measured and part and not wide:
-                colw = math.ceil(max(self._measured[1][i] for i in part) * size * _dots())
+                colw = math.ceil(max(self._measured[1][i] for i in part) * size * dots)
             else:
                 colw = wide
             # no wider than the leaf: a line too long for it at MIN_PT wraps
@@ -1113,11 +1153,12 @@ class HymnalWindow(Adw.Window):
         # The numbers hang in the margin: where there is room, balance them
         # so it is the words that are centred.
         self._words.set_margin_end(
-            max(0, min(round(_HANG * size * _dots()), room - total)))
+            max(0, min(round(_HANG * size * dots), room - total)))
 
     def _music_page(self, parts: list[list[int]]) -> Gtk.Widget:
         """A page of the melody: its systems (the first of `parts`), and the
         stanzas not under them in columns below."""
+        assert self._stand is not None
         dots = _dots()
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         page.add_css_class('hymn-music')
@@ -1139,7 +1180,7 @@ class HymnalWindow(Adw.Window):
             spare = room - staff.get_content_height()
         else:
             if self._again is None:
-                gap = self._open_up(columns, self._size_now())
+                gap = self._open_up(columns, self._size_now(), heights)
             spare = self._room_h * dots - max(
                 sum(heights[i] for i in c) * size + (len(c) - 1) * gap for c in columns)
             if max(max(widths[i] for i in c) for c in columns) * size > \
@@ -1171,16 +1212,21 @@ class HymnalWindow(Adw.Window):
             page.append(verse)
         return page
 
-    def _open_up(self, parts: list[list[int]], size: float) -> int:
+    def _open_up(self, parts: list[list[int]], size: float,
+                 heights: list[float] | None = None) -> int:
         """The space between stanzas when a whole hymn is on the leaf: what
         height the words leave over goes there, up to a limit."""
-        heights = self._measured[0] if self._measured else []
+        if heights is None:
+            heights = self._measured[0] if self._measured else []
+        dots = _dots()
+        if not heights:
+            return int(_STANZA_GAP * size * dots)
         most = _STANZA_GAP_MAX * size
         for part in parts:
             if len(part) > 1:
                 spare = self._room_h - sum(heights[i] for i in part) * size
                 most = min(most, spare / (len(part) - 1))
-        return int(max(_STANZA_GAP * size, most) * _dots())
+        return int(max(_STANZA_GAP * size, most) * dots)
 
     def turn(self, step: int) -> bool:
         """To the next page (1) or the one before (-1); False if there is
@@ -1193,6 +1239,7 @@ class HymnalWindow(Adw.Window):
         return True
 
     def _show_page(self, index: int) -> None:
+        assert self._stand is not None
         self._page = index
         columns = self._planned[0] if self._planned else 1
         if self._music:
@@ -1224,15 +1271,12 @@ class HymnalWindow(Adw.Window):
     def _fit(self) -> None:
         """Choose columns and size for the window as it now is."""
         h = self._hymn
-        stand = getattr(self, '_stand', None)
+        stand = self._stand
         if h is None or stand is None or stand.get_root() is None:
             return
         width, height = stand.get_width(), stand.get_height()
         if width <= 0 or height <= 0:
             return
-        # at one size whatever the words had before, so that a hymn is always
-        # set alike in the same window
-        self._measured = self._measure(MAX_PT)
         dots = _dots()
         room_w = (width - 2 * _SIDE - MAX_COLUMNS) / dots   # less rounding up
 
@@ -1249,15 +1293,17 @@ class HymnalWindow(Adw.Window):
             size = self._verse_size(self._space)
             self._set_foot(max(s.width for s in self._systems) * self._space, leaf)
         else:
-            columns, size, pages = self._plan_exactly(room_w, room_h)
+            # Measure at one fixed size so a hymn is always set alike in the
+            # same window, and reuse that measurement if the crown is hidden.
+            max_measured = self._measure(MAX_PT)
+            columns, size, pages = self._plan_exactly(room_w, room_h, initial=max_measured)
             # Not where the opening would make a hymn turn pages: the words
             # come first.
-            if self._crown is not None and (
+            if self._crown is not None and self._measured is not None and (
                     len(pages) > 1 or max(self._measured[0], default=0) * size > room_h):
                 self._crown.set_visible(False)
                 room_h = room()
-                self._measured = self._measure(MAX_PT)
-                columns, size, pages = self._plan_exactly(room_w, room_h)
+                columns, size, pages = self._plan_exactly(room_w, room_h, initial=max_measured)
             self._set_foot(self._words_width(columns, size, pages), leaf, size)
         self._room_h = room_h
         if (columns, round(size, 1), pages, room_w, room_h) == self._planned:
@@ -1369,17 +1415,26 @@ class HymnalWindow(Adw.Window):
     def _plan_music(self, room_w: float, room_h: float) -> list[list[list[int]]]:
         """_plan_music_as(), with staves alike in how full they are where
         that turns no page more and takes nothing from their size."""
-        packed = self._plan_music_as(room_w, room_h, False)
+        assert self._melody is not None
+        melody, measure = self._melody, _word_measure(self._family())
+
+        # Share phrase tables between packed and even passes so even=True never
+        # recomputes read(), phrases(), _split() or the O(n^2) fullness table.
+        @functools.cache
+        def prepared(space: int, rows: int | tuple[int, ...], width: float) -> engraving.Prepared:
+            return engraving.prepare(melody, width / space - 1, measure, rows)
+
+        packed = self._plan_music_as(room_w, room_h, False, prepared=prepared)
         kept = self._space, self._systems, self._rest_size
         # (only at the size the staves have: it is kept at no other)
-        even = self._plan_music_as(room_w, room_h, True, self._space)
+        even = self._plan_music_as(room_w, room_h, True, self._space, prepared=prepared)
         if len(even) == len(packed) and self._space >= kept[0]:
             return even
         self._space, self._systems, self._rest_size = kept
         return packed
 
     def _plan_music_as(self, room_w: float, room_h: float, alike: bool,
-                       space: int | None = None) -> list[list[list[int]]]:
+                       space: int | None = None, prepared=None) -> list[list[list[int]]]:
         """Set the whole melody, and choose its pages: each its systems, then
         the columns of stanzas below them.
 
@@ -1395,14 +1450,19 @@ class HymnalWindow(Adw.Window):
             low = top = space
         most = min(_MAX_ROWS, engraving.most_rows(melody))
         widths = [wide] if wide <= _MUSIC_WIDE * dots else [_MUSIC_WIDE * dots, wide]
+        if prepared is None:
+            @functools.cache
+            def prepared(sp: int, rows: int | tuple[int, ...], w: float) -> engraving.Prepared:
+                return engraving.prepare(melody, w / sp - 1, measure, rows)
 
         @functools.cache
-        def laid(space: int, rows: int, width: float) -> list[engraving.System]:
-            return engraving.systems(melody, width / space - 1, measure, rows,
-                                     engraving.LEAD, even=alike)
+        def laid(space: int, rows: int | tuple[int, ...], width: float) -> list[engraving.System]:
+            return engraving.systems_from(prepared(space, rows, width),
+                                          engraving.LEAD, even=alike)
 
         @functools.cache
-        def systems(space: int, rows: int, width: float, lead: float) -> list[engraving.System]:
+        def systems(space: int, rows: int | tuple[int, ...], width: float,
+                    lead: float) -> list[engraving.System]:
             # the breaks are the same at any leading: laid once
             found = laid(space, rows, width)
             return found if lead == engraving.LEAD else engraving.with_lead(found, lead)
@@ -1500,18 +1560,37 @@ class HymnalWindow(Adw.Window):
         space = low
         for rows in range(min(most, n), 0, -1):
             groups = [tuple(under[i] for i in part) for part in _groups(n, rows)]
-            fits = []
-            for space, width, lead in itertools.product(range(top, low - 1, -1), widths, leads):
-                got = [systems(space, g, width, lead) for g in groups]
-                if max(s.width for f in got for s in f) * space > wide:
-                    continue
-                tall = max(engraving.stack(f)[1] for f in got) * space + 1
-                every = engraving.stack([s for f in got for s in f])[1] * space + 1
-                # all on one page, else each few on a page of its own
-                if every <= high or tall <= high:
-                    fits.append((every > high, -space, space, got))
-            if fits:
-                _apart, _neg, space, found = min(fits, key=lambda f: f[:2])
+            best_fit: tuple[bool, int, int, list[list[engraving.System]]] | None = None
+            for sp in range(top, low - 1, -1):
+                if best_fit is not None and not best_fit[0]:
+                    # Already fit all groups on one page at a larger space.
+                    break
+                for width in widths:
+                    # Try LEAD_MAX first; widths are identical across leads, so
+                    # an over-wide staff skips LEAD too.
+                    got_max = [systems(sp, g, width, leads[0]) for g in groups]
+                    if max(s.width for f in got_max for s in f) * sp > wide:
+                        continue
+                    for lead, got in ((leads[0], got_max),
+                                      *((l, [systems(sp, g, width, l) for g in groups])
+                                        for l in leads[1:])):
+                        every = engraving.stack([s for f in got for s in f])[1] * sp + 1
+                        if every <= high:
+                            cand = (False, -sp, sp, got)
+                            if best_fit is None or cand[:2] < best_fit[:2]:
+                                best_fit = cand
+                            break
+                        if best_fit is not None and best_fit[1] <= -sp:
+                            # Already have a paged fit at this or larger space;
+                            # only a single-page fit can beat it.
+                            continue
+                        tall = max(engraving.stack(f)[1] for f in got) * sp + 1
+                        if tall <= high:
+                            best_fit = (True, -sp, sp, got)
+                    if best_fit is not None and not best_fit[0]:
+                        break
+            if best_fit is not None:
+                _apart, _neg, space, found = best_fit
                 break
         else:
             # a melody too long for a page even with one stanza: its few
@@ -1563,7 +1642,8 @@ class HymnalWindow(Adw.Window):
     def _family(self) -> str:
         return str((self._look or {}).get('family') or 'serif')
 
-    def _plan_exactly(self, room_w: float, room_h: float, only: list[int] | None = None
+    def _plan_exactly(self, room_w: float, room_h: float, only: list[int] | None = None,
+                      initial: tuple[list[float], list[float]] | None = None
                       ) -> tuple[int, float, list[list[list[int]]]]:
         """plan(), for all the stanzas or `only` some (pages after the
         melody's, which have the refrain from the first), at a size its lines were really measured at: glyphs are
@@ -1573,6 +1653,8 @@ class HymnalWindow(Adw.Window):
         which = list(range(len(self._blocks))) if only is None else only
 
         def measure(size: float) -> tuple[list[float], list[float]]:
+            if only is None and initial is not None and size == MAX_PT:
+                return list(initial[0]), list(initial[1])
             tall, wide = ([x[i] for i in which] for x in self._measure(size))
             if only is not None and self._again is not None:
                 (high,), (across,) = self._measure(size, [self._again])
@@ -1596,10 +1678,11 @@ class HymnalWindow(Adw.Window):
             # The leaf is narrower than a line: the page has the lines it
             # wraps to as well, or a stanza would run off its foot.
             more = self._wrapped(room_w, [self._blocks[i] for i in which])
+            again_wrap = self._wrapped(room_w, [self._again])[0] if self._again is not None else 0.0
             if only is not None and self._again is not None:
-                more[0] += self._wrapped(room_w, [self._again])[0]
+                more[0] += again_wrap
             pages = _pages([h + m for h, m in zip(heights, more)], columns, size, room_h,
-                           again and again + self._wrapped(room_w, [self._again])[0])
+                           again + again_wrap if again else 0.0)
         return columns, size, [[[which[i] for i in col] for col in page] for page in pages]
 
     def _measure(self, size: float, blocks: list[Gtk.Widget] | None = None
@@ -1610,15 +1693,18 @@ class HymnalWindow(Adw.Window):
         From the type, not the widgets: a stanza on a page not shown is
         outside the window, where it has none of its style, and one whose
         style has just changed keeps the old until the next frame."""
+        dots = _dots()
         heights, widths = [], []
-        for widget, lines in self._lines(size, blocks):
-            heights.append(self._height(widget, lines, size))
-            widths.append(max((layout.get_pixel_size()[0] / _dots() / size * 1.005 + aside
+        for widget, lines in self._lines(size, blocks, dots):
+            heights.append(self._height(widget, lines, size, dots))
+            widths.append(max((layout.get_pixel_size()[0] / dots / size * 1.005 + aside
                                for layout, aside in lines), default=0.0))
         return heights, widths
 
-    def _height(self, widget: Gtk.Widget, lines: list, size: float) -> float:
+    def _height(self, widget: Gtk.Widget, lines: list, size: float,
+                dots: float | None = None) -> float:
         """A block's height per point, from its lines as _lines() has them."""
+        d = _dots() if dots is None else dots
         tall = sum(layout.get_pixel_size()[1] for layout, _aside in lines)
         labels = list(_labels(widget))
         # in ems of the words, as style.css: a heading's size and leading,
@@ -1626,22 +1712,25 @@ class HymnalWindow(Adw.Window):
         more = 0.9 * sum(lab.has_css_class('hymn-pause') for lab in labels)
         if any(lab.has_css_class('hymn-refrain-line') for lab in labels):
             more += 0.6
-        return float((tall / _dots() / size + more * 96 / 72) * 1.01)
+        return float((tall / d / size + more * 96 / 72) * 1.01)
 
     def _refrain_height(self, size: float) -> float:
         """The refrain's height per point where a page has it again; 0 if
         the hymn has none."""
         if self._again is None:
             return 0.0
-        widget, lines = next(iter(self._lines(size, [self._again])))
-        return self._height(widget, lines, size)
+        dots = _dots()
+        widget, lines = next(iter(self._lines(size, [self._again], dots)))
+        return self._height(widget, lines, size, dots)
 
-    def _lines(self, size: float, blocks: list[Gtk.Widget] | None = None):
+    def _lines(self, size: float, blocks: list[Gtk.Widget] | None = None,
+               dots: float | None = None):
         """Every stanza with its lines, each as (layout, aside): the line as
         it is drawn at `size`, and what stands to its left in pixels per
         point."""
+        d = _dots() if dots is None else dots
         family = self._family()
-        font = _font(family, size * 96 / 72 * _dots())
+        font = _font(family, size * 96 / 72 * d)
         italic = font.copy()
         italic.set_style(Pango.Style.ITALIC)
         leading = Pango.attr_line_height_new(self._leading(family))
@@ -1666,11 +1755,12 @@ class HymnalWindow(Adw.Window):
                  blocks: list[Gtk.Widget] | None = None) -> list[float]:
         """What each stanza's height gains, per point, from lines that wrap
         in `room_w` at MIN_PT."""
+        dots = _dots()
         out = []
-        for _widget, lines in self._lines(MIN_PT, blocks):
+        for _widget, lines in self._lines(MIN_PT, blocks, dots):
             more = 0
             for layout, aside in lines:
-                layout.set_width(int((room_w - aside * MIN_PT) * _dots() * Pango.SCALE))
+                layout.set_width(int((room_w - aside * MIN_PT) * dots * Pango.SCALE))
                 layout.set_wrap(Pango.WrapMode.WORD)
                 more += layout.get_line_count() - 1
             out.append(more * _PITCH * 96 / 72 * 1.05)
@@ -1706,13 +1796,15 @@ class HymnalWindow(Adw.Window):
         self._write_css()
         for row in getattr(self, '_rows', ()):
             row.incipit.queue_resize()
-        if getattr(self, '_stand', None) is not None:
+        if self._stand is not None:
             self._measured = None
             self._planned = None
             self._crown_wide = 0.0
-            GLib.idle_add(self._refit)
+            if not self._refit_id:
+                self._refit_id = GLib.idle_add(self._refit)
 
     def _refit(self):
+        self._refit_id = 0
         self._fit()
         return GLib.SOURCE_REMOVE
 
@@ -1720,9 +1812,9 @@ class HymnalWindow(Adw.Window):
         a = self._look
         if not a:
             return
-        size = getattr(self, '_size', None) or a.get('font_size') or 15
+        size = self._size or a.get('font_size') or 15
         gold = self._gold()
-        self._css.load_from_data((
+        self._css.load_from_string(
             '.hymn-sheet {{ background-color: {surface}; color: {ink}; }}'
             '.hymn-kicker, .hymn-title, .hymn-subject, .hymn-words, .hymn-foot, .hymn-where, '
             '.hymnal-search, .hymnal-count, .hymnal-letters, .hymnal-row, .hymnal-empty '
@@ -1733,7 +1825,7 @@ class HymnalWindow(Adw.Window):
                     gold='' if gold is None else
                     '.hymn-num, .hymnal-letter, .hymnal-letters button.now {{ color: {0}; '
                     'opacity: 1; }}'.format(gold.to_string()),
-                    size=size, leading=self._leading(a['family']))).encode())
+                    size=size, leading=self._leading(a['family'])))
 
     def _gold(self) -> Gdk.RGBA | None:
         """The drop cap's gold, cast for the paper as Today's is; none in
@@ -1750,9 +1842,21 @@ class HymnalWindow(Adw.Window):
         """The CSS line-height that sets the words at _PITCH ems in this
         face. GTK multiplies the face's own line height, which runs from
         1.1em to 1.4em, so one number cannot serve every face."""
+        key = (family, _dots())
+        cached = self._leading_cache.get(key)
+        if cached is not None:
+            return cached
         font = _font(family, 100)
         natural = self.get_pango_context().get_metrics(font, None).get_height()
-        return max(1.0, _PITCH * 100 * Pango.SCALE / natural) if natural else 1.0
+        val = max(1.0, _PITCH * 100 * Pango.SCALE / natural) if natural else 1.0
+        self._leading_cache[key] = val
+        return val
+
+    def _can_scroll(self) -> bool:
+        if self._stand is None:
+            return False
+        adj = self._stand.get_vadjustment()
+        return bool(adj.get_upper() > adj.get_page_size() + 1)
 
     def _on_key(self, _ctl, keyval, _code, state):
         ctrl = state & Gdk.ModifierType.CONTROL_MASK
@@ -1780,15 +1884,28 @@ class HymnalWindow(Adw.Window):
         if keyval in (Gdk.KEY_m, Gdk.KEY_M):
             self._show_music(not self._music)
             return True
+        if keyval == Gdk.KEY_space and not shift:
+            focus = self.get_focus()
+            if focus is not None and (
+                    isinstance(focus, _Edge)
+                    or (isinstance(focus, Gtk.Button)
+                        and bool(focus.get_state_flags() & Gtk.StateFlags.FOCUS_VISIBLE))):
+                return False
         if keyval in _NEXT_KEYS and not (keyval == Gdk.KEY_space and shift):
-            self.turn(1)
-            return True
+            if self.turn(1):
+                return True
+            return not self._can_scroll()
         if keyval in _PREV_KEYS or (keyval == Gdk.KEY_space and shift):
-            self.turn(-1)
-            return True
+            if self.turn(-1):
+                return True
+            return not self._can_scroll()
         if keyval == Gdk.KEY_Home:
             if getattr(self, '_pages', None):
                 self._show_page(0)
+            return True
+        if keyval == Gdk.KEY_End:
+            if getattr(self, '_pages', None):
+                self._show_page(len(self._pages) - 1)
             return True
         return False
 
@@ -1796,12 +1913,31 @@ class HymnalWindow(Adw.Window):
         focus = self.get_focus()
         return focus is not None and (focus == self._search or focus.is_ancestor(self._search))
 
+    def _cleanup(self) -> None:
+        if self._refit_id:
+            GLib.source_remove(self._refit_id)
+            self._refit_id = 0
+        sm = Adw.StyleManager.get_default()
+        if self._dark_handler:
+            sm.disconnect(self._dark_handler)
+            self._dark_handler = 0
+        if self._contrast_handler:
+            sm.disconnect(self._contrast_handler)
+            self._contrast_handler = 0
+        if self._dpi_handler:
+            Gtk.Settings.get_default().disconnect(self._dpi_handler)
+            self._dpi_handler = 0
+        if self._css_attached:
+            Gtk.StyleContext.remove_provider_for_display(
+                Gdk.Display.get_default(), self._css)
+            self._css_attached = False
+
+    def destroy(self):
+        self._cleanup()
+        super().destroy()
+
     def _on_close_request(self, _w):
-        Adw.StyleManager.get_default().disconnect(self._dark_handler)
-        Adw.StyleManager.get_default().disconnect(self._contrast_handler)
-        Gtk.Settings.get_default().disconnect(self._dpi_handler)
-        Gtk.StyleContext.remove_provider_for_display(
-            Gdk.Display.get_default(), self._css)
+        self._cleanup()
         return False
 
 
@@ -1841,7 +1977,7 @@ def _initial(h: dict) -> str:
     return first.upper() if first.isalpha() else '#'
 
 
-def _index_line(h: dict, query: str) -> str:
+def _index_line(h: dict, query: str, meta: tuple[str, str] | None = None) -> str:
     """A hymn in the index, as markup: the title, then in italic its first
     line, unless that begins with the title or the title is what matched.
     A text the index holds twice says what tells the two apart: the Open
@@ -1850,7 +1986,7 @@ def _index_line(h: dict, query: str) -> str:
     ("Watts, Psalm 90, part 1")."""
     line = _marked(h['title'], query)
     books = _alike().get(h['id'], ())
-    apart = GLib.markup_escape_text(_meta(h)[1]) \
+    apart = GLib.markup_escape_text((_meta(h) if meta is None else meta)[1]) \
         if (h['book'] != 'openhymnal' and books) or books.count('openhymnal') > 1 else ''
     first = re.sub(r'[,;:.]$', '', h.get('first', '')).lstrip('[')
     if h['book'] == 'openhymnal' and apart \
@@ -1867,16 +2003,20 @@ def _who(h: dict, query: str) -> str:
     shown = _by(h)
     if not hymnal.fold(query) or hymnal.match_span(shown, query) is not None:
         return _marked(shown, query)
-    name = re.sub(r'(?i)\s*\b(circa|c\.|alt\.?|and others)\b.*$', '', h.get('translator') or '')
+    name = re.sub(r'(?i)\s*\b(circa|c\.|alt\.?|and others)\b.*$', '',
+                  h.get('translator') or '').strip()
     if not name or hymnal.match_span(name, query) is None \
             or hymnal.match_span(h['title'], query) is not None \
             or hymnal.match_span(h.get('first', ''), query) is not None:
         return _marked(shown, query)
     label = _('tr. {name}')
     if len(label.format(name=name)) > _WHO_CHARS:
-        # the given names to their letters: "Catherine Winkworth", "C. Winkworth"
+        # the given names to their letters: "Catherine Winkworth", "C. Winkworth",
+        # unless the query matched a given name (keep it so the match stays bold)
         *given, last = name.split()
-        name = ' '.join([*(g[0] + '.' for g in given), last])
+        short = ' '.join([*(g[0] + '.' for g in given), last])
+        if hymnal.match_span(short, query) is not None:
+            name = short
     head, tail = label.split('{name}', 1)
     esc = GLib.markup_escape_text
     return f'{esc(head)}{_marked(name, query)}{esc(tail)}'
@@ -1903,6 +2043,7 @@ def _by(h: dict) -> str:
                 who, re.IGNORECASE):
         return _('Anonymous')
     who = _BEFORE_NAME.sub('', who)
+    who = re.sub(r'^.*?\bexpanded by\s+', '', who, flags=re.IGNORECASE)
     who = re.split(r'[,;(]|\.\s(?=\s|These)', who)[0].strip()
     return who[:1].upper() + who[1:]
 

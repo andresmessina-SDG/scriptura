@@ -592,7 +592,7 @@ def _person(text: str) -> tuple[str, str, str]:
     first = re.split(r'(?<!\b[A-Z])\.\s+(?=[A-Z])|;\s+', text, maxsplit=1)[0]
     span = re.search(r'\((\d{3,4})\s*[-–]\s*(\d{3,4})\)', first)
     y = re.search(r'\b(1[0-9]{3}|20[0-9]{2}|[2-9][0-9]{2})\b', first)
-    who = re.sub(r',?\s*(circa\s+|c\.\s*)?\(?\b\d{3,4}\b.*$', '', first).strip(' ,')
+    who = re.sub(r',?\s*(?:circa\s+|c\.\s*|d\.\s*)?\(?\b\d{3,4}\b.*$', '', first).strip(' ,')
     who = re.sub(r',?\s*\d{1,2}\s+[A-Z][a-z]{2,8}\.?$', '', who)   # "…, 12 Oct"
     year = f'{span.group(1)}–{span.group(2)}' if span else y.group(1) if y else ''
     credit = text if text not in (who, f'{who}, {year}') else ''
@@ -826,14 +826,17 @@ def open_hymnal() -> list[dict]:
             note('recut to the metre', f'{where}: {[len(s) for s in stanzas]}')
             stanzas = even
 
-        # "Music and Setting: 'Binghamton' …" credits the tune as "Music:" does
-        words = re.search(r'Words:\s*(.*?)(?=\s+(?:(?:Music|Music and Setting|Setting|Tune|copyright):|Music \')|$)',
-                          credits, re.I)
+        # "Music and Setting: 'Binghamton' …" credits the tune as "Music:" does;
+        # two hymns label the words "Text:" rather than "Words:".
+        pre = re.split(r'\bcopyright:', credits, flags=re.I)[0]
+        words = re.search(r'(?:Words|Text):\s*(.*?)(?=\s+(?:(?:Music|Music and Setting|Setting|Tune):|Music \')|$)',
+                          pre, re.I)
         music = re.search(r"Music(?: and Setting)?(?::| (?='))\s*(.*?)(?=\s+Setting:|$)",
-                          re.split(r'\bcopyright:', credits)[0], re.I)
+                          pre, re.I)
         rights = credits.split('copyright:', 1)[1].strip() if 'copyright:' in credits else ''
         author, year, credit = _person(words.group(1)) if words else ('', '', '')
-        tr = re.search(r'\b(?:Translation|Translated|Tr\.)\s*(?:by\s+)?(?:composite\s+(?:of\s+)?)?'
+        credit = re.sub(r'\bby\s+by\b', 'by', credit)
+        tr = re.search(r'\b(?:[Tt]ranslation|[Tt]ranslated|[Tt]r\.)\s*(?:by\s+)?(?:composite\s+(?:of\s+)?)?'
                        r'([A-Z][^,;(\d]*?)\s*(?:[,;(]|\d|$)', credit)
         translator = tr.group(1).strip().rstrip('.').strip() if tr else ''
         if translator.lower().startswith(('circa', 'c ')):

@@ -13,6 +13,7 @@ ones Bravura's makers give for it.
 """
 from __future__ import annotations
 
+import bisect
 import functools
 import json
 import math
@@ -64,6 +65,8 @@ def _glyphs() -> dict:
         for op, args in re.findall(r'([MLCZ])([-\d ]*)', g['path']):
             n = [int(x) / 250 for x in args.split()]
             ops.append((op, [n[i] if i % 2 == 0 else -n[i] for i in range(len(n))]))
+        b = g['box']
+        g['bbox'] = (float(b[0]), -float(b[3]), float(b[2]), -float(b[1]))
         g['ops'] = ops
     return data
 
@@ -337,27 +340,33 @@ class System:
         if not any(ideal for _g, ideal, _x in gaps):
             return
 
-        def total(force: float) -> float:
-            return sum(max(g, force * ideal + extra) if ideal else g for g, ideal, extra in gaps)
-        lo, hi = 0.0, 1.0
-        while total(hi) < want:
-            hi *= 2
-        for _ in range(60):
-            mid = (lo + hi) / 2
-            lo, hi = (mid, hi) if total(mid) < want else (lo, mid)
+        # Piecewise-linear exact solve for total(force) == want: each
+        # stretchable gap activates at force = (g - extra) / ideal.
+        const = sum(g for g, _ideal, _x in gaps)
+        slope = 0.0
+        active = sorted(((g - extra) / ideal, g, ideal, extra)
+                        for g, ideal, extra in gaps if ideal)
+        for t, g, ideal, extra in active:
+            if t > 0 and slope > 0 and const + slope * t >= want:
+                break
+            const += extra - g
+            slope += ideal
+        hi = max(0.0, (want - const) / slope)
         new = [self.start]
         for g, ideal, extra in gaps:
             new.append(new[-1] + (max(g, hi * ideal + extra) if ideal else g))
 
-        def place(x: float) -> float:
-            """Where an old place goes: between two marks, as far along."""
-            for (a, b), (c, d) in zip(zip(marks, marks[1:]), zip(new, new[1:])):
-                if x <= b or b == marks[-1]:
-                    return c + (x - a) * ((d - c) / (b - a) if b > a else 1.0)
-            return x
+        last_seg = len(marks) - 2
         for e in self.events:
             if e.x >= self.start:
-                e.x = place(e.x)
+                k = bisect.bisect_left(marks, e.x) - 1
+                if k < 0:
+                    k = 0
+                elif k > last_seg:
+                    k = last_seg
+                a, b = marks[k], marks[k + 1]
+                c, d = new[k], new[k + 1]
+                e.x = c + (e.x - a) * ((d - c) / (b - a) if b > a else 1.0)
         self.width = width
 
     @property
@@ -494,16 +503,18 @@ class System:
         open_at: Event | None = None
         open2: Event | None = None
         running = self.before is not None and self.before.slur
+        running2 = self.before is not None and self.before.slur2
         for n, e in enumerate(notes):
             if e.shut and (open_at is not None or running):
                 part = notes[notes.index(open_at) if open_at is not None else 0:n + 1]
-                self._arc(cr, open_at, e, part, dashed=_held(part) == 'some')
+                self._arc(cr, open_at, e, part,
+                          dashed=_held(part, open_at is None) == 'some')
                 open_at, running = None, False
-            if e.shut2 and open2 is not None:
-                part = notes[notes.index(open2):n + 1]
-                if _held(part) != 'none':
+            if e.shut2 and (open2 is not None or running2):
+                part = notes[notes.index(open2) if open2 is not None else 0:n + 1]
+                if _held(part, open2 is None) != 'none':
                     self._arc(cr, open2, e, part, dashed=True)
-                open2 = None
+                open2, running2 = None, False
             if e.slur:
                 open_at = e
             if e.slur2:
@@ -512,12 +523,22 @@ class System:
             if e.tie:
                 self._arc(cr, e, nxt, [e], tie=True,
                           dashed=nxt is not None and _held([e, nxt]) == 'some')
-            elif e.tie2 and nxt is not None and _held([e, nxt]) != 'none':
+            elif e.tie2 and (nxt is None or _held([e, nxt]) != 'none'):
                 self._arc(cr, e, nxt, [e], tie=True, dashed=True)
         if open_at is not None:
-            self._arc(cr, open_at, None, notes[notes.index(open_at):])
-        if self.before is not None and self.before.tie and notes:
-            self._arc(cr, None, notes[0], notes[:1], tie=True)
+            part = notes[notes.index(open_at):]
+            self._arc(cr, open_at, None, part,
+                      dashed=len(part) > 1 and _held(part) == 'some')
+        if open2 is not None:
+            part = notes[notes.index(open2):]
+            if len(part) == 1 or _held(part) != 'none':
+                self._arc(cr, open2, None, part, dashed=True)
+        if self.before is not None and notes:
+            if self.before.tie:
+                self._arc(cr, None, notes[0], notes[:1], tie=True)
+            elif self.before.tie2 and any(_sung(notes[0], r) in ('', '_')
+                                          for r in range(len(notes[0].rows))):
+                self._arc(cr, None, notes[0], notes[:1], tie=True, dashed=True)
 
     def _arc(self, cr, a: Event | None, b: Event | None, part: list[Event],
              tie: bool = False, dashed: bool = False) -> None:
@@ -622,34 +643,43 @@ def _sung(e: Event, row: int) -> str:
     return e.rows[row if row < len(e.rows) else 0]
 
 
-def _held(part: list[Event]) -> str:
+def _held(part: list[Event], continued: bool = False) -> str:
     """Whether the stanzas hold a syllable over these notes: all, some, none."""
     rows = max(len(e.rows) for e in part)
-    held = [all(_sung(e, r) in ('', '_') for e in part[1:]) for r in range(rows)]
+    tail = part if continued else part[1:]
+    held = [all(_sung(e, r) in ('', '_') for e in tail) for r in range(rows)]
     return 'all' if all(held) else 'some' if any(held) else 'none'
 
 
-def _word_dx(events: list[Event], n: int, wide: float, row: int = 0) -> float:
-    """Where a word begins, from its note: centred under it, or, held over
-    more notes, beginning with it; a system's first at their one edge."""
-    edge = events[n].edge
+def _word_dx_next(e: Event, nxt: Event | None, wide: float, row: int = 0) -> float:
+    edge = e.edge
     if edge is not None:
         return edge
-    nxt = next((f for f in events[n + 1:] if f.kind == 'note'), None)
     if nxt is not None and _sung(nxt, row) == '_':
         return min(0.0, (_HEAD - wide) / 2 + 1.0)
     return (_HEAD - wide) / 2
 
 
+def _word_dx(events: list[Event], n: int, wide: float, row: int = 0) -> float:
+    """Where a word begins, from its note: centred under it, or, held over
+    more notes, beginning with it; a system's first at their one edge."""
+    e = events[n]
+    if e.edge is not None:
+        return e.edge
+    nxt = next((f for f in events[n + 1:] if f.kind == 'note'), None)
+    return _word_dx_next(e, nxt, wide, row)
+
+
 # ── Layout ──────────────────────────────────────────────────────────────────
 
+@functools.cache
 def _advance(length: int) -> float:
     """A note's ideal room: a third more for each doubling of its length."""
     return float(2.1 * 1.32 ** math.log2(max(length, 2) / 4))
 
 
 def lay(events: list[Event], key: int, time: str, measure: Measure,
-        said: tuple[str, ...] = ()) -> System:
+        said: tuple[str, ...] = (), *, stems: bool = True) -> System:
     """One system, its notes as close as they read well. The numbers of the
     stanzas under it stand before their words, unless they are the ones
     `said` already, by a system above."""
@@ -657,6 +687,12 @@ def lay(events: list[Event], key: int, time: str, measure: Measure,
     for e in events:
         e.edge = None
     _mark_beams(events)
+    nxt_note: list[Event | None] = [None] * len(events)
+    after_note: Event | None = None
+    for i in range(len(events) - 1, -1, -1):
+        nxt_note[i] = after_note
+        if events[i].kind == 'note':
+            after_note = events[i]
     x = 0.6 + _width('clef') + 0.7
     x += abs(key) * (1.0 if key > 0 else 0.92) + (0.5 if key else 0)
     if time:
@@ -671,9 +707,10 @@ def lay(events: list[Event], key: int, time: str, measure: Measure,
     ends, hyphens = [0.0] * rows, [False] * rows        # of each stanza's words
     head = next((n for n, e in enumerate(events) if e.kind == 'note'), None)
     if head is not None and len(events[head].rows) > 1:
-        events[head].edge = min(
-            (_word_dx(events, head, measure(t.removesuffix('-')), r)
-             for r, t in enumerate(events[head].rows) if t not in ('', '_')), default=None)
+        he, hnxt = events[head], nxt_note[head]
+        he.edge = min(
+            (_word_dx_next(he, hnxt, measure(t.removesuffix('-')), r)
+             for r, t in enumerate(he.rows) if t not in ('', '_')), default=None)
     last: Event | None = None
     end = x
     for n, e in enumerate(events):
@@ -694,13 +731,14 @@ def lay(events: list[Event], key: int, time: str, measure: Measure,
         elif left:
             x += left * 0.8
         under = []                  # (stanza, its word's place, its width)
+        nxt = nxt_note[n]
         for r in range(len(e.rows) if e.kind == 'note' else 0):
             text = e.rows[r]
             if text in ('', '_'):
                 continue
             wide = measure(text.removesuffix('-'))
             sys_.wide[n, r] = wide
-            dx = _word_dx(events, n, wide, r)
+            dx = _word_dx_next(e, nxt, wide, r)
             # one word for all the stanzas is clear of every stanza's last
             for q in range(rows) if len(e.rows) == 1 else (r,):
                 if ends[q]:
@@ -719,7 +757,8 @@ def lay(events: list[Event], key: int, time: str, measure: Measure,
                      word_end)
     if last is not None and last.kind == 'bar' and word_end > end:
         last.x += word_end - end
-    _stems(events)
+    if stems:
+        _stems(events)
     return sys_
 
 
@@ -794,6 +833,14 @@ class _Reach:
         self.move_to(x, y)
         self.move_to(x + w, y + h)
 
+    def sign_box(self, name: str, x: float, y: float) -> None:
+        x0, y0, x1, y1 = _glyphs()[name]['bbox']
+        if x + x1 >= self._left and x + x0 <= self._right:
+            if y + y0 < self.top:
+                self.top = y + y0
+            if y + y1 > self.low:
+                self.low = y + y1
+
     def _nothing(self, *_a):
         pass
 
@@ -848,16 +895,21 @@ def stack(systems: list[System], room: float = 0.0) -> tuple[list[float], float]
     return at, at[-1] + systems[-1].bottom
 
 
-def systems(melody: dict, width: float, measure: Measure,
-            stanzas: int | tuple[int, ...] = 1, lead: float = LEAD,
-            even: bool = False) -> list[System]:
-    """A whole melody in systems `width` wide, with the words of the first
-    `stanzas` under it, `lead` from one's to the next's. Lines of the words
-    are kept whole; a line too long for the width is broken at a bar. The
-    breaks are the ones that leave the systems most alike; `even`, the ones
-    that leave them most alike in how full they are, though that takes
-    more of them (Holy, Holy, Holy: a line of the words to each, not two
-    crowded into the last)."""
+@dataclass(frozen=True)
+class Prepared:
+    """Phrase table for a melody at one width and stanza set, shared between
+    packed and even break passes."""
+    melody: dict
+    width: float
+    measure: Measure
+    parts: list[list[Event]]
+    said: list[tuple[str, ...]]
+    full: dict[tuple[int, int], float]
+
+
+def prepare(melody: dict, width: float, measure: Measure,
+            stanzas: int | tuple[int, ...] = 1) -> Prepared:
+    """Split a melody into phrases and measure every valid staff span once."""
     parts: list[list[Event]] = []
     for part in phrases(read(melody, stanzas)):
         parts += _split(part, melody, width, measure)
@@ -871,14 +923,23 @@ def systems(melody: dict, width: float, measure: Measure,
     full: dict[tuple[int, int], float] = {}
     for j in range(1, n + 1):
         for i in range(j - 1, -1, -1):
-            s = lay([e for p in parts[i:j] for e in p], melody['key'],
-                    melody['time'] if i == 0 else '', measure, said[i])
-            if s.width > width and j - i > 1:
-                break
             # another stanza's music begins a staff of its own
             if any(e.part for p in parts[i + 1:j] for e in p):
                 break
+            s = lay([e for p in parts[i:j] for e in p], melody['key'],
+                    melody['time'] if i == 0 else '', measure, said[i], stems=False)
+            if s.width > width and j - i > 1:
+                break
             full[i, j] = min(1.0, s.width / width)
+    return Prepared(melody, width, measure, parts, said, full)
+
+
+def systems_from(prep: Prepared, lead: float = LEAD,
+                 even: bool = False) -> list[System]:
+    """Choose line breaks and lay out systems from a Prepared table."""
+    melody, width, measure = prep.melody, prep.width, prep.measure
+    parts, said, full = prep.parts, prep.said, prep.full
+    n = len(parts)
 
     def breaks(aim: float | None) -> list[int]:
         """The cuts, as the systems most alike; with `aim`, each as near
@@ -920,8 +981,10 @@ def systems(melody: dict, width: float, measure: Measure,
     out, j = [], n
     while j > 0:
         i = cut[j]
-        s = lay([e for p in parts[i:j] for e in p], melody['key'],
-                melody['time'] if i == 0 else '', measure, said[i])
+        # Fresh Event copies so packed and even layouts sharing `prep` never
+        # overwrite each other's coordinates.
+        s = lay([replace(e) for p in parts[i:j] for e in p], melody['key'],
+                melody['time'] if i == 0 else '', measure, said[i], stems=False)
         out.append(s)
         j = i
     out.reverse()
@@ -936,20 +999,36 @@ def systems(melody: dict, width: float, measure: Measure,
     return out
 
 
+def systems(melody: dict, width: float, measure: Measure,
+            stanzas: int | tuple[int, ...] = 1, lead: float = LEAD,
+            even: bool = False) -> list[System]:
+    """A whole melody in systems `width` wide, with the words of the first
+    `stanzas` under it, `lead` from one's to the next's. Lines of the words
+    are kept whole; a line too long for the width is broken at a bar. The
+    breaks are the ones that leave the systems most alike; `even`, the ones
+    that leave them most alike in how full they are, though that takes
+    more of them (Holy, Holy, Holy: a line of the words to each, not two
+    crowded into the last)."""
+    return systems_from(prepare(melody, width, measure, stanzas), lead, even)
+
+
 def _run_over(a: System, b: System) -> None:
     notes = [e for e in a.events if e.kind == 'note']
     slurred = False
+    slurred2 = False
     for e in notes:
         slurred = (slurred and not e.shut) or e.slur
-    if notes and (slurred or notes[-1].tie):
-        b.before = Event('note', slur=slurred, tie=notes[-1].tie)
+        slurred2 = (slurred2 and not e.shut2) or e.slur2
+    if notes and (slurred or slurred2 or notes[-1].tie or notes[-1].tie2):
+        b.before = Event('note', slur=slurred, tie=notes[-1].tie,
+                         slur2=slurred2, tie2=notes[-1].tie2)
 
 
 def _split(part: list[Event], melody: dict, width: float,
            measure: Measure) -> list[list[Event]]:
     """A line of the words that is wider than the staff, parted at a bar as
     near its middle as can be."""
-    if lay(part, melody['key'], melody['time'], measure).width <= width:
+    if lay(part, melody['key'], melody['time'], measure, stems=False).width <= width:
         return [part]
     bars = [i for i, e in enumerate(part) if e.kind == 'bar' and i + 1 < len(part)]
     bars = [i for i in bars if any(e.kind == 'note' for e in part[i + 1:])
@@ -1005,7 +1084,7 @@ def incipit(melody: dict, width: float) -> System | None:
     # full list up through index i; only the tail event's own width or un-beamed
     # flag can differ, by at most ~4.5 staff spaces). Check `lay` only near the
     # boundary instead of once per note.
-    full = lay(events, melody['key'], melody['time'], len)
+    full = lay(events, melody['key'], melody['time'], len, stems=False)
     xs = [e.x for e in full.events]
     safe_x = width - 5.0
     best: dict[str, int] = {}
@@ -1015,7 +1094,7 @@ def incipit(melody: dict, width: float) -> System | None:
         if xs[i] <= safe_x:
             best[e.kind] = i + 1
             continue
-        if lay(events[:i + 1], melody['key'], melody['time'], len).width > width:
+        if lay(events[:i + 1], melody['key'], melody['time'], len, stems=False).width > width:
             break
         best[e.kind] = i + 1
     found = events[:best['bar']] if 'bar' in best else []
@@ -1062,6 +1141,9 @@ def _triplet_groups(events: list[Event]) -> list[list[Event]]:
 
 
 def _sign(cr, name: str, x: float, y: float) -> None:
+    if isinstance(cr, _Reach):
+        cr.sign_box(name, x, y)
+        return
     for op, n in _glyphs()[name]['ops']:
         if op == 'M':
             cr.move_to(x + n[0], y + n[1])

@@ -11870,8 +11870,8 @@ msgstr "Поиск гимнов"
 msgid "Hymns"
 msgstr "Гимны"
 
-msgid "No hymn has “{query}” in its title or first line."
-msgstr "Нет гимна, в названии или первой строке которого есть «{query}»."
+msgid "No hymn has “{query}” in its title, first line or author."
+msgstr "Нет гимна, в названии, первой строке или авторе которого есть «{query}»."
 
 msgid "Copy the words"
 msgstr "Копировать слова"

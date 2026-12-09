@@ -684,3 +684,46 @@ def test_a_font_list_is_handed_to_pango_without_its_quotes_and_spaces():
 def test_a_credit_begins_with_a_capital():
     for h in hymnal.hymns():
         assert not ''.join(hw._credits(h)[0])[:1].islower(), h['id']
+
+
+def test_keyboard_scrolls_overflowing_hymn_and_respects_focused_edge(win):
+    from gi.repository import Gdk
+    h = next(x for x in hymnal.hymns() if x['title'] == 'How Firm a Foundation')
+    win.open_hymn(h)
+    win._planned = (1, hw.MIN_PT, None, 0, 0)
+    win._pages = [[[0, 1]], [[2, 3]], [[4]]]
+    win._show_page(1)
+    # Focused previous-page edge: Space must pass through rather than turn forward
+    win._edges[0].grab_focus()
+    assert not win._on_key(None, Gdk.KEY_space, 0, Gdk.ModifierType(0))
+    assert win._page == 1
+    # End jumps to the last page
+    assert win._on_key(None, Gdk.KEY_End, 0, Gdk.ModifierType(0))
+    assert win._page == 2
+    # On a single scrolling page, Down/Page_Down pass through to the scroller
+    win._pages = [[[0, 1, 2, 3, 4]]]
+    win._show_page(0)
+    win._stand.get_vadjustment().configure(0, 0, 900, 20, 400, 400)
+    assert not win._on_key(None, Gdk.KEY_Down, 0, Gdk.ModifierType(0))
+    assert not win._on_key(None, Gdk.KEY_Page_Down, 0, Gdk.ModifierType(0))
+
+
+def test_destroy_disconnects_singleton_handlers():
+    from gi.repository import Adw, GObject
+    w = hw.HymnalWindow(on_navigate=lambda *a: None,
+                        appearance=lambda: {'surface': '#f7f4ee', 'ink': '#2b2722',
+                                            'family': 'serif', 'font_size': 14})
+    sm = Adw.StyleManager.get_default()
+    st = Gtk.Settings.get_default()
+    h_dark, h_hc, h_dpi = w._dark_handler, w._contrast_handler, w._dpi_handler
+    w.destroy()
+    assert not GObject.signal_handler_is_connected(sm, h_dark)
+    assert not GObject.signal_handler_is_connected(sm, h_hc)
+    assert not GObject.signal_handler_is_connected(st, h_dpi)
+
+
+def test_translator_given_name_keeps_bold_and_luther_credit_shortened():
+    h = hymnal.by_id('openhymnal:30')
+    assert '<b>Catherine</b>' in hw._who(h, 'catherine')
+    luther = hymnal.by_id('openhymnal:150')
+    assert hw._by(luther) == 'Martin Luther'

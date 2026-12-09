@@ -126,11 +126,31 @@ def search(query: str) -> list[dict]:
     return [h for _r, _i, h in ranked]
 
 
+_CREDIT_NAME_RE = re.compile(r"\b[A-Z][A-Za-z’'-]{3,}\b")
+_CREDIT_STOP = frozenset({
+    'adapted', 'after', 'altered', 'anonymous', 'arranged', 'author',
+    'before', 'book', 'century', 'circa', 'composite', 'danish', 'english',
+    'expanded', 'french', 'german', 'greek', 'italian', 'latin', 'medieval',
+    'norwegian', 'original', 'paraphrased', 'remaining', 'stanza', 'stanzas',
+    'swedish', 'traditional', 'translated', 'translation', 'translator',
+    'unknown', 'verse', 'verses',
+})
+
+
 @functools.cache
 def _names() -> frozenset[str]:
     """Every word of the names of those who wrote and translated a hymn."""
-    return frozenset(w for h in hymns() for x in (h.get('author'), h.get('translator')) if x
-                     for w in fold(x).split() if len(w) > 3)
+    words = {w for h in hymns() for x in (h.get('author'), h.get('translator')) if x
+             for w in fold(x).split() if len(w) > 3}
+    for h in hymns():
+        credit = h.get('credit')
+        if not credit:
+            continue
+        for token in _CREDIT_NAME_RE.findall(credit):
+            w = fold(token)
+            if len(w) > 3 and w not in _CREDIT_STOP:
+                words.add(w)
+    return frozenset(words)
 
 
 def _near_names(q: str) -> set[str]:
