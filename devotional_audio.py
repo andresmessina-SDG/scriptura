@@ -111,6 +111,14 @@ _MONTHS = {m: i for i, m in enumerate(
 #: SWORD module keys that are this book. "SME" is CrossWire's own key for
 #: Spurgeon's Morning and Evening.
 _KNOWN_KEYS = {'sme'}
+_NON_ALPHA_RE = re.compile(r'[^a-z]')
+_WS_RE = re.compile(r'\s+')
+_CACHE_SAFE_RE = re.compile(r'[^A-Za-z0-9._-]')
+# Cache of parsed feed index JSON keyed by path -> ((mtime_ns, size), episodes),
+# so navigating between chapters/days does one stat instead of re-reading and
+# parsing the JSON on the UI thread.
+_index_cache: dict[str, tuple[tuple[int, int], dict]] = {}
+_index_cache_lock = threading.Lock()
 
 
 def covers_module(module_name: str) -> bool:
@@ -126,7 +134,7 @@ def covers_module(module_name: str) -> bool:
     matched nothing at all. The key is checked first; the descriptive test is
     kept for other packagings of the same book.
     """
-    n = re.sub(r'[^a-z]', '', (module_name or '').lower())
+    n = _NON_ALPHA_RE.sub('', (module_name or '').lower())
     if n in _KNOWN_KEYS:
         return True
     return 'spurgeon' in n and 'morning' in n and 'evening' in n
@@ -167,7 +175,7 @@ def _feed_items(xml: str):
         title = _ITEM_TITLE.search(block)
         url = _ITEM_URL.search(block)
         if title and url:
-            yield re.sub(r'\s+', ' ', title.group(1)).strip(), url.group(1)
+            yield _WS_RE.sub(' ', title.group(1)).strip(), url.group(1)
 
 
 def parse_psalms_feed(xml: str) -> dict[str, list[str]]:
@@ -250,11 +258,26 @@ def parse_feed(xml: str) -> dict[str, str]:
 
 
 def _load_index(feed: str = FEED_URL):
+    path = _index_path(feed)
     try:
-        with open(_index_path(feed), encoding='utf-8') as fh:
-            return json.load(fh).get('episodes', {})
+        st = os.stat(path)
+    except OSError:
+        with _index_cache_lock:
+            _index_cache.pop(path, None)
+        return {}
+    sig = (st.st_mtime_ns, st.st_size)
+    with _index_cache_lock:
+        hit = _index_cache.get(path)
+    if hit is not None and hit[0] == sig:
+        return hit[1]
+    try:
+        with open(path, encoding='utf-8') as fh:
+            episodes = json.load(fh).get('episodes', {})
     except (OSError, ValueError):
         return {}
+    with _index_cache_lock:
+        _index_cache[path] = (sig, episodes)
+    return episodes
 
 
 def _recently_refetched(feed: str = FEED_URL) -> bool:
@@ -290,14 +313,21 @@ def refresh_index(force: bool = False, feed: str = FEED_URL):
         return cached
     if not episodes:
         return cached
+    dest = _index_path(feed)
+    tmp = f'{dest}.{os.getpid()}.{threading.get_ident()}.tmp'
     try:
-        dest = _index_path(feed)
-        tmp = dest + '.tmp'
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
         with open(tmp, 'w', encoding='utf-8') as fh:
             json.dump({'feed': feed, 'episodes': episodes}, fh)
         os.replace(tmp, dest)
+        st = os.stat(dest)
+        with _index_cache_lock:
+            _index_cache[dest] = ((st.st_mtime_ns, st.st_size), episodes)
     except OSError:
-        pass
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
     return episodes
 
 
@@ -327,21 +357,22 @@ def cached_episode(url: str, sub: str = 'devotional_audio',
 
 def _cache_name(url: str) -> str:
     base = os.path.basename(url.split('?', 1)[0]) or 'episode'
-    return re.sub(r'[^A-Za-z0-9._-]', '_', base)[-64:]
+    return _CACHE_SAFE_RE.sub('_', base)[-64:]
 
 
 def fetch_episode(url: str, sub: str = 'devotional_audio',
                   name: str | None = None) -> str | None:
     """Download an episode and return its local path (or None).
 
-    Blocking — call from a task worker. Written to a .part file and renamed,
-    so an interrupted download can never be mistaken for a playable one.
+    Blocking — call from a task worker. Written to a unique .part file and
+    renamed, so an interrupted or concurrent download can never corrupt a
+    playable copy.
     """
     have = cached_episode(url, sub, name)
     if have:
         return have
     dest = os.path.join(_episode_dir(sub), name or _cache_name(url))
-    part = dest + '.part'
+    part = f'{dest}.{os.getpid()}.{threading.get_ident()}.part'
     import urllib.request
     try:
         req = urllib.request.Request(url, headers={'User-Agent': _UA})
@@ -370,25 +401,30 @@ class Player:
     aloud rather than a media library — see the Today page's own restraint.
     """
 
+    _gst_mod = None
+
     def __init__(self) -> None:
         self._pipeline = None
         self._path: str | None = None
         self._rate = 1.0
         self._volume = 1.0
 
-    @staticmethod
-    def _gst():
+    @classmethod
+    def _gst(cls):
         """The Gst module, version-pinned and initialised once.
 
         Imported here rather than at module scope so that a build without
         GStreamer still loads the app; pinned every time because an
         unversioned `from gi.repository import Gst` warns.
         """
+        if cls._gst_mod is not None:
+            return cls._gst_mod
         import gi
         gi.require_version('Gst', '1.0')
         from gi.repository import Gst
         if not Gst.is_initialized():
             Gst.init(None)
+        cls._gst_mod = Gst
         return Gst
 
     def _build(self, path: str):
@@ -401,10 +437,17 @@ class Player:
         # The named volume element is what the desktop's media bus turns
         # (mpris.py) — the reading surfaces themselves carry no volume
         # control, on the argument that volume belongs to the desktop.
-        return Gst.parse_launch(
-            f'filesrc location="{path}" ! mpegaudioparse ! mpg123audiodec'
+        # Set `location` as a property rather than interpolating `path` into
+        # parse_launch, so quotes/backslashes/spaces in cache paths stay safe.
+        pipeline = Gst.parse_launch(
+            'filesrc name=src ! mpegaudioparse ! mpg123audiodec'
             ' ! audioconvert ! volume name=level ! scaletempo'
             ' ! audioresample ! autoaudiosink')
+        src = pipeline.get_by_name('src')
+        if src is None:
+            raise RuntimeError('filesrc missing from audio pipeline')
+        src.set_property('location', path)
+        return pipeline
 
     def play(self, path: str) -> bool:
         """Start (or resume) a file. True if the pipeline took it."""
@@ -422,6 +465,7 @@ class Player:
         if pipeline is None:
             return False
         if pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+            self.stop()
             return False
         # A fresh pipeline starts at 1.0, so a chosen speed has to be asked
         # for again on every file. Measured: the seek is accepted immediately
@@ -463,13 +507,15 @@ class Player:
         changes speed through a seek carrying the rate — there is no property
         for it — which is why this restates the current position.
         """
+        if not (rate > 0):
+            return False
         Gst = self._gst()
-        self._rate = rate
+        self._rate = float(rate)
         if self._pipeline is None:
             return False
         ok, position = self._pipeline.query_position(Gst.Format.TIME)
         return bool(self._pipeline.seek(
-            rate, Gst.Format.TIME,
+            self._rate, Gst.Format.TIME,
             Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT,
             Gst.SeekType.SET, position if ok else 0, Gst.SeekType.NONE, 0))
 
@@ -550,8 +596,23 @@ class Player:
         return max(0.0, min(1.0, pos / dur))
 
     def ended(self) -> bool:
-        """Whether playback has run to the end of the file."""
-        return self._pipeline is not None and self.progress() >= 0.999
+        """Whether playback has run to the end of the file (or errored)."""
+        if self._pipeline is None:
+            return False
+        bus = self._pipeline.get_bus()
+        if bus is not None:
+            Gst = self._gst()
+            stop_types = Gst.MessageType.EOS | Gst.MessageType.ERROR
+            reached = False
+            while True:
+                msg = bus.pop()
+                if msg is None:
+                    break
+                if msg.type & stop_types:
+                    reached = True
+            if reached:
+                return True
+        return self.progress() >= 0.999
 
 
 #: Memoised: initialising GStreamer builds its plugin registry and probes

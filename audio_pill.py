@@ -73,6 +73,7 @@ FOOT_MARGIN = 16
 #: the same page.
 _paper_css = None
 _paper_applied = None
+_paper_colors = None
 
 #: The speeds offered. Bounded and few: a list long enough to scroll turns a
 #: choice into a settings page, and past 2x a reading stops being read aloud
@@ -125,6 +126,12 @@ class FootPill(Gtk.Box):
         # visibility only drops at the end of the leaving animation, so asking
         # the widget swallowed a reopen pressed during those 150ms.
         self._shown = False
+        self.connect('unrealize', self._on_unrealize)
+
+    def _on_unrealize(self, _w):
+        if self._anim is not None:
+            self._anim.pause()
+            self._anim = None
 
     # ── Arriving and leaving ─────────────────────────────────────────────
     def is_shown(self):
@@ -229,7 +236,8 @@ class AudioPill(FootPill):
         self._ref_btn = Gtk.Button(child=self._ref_lbl)
         self._ref_btn.add_css_class('flat')
         self._ref_btn.add_css_class('audio-pill-return')
-        self._ref_btn.connect('clicked', lambda _b: self._on_return())
+        self._ref_btn.connect(
+            'clicked', lambda _b: self._on_return() if self._on_return else None)
         self._len_lbl = Gtk.Label(xalign=0.0)
         self._len_lbl.add_css_class('audio-pill-length')
         line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -267,7 +275,8 @@ class AudioPill(FootPill):
         self._switch_btn.add_css_class('flat')
         self._switch_btn.add_css_class('audio-pill-switch')
         self._switch_btn.set_visible(False)
-        self._switch_btn.connect('clicked', lambda _b: self._on_switch())
+        self._switch_btn.connect(
+            'clicked', lambda _b: self._on_switch() if self._on_switch else None)
 
         self.append(self._back_btn)
         self.append(self._play_btn)
@@ -284,6 +293,13 @@ class AudioPill(FootPill):
         self._wait = DelayedPulse(show=lambda: None,
                                   tick=self._thread.pulse,
                                   hide=lambda: None)
+
+    def _on_unrealize(self, _w):
+        self._wait.stop()
+        pop = self._rate_btn.get_popover()
+        if pop is not None:
+            pop.popdown()
+        super()._on_unrealize(_w)
 
     def _build_rate_popover(self):
         """A row of the speeds, one pressed.
@@ -383,7 +399,7 @@ class AudioPill(FootPill):
         surfaces and it opens directly over the reading, so a stock grey sheet
         there would undo the whole argument for casting the pill at all.
         """
-        global _paper_css, _paper_applied
+        global _paper_css, _paper_applied, _paper_colors
         if _paper_css is None:
             _paper_css = Gtk.CssProvider()
         display = self.get_display()
@@ -391,7 +407,11 @@ class AudioPill(FootPill):
             Gtk.StyleContext.add_provider_for_display(
                 display, _paper_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             _paper_applied = display
-        _paper_css.load_from_data((
+        colors = (paper, ink)
+        if _paper_colors == colors:
+            return
+        _paper_colors = colors
+        _paper_css.load_from_string(
             f'.audio-pill {{'
             f' background-color: mix({paper}, {ink}, 0.07);'
             f' border: 1px solid alpha({ink}, 0.11);'
@@ -440,7 +460,7 @@ class AudioPill(FootPill):
             f' background-color: alpha({ink}, 0.07); }}'
             f'button.audio-rate-choice:checked {{'
             f' background-color: alpha({ink}, 0.15); }}'
-        ).encode())
+        )
 
     # ── What the pane tells it ───────────────────────────────────────────
     def set_reading(self, reference, length=''):
@@ -533,6 +553,9 @@ class AudioPill(FootPill):
         self._back_btn.set_sensitive(can_seek)
 
     def dismiss(self):
+        pop = self._rate_btn.get_popover()
+        if pop is not None:
+            pop.popdown()
         if self._shown:
             self.set_state('idle')
         super().dismiss()

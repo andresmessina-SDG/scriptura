@@ -2492,6 +2492,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         player = getattr(self, '_today_player', None)
         if player is not None and player.playing:
             player.pause()
+            if getattr(self, '_today_listen_tick', None) is not None:
+                GLib.source_remove(self._today_listen_tick)
+                self._today_listen_tick = None
             self._today_view.set_listen(self._today_listen[1])
             mpris.update(getattr(self, '_today_media', None))
             return

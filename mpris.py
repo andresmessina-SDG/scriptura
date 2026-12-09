@@ -149,6 +149,7 @@ class _Bus:
         just as well with no desktop listening."""
         if self._connection is not None:
             return True
+        connection: Gio.DBusConnection | None = None
         try:
             connection = Gio.bus_get_sync(Gio.BusType.SESSION, None)
             node = Gio.DBusNodeInfo.new_for_xml(_XML)
@@ -159,6 +160,13 @@ class _Bus:
             self._name_id = Gio.bus_own_name_on_connection(
                 connection, BUS_NAME, Gio.BusNameOwnerFlags.NONE, None, None)
         except Exception:
+            if connection is not None:
+                for reg_id in self._registrations:
+                    try:
+                        connection.unregister_object(reg_id)
+                    except Exception:
+                        pass
+            self._registrations.clear()
             return False
         self._connection = connection
         return True
@@ -181,19 +189,9 @@ class _Bus:
     def is_current(self, reading: Reading | None) -> bool:
         return self._reading is reading
 
-    def changed(self) -> None:
-        """Restate what the desktop shows. Everything here is answered from
-        the player on demand, so this only has to say *that* it changed."""
+    def _emit_properties(self, properties: dict[str, GLib.Variant]) -> None:
         if self._connection is None:
             return
-        properties = {
-            'PlaybackStatus': GLib.Variant('s', self._status()),
-            'Metadata': self._metadata(),
-            'CanPlay': GLib.Variant('b', self._reading is not None),
-            'CanPause': GLib.Variant('b', self._reading is not None),
-            'CanSeek': GLib.Variant('b', self._reading is not None),
-            'Rate': GLib.Variant('d', self._rate()),
-        }
         try:
             self._connection.emit_signal(
                 None, OBJECT_PATH, 'org.freedesktop.DBus.Properties',
@@ -202,6 +200,34 @@ class _Bus:
                              (PLAYER_IFACE, properties, [])))
         except Exception:
             pass
+
+    def _emit_seeked(self, position_s: float) -> None:
+        if self._connection is None:
+            return
+        try:
+            self._connection.emit_signal(
+                None, OBJECT_PATH, PLAYER_IFACE, 'Seeked',
+                GLib.Variant('(x)', (max(0, int(position_s * 1e6)),)))
+        except Exception:
+            pass
+
+    def changed(self) -> None:
+        """Restate what the desktop shows. Everything here is answered from
+        the player on demand, so this only has to say *that* it changed."""
+        if self._connection is None:
+            return
+        reading = self._reading
+        can_rate = reading is not None and reading.on_rate is not None
+        self._emit_properties({
+            'PlaybackStatus': GLib.Variant('s', self._status()),
+            'Metadata': self._metadata(),
+            'CanPlay': GLib.Variant('b', reading is not None),
+            'CanPause': GLib.Variant('b', reading is not None),
+            'CanSeek': GLib.Variant('b', reading is not None),
+            'Rate': GLib.Variant('d', self._rate()),
+            'MinimumRate': GLib.Variant('d', MIN_RATE if can_rate else 1.0),
+            'MaximumRate': GLib.Variant('d', MAX_RATE if can_rate else 1.0),
+        })
 
     # ── What the desktop asks ────────────────────────────────────────────
     def _status(self) -> str:
@@ -253,10 +279,15 @@ class _Bus:
             reading.on_stop()
         elif method == 'Seek' and reading is not None:
             if reading.player is not None:
-                reading.player.seek_relative(params.unpack()[0] / 1e6)
+                if reading.player.seek_relative(params.unpack()[0] / 1e6):
+                    pos = reading.player.position()
+                    if pos is not None:
+                        self._emit_seeked(pos)
         elif method == 'SetPosition' and reading is not None:
             if reading.player is not None:
-                reading.player.seek_to(params.unpack()[1] / 1e6)
+                target = max(0.0, params.unpack()[1] / 1e6)
+                if reading.player.seek_to(target):
+                    self._emit_seeked(target)
         # Next, Previous and OpenUri are declared because the interface
         # requires them and answered with nothing because this player has
         # neither a queue nor a way to be handed a file.
@@ -267,41 +298,52 @@ class _Bus:
                 _path: str, interface: str,
                 prop: str) -> GLib.Variant | None:
         if interface == ROOT_IFACE:
-            return {
-                'CanQuit': GLib.Variant('b', True),
-                'CanRaise': GLib.Variant('b', True),
-                'HasTrackList': GLib.Variant('b', False),
+            if prop == 'CanQuit':
+                return GLib.Variant('b', True)
+            if prop == 'CanRaise':
+                return GLib.Variant('b', True)
+            if prop == 'HasTrackList':
+                return GLib.Variant('b', False)
+            if prop == 'Identity':
                 # Not localised: it is the app's name, and it is what the
                 # Shell shows beside the reading.
-                'Identity': GLib.Variant('s', 'Scriptura'),
-                'DesktopEntry': GLib.Variant('s', APP_ID),
-                'SupportedUriSchemes': GLib.Variant('as', []),
-                'SupportedMimeTypes': GLib.Variant('as', []),
-            }.get(prop)
+                return GLib.Variant('s', 'Scriptura')
+            if prop == 'DesktopEntry':
+                return GLib.Variant('s', APP_ID)
+            if prop == 'SupportedUriSchemes':
+                return GLib.Variant('as', [])
+            if prop == 'SupportedMimeTypes':
+                return GLib.Variant('as', [])
+            return None
         reading = self._reading
-        player = reading.player if reading is not None else None
-        position = player.position() if player is not None else None
-        return {
-            'PlaybackStatus': GLib.Variant('s', self._status()),
-            'Rate': GLib.Variant('d', self._rate()),
-            'Metadata': self._metadata(),
-            'Volume': GLib.Variant(
+        if prop == 'PlaybackStatus':
+            return GLib.Variant('s', self._status())
+        if prop == 'Rate':
+            return GLib.Variant('d', self._rate())
+        if prop == 'Metadata':
+            return self._metadata()
+        if prop == 'Volume':
+            player = reading.player if reading is not None else None
+            return GLib.Variant(
                 'd', float(getattr(player, 'volume', 1.0))
-                if player is not None else 1.0),
-            'Position': GLib.Variant('x', int((position or 0.0) * 1e6)),
-            'MinimumRate': GLib.Variant(
-                'd', MIN_RATE if reading is not None
-                and reading.on_rate else 1.0),
-            'MaximumRate': GLib.Variant(
-                'd', MAX_RATE if reading is not None
-                and reading.on_rate else 1.0),
-            'CanGoNext': GLib.Variant('b', False),
-            'CanGoPrevious': GLib.Variant('b', False),
-            'CanPlay': GLib.Variant('b', reading is not None),
-            'CanPause': GLib.Variant('b', reading is not None),
-            'CanSeek': GLib.Variant('b', reading is not None),
-            'CanControl': GLib.Variant('b', True),
-        }.get(prop)
+                if player is not None else 1.0)
+        if prop == 'Position':
+            player = reading.player if reading is not None else None
+            position = player.position() if player is not None else None
+            return GLib.Variant('x', int((position or 0.0) * 1e6))
+        if prop == 'MinimumRate':
+            return GLib.Variant(
+                'd', MIN_RATE if reading is not None and reading.on_rate else 1.0)
+        if prop == 'MaximumRate':
+            return GLib.Variant(
+                'd', MAX_RATE if reading is not None and reading.on_rate else 1.0)
+        if prop in ('CanGoNext', 'CanGoPrevious'):
+            return GLib.Variant('b', False)
+        if prop in ('CanPlay', 'CanPause', 'CanSeek'):
+            return GLib.Variant('b', reading is not None)
+        if prop == 'CanControl':
+            return GLib.Variant('b', True)
+        return None
 
     def _on_set(self, _connection: Gio.DBusConnection, _sender: str,
                 _path: str, _interface: str, prop: str,
@@ -311,6 +353,8 @@ class _Bus:
             return False
         if prop == 'Volume' and reading.player is not None:
             reading.player.volume = value.get_double()
+            self._emit_properties(
+                {'Volume': GLib.Variant('d', reading.player.volume)})
             return True
         if prop == 'Rate' and reading.on_rate is not None:
             # Snapped to a speed the pill actually offers: the reading is a

@@ -236,3 +236,55 @@ def test_a_surface_cannot_take_a_reading_it_does_not_hold_off_the_bus():
     assert bus.is_current(playing)
     bus.withdraw(playing)
     assert _get(bus, 'PlaybackStatus').get_string() == 'Stopped'
+
+
+def test_on_get_only_queries_requested_property():
+    class CountingPlayer(FakePlayer):
+        def __init__(self):
+            super().__init__()
+            self.pos_calls = 0
+            self.dur_calls = 0
+
+        def position(self):
+            self.pos_calls += 1
+            return 12.0
+
+        def duration(self):
+            self.dur_calls += 1
+            return 273.0
+
+    player = CountingPlayer()
+    reading, _ = _reading(player=player)
+    bus = _bus(reading)
+    assert _get(bus, 'Position').get_int64() == 12_000_000
+    assert player.pos_calls == 1 and player.dur_calls == 0
+    assert _get(bus, 'PlaybackStatus').get_string() == 'Playing'
+    assert player.pos_calls == 1 and player.dur_calls == 0
+
+
+def test_seek_emits_seeked_and_volume_and_rate_bounds_emit_changed():
+    emitted = []
+
+    class FakeConn:
+        def emit_signal(self, dest, path, iface, signal, params):
+            emitted.append((iface, signal, params.unpack()))
+
+    reading, _ = _reading(on_rate=lambda _r: None)
+    bus = _bus(reading)
+    bus._connection = FakeConn()
+    bus.changed()
+    props = emitted[-1][2][1]
+    assert props['MinimumRate'] == mpris.MIN_RATE
+    assert props['MaximumRate'] == mpris.MAX_RATE
+
+    emitted.clear()
+    _call(bus, 'SetPosition',
+          GLib.Variant('(ox)', ('/io/github/x', 45_000_000)))
+    assert any(sig == 'Seeked' and val == (45_000_000,)
+               for _i, sig, val in emitted)
+
+    emitted.clear()
+    assert bus._on_set(None, None, mpris.OBJECT_PATH, mpris.PLAYER_IFACE,
+                       'Volume', GLib.Variant('d', 0.35))
+    assert any(sig == 'PropertiesChanged' and val[1] == {'Volume': 0.35}
+               for _i, sig, val in emitted)
