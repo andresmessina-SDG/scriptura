@@ -122,3 +122,16 @@ def test_cancelling_a_read_gets_past_except_exception():
                 pytest.fail('Cancelled was swallowed')
     finally:
         transfer.bind(None)
+
+
+def test_malformed_content_length_falls_back_to_unknown_total():
+    resp = _Resp(A, 200)
+    resp.headers = {'Content-Length': 'not-a-number'}
+    seen = []
+    transfer.bind(lambda d, t: seen.append((d, t)))
+    try:
+        data = transfer.read(resp)
+    finally:
+        transfer.bind(None)
+    assert data == A
+    assert all(t == 0 for _d, t in seen)

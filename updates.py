@@ -11,12 +11,15 @@ modules in a month and eBible 29 of 1,551, so a week is enough. It
 never checks on a metered connection, and never without a network.
 """
 
+import logging
 import os
 import time
 
 from gi.repository import Gio
 
 import settings
+
+_log = logging.getLogger('scriptura.updates')
 
 #: A catalogue older than this is checked when the Module Manager opens.
 CHECK_AFTER_DAYS = 7
@@ -37,11 +40,15 @@ def set_pending(keys) -> None:
         return
     settings.put('module_updates', keys)
     for fn in list(_listeners):
-        fn()
+        try:
+            fn()
+        except Exception:
+            _log.exception('updates listener failed')
 
 
 def listen(fn) -> None:
-    _listeners.append(fn)
+    if fn not in _listeners:
+        _listeners.append(fn)
 
 
 def unlisten(fn) -> None:

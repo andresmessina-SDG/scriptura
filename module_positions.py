@@ -72,15 +72,20 @@ def _write_snapshot(snapshot: dict[str, dict[str, Any]]) -> None:
     """Atomic write of `snapshot` to disk. Called with the lock NOT
     held — the caller is responsible for taking a consistent
     snapshot under the lock before passing it here."""
+    tmp = _FILE + '.tmp'
     try:
-        tmp = _FILE + '.tmp'
+        os.makedirs(os.path.dirname(_FILE) or '.', exist_ok=True)
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(snapshot, f, ensure_ascii=False, indent=0)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, _FILE)
     except OSError:
-        pass
+        try:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        except OSError:
+            pass
 
 
 def _save_now() -> None:
@@ -131,13 +136,16 @@ def remember_verse_position(module: str, book: str, chapter: int, top_verse: int
     module at a different chapter creates a fresh entry on next save."""
     if not module or not book or not chapter or not top_verse:
         return
+    entry = {
+        'kind': 'verse',
+        'book': str(book),
+        'chapter': int(chapter),
+        'top_verse': int(top_verse),
+    }
     with _lock:
-        _state[module] = {
-            'kind': 'verse',
-            'book': str(book),
-            'chapter': int(chapter),
-            'top_verse': int(top_verse),
-        }
+        if _state.get(module) == entry:
+            return
+        _state[module] = entry
     _schedule_save()
 
 
@@ -176,12 +184,15 @@ def remember_genbook_path(module: str, path: str, offset: int | None = None,
         if not isinstance(line_offset, (int, float)) or isinstance(line_offset, bool) \
                 or not -10000 <= line_offset <= 10000:
             line_offset = 0.0
-        _state[module] = {
+        entry = {
             'kind': 'genbook',
             'genbook_path': str(path),
             'text_offset': offset,
             'line_offset': float(line_offset),
         }
+        if _state.get(module) == entry:
+            return
+        _state[module] = entry
     _schedule_save()
 
 

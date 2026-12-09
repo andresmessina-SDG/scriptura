@@ -259,3 +259,47 @@ def test_a_packs_kind_that_repeats_its_title_is_left_out(monkeypatch):
     module_manager.ModuleManagerWindow._show_pack_details(
         fake, 'InterlinearGreek', 'Interlinear — Greek NT')
     assert shown[0][2] == ''
+
+
+def test_empty_publisher_does_not_wipe_text_source():
+    _display()
+    from module_details import ModuleDetails
+    details = ModuleDetails(on_close=lambda: None)
+    details.show('Custom', '', '', 'About text.', '', 'https://example.org/mod')
+    assert 'Source' in _labels(details)
+
+
+def test_picker_tabs_and_lang_switch_in_place_and_normalises_iso3(monkeypatch):
+    _display()
+    import content
+    import module_picker
+    names = ['ModEn', 'ModRu', 'CommEn']
+    pane = types.SimpleNamespace(
+        module='ModEn', _names=names, get_root=lambda: None,
+        _apply_module_change=lambda n: None, _on_toast=None,
+        _on_modules_changed=None)
+    monkeypatch.setattr(content, 'kind',
+                        lambda n: 'commentary' if n == 'CommEn' else 'bible')
+    monkeypatch.setattr(content, 'language',
+                        lambda n: 'rus' if n == 'ModRu' else 'eng')
+    monkeypatch.setattr(content, 'feature_card', lambda n: None)
+    monkeypatch.setattr(sword_bridge, 'display_name', lambda n: n)
+    module_picker.ModulePicker.invalidate_lang_cache()
+    picker = module_picker.ModulePicker(pane)
+    picker._refresh()
+    assert picker._lang_of('ModRu') == 'ru'
+    assert picker._lang_of('ModEn') == 'en'
+
+    # Switching tabs updates ToggleButtons in place without destroying them.
+    bible_btn = picker._tab_buttons['bible']
+    all_btn = picker._tab_buttons['all']
+    bible_btn.set_active(True)
+    assert picker._kind == 'bible'
+    assert picker._tab_buttons['bible'] is bible_btn
+    assert not all_btn.get_active()
+
+    # Unchanged search text does not trigger a redundant list rebuild.
+    rebuilds = []
+    monkeypatch.setattr(picker, '_rebuild_list', lambda: rebuilds.append(1))
+    picker._on_search_changed(picker._search_entry)
+    assert rebuilds == []
