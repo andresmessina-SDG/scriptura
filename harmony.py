@@ -167,6 +167,12 @@ def _sections_by_book() -> dict[str, tuple[tuple[str, tuple[tuple[int, int, int,
     return {b: tuple(items) for b, items in by_book.items()}
 
 
+#: Verses that sit only inside a sub-part of a Robertson section (not in the
+#: section's own header line), so they resolve to that section without
+#: claiming the Revised Version omitted them.
+_SUBPART_ONLY = {'Matt 8:1': '54'}
+
+
 def section_for_verse(book: str, chapter: int, verse: int) -> str | None:
     """The section a Gospel verse (app book name) falls in: the first in
     Robertson's order whose passages hold it, or the one a verse he left
@@ -179,15 +185,18 @@ def section_for_verse(book: str, chapter: int, verse: int) -> str | None:
         for sc, sv, ec, ev in spans:
             if (sc, sv) <= pt <= (ec, ev):
                 return sid
-    loose = data().get('no_section', {}).get(f'{code} {chapter}:{verse}')
+    key = f'{code} {chapter}:{verse}'
+    if key in _SUBPART_ONLY:
+        return _SUBPART_ONLY[key]
+    loose = data().get('no_section', {}).get(key)
     return loose['attach_to'] if loose else None
 
 
 @functools.cache
-def _starts() -> dict[tuple[str, int], dict[int, str]]:
-    """(app book, chapter) → verse → section, for every section told in
-    more than one Gospel, at the verse where it starts in each."""
-    out: dict[tuple[str, int], dict[int, str]] = {}
+def _starts_all() -> dict[tuple[str, int], dict[int, tuple[str, ...]]]:
+    """(app book, chapter) → verse → tuple of sections, for every section told
+    in more than one Gospel, at the verse where it starts in each."""
+    raw: dict[tuple[str, int], dict[int, list[str]]] = {}
     for s in data().get('sections', []):
         if len(s['gospels']) < 2:
             continue
@@ -198,16 +207,31 @@ def _starts() -> dict[tuple[str, int], dict[int, str]]:
             if r['book'] in GOSPELS and r['book'] not in seen:
                 seen.add(r['book'])
                 c, v = r['start']
-                out.setdefault((BOOK[r['book']], c), {}).setdefault(v, s['id'])
-    return out
+                raw.setdefault((BOOK[r['book']], c), {}).setdefault(v, []).append(s['id'])
+    return {k: {v: tuple(sids) for v, sids in vs.items()} for k, vs in raw.items()}
+
+
+@functools.cache
+def _starts() -> dict[tuple[str, int], dict[int, str]]:
+    """(app book, chapter) → verse → first section starting at that verse."""
+    return {k: {v: sids[0] for v, sids in vs.items()}
+            for k, vs in _starts_all().items()}
 
 
 def section_starts(book: str, chapter: int) -> dict[int, str]:
     """Verses in this chapter where a section told in more than one Gospel
-    begins: where the reading view draws its fourfold sign."""
+    begins: first section per verse."""
     if gospel_of(book) is None:
         return {}      # every chapter renders through here; skip the load
     return _starts().get((book, chapter), {})
+
+
+def section_starts_all(book: str, chapter: int) -> dict[int, tuple[str, ...]]:
+    """Verses in this chapter where one or more multi-Gospel sections begin:
+    where the reading view draws its fourfold sign."""
+    if gospel_of(book) is None:
+        return {}      # every chapter renders through here; skip the load
+    return _starts_all().get((book, chapter), {})
 
 
 def told(sid: str) -> tuple[bool, ...]:
@@ -335,10 +359,14 @@ def eusebius_rows(sid: str) -> tuple[dict, ...]:
 
 # ── links ────────────────────────────────────────────────────────────────
 
+@functools.cache
+def _same_events() -> dict[str, dict]:
+    return {str(link['section']): link for link in data().get('links', [])
+            if link['kind'] == 'same_event' and link.get('section') is not None}
+
+
 def same_event(sid: str) -> dict | None:
-    return next((link for link in data().get('links', [])
-                 if link['kind'] == 'same_event' and link.get('section') == sid),
-                None)
+    return _same_events().get(sid)
 
 
 @functools.cache
@@ -346,10 +374,8 @@ def _similar() -> dict[str, dict]:
     return {g['title']: g for g in data().get('similar', [])}
 
 
-def other_links(sid: str) -> list[dict]:
-    """Links from this section to others, one per target and kind: similar
-    events first, then said elsewhere; within each, the better witnessed
-    first. Eusebius's half-verse pairs to one target merge into one."""
+@functools.cache
+def _other_links_cached(sid: str) -> tuple[dict, ...]:
     merged: dict[tuple[str, str], dict] = {}
     for link in data().get('links', []):
         kind = link['kind']
@@ -391,9 +417,16 @@ def other_links(sid: str) -> list[dict]:
         m['section'] = first if section(first) else None
         out.append(m)
     order = {'look_alike': 0, 'same_words': 1}
-    return sorted(out, key=lambda m: (order[m['kind']], -len(m['witnesses']),
-                                      GOSPELS.index(m['spans'][0]['book']),
-                                      _key(m['spans'][0])))
+    return tuple(sorted(out, key=lambda m: (order[m['kind']], -len(m['witnesses']),
+                                            GOSPELS.index(m['spans'][0]['book']),
+                                            _key(m['spans'][0]))))
+
+
+def other_links(sid: str) -> list[dict]:
+    """Links from this section to others, one per target and kind: similar
+    events first, then said elsewhere; within each, the better witnessed
+    first. Eusebius's half-verse pairs to one target merge into one."""
+    return [dict(m) for m in _other_links_cached(sid)]
 
 
 def _entry(kind: str, target: str) -> dict:
@@ -470,6 +503,8 @@ def place(span: dict) -> tuple[float, float]:
 _W = re.compile(r'<w\s([^>]*?)(?:/>|>(.*?)</w>)', re.DOTALL)
 _STRONG = re.compile(r'strong:G0*(\d+)', re.IGNORECASE)
 _DROP = re.compile(r'<note\b.*?</note>|<title\b.*?</title>', re.DOTALL)
+_TAG_RE = re.compile(r'<[^>]+>')
+_SPACE_RE = re.compile(r' {2,}')
 
 
 def words(markup: str) -> list[tuple[str, frozenset[str]]]:
@@ -480,7 +515,7 @@ def words(markup: str) -> list[tuple[str, frozenset[str]]]:
     pos = 0
 
     def plain(raw):
-        return html.unescape(re.sub(r'<[^>]+>', '', raw))
+        return _SPACE_RE.sub(' ', html.unescape(_TAG_RE.sub('', raw)))
 
     for m in _W.finditer(s):
         if m.start() > pos:
