@@ -52,11 +52,19 @@ def report(done, total):
         progress(done, total)
 
 
+def _parse_content_length(headers):
+    if not headers:
+        return 0
+    try:
+        return max(0, int(headers.get('Content-Length') or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def read(resp):
     """The whole body of `resp`, read in chunks so that the bound progress
     callback hears each one (and can cancel between them)."""
-    headers = getattr(resp, 'headers', None)
-    total = int((headers.get('Content-Length') if headers else 0) or 0)
+    total = _parse_content_length(getattr(resp, 'headers', None))
     parts, done = [], 0
     while True:
         chunk = resp.read(_CHUNK)
@@ -88,7 +96,7 @@ def probe(url, timeout=30):
     import urllib.request
     req = urllib.request.Request(url, method='HEAD')
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return int(resp.headers.get('Content-Length') or 0)
+        return _parse_content_length(getattr(resp, 'headers', None))
 
 
 def published_sums(url, timeout=30):

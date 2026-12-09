@@ -35,7 +35,7 @@ import updates
 from module_details import ModuleDetails, split_byline
 from family_card import (FamilyCard, paint_track, place_sentences,
                          redraw_on_contrast)
-from i18n import _, ngettext
+from i18n import _, ngettext, N_
 
 _log = logging.getLogger('scriptura.modules')
 
@@ -103,18 +103,28 @@ class _Ring(Gtk.DrawingArea):
         self._angle = 0.0
         self._tick = None
         self.set_draw_func(self._draw)
+        self.connect('map', lambda _w: self._sync_tick())
+        self.connect('unmap', lambda _w: self._stop_tick())
+
+    def _stop_tick(self):
+        if self._tick is not None:
+            self.remove_tick_callback(self._tick)
+            self._tick = None
+
+    def _sync_tick(self):
+        # GNOME's reduced motion stops the arc; it stays where it is.
+        settings = Gtk.Settings.get_default()
+        moving = bool(settings and settings.get_property('gtk-enable-animations'))
+        spin = (self.get_mapped() and self.state == downloads.RUNNING
+                and self.fraction is None and moving)
+        if spin and self._tick is None:
+            self._tick = self.add_tick_callback(self._on_tick)
+        elif not spin:
+            self._stop_tick()
 
     def show(self, state, fraction):
         self.state, self.fraction = state, fraction
-        # GNOME's reduced motion stops the arc; it stays where it is.
-        moving = Gtk.Settings.get_default().get_property(
-            'gtk-enable-animations')
-        spin = state == downloads.RUNNING and fraction is None and moving
-        if spin and self._tick is None:
-            self._tick = self.add_tick_callback(self._on_tick)
-        elif not spin and self._tick is not None:
-            self.remove_tick_callback(self._tick)
-            self._tick = None
+        self._sync_tick()
         self.queue_draw()
 
     def _on_tick(self, _widget, clock):
@@ -148,12 +158,6 @@ class _Ring(Gtk.DrawingArea):
                    top + 2 * math.pi * max(0.02, min(1.0, self.fraction)))
         cr.stroke()
 
-
-
-def N_(message):
-    """No-op gettext marker for strings in module-level data; translated at
-    display time via _()."""
-    return message
 
 
 #: Every word a download's row can show beside its ring, for the width of
@@ -224,7 +228,7 @@ def _ui_lang():
 # More rather than losing it. 'lang_default' pre-selects the UI language
 # in the browse filter — deliberately NOT on Study Tools, where the
 # content (Greek/Hebrew lexicons, morphology) is inherently cross-language.
-_TABS = (
+_TABS: tuple[dict[str, Any], ...] = (
     {'id': 'bibles', 'title': N_('Bibles'),
      'sword_types': ('Biblical Texts',), 'ebible': True,
      'lang_default': True, 'catch_all': False},
@@ -367,8 +371,10 @@ def _hide_track(row):
     """Hide a row's track while the row shows a download: the progress is
     wider than the button it replaces, and the track, aligned to the button,
     was pushed left of every other row's."""
-    track = _first_descendant(
-        row, Gtk.Button, lambda w: w.get_name() == 'module-family-track')
+    track = getattr(row, '_family_track', None)
+    if track is None:
+        track = _first_descendant(
+            row, Gtk.Button, lambda w: w.get_name() == 'module-family-track')
     if track is not None:
         track.set_visible(False)
 
@@ -411,6 +417,12 @@ class ModuleManagerWindow(Adw.Window):
         self._tabs = {}
         self._job_widgets = {}      # job key -> [(label, ring)] on its rows
         self._action_rows = {}      # row key -> [(row, its buttons)]
+        self._track_buttons = []    # live family-track buttons across tabs
+        self._index_sig = None      # (id(_all_modules), id(_eb_catalog))
+        self._sword_by_tab = {}     # (tab_id, installed) -> precomputed tuples
+        self._eb_downloadable = []  # precomputed downloadable eBible tuples
+        self._eb_installed_ids = set()
+        self._catalog_ts = None
         self._check_job: Any = None  # the check this window started itself
         self._populate_soon = None  # (source id, languages) of a rebuild due
         self._finished = []         # what ended in this burst, to be said
@@ -611,7 +623,9 @@ class ModuleManagerWindow(Adw.Window):
 
     def _build_tab(self, spec):
         t = {'spec': spec, 'filtered': [], 'shown': 0, 'browse_rows': [],
-             'lang_codes': [''], 'lang_sel': '', 'lang_list_dirty': True}
+             'lang_codes': [''], 'lang_sel': '', 'lang_list_dirty': True,
+             'lang_query': '', 'lang_checked_row': None, 'scroll_idle': 0,
+             'installed_query': None}
         self._tabs[spec['id']] = t
 
         # Search + the language chip live on one row above the lists.
@@ -642,8 +656,7 @@ class ModuleManagerWindow(Adw.Window):
         t['lang_search'].set_placeholder_text(_('Filter languages…'))
         t['lang_search'].connect(
             'search-changed',
-            lambda _e, tid=spec['id']:
-                self._tabs[tid]['lang_list'].invalidate_filter())
+            lambda e, tid=spec['id']: self._on_lang_search_changed(tid, e))
         t['lang_list'].set_filter_func(
             lambda row, tid=spec['id']: self._lang_row_visible(tid, row))
 
@@ -800,6 +813,9 @@ class ModuleManagerWindow(Adw.Window):
         self._eb_catalog = ebible_bridge.catalog_entries() or []
         self._eb_by_id = {e.get('translationId', '').strip(): e
                           for e in self._eb_catalog}
+        self._eb_installed_ids = set(ebible_bridge.installed_ids())
+        self._catalog_ts = sword_bridge.catalog_timestamp()
+        self._rebuild_index()
         self._updates = sword_bridge.available_updates() if self._has_catalog else []
         self._eb_stale = self._eb_stale_reasons()
         # What the menu's dot and the module picker read.
@@ -819,12 +835,76 @@ class ModuleManagerWindow(Adw.Window):
             t['page'].set_badge_number(n)
         self._job_widgets = {}
         self._action_rows = {}
+        self._track_buttons = []
         # Only the tab on screen is rebuilt now; the others when they are
         # shown. All four at once took most of the time after a download.
         for t in self._tabs.values():
             t['stale'] = ('languages' if languages
                           or t.get('stale') == 'languages' else 'rows')
         self._refresh_if_stale(self._stack.get_visible_child_name())
+
+    def _rebuild_index(self):
+        """Precompute per-tab SWORD buckets and downloadable eBible rows once
+        per catalogue load so typing in Search or switching filters does no
+        redundant string normalization or full-catalogue rescans."""
+        sword_by_tab: dict[tuple[str, bool], list[Any]] = {
+            (spec['id'], inst): []
+            for spec in _TABS for inst in (False, True)}
+        for mod in self._all_modules:
+            tab_id = _tab_of_type(mod['type'])
+            friendly = _friendly_name(mod)
+            sword_by_tab[(tab_id, bool(mod['installed']))].append((
+                mod, friendly, friendly.lower(), mod['name'].lower(),
+                mod.get('description', '').lower(),
+                _norm_lang(mod.get('lang', ''))))
+        self._sword_by_tab = sword_by_tab
+
+        eb_down = []
+        for entry in self._eb_catalog:
+            if entry.get('downloadable', '').strip() != 'True':
+                continue
+            tid = entry.get('translationId', '').strip()
+            if not tid:
+                continue
+            title = (entry.get('shortTitle') or tid).strip()
+            lang_code = entry.get('languageCode', '').strip()
+            lang_name = entry.get('languageName', '').strip()
+            eb_down.append((
+                tid, title, title.lower(), lang_code, _norm_lang(lang_code),
+                lang_name, lang_name.lower(), tid.lower(), entry))
+        self._eb_downloadable = eb_down
+        self._index_sig = (id(self._all_modules), id(self._eb_catalog))
+
+    def _ensure_index(self):
+        if self._index_sig != (id(self._all_modules), id(self._eb_catalog)):
+            self._eb_installed_ids = set(ebible_bridge.installed_ids())
+            self._catalog_ts = sword_bridge.catalog_timestamp()
+            self._rebuild_index()
+
+    def _prune_dead_widgets(self):
+        """Drop references to rows removed by a tab rebuild so repeated
+        searches do not retain destroyed widgets or paint detached rings."""
+        for key in list(self._action_rows):
+            live = [(r, btns) for r, btns in self._action_rows[key]
+                    if r.get_parent() is not None]
+            if live:
+                self._action_rows[key] = live
+            else:
+                del self._action_rows[key]
+        for key in list(self._job_widgets):
+            live = []
+            for label, ring in self._job_widgets[key]:
+                if label.get_parent() is not None:
+                    live.append((label, ring))
+                else:
+                    ring._stop_tick()
+            if live:
+                self._job_widgets[key] = live
+            else:
+                del self._job_widgets[key]
+        if self._track_buttons:
+            self._track_buttons = [d for d in self._track_buttons
+                                   if d.get_parent() is not None]
 
     def _refresh_if_stale(self, tab_id):
         t = self._tabs.get(tab_id)
@@ -835,21 +915,27 @@ class ModuleManagerWindow(Adw.Window):
 
     def _refresh_tab(self, tab_id, full=False, languages=True):
         """Re-render one tab against current data. `full` also rebuilds the
-        curated rows and, unless `languages` is False, the language filter
-        options (data changed, not just the user's filter/search)."""
+        curated rows, updates, and, unless `languages` is False, the language
+        filter options (data changed, not just the user's filter/search)."""
+        self._ensure_index()
         t = self._tabs[tab_id]
         if full:
             self._rebuild_curated(t)
             if languages:
                 self._rebuild_lang_options(t)
+            self._rebuild_updates(t)
+            t['installed_query'] = None
+        query = t['search'].get_text().strip().lower()
         if tab_id == 'books':
             # A search is a hunt: the shelves step aside, and a classic that
             # matches is among the results with the same row.
-            t['curated'].set_visible(not t['search'].get_text().strip())
-        self._rebuild_updates(t)
-        self._rebuild_installed(t)
-        self._rebuild_browse(t)
+            t['curated'].set_visible(not query)
+        if full or t.get('installed_query') != query:
+            self._rebuild_installed(t, query)
+            t['installed_query'] = query
+        self._rebuild_browse(t, query)
         self._sync_chip(t)
+        self._prune_dead_widgets()
 
     # ── Curated packs (pinned rows) ───────────────────────────────────────────
 
@@ -1067,14 +1153,13 @@ class ModuleManagerWindow(Adw.Window):
         return out
 
     def _rebuild_lang_options(self, t):
-        langs = {_norm_lang(m['lang'])
-                 for m in self._tab_sword_modules(t, installed=False)
-                 if m['lang']}
+        self._ensure_index()
+        tab_id = t['spec']['id']
+        langs = {norm for _m, _f, _fl, _nl, _dl, norm
+                 in self._sword_by_tab[(tab_id, False)] if norm}
         if t['spec']['ebible']:
-            langs |= {_norm_lang(e.get('languageCode'))
-                      for e in self._eb_catalog
-                      if e.get('downloadable', '').strip() == 'True'
-                      and e.get('languageCode', '').strip()}
+            langs |= {norm for _tid, _ti, _til, _lc, norm, _ln, _lnl, _tl, _e
+                      in self._eb_downloadable if norm}
         codes = sorted(langs, key=lambda c: _lang_label(c))
         # The UI language is the one privileged row, pinned right under
         # "All languages"; the rest stay alphabetical and reachable by the
@@ -1131,11 +1216,18 @@ class ModuleManagerWindow(Adw.Window):
             t['lang_rows'].append(row)
             if code == t['lang_sel']:
                 sel_row = row
-        t['lang_list'].select_row(sel_row or t['lang_list'].get_row_at_index(0))
+        chosen = sel_row or t['lang_list'].get_row_at_index(0)
+        t['lang_checked_row'] = chosen
+        t['lang_list'].select_row(chosen)
         self._updating_filters = False
 
+    def _on_lang_search_changed(self, tab_id, entry):
+        t = self._tabs[tab_id]
+        t['lang_query'] = entry.get_text().strip().lower()
+        t['lang_list'].invalidate_filter()
+
     def _lang_row_visible(self, tab_id, row):
-        query = self._tabs[tab_id]['lang_search'].get_text().strip().lower()
+        query = self._tabs[tab_id]['lang_query']
         return not query or query in row._label_text
 
     def _on_filter_open(self, tab_id):
@@ -1143,11 +1235,21 @@ class ModuleManagerWindow(Adw.Window):
         (a picker that opens somewhere mid-alphabet hides your own state)."""
         self._ensure_lang_list(tab_id)
         t = self._tabs[tab_id]
-        t['lang_search'].set_text('')
-        GLib.idle_add(self._scroll_filter_to_selection, tab_id)
+        if t['lang_search'].get_text():
+            t['lang_search'].set_text('')
+        if t['lang_query']:
+            t['lang_query'] = ''
+            t['lang_list'].invalidate_filter()
+        if t.get('scroll_idle'):
+            GLib.source_remove(t['scroll_idle'])
+        t['scroll_idle'] = GLib.idle_add(
+            self._scroll_filter_to_selection, tab_id)
 
     def _scroll_filter_to_selection(self, tab_id):
         t = self._tabs[tab_id]
+        t['scroll_idle'] = 0
+        if self._closed:
+            return GLib.SOURCE_REMOVE
         row = t['lang_list'].get_selected_row()
         if row is not None:
             adj = t['lang_scroll'].get_vadjustment()
@@ -1164,15 +1266,30 @@ class ModuleManagerWindow(Adw.Window):
         idx = row.get_index() if row else 0
         t['lang_sel'] = t['lang_codes'][idx] if idx < len(t['lang_codes']) else ''
         t['lang_touched'] = True  # user's explicit pick outlives repopulates
-        for r in t.get('lang_rows', []):
-            r._check.set_visible(r is row)
+        prev = t.get('lang_checked_row')
+        if prev is not None and prev is not row:
+            prev._check.set_visible(False)
+        if row is not None:
+            row._check.set_visible(True)
+        t['lang_checked_row'] = row
         self._refresh_tab(tab_id)
 
     def _set_lang(self, tab_id, code):
         t = self._tabs[tab_id]
-        t['lang_sel'] = code
+        t['lang_sel'] = code if code in t['lang_codes'] else ''
         t['lang_touched'] = True
-        self._rebuild_lang_options(t)
+        if not t.get('lang_list_dirty') and t.get('lang_rows'):
+            idx = t['lang_codes'].index(t['lang_sel'])
+            target = t['lang_rows'][idx] if idx < len(t['lang_rows']) else None
+            prev = t.get('lang_checked_row')
+            if prev is not None and prev is not target:
+                prev._check.set_visible(False)
+            if target is not None:
+                target._check.set_visible(True)
+            t['lang_checked_row'] = target
+            self._updating_filters = True
+            t['lang_list'].select_row(target)
+            self._updating_filters = False
         self._refresh_tab(tab_id)
 
     def _sync_chip(self, t):
@@ -1295,31 +1412,34 @@ class ModuleManagerWindow(Adw.Window):
                 or query in mod.get('description', '').lower()
                 or query in _friendly_name(mod).lower())
 
-    def _rebuild_installed(self, t):
+    def _rebuild_installed(self, t, query=None):
+        self._ensure_index()
         clear_children(t['installed_box'])
-        query = t['search'].get_text().strip().lower()
+        if query is None:
+            query = t['search'].get_text().strip().lower()
+        tab_id = t['spec']['id']
 
         entries = []   # (sort_key, (src, payload))
         shelved = 0
-        for mod in self._tab_sword_modules(t, installed=True):
-            if query and not self._matches(mod, query):
+        for mod, _friendly, friendly_low, name_low, desc_low, _norm \
+                in self._sword_by_tab[(tab_id, True)]:
+            if query and query not in name_low and query not in desc_low \
+                    and query not in friendly_low:
                 continue
             if _is_classic(mod) and not query:
                 shelved += 1    # the Classics shelf lists it, with Remove
                 continue
-            entries.append((_friendly_name(mod).lower(),
-                            ('sword', mod)))
+            entries.append((friendly_low, ('sword', mod)))
         if t['spec']['ebible']:
-            installed_ids = ebible_bridge.installed_ids()
-            for tid in sorted(installed_ids):
+            for tid in sorted(self._eb_installed_ids):
                 entry = self._eb_by_id.get(tid, {})
                 title = (entry.get('shortTitle') or tid).strip()
+                title_low = title.lower()
+                if query and query not in title_low and query not in tid.lower():
+                    continue
                 lang_code = entry.get('languageCode', '').strip()
                 lang_name = entry.get('languageName', '').strip()
-                if query and query not in title.lower() \
-                        and query not in tid.lower():
-                    continue
-                entries.append((title.lower(),
+                entries.append((title_low,
                                 ('ebible', (tid, title, lang_code,
                                             lang_name, entry))))
 
@@ -1333,77 +1453,82 @@ class ModuleManagerWindow(Adw.Window):
             group.set_description(
                 _('No installed modules match your search.') if query else
                 _('Nothing yet — install something from the catalogue below.'))
+        rows = []
         for _key, item in sorted(entries, key=lambda e: e[0]):
-            group.add(self._entry_row(item, installed=True))
+            row = self._entry_row(item, installed=True)
+            group.add(row)
+            rows.append(row)
         t['installed_box'].append(group)
-        self._align_tracks(group)
+        self._align_tracks(group, rows)
 
     # ── Browse (merged catalogue) ─────────────────────────────────────────────
 
-    def _catalog_status(self, t):
+    def _catalog_status(self, t, query=None):
+        self._ensure_index()
         parts = []
+        tab_id = t['spec']['id']
         if self._has_catalog:
-            n = len(self._tab_sword_modules(t, installed=False))
+            n = len(self._sword_by_tab[(tab_id, False)])
             parts.append(ngettext('{n} CrossWire module',
                                   '{n} CrossWire modules', n).format(n=n))
         if t['spec']['ebible'] and self._eb_catalog:
-            n = sum(1 for e in self._eb_catalog
-                    if e.get('downloadable', '').strip() == 'True')
+            n = len(self._eb_downloadable)
             parts.append(ngettext('{n} eBible translation',
                                   '{n} eBible translations', n).format(n=n))
-        ago = _ago(sword_bridge.catalog_timestamp())
+        ago = _ago(self._catalog_ts)
         if ago:
             parts.append(ago)
-        if t['search'].get_text().strip() and t['lang_sel']:
+        if query is None:
+            query = t['search'].get_text().strip()
+        if query and t['lang_sel']:
             parts.append(_('searching all languages'))
         return ' · '.join(parts)
 
-    def _rebuild_browse(self, t):
+    def _rebuild_browse(self, t, query=None):
+        self._ensure_index()
         group = t['browse_group']
         for row in t['browse_rows']:
             group.remove(row)
         t['browse_rows'] = []
-        group.set_description(self._catalog_status(t))
+        if query is None:
+            query = t['search'].get_text().strip().lower()
+        group.set_description(self._catalog_status(t, query))
 
-        query = t['search'].get_text().strip().lower()
         # A search query widens to every language: the language default is
         # a browsing convenience and must never make a search dead-end.
         lang = '' if query else t['lang_sel']
+        strongs_only = bool(t.get('strongs') and t['strongs'].get_active())
+        tab_id = t['spec']['id']
 
         merged = []   # (sort_key, ('sword', mod) | ('ebible', tuple))
-        for mod in self._tab_sword_modules(t, installed=False):
-            if lang and _norm_lang(mod['lang']) != lang:
+        for mod, _friendly, friendly_low, name_low, desc_low, norm_lang \
+                in self._sword_by_tab[(tab_id, False)]:
+            if lang and norm_lang != lang:
                 continue
             if _is_classic(mod) and not query:
                 continue        # listed in its own group above
-            if t.get('strongs') and t['strongs'].get_active() \
+            if strongs_only \
                     and 'StrongsNumbers' not in mod.get('features', set()):
                 continue
-            if query and not self._matches(mod, query):
+            if query and query not in name_low and query not in desc_low \
+                    and query not in friendly_low:
                 continue
-            merged.append((_friendly_name(mod).lower(),
-                           ('sword', mod)))
-        if t['spec']['ebible']:
-            if not (t.get('strongs') and t['strongs'].get_active()):
-                installed_ids = ebible_bridge.installed_ids()
-                for entry in self._eb_catalog:
-                    if entry.get('downloadable', '').strip() != 'True':
-                        continue
-                    tid = entry.get('translationId', '').strip()
-                    if not tid or tid in installed_ids:
-                        continue
-                    title = (entry.get('shortTitle') or tid).strip()
-                    lang_code = entry.get('languageCode', '').strip()
-                    lang_name = entry.get('languageName', '').strip()
-                    if lang and _norm_lang(lang_code) != lang:
-                        continue
-                    if query and query not in title.lower() \
-                            and query not in lang_name.lower() \
-                            and query not in tid.lower():
-                        continue
-                    merged.append((title.lower(),
-                                   ('ebible', (tid, title, lang_code,
-                                               lang_name, entry))))
+            merged.append((friendly_low, ('sword', mod)))
+        if t['spec']['ebible'] and not strongs_only:
+            installed_ids = self._eb_installed_ids
+            for (tid, title, title_low, lang_code, norm_lang,
+                 lang_name, lang_name_low, tid_low, entry) in self._eb_downloadable:
+                if tid in installed_ids:
+                    continue
+                if lang and norm_lang != lang:
+                    continue
+                if query and query not in title_low \
+                        and query not in lang_name_low \
+                        and query not in tid_low:
+                    continue
+                merged.append((title_low,
+                               ('ebible', (tid, title, lang_code,
+                                           lang_name, entry))))
 
         if not merged:
             placeholder = Adw.ActionRow()
@@ -1435,7 +1560,7 @@ class ModuleManagerWindow(Adw.Window):
             group.add(row)
             t['browse_rows'].append(row)
         t['shown'] += len(chunk)
-        self._align_tracks(group)
+        self._align_tracks(group, t['browse_rows'])
         if t['shown'] < len(t['filtered']):
             footer = Adw.ActionRow()
             footer.set_title(
@@ -1557,24 +1682,37 @@ class ModuleManagerWindow(Adw.Window):
         door.connect('clicked',
                      lambda _b, i=record['id']: self._show_card(i))
         header.insert_child_after(door, title)
+        row._family_track = door
+        self._track_buttons.append(door)
 
     def _set_track_width(self, width):
         """Every track at `width`: the rows drawn, and those drawn next."""
         self._track_w = width
-        for door in _descendants(
-                self, lambda w: w.get_name() == 'module-family-track'):
-            door.get_child().set_size_request(width, -1)
+        live = []
+        for door in self._track_buttons:
+            if door.get_parent() is not None:
+                door.get_child().set_size_request(width, -1)
+                live.append(door)
+        self._track_buttons = live
 
     @staticmethod
-    def _align_tracks(group):
+    def _align_tracks(group, rows=None):
         """End every track in `group` at one x. Each sits just before its
         row's buttons, and the buttons differ (Install, Remove, Update and
         Remove, an edition group's chevron): a row with narrower ones gets
         the difference as margin."""
-        pairs = []
-        for track in _descendants(
+        if rows is not None:
+            tracks = [t for r in rows
+                      if (t := getattr(r, '_family_track', None)) is not None
+                      and t.get_visible()]
+        else:
+            tracks = _descendants(
                 group, lambda w: w.get_name() == 'module-family-track'
-                and w.get_visible()):
+                and w.get_visible())
+        if not tracks:
+            return
+        pairs = []
+        for track in tracks:
             suffixes = track.get_next_sibling()
             while suffixes is not None and \
                     not suffixes.has_css_class('suffixes'):
@@ -2087,7 +2225,17 @@ class ModuleManagerWindow(Adw.Window):
         self._progress.pulse()
         return GLib.SOURCE_CONTINUE
 
+    def destroy(self):
+        self._cleanup()
+        super().destroy()
+
     def _on_close_request(self, _win):
+        self._cleanup()
+        return False
+
+    def _cleanup(self):
+        if self._closed:
+            return
         # Mark closed so the daemon workers' idle callbacks early-return
         # instead of mutating finalized widgets, and stop the pulse.
         self._closed = True
@@ -2098,12 +2246,25 @@ class ModuleManagerWindow(Adw.Window):
         if self._finished_soon is not None:
             GLib.source_remove(self._finished_soon)
             self._finished_soon = None
+        if self._flash_source is not None:
+            GLib.source_remove(self._flash_source)
+            self._flash_source = None
+        for t in self._tabs.values():
+            if t.get('scroll_idle'):
+                GLib.source_remove(t['scroll_idle'])
+                t['scroll_idle'] = 0
         if self in _windows:
             _windows.remove(self)
         if self._pulse_source:
             GLib.source_remove(self._pulse_source)
             self._pulse_source = None
-        return False
+        for widgets in self._job_widgets.values():
+            for _label, ring in widgets:
+                ring._stop_tick()
+        self._job_widgets.clear()
+        self._action_rows.clear()
+        self._track_buttons.clear()
+        self._retry_cb = None
 
     def _modules_changed(self):
         if self._on_modules_changed:
@@ -2395,7 +2556,11 @@ class ModuleManagerWindow(Adw.Window):
                 alert.present(self)
             return
         if gfile is not None:
-            self._load_zip_path(gfile.get_path())
+            path = gfile.get_path()
+            if not path:
+                self._flash(_('Drop a SWORD module .zip file to import it.'))
+                return
+            self._load_zip_path(path)
 
     def _on_file_dropped(self, _target, value, _x, _y):
         path = value.get_path() if isinstance(value, Gio.File) else None

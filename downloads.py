@@ -13,6 +13,7 @@ Listeners hear every change on the main loop. Progress is reported at most
 ten times a second.
 """
 
+from collections import deque
 import logging
 import threading
 import time
@@ -59,6 +60,7 @@ class Job:
         self.error = None
         self._cancel = threading.Event()
         self._last_emit = 0.0
+        self._done_emitted = False
 
     @property
     def active(self):
@@ -81,8 +83,11 @@ class Job:
             raise transfer.Cancelled()
         self.done, self.total = done, total
         now = time.monotonic()
-        if now - self._last_emit >= _EMIT_EVERY or done >= total > 0:
+        reached_end = done >= total > 0 and not self._done_emitted
+        if now - self._last_emit >= _EMIT_EVERY or reached_end:
             self._last_emit = now
+            if reached_end:
+                self._done_emitted = True
             GLib.idle_add(_emit, self)
 
     def set_phase(self, text):
@@ -115,7 +120,7 @@ def submit(key, title, lane, work, on_finish=None, row=True, done_text=''):
     job = Job(key, title, lane, work, on_finish, row, done_text)
     _jobs[key] = job
     with _cond:
-        _queues.setdefault(lane, []).append(job)
+        _queues.setdefault(lane, deque()).append(job)
         if lane not in _workers:
             _workers[lane] = threading.Thread(
                 target=_worker, args=(lane,), daemon=True,
@@ -159,7 +164,8 @@ def cancel(key):
 
 def listen(fn):
     """Call fn(job) on the main loop whenever a job changes."""
-    _listeners.append(fn)
+    if fn not in _listeners:
+        _listeners.append(fn)
 
 
 def unlisten(fn):
@@ -172,7 +178,10 @@ def _worker(lane):
         with _cond:
             while not _queues[lane]:
                 _cond.wait()
-            job = _queues[lane].pop(0)
+            job = _queues[lane].popleft()
+        if job._cancel.is_set():
+            GLib.idle_add(_finish, job, CANCELLED)
+            continue
         job.state = RUNNING
         GLib.idle_add(_emit, job)
         transfer.bind(job.progress)

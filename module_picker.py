@@ -22,14 +22,10 @@ import sword_bridge
 import content
 import motion
 import updates
-from i18n import _
+from i18n import _, N_
 from module_details import fill, split_byline
 
-
-def N_(message):
-    """No-op gettext marker for strings in class-level data; translated at
-    display time via _()."""
-    return message
+_NON_WORD_RE = re.compile(r'\W+')
 
 
 class ModulePicker:
@@ -44,6 +40,10 @@ class ModulePicker:
         self._kind = 'all'
         self._lang = 'All'
         self._info_name = None
+        self._card_idle = 0
+        self._updating_tabs = False
+        self._tab_buttons: dict = {}
+        self._lang_rows: dict = {}
         self._build()
 
     # ── public surface used by the pane ───────────────────────────────────────
@@ -82,6 +82,12 @@ class ModulePicker:
         # the list afterwards resizes the popover post-map, which costs it the
         # autohide grab and leaves it stuck open on a click-away.
         self._button.set_create_popup_func(self._before_popup)
+        self._button.connect('unrealize', self._on_unrealize)
+
+    def _on_unrealize(self, _widget):
+        if self._card_idle:
+            GLib.source_remove(self._card_idle)
+            self._card_idle = 0
 
     def _before_popup(self, _button):
         # Cap the popover pages to the window width so they don't overflow a
@@ -239,16 +245,16 @@ class ModulePicker:
         cached = self._lang_cache.get(name)
         if cached is not None:
             return cached
-        raw = (content.language(name) or '').lower()
-        norm = self._LANG_NORMALIZE.get(raw, raw)
+        norm = content.normalise_language(content.language(name))
+        norm = self._LANG_NORMALIZE.get(norm, norm)
         self._lang_cache[name] = norm
         return norm
 
     def _refresh(self):
         self._stack.set_visible_child_name('list')
+        self._search = ''
         if self._search_entry.get_text():
             self._search_entry.set_text('')
-        self._search = ''
         self._kind = 'all'
         self._build_tabs()
         self._build_lang_menu()
@@ -256,6 +262,7 @@ class ModulePicker:
 
     def _build_tabs(self):
         clear_children(self._tabs_box)
+        self._tab_buttons = {}
         kinds = {content.kind(name) for name in self._pane._names}
         present = [k for k, _ in self._TAB_DEFS if k == 'all' or k in kinds]
         if self._kind not in present:
@@ -269,27 +276,40 @@ class ModulePicker:
         self._tabs_box.set_visible(True)
 
         labels = dict(self._TAB_DEFS)
+        self._updating_tabs = True
         for k in present:
             btn = Gtk.ToggleButton(label=_(labels[k]))
             if k == self._kind:
                 btn.set_active(True)
             btn.connect('toggled', self._on_tab_toggled, k)
             self._tabs_box.append(btn)
+            self._tab_buttons[k] = btn
+        self._updating_tabs = False
 
     def _on_tab_toggled(self, btn, kind_value):
+        if self._updating_tabs:
+            return
         if not btn.get_active():
             # Enforce "exactly one active": snap the current tab back on.
             if self._kind == kind_value:
+                self._updating_tabs = True
                 btn.set_active(True)
+                self._updating_tabs = False
             return
         if self._kind == kind_value:
             return
+        prev = self._kind
         self._kind = kind_value
-        self._build_tabs()
+        prev_btn = self._tab_buttons.get(prev)
+        if prev_btn is not None and prev_btn is not btn:
+            self._updating_tabs = True
+            prev_btn.set_active(False)
+            self._updating_tabs = False
         self._rebuild_list()
 
     def _build_lang_menu(self):
         clear_children(self._lang_list)
+        self._lang_rows = {}
         langs = {self._lang_of(name) for name in self._pane._names}
         langs.discard('')
 
@@ -299,9 +319,7 @@ class ModulePicker:
             self._lang = 'All'
             return
         self._lang_button.set_visible(True)
-        self._lang_button.remove_css_class('accent')
-        if self._lang != 'All':
-            self._lang_button.add_css_class('accent')
+        self._sync_lang_button()
 
         for v in ['All'] + sorted(langs):
             row = Gtk.ListBoxRow()
@@ -317,23 +335,41 @@ class ModulePicker:
             tick = Gtk.Image.new_from_icon_name('scriptura-object-select-symbolic')
             tick.set_visible(v == self._lang)
             hb.append(tick)
+            row._tick = tick
             row.set_child(hb)
             self._lang_list.append(row)
+            self._lang_rows[v] = row
+
+    def _sync_lang_button(self):
+        if self._lang != 'All':
+            self._lang_button.add_css_class('accent')
+        else:
+            self._lang_button.remove_css_class('accent')
 
     def _on_lang_row_activated(self, _listbox, row):
+        prev = self._lang
         self._lang = row._lang_value
         self._lang_popover.popdown()
-        self._build_lang_menu()
-        self._rebuild_list()
+        if prev != self._lang:
+            prev_row = self._lang_rows.get(prev)
+            if prev_row is not None:
+                prev_row._tick.set_visible(False)
+            row._tick.set_visible(True)
+            self._sync_lang_button()
+            self._rebuild_list()
 
     def _on_search_changed(self, entry):
-        self._search = entry.get_text().strip().lower()
+        q = entry.get_text().strip().lower()
+        if q == self._search:
+            return
+        self._search = q
         self._rebuild_list()
 
     def _rebuild_list(self):
         clear_children(self._listbox)
 
         q = self._search
+        pending = updates.pending()
         # Bucket matching modules by kind, preserving the pane's order.
         buckets: dict = {k: [] for k in self._KIND_ORDER}
         for name in self._pane._names:
@@ -342,16 +378,17 @@ class ModulePicker:
                 continue
             if self._lang != 'All' and self._lang_of(name) != self._lang:
                 continue
-            if q and q not in name.lower() \
-                    and q not in sword_bridge.display_name(name).lower():
+            disp = sword_bridge.display_name(name)
+            if q and q not in name.lower() and q not in disp.lower():
                 continue
-            buckets.setdefault(k, []).append(name)
+            buckets.setdefault(k, []).append(
+                (name, disp, content.feature_card(name)))
 
         grouped = self._kind == 'all'
         any_match = False
         for k in self._KIND_ORDER:
-            names = buckets.get(k) or []
-            if not names:
+            items = buckets.get(k) or []
+            if not items:
                 continue
             any_match = True
             if grouped:
@@ -359,9 +396,10 @@ class ModulePicker:
                     self._make_header(_(self._KIND_HEADERS[k])))
             # Float the marquee packs to the top of their group so they're
             # the first thing seen, not buried after the plain modules.
-            ordered = sorted(names, key=lambda n: content.feature_card(n) is None)
-            for name in ordered:
-                self._listbox.append(self._make_row(name))
+            ordered = sorted(items, key=lambda it: it[2] is None)
+            for name, disp, card in ordered:
+                self._listbox.append(
+                    self._make_row(name, disp=disp, card=card, pending=pending))
 
         if not any_match:
             row = Gtk.ListBoxRow()
@@ -403,10 +441,13 @@ class ModulePicker:
         btn.connect('clicked', lambda _b, _n=name: self._show_info(_n))
         return btn
 
-    def _make_row(self, name):
-        card = content.feature_card(name)
+    def _make_row(self, name, disp=None, card=False, pending=None):
+        if card is False:
+            card = content.feature_card(name)
+        if disp is None:
+            disp = sword_bridge.display_name(name)
         if card:
-            return self._make_feature_row(name, card)
+            return self._make_feature_row(name, card, disp=disp)
         row = Gtk.ListBoxRow()
         row._module_name = name
         hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -414,11 +455,13 @@ class ModulePicker:
         hb.set_margin_end(4)
         hb.set_margin_top(2)
         hb.set_margin_bottom(2)
-        lbl = Gtk.Label(label=sword_bridge.display_name(name), xalign=0, hexpand=True)
+        lbl = Gtk.Label(label=disp, xalign=0, hexpand=True)
         lbl.set_ellipsize(Pango.EllipsizeMode.END)
         if name == self._pane.module:
             lbl.add_css_class('accent')
-        if updates.has_update(name):
+        has_upd = (updates.key_for_module(name) in pending
+                   if pending is not None else updates.has_update(name))
+        if has_upd:
             # A line under the name, and the way to it (decided 2026-09-25).
             names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
                             hexpand=True)
@@ -447,7 +490,7 @@ class ModulePicker:
         link.connect('clicked', go)
         return link
 
-    def _make_feature_row(self, name, card):
+    def _make_feature_row(self, name, card, disp=None):
         """Richer row for the marquee packs — leading icon, curated title,
         and a one-line tagline — so they read as features, not list filler."""
         row = Gtk.ListBoxRow()
@@ -463,7 +506,9 @@ class ModulePicker:
         hb.append(icon)
         text = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL, spacing=1, hexpand=True)
-        title = Gtk.Label(label=sword_bridge.display_name(name), xalign=0)
+        title = Gtk.Label(
+            label=disp if disp is not None else sword_bridge.display_name(name),
+            xalign=0)
         title.set_ellipsize(Pango.EllipsizeMode.END)
         title.add_css_class('module-feature-title')
         if name == self._pane.module:
@@ -531,7 +576,7 @@ class ModulePicker:
         # The description is worth a deck only when it says something the
         # title, byline and About do not.
         deck = info.get('description', '')
-        squash = lambda t: re.sub(r'\W+', '', t.lower())
+        squash = lambda t: _NON_WORD_RE.sub('', t.lower())
         if squash(deck) in squash(title + author + info.get('about', '')):
             deck = ''
         text_source = info.get('textsource', '')
@@ -569,7 +614,17 @@ class ModulePicker:
         root = self._pane.get_root()
         if root is None or not hasattr(root, 'show_family_card'):
             return
-        GLib.idle_add(lambda: (root.show_family_card(node_id, self._pane), GLib.SOURCE_REMOVE)[1])
+        if getattr(self, '_card_idle', 0):
+            GLib.source_remove(self._card_idle)
+
+        def open_it():
+            self._card_idle = 0
+            cur_root = self._pane.get_root()
+            if cur_root is not None and hasattr(cur_root, 'show_family_card'):
+                cur_root.show_family_card(node_id, self._pane)
+            return GLib.SOURCE_REMOVE
+
+        self._card_idle = GLib.idle_add(open_it)
 
     def _can_remove(self, name):
         """Removable only if it isn't the pane's last module and isn't a
@@ -612,6 +667,8 @@ class ModulePicker:
                         name=disp, error=e))
             return
         # Its update goes with it, or the menu's dot would go on offering one.
+        self._info_name = None
+        self._lang_cache.pop(name, None)
         updates.set_pending(updates.pending() - {updates.key_for_module(name)})
         if self._pane._on_toast:
             self._pane._on_toast(_('Removed {name}').format(name=disp))

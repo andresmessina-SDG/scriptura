@@ -203,3 +203,48 @@ def test_notify_only_for_a_big_download_nobody_is_watching(
     job.error = OSError('x')
     module_manager._notify(job)
     assert notes == (['download-pack:imagery'] if sent else [])
+
+
+def test_downloads_listen_deduplicates_and_progress_throttles_tail(monkeypatch):
+    seen = []
+    cb = seen.append
+    downloads.listen(cb)
+    downloads.listen(cb)
+    try:
+        assert downloads._listeners.count(cb) == 1
+    finally:
+        downloads.unlisten(cb)
+
+    emitted = []
+    monkeypatch.setattr(downloads.GLib, 'idle_add',
+                        lambda fn, *a: emitted.append((fn, a)) or 1)
+    job = downloads.Job('pack:tail', 'Tail', downloads.PACKS, None)
+    job._last_emit = time.monotonic()
+    # First hit at done >= total emits once; subsequent oversize chunks throttle.
+    job.progress(100, 100)
+    job.progress(105, 100)
+    job.progress(110, 100)
+    assert len(emitted) == 1
+
+
+def test_updates_listen_deduplicates_and_isolates_listener_errors():
+    import updates
+    called = []
+
+    def bad():
+        raise RuntimeError('listener failed')
+
+    def good():
+        called.append(True)
+
+    updates.listen(bad)
+    updates.listen(good)
+    updates.listen(good)
+    try:
+        assert updates._listeners.count(good) == 1
+        updates.set_pending(['sword:TestUpdateErr'])
+        assert called == [True]
+    finally:
+        updates.unlisten(bad)
+        updates.unlisten(good)
+        updates.set_pending([])

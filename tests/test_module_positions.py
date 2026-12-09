@@ -170,3 +170,16 @@ def test_debounce_coalesces_burst_into_one_write(isolated):
     # Both modules should be persisted in the same file
     assert data['BSB']['top_verse'] == 5
     assert data['LEB']['top_verse'] == 8
+
+
+def test_unchanged_position_skips_scheduling_a_redundant_write(isolated):
+    module_positions.remember_verse_position('BSB', 'Psalms', 107, 5)
+    module_positions.flush()
+    assert module_positions._save_timer is None
+    module_positions.remember_verse_position('BSB', 'Psalms', 107, 5)
+    assert module_positions._save_timer is None
+
+    module_positions.remember_genbook_path('Concord', '/Title_Page', 12, 1.5)
+    module_positions.flush()
+    module_positions.remember_genbook_path('Concord', '/Title_Page', 12, 1.5)
+    assert module_positions._save_timer is None

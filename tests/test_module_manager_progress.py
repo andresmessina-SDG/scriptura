@@ -516,3 +516,57 @@ def test_removing_from_the_picker_takes_its_update_with_it(monkeypatch):
     picker._do_remove('KJV')
     assert updates.pending() == {'sword:ASV'}
     updates.set_pending([])
+
+
+@needs_display
+def test_repeated_searches_prune_dead_action_and_job_rows(monkeypatch):
+    import downloads
+    win, _s = _updates_window(monkeypatch, due=False)
+    job = downloads.Job('sword:Alpha', 'Alpha', downloads.CROSSWIRE, None)
+    job.state = downloads.RUNNING
+    monkeypatch.setitem(downloads._jobs, job.key, job)
+    t = win._tabs['bibles']
+    for q in ('a', 'al', 'b', 'be', ''):
+        t['search'].set_text(q)
+        win._refresh_tab('bibles')
+    dead_actions = [r for rows in win._action_rows.values()
+                    for r, _ in rows if r.get_parent() is None]
+    dead_jobs = [lbl for widgets in win._job_widgets.values()
+                 for lbl, _ in widgets if lbl.get_parent() is None]
+    assert dead_actions == []
+    assert dead_jobs == []
+    win.close()
+
+
+@needs_display
+def test_set_lang_updates_selection_without_rebuilding_language_rows(monkeypatch):
+    win, _s = _updates_window(monkeypatch, due=False)
+    t = win._tabs['bibles']
+    win._ensure_lang_list('bibles')
+    first_rows = list(t['lang_rows'])
+    win._set_lang('bibles', '')
+    assert not t['lang_list_dirty']
+    assert t['lang_rows'] == first_rows
+    assert t['lang_checked_row'] is first_rows[0]
+    assert first_rows[0]._check.get_visible()
+    win.close()
+
+
+@needs_display
+def test_close_request_cleans_up_flash_scroll_idle_and_widget_refs(monkeypatch):
+    import downloads
+    import module_manager as mm
+    win, _s = _updates_window(monkeypatch, due=False)
+    win._flash('Notice')
+    win._on_filter_open('bibles')
+    assert win._flash_source is not None
+    assert win._tabs['bibles']['scroll_idle'] != 0
+    assert win in mm._windows
+    assert win._on_job in downloads._listeners
+    win.destroy()
+    assert win._flash_source is None
+    assert win._tabs['bibles']['scroll_idle'] == 0
+    assert win._action_rows == {}
+    assert win._job_widgets == {}
+    assert win not in mm._windows
+    assert win._on_job not in downloads._listeners

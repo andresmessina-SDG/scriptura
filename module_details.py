@@ -9,13 +9,17 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk, GLib, Pango
 
 from a11y import set_accessible_label
+from gtk_utils import clear_children
 from i18n import _
 
 _URL = re.compile(r'https?://[^\s<>"]+[^\s<>".,;:)\]]')
+_BYLINE_RE = re.compile(r'(.+?)\s*\(([^()]+)\)')
 
 
 def _linked(text):
     """Escaped markup with each web address a link."""
+    if 'http://' not in text and 'https://' not in text:
+        return GLib.markup_escape_text(text)
     out, pos = [], 0
     for m in _URL.finditer(text):
         out.append(GLib.markup_escape_text(text[pos:m.start()]))
@@ -29,7 +33,7 @@ def _linked(text):
 def split_byline(title):
     """A classic's Description ends in its author: '… (Jonathan Edwards)'.
     → (title, author), or (title, '') when it does not."""
-    m = re.fullmatch(r'(.+?)\s*\(([^()]+)\)', title)
+    m = _BYLINE_RE.fullmatch(title)
     return (m.group(1), m.group(2)) if m else (title, '')
 
 
@@ -101,14 +105,10 @@ class ModuleDetails(Gtk.Box):
 
     def show(self, title, source, meta, about, copyright, text_source,
              deck='', license=''):
-        child = self._body.get_first_child()
-        while child is not None:
-            nxt = child.get_next_sibling()
-            self._body.remove(child)
-            child = nxt
+        clear_children(self._body)
         self._kicker.set_label(source)
         # A source that only names the publisher repeats the kicker.
-        if text_source.lower().startswith(source.lower()):
+        if source and text_source.lower().startswith(source.lower()):
             text_source = ''
         fill(self._body, title, meta,
              [(_('About'), about), (_('Copyright'), copyright),
