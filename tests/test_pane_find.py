@@ -127,3 +127,40 @@ def test_a_panel_jump_drops_the_old_chapters_matches(find):
     assert find.results == []
     assert find.step() is False
     assert not find._next_btn.get_sensitive()
+
+
+def test_book_text_offsets_handles_nulls_anchors_and_edge_spaces():
+    from pane_search import _book_text_offsets
+    for raw in (
+        'Holy\x00\x00 Spirit\n\n and grace',
+        'mid\x00\x00word',
+        '  \x00  lead\ufffc\ufffc  trail  ',
+        '\x00\x00',
+        '',
+    ):
+        # Reference character-by-character definition.
+        chars, offsets = [], []
+        for i, ch in enumerate(raw):
+            if ch == '\x00':
+                continue
+            ch = ' ' if ch.isspace() or ch == '\ufffc' else ch
+            if ch == ' ' and chars and chars[-1] == ' ':
+                continue
+            chars.append(ch)
+            offsets.append(i)
+        assert _book_text_offsets(raw) == (''.join(chars), offsets)
+
+
+def test_genbook_whitespace_padded_single_char_does_not_match(find):
+    find._pane._is_genbook = True
+    find._live_highlight('a   ')
+    assert find.results == []
+    assert find._status.get_text() == ''
+
+
+def test_revealer_unrealize_cancels_book_search(find, monkeypatch):
+    import pane_search
+    cancelled = []
+    monkeypatch.setattr(pane_search.tasks, 'cancel', cancelled.append)
+    find._rev.emit('unrealize')
+    assert f'book-search:{id(find._pane)}' in cancelled

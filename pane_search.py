@@ -40,9 +40,11 @@ def _buffer_slice_without_markers(buf):
     or not they are shown, so this applies in both states.
     """
     text = buf.get_slice(buf.get_start_iter(), buf.get_end_iter(), True)
-    chars = list(text)
+    table = buf.get_tag_table()
+    spans = []
+    n = len(text)
     for name in ('fn_marker', 'gb-breadcrumb'):
-        tag = buf.get_tag_table().lookup(name)
+        tag = table.lookup(name)
         if tag is None:
             continue
         it = buf.get_start_iter()
@@ -53,11 +55,29 @@ def _buffer_slice_without_markers(buf):
                 start = it.get_offset()
                 if not it.forward_to_tag_toggle(tag):
                     break
-                for i in range(start, min(it.get_offset(), len(chars))):
-                    chars[i] = '\x00'
+                end = min(it.get_offset(), n)
+                if end > start:
+                    spans.append((start, end))
             if not it.forward_to_tag_toggle(tag):
                 break
-    return ''.join(chars)
+    if not spans:
+        return text
+    if len(spans) > 1:
+        spans.sort()
+    parts = []
+    pos = 0
+    for start, end in spans:
+        if start > pos:
+            parts.append(text[pos:start])
+        elif end <= pos:
+            continue
+        else:
+            start = pos
+        parts.append('\x00' * (end - start))
+        pos = end
+    if pos < n:
+        parts.append(text[pos:])
+    return ''.join(parts)
 
 
 def _book_text_offsets(text):
@@ -219,6 +239,7 @@ class PaneSearch:
         motion.follow_reduced_motion(self._rev)
         self._rev.set_child(inner)
         self._rev.set_reveal_child(False)
+        self._rev.connect('unrealize', lambda _w: self._clear_book())
         return self._rev
 
     def link_view(self, view):
@@ -305,6 +326,8 @@ class PaneSearch:
             self._book_scroll.set_visible(bool(hits))
 
         def failed(error):
+            if module != self._pane.module or not self._whole_book():
+                return
             self._book_status.set_text(_('Couldn’t search this book: {error}').format(error=error))
 
         tasks.submit(f'book-search:{id(self._pane)}',
@@ -551,6 +574,9 @@ class PaneSearch:
             self._pane.view.queue_draw()
         self._matches = []
         self._idx = -1
+        is_genbook = getattr(self._pane, '_is_genbook', False)
+        if is_genbook:
+            query = ' '.join(query.split())
         if len(query) < 2:
             self._status.set_text('')
             self._prev_btn.set_sensitive(False)
@@ -561,9 +587,8 @@ class PaneSearch:
         flags = 0 if self._case_btn.get_active() else re.IGNORECASE
         text = _buffer_slice_without_markers(buf)
         offsets = None
-        if getattr(self._pane, '_is_genbook', False):
+        if is_genbook:
             text, offsets = _book_text_offsets(text)
-            query = ' '.join(query.split())
         for m in re.finditer(re.escape(query), text, flags):
             start = offsets[m.start()] if offsets is not None else m.start()
             end = offsets[m.end()-1]+1 if offsets is not None else m.end()

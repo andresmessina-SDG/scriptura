@@ -214,3 +214,16 @@ def test_exclusions_preserve_prefix_semantics(fts, query, expected):
     rows = fts.execute('SELECT content FROM t WHERE t MATCH ?',
                        (sq.build_match(rewritten),)).fetchall()
     assert [r[0] for r in rows] == expected
+
+
+@pytest.mark.parametrize('query,text,expected', [
+    ('"only begotten Son"', 'he gave his only begotten Son', True),
+    ('"only begotten Son"', 'he gave his only Begotten Son', False),
+    ('"only begotten S"*', 'he gave his only begotten Son', True),
+    ('"only begotten s"*', 'he gave his only begotten Son', False),
+    ('LORD OR "begotten Son"', 'his only begotten Son', True),
+    ('!!!', 'anything here', False),
+    ('God', '', False),
+])
+def test_case_matches_multi_word_phrases_and_edge_cases(query, text, expected):
+    assert sq.case_matches(query, text) is expected
