@@ -6,6 +6,26 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-09
+
+### Added
+- **The Hymnal**: a built-in hymnbook of 1,416 hymns from the Open Hymnal Project (346, with words and tune names), Isaac Watts's Psalms and Hymns (722), and Olney Hymns (348), opened from the main menu. Search by title, first line, author, or translator; browse by hanging-letter index and A–Z strip; preview opening tune bars on hover or keyboard focus; read in multi-column serif pages with gilt-edge page turns and Scripture reference links back to the reader.
+- **Engraved hymn melodies**: 343 public-domain Open Hymnal melodies engraved directly on Cairo using Bravura vector outlines (OFL), with opening bars on the hymn leaf and full melody view (`M` or the note button) setting every stanza aligned under its notes.
+- **Sermon delivery & writing tools**: the delivery view now opens with the series, title, and big idea at the top; press `C` to switch the clock between elapsed time and time of day, or `+`/`-` to set a countdown timer. Added "Duplicate this sermon" (copies idea, body, passages, tags, and series name without preaching dates or part number).
+- **Reference checks & commentary quoting**: invalid Bible references in journal entries and sermons are underlined as errors and explain what is missing when clicked (only flagged when no SWORD versification holds the verse). Adding a commentary quote or a voice from Voices of the Church into a sermon now quotes only the selected commentary text and carries full source attribution.
+
+### Changed
+- **Today page fit**: the Today page re-fits after asynchronous antiphon, epigraph, and audio arrivals, drops duplicate wide-mode headpiece margins, and steps through a 4px vertical spacing ladder on long reading days and collects so the page stays unscrollable.
+- **Commentary panes**: notes spanning multiple verses now appear once in Copy, Export, and Print and cite their full verse span when added to a sermon. Verse links inserted into sermons use app numbering so shifted versifications open on the exact verse quoted. The Share menu hides image cards in commentary panes.
+- **App-wide performance**: faster melody layout (shared phrase tables, direct piecewise-linear system stretch), faster canvas redraws in the Bible Family Tree, Scripture in Stone, Biblical Imagery, and Creeds, lazy line/filter building in Module Manager and Module Picker, cached layout and SQLite reads in Interlinear and Lexicon, faster case-sensitive and pane search, cached TextTags and unchanged-theme skipping in the writing editors, single-fsync note+tag saves and batched multi-file journal imports, single-query chapter lookups for Voices exports, and single-layout fitting for verse cards.
+
+### Fixed
+- **Hymnal**: fixed Space handling on focused buttons/edges, scrolling on overflowing single-page hymns, End key navigation, Open Hymnal credit parsing (`openhymnal:281`, `334`, `140`, `30`, `150`), stanza-specific ties/slurs across system breaks, and singleton signal/CSS cleanup.
+- **Gospel Harmony, Creeds & Family Tree**: applied initial reading font sizes on first build, synced visible Harmony panes on Bible switches, preserved multi-Gospel same-verse margin signs, moved per-cell/per-label StyleContext providers to scoped display CssProviders, guarded Ctrl/Alt shortcuts, and cleaned up frame-clock, animation, idle, and task leaks on unmap/unrealize.
+- **Delivery & Presentation**: stopped the 1-second delivery clock on close/unrealize, fixed `Ctrl+C` in delivery view, avoided double parallel fits in Presentation mode, guarded eBible chapter titles, and cancelled in-flight loads when leaving presentation mode.
+- **Audio, Interlinear, Lexicon & Search**: hardened GStreamer pipeline teardown and stopped paused position ticks, sped up MPRIS D-Bus updates, fixed dynamic TextTagTable growth in LexiconPanel, cancelled in-flight searches/spinners/peeks on clear or unrealize, and guarded indexing status callbacks by generation.
+- **Module Manager, Writing & Voices/Export**: pruned detached row/job references in Module Manager, ran idempotent editor/window teardown from both `close-request` and `destroy()` on AnnotationsWindow, guarded async HTML paste with a cancellable, cancelled pending find/regroup/copy/compare/topic timers and tasks on close, locked lazy catena author-name loading, wrote exports and verse cards atomically, and guarded missing backup folders and oversized first print lines.
+
 ## [1.12.0] — 2026-11-12
 
 ### Added
