@@ -15,6 +15,7 @@ types a regular expression on purpose.
 """
 from __future__ import annotations
 
+from bisect import bisect_left
 import re
 
 import gi
@@ -54,15 +55,10 @@ def next_index(matches: list[tuple[int, int]], offset: int,
     """Which match to go to from `offset`, wrapping at either end."""
     if not matches:
         return None
+    i = bisect_left(matches, (offset, -1))
     if backwards:
-        for i in range(len(matches) - 1, -1, -1):
-            if matches[i][0] < offset:
-                return i
-        return len(matches) - 1
-    for i, (start, _end) in enumerate(matches):
-        if start >= offset:
-            return i
-    return 0
+        return i - 1 if i > 0 else len(matches) - 1
+    return i if i < len(matches) else 0
 
 
 def _rgba(spec: str) -> Gdk.RGBA:
@@ -188,6 +184,9 @@ class FindBar(Gtk.Revealer):
     def close(self):
         """Hide the bar and hand the keyboard back to the page, on the match
         that was current."""
+        if self._refresh_source:
+            GLib.source_remove(self._refresh_source)
+            self._refresh_source = 0
         if not self.get_reveal_child():
             return False
         self.set_reveal_child(False)
@@ -295,6 +294,8 @@ class FindBar(Gtk.Revealer):
 
     def _refresh_after_edit(self):
         self._refresh_source = 0
+        if not self.get_reveal_child():
+            return GLib.SOURCE_REMOVE
         current = self._current
         self._search(False)
         if self._matches and current is not None:

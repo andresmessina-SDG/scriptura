@@ -338,3 +338,31 @@ def test_a_raising_handler_does_not_stop_the_save(isolated, monkeypatch):
     annotations.save_highlight(None, 'John', 3, 16, '#ffff00')
     annotations._cache = None
     assert annotations.get_annotations(None, 'John', 3)
+
+
+def test_save_note_and_tags_writes_once(isolated, monkeypatch):
+    saves = []
+    real_save = annotations._save
+    monkeypatch.setattr(annotations, '_save',
+                        lambda d: (saves.append(1), real_save(d))[1])
+    annotations.save_note_and_tags('KJVA', 'John', 3, 16, 'beloved',
+                                   ['grace', ' love ', ''])
+    assert len(saves) == 1
+    annotations._cache = None
+    entry = annotations.get_annotations('KJVA', 'John', 3)['16']
+    assert entry['note'] == 'beloved'
+    assert entry['tags'] == ['grace', 'love']
+
+
+def test_save_chapter_note_and_tags_writes_once(isolated, monkeypatch):
+    saves = []
+    real_save = annotations._save
+    monkeypatch.setattr(annotations, '_save',
+                        lambda d: (saves.append(1), real_save(d))[1])
+    annotations.save_chapter_note_and_tags(
+        'KJVA', 'Romans', 8, 'life in the Spirit', ['spirit', 'assurance'])
+    assert len(saves) == 1
+    annotations._cache = None
+    data = annotations.get_chapter_note_data('KJVA', 'Romans', 8)
+    assert data == {'note': 'life in the Spirit',
+                    'tags': ['spirit', 'assurance']}

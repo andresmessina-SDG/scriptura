@@ -617,3 +617,27 @@ def test_a_new_row_has_the_header_s_columns():
     row, caret = md.new_table_row('| a | b | c |')
     assert len(md.table_cells(row)) == 3
     assert row[:caret] == '| '
+
+
+def test_reference_spans_skips_prose_without_digits():
+    names = {'Genesis': 'Genesis', 'John': 'John'}
+    assert md.reference_spans('Genesis and John spoke of grace.', names) == []
+
+
+def test_relative_references_resolve_in_order_across_multiple_books():
+    names = {'Genesis': 'Genesis', 'Romans': 'Romans'}
+    text = 'v. 1 ignored. Genesis 1:1 and v. 3; then Romans 8:28 and vv. 29-30.'
+    hits = md.reference_spans(text, names)
+    assert [(b, c, v) for _a, _e, b, c, v in hits] == [
+        ('Genesis', 1, 1),
+        ('Genesis', 1, 3),
+        ('Romans', 8, 28),
+        ('Romans', 8, 29),
+    ]
+    assert [a for a, *_ in hits] == sorted(a for a, *_ in hits)
+
+
+def test_plain_and_preview_without_tables():
+    assert md.plain('Just plain words\nacross lines.') == 'Just plain words across lines.'
+    assert md.preview('# Heading\n\nFirst **bold** line.\n- item one\n- item two') == (
+        'First bold line. item one · item two')

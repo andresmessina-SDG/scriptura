@@ -169,6 +169,11 @@ _RELATIVE = re.compile(r'(?<![^\W\d_])vv?\.\s*(\d{1,3})(?!\d|[:.]\d)',
                        re.IGNORECASE)
 
 
+#: Quick precheck before running the multi-book alternation: every reference
+#: carries at least a chapter number.
+_HAS_DIGIT = re.compile(r'\d')
+
+
 #: The compiled alternation, and the names it was built from. Rebuilding it
 #: per call cost 0.77ms on a 3KB body — seventy times the whole Markdown pass
 #: — and it is paid on every keystroke, because the body restyles live.
@@ -206,7 +211,7 @@ def reference_spans(text: str, names: dict[str, str]
     in front of it, and «От Иоанна» beats nothing but is matched whole.
     A "v. 48" after a full reference is returned too, in text order.
     """
-    if not names:
+    if not names or not text or not _HAS_DIGIT.search(text):
         return []
     pattern, folded = _pattern(names)
     out = []
@@ -231,13 +236,23 @@ def _with_relative(text: str,
     """
     if not found:
         return found
-    out = list(found)
+    rel: list[tuple[int, int, str, int, int | None]] = []
+    idx = 0
+    n = len(found)
+    last: tuple[int, int, str, int, int | None] | None = None
     for m in _RELATIVE.finditer(text):
-        above = [f for f in found if f[1] <= m.start()]
-        if above:
-            _a, _b, book, chapter, _v = above[-1]
-            out.append((m.start(), m.end(), book, chapter, int(m.group(1))))
-    return sorted(out)
+        pos = m.start()
+        while idx < n and found[idx][1] <= pos:
+            last = found[idx]
+            idx += 1
+        if last is not None:
+            _a, _b, book, chapter, _v = last
+            rel.append((pos, m.end(), book, chapter, int(m.group(1))))
+    if not rel:
+        return found
+    out = found + rel
+    out.sort()
+    return out
 
 
 def numbered_marker(line: str) -> str:
@@ -515,7 +530,10 @@ def plain(text: str) -> str:
     though the editor keeps them in view: they went into the word count.
     """
     text = _untabled(text, ' ')
-    drop = sorted((a, b) for a, b, tag in spans(text) if tag == 'md-marker')
+    drop = [(a, b) for a, b, tag in spans(text) if tag == 'md-marker']
+    if not drop:
+        return ' '.join(text.split())
+    drop.sort()
     out, at = [], 0
     for a, b in drop:
         out.append(text[at:a])
@@ -527,6 +545,8 @@ def plain(text: str) -> str:
 def _untabled(text: str, joiner: str) -> str:
     """`text` with each table row as its cells joined by `joiner`, and each
     delimiter row gone."""
+    if '|' not in text:
+        return text
     lines = text.split('\n')
     out = []
     for line, kind in zip(lines, table_kinds(lines)):
@@ -593,7 +613,8 @@ def preview(text: str) -> str:
     head = text[:_PREVIEW_SCAN]
     parts: list[tuple[bool, str]] = []
     lines = head.split('\n')
-    for line, kind in zip(lines, table_kinds(lines)):
+    kinds = table_kinds(lines) if '|' in head else ('',) * len(lines)
+    for line, kind in zip(lines, kinds):
         if (_HEADING.match(line) or _SUBHEADING.match(line)
                 or _RULE.match(line) or kind == 'rule'):
             continue
@@ -656,6 +677,12 @@ def _style_flags(style: str) -> tuple[bool | None, bool | None]:
     return bold, italic
 
 
+_FONT_PT_RE = re.compile(r'\s*([\d.]+)\s*pt\s*')
+_WS_RE = re.compile(r'\s+')
+_MULTI_SPACE_RE = re.compile(r' {2,}')
+_WHOLE_BOLD_RE = re.compile(r'\*\*([^*]+)\*\*')
+
+
 def _font_size(style: str) -> float | None:
     """The size an inline `style` sets, in points — and only in points.
 
@@ -667,7 +694,7 @@ def _font_size(style: str) -> float | None:
     for decl in style.lower().split(';'):
         key, _, value = decl.partition(':')
         if key.strip() == 'font-size':
-            m = re.fullmatch(r'\s*([\d.]+)\s*pt\s*', value)
+            m = _FONT_PT_RE.fullmatch(value)
             if m:
                 return float(m.group(1))
     return None
@@ -783,7 +810,7 @@ class _ToMarkdown(HTMLParser):
         if self.skip:
             return
         # HTML's own rule: any run of whitespace is one space.
-        text = re.sub(r'\s+', ' ', data)
+        text = _WS_RE.sub(' ', data)
         if self.sup and text.strip().isdigit():
             text = text.strip().translate(_SUPERSCRIPT)
         if text:
@@ -800,7 +827,7 @@ class _ToMarkdown(HTMLParser):
         self.runs = []
         # Runs meet with a space each side of an element's edge; one is
         # enough.
-        body = [re.sub(r' {2,}', ' ', line).strip() for line in lines
+        body = [_MULTI_SPACE_RE.sub(' ', line).strip() for line in lines
                 if line.strip()]
         sizes, self.block_size = self.block_size, []
         if not body:
@@ -831,7 +858,7 @@ class _ToMarkdown(HTMLParser):
             if not level or len(text) > _HEADING_MAX:
                 continue
             # A heading is bold already; the pair would only be noise.
-            whole = re.fullmatch(r'\*\*([^*]+)\*\*', text)
+            whole = _WHOLE_BOLD_RE.fullmatch(text)
             self.blocks[i] = '#' * level + ' ' + (
                 whole.group(1) if whole else text)
 

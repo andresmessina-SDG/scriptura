@@ -186,6 +186,8 @@ class WritingPageMixin:
         toggles in one group so AT hears a radio choice.
         """
         face = settings.get('writing_font')
+        if face not in WRITING_FONTS:
+            face = settings.default('writing_font')
         self._font_label = Gtk.Label(label=face, xalign=0)
         self._font_label.connect('realize', self._pin_font_label)
         inner =Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -225,10 +227,14 @@ class WritingPageMixin:
         popover.set_child(column)
         # Opened from any sheet, it has to show that sheet's truth: another
         # page may have changed the face since this one was built.
-        popover.connect('show', lambda _p: self._font_choices[
-            self._font_label.get_label()].set_active(True))
+        popover.connect('show', self._sync_font_choice)
         btn.set_popover(popover)
         return btn
+
+    def _sync_font_choice(self, _popover):
+        choice = self._font_choices.get(self._font_label.get_label())
+        if choice is not None:
+            choice.set_active(True)
 
     def _pin_title(self, title):
         """Hold the title at the height of the tallest face on offer.
@@ -359,13 +365,16 @@ class WritingPageMixin:
     def _sync_tools(self):
         """Press the buttons for what the caret is in."""
         buf = self.body.get_buffer()
-        table = buf.get_tag_table()
+        tags = getattr(self, '_md_tags', None)
+        table = None if tags else buf.get_tag_table()
         bounds = buf.get_selection_bounds()
         caret = buf.get_iter_at_mark(buf.get_insert())
         probe = bounds[0] if bounds else caret
 
         def styled(name):
-            tag = table.lookup(name)
+            tag = tags.get(name) if tags else table.lookup(name)
+            if tag is None:
+                return False
             if probe.has_tag(tag):
                 return True
             # At the end of a styled word the caret sits after its last
@@ -526,20 +535,35 @@ class WritingPageMixin:
             end = buf.get_iter_at_line(last + 1)[1]
         else:
             end = buf.get_end_iter()
-        table_tags = buf.get_tag_table()
-        for name in self._LINE_TAGS:
-            t = table_tags.lookup(name)
-            if t is not None:
+        tags = getattr(self, '_md_tags', None)
+        line_tags = getattr(self, '_line_tags', None)
+        if line_tags:
+            for t in line_tags:
                 buf.remove_tag(t, start, end)
+        else:
+            table_tags = buf.get_tag_table()
+            for name in self._LINE_TAGS:
+                t = table_tags.lookup(name)
+                if t is not None:
+                    buf.remove_tag(t, start, end)
         for pool in (self._hangs, self._pads, self._rules):
             for tag in pool.values():
                 buf.remove_tag(tag, start, end)
         shown = self._shown_lines()
         at = start.get_offset()
         # Hidden markers included: they are the entry, whatever is drawn.
-        lines = buf.get_text(start, end, True).split('\n')
-        kinds = journal_markup.table_kinds(lines)
+        block = buf.get_text(start, end, True)
+        lines = block.split('\n')
+        kinds = (journal_markup.table_kinds(lines) if '|' in block
+                 else ('',) * len(lines))
         table = []
+        apply_tag = buf.apply_tag
+        apply_by_name = buf.apply_tag_by_name
+        tag_marker = tags['md-marker'] if tags else None
+        tag_ghost = tags['md-ghost'] if tags else None
+        tag_number = tags['md-list-number'] if tags else None
+        tag_bmark = tags['md-bullet-mark'] if tags else None
+        tag_hidden = tags['md-hidden'] if tags else None
         for n, (line, kind) in enumerate(zip(lines, kinds), start=first):
             revealed = shown is not None and shown[0] <= n <= shown[1]
             number = '' if kind else journal_markup.numbered_marker(line)
@@ -549,20 +573,39 @@ class WritingPageMixin:
                 s = buf.get_iter_at_offset(at + a)
                 e = buf.get_iter_at_offset(at + b)
                 if tag == 'md-pipe':
-                    buf.apply_tag_by_name('md-marker', s, e)
+                    if tag_marker is not None:
+                        apply_tag(tag_marker, s, e)
+                    else:
+                        apply_by_name('md-marker', s, e)
                     if not revealed:
-                        buf.apply_tag_by_name('md-ghost', s, e)
+                        if tag_ghost is not None:
+                            apply_tag(tag_ghost, s, e)
+                        else:
+                            apply_by_name('md-ghost', s, e)
                     continue
-                buf.apply_tag_by_name(tag, s, e)
+                t_obj = tags.get(tag) if tags else None
+                if t_obj is not None:
+                    apply_tag(t_obj, s, e)
+                else:
+                    apply_by_name(tag, s, e)
                 if tag != 'md-marker':
                     continue
                 if number and a == 0 and b == len(number):
-                    buf.apply_tag_by_name('md-list-number', s, e)
+                    if tag_number is not None:
+                        apply_tag(tag_number, s, e)
+                    else:
+                        apply_by_name('md-list-number', s, e)
                     continue
                 if a == 0 and line[:2] in ('- ', '* ') and b == 2:
-                    buf.apply_tag_by_name('md-bullet-mark', s, e)
+                    if tag_bmark is not None:
+                        apply_tag(tag_bmark, s, e)
+                    else:
+                        apply_by_name('md-bullet-mark', s, e)
                 if not revealed:
-                    buf.apply_tag_by_name('md-hidden', s, e)
+                    if tag_hidden is not None:
+                        apply_tag(tag_hidden, s, e)
+                    else:
+                        apply_by_name('md-hidden', s, e)
             if table and kind in ('', 'head'):
                 self._align_table(buf, table)
                 table = []
@@ -573,7 +616,7 @@ class WritingPageMixin:
                 if lead:
                     whole = (buf.get_iter_at_offset(at),
                              buf.get_iter_at_offset(at + len(line)))
-                    buf.apply_tag(self._hang_tag(lead), *whole)
+                    apply_tag(self._hang_tag(lead), *whole)
             elif kind == 'rule':
                 table.append((at, line, None, revealed))
             marker = '' if kind else journal_markup.line_marker(line)
@@ -586,10 +629,14 @@ class WritingPageMixin:
                         whole = (buf.get_iter_at_offset(at),
                                  buf.get_iter_at_offset(at + len(line)))
                     if is_heading:
-                        buf.apply_tag_by_name(
-                            f'md-level-{len(marker) - 1}', *whole)
+                        lvl_name = f'md-level-{len(marker) - 1}'
+                        lvl_tag = tags.get(lvl_name) if tags else None
+                        if lvl_tag is not None:
+                            apply_tag(lvl_tag, *whole)
+                        else:
+                            apply_by_name(lvl_name, *whole)
                     if need_hang:
-                        buf.apply_tag(self._hang_tag(marker), *whole)
+                        apply_tag(self._hang_tag(marker), *whole)
             at += len(line) + 1
         if table:
             self._align_table(buf, table)
@@ -803,21 +850,28 @@ class WritingPageMixin:
 
     def _draw_page(self, view, snapshot):
         """The quote's bar and field, a rule's line, a bullet's dot."""
-        buf = view.get_buffer()
-        table = buf.get_tag_table()
-        quote, rule, bullet = (table.lookup(n) for n in
-                               ('md-quote', 'md-rule', 'md-bullet'))
+        tags = getattr(self, '_md_tags', None)
+        if tags:
+            quote = tags.get('md-quote')
+            rule = tags.get('md-rule')
+            bullet = tags.get('md-bullet')
+        else:
+            table = view.get_buffer().get_tag_table()
+            quote, rule, bullet = (table.lookup(n) for n in
+                                   ('md-quote', 'md-rule', 'md-bullet'))
         visible = view.get_visible_rect()
         bottom = visible.y + visible.height
         side = view.get_left_margin()
         right = view.get_width() - view.get_right_margin()
         ink = view.get_color()
         shown = self._shown_lines()
+        has_rules = bool(self._rules)
+        spacing = None
         it = view.get_line_at_y(visible.y)[0]
         run = None
         while True:
             y, h = view.get_line_yrange(it)
-            if it.has_tag(quote):
+            if quote is not None and it.has_tag(quote):
                 run = (run[0] if run else y, y + h)
             elif run is not None:
                 self._draw_quote(snapshot, ink, side, right, run)
@@ -826,13 +880,17 @@ class WritingPageMixin:
                 break
             n = it.get_line()
             if not (shown is not None and shown[0] <= n <= shown[1]):
-                if it.has_tag(rule):
+                if rule is not None and it.has_tag(rule):
                     self._draw_rule(snapshot, ink, side, right, y + h / 2)
-                elif (width := self._table_width(it)) is not None:
+                elif has_rules and (width := self._table_width(it)) is not None:
                     self._draw_rule(snapshot, ink, side, side + width,
                                     y + h / 2)
-                elif it.has_tag(bullet) and it.get_char() in ('-', '*'):
-                    self._draw_bullet(snapshot, ink, side, y, it.get_char())
+                elif (bullet is not None and it.has_tag(bullet)
+                      and it.get_char() in ('-', '*')):
+                    if spacing is None:
+                        spacing = float(settings.get('line_spacing'))
+                    self._draw_bullet(snapshot, ink, side, y, it.get_char(),
+                                      spacing)
             if not it.forward_line():
                 break
         if run is not None:
@@ -863,11 +921,12 @@ class WritingPageMixin:
         snapshot.append_color(self._tint(ink, 0.22), Graphene.Rect().init(
             side, round(y), max(1, right - side), 1))
 
-    def _draw_bullet(self, snapshot, ink, side, y, dash):
+    def _draw_bullet(self, snapshot, ink, side, y, dash, spacing=None):
         """The dot a hidden '- ' stands for, centred where the dash shows
         when its line is written in, in the body's own face so it sits on
         the line's baseline as a typed bullet would."""
-        spacing = float(settings.get('line_spacing'))
+        if spacing is None:
+            spacing = float(settings.get('line_spacing'))
         key = (dash, self._page_key, spacing)
         if self._dot is None or self._dot[0] != key:
             layout = self.body.create_pango_layout('\u2022')
@@ -985,10 +1044,15 @@ class WritingPageMixin:
         if not clipboard.get_formats().contain_mime_type('text/html'):
             return
         view.stop_emission_by_name('paste-clipboard')
-        clipboard.read_async(['text/html'], GLib.PRIORITY_DEFAULT, None,
-                             self._on_html_read)
+        prev = getattr(self, '_paste_cancellable', None)
+        if prev is not None:
+            prev.cancel()
+        cancellable = Gio.Cancellable()
+        self._paste_cancellable = cancellable
+        clipboard.read_async(['text/html'], GLib.PRIORITY_DEFAULT, cancellable,
+                             self._on_html_read, cancellable)
 
-    def _on_html_read(self, clipboard, result):
+    def _on_html_read(self, clipboard, result, cancellable=None):
         """Read the paste to its end, then write it.
 
         The clipboard is a pipe from the app that copied, and one read gives
@@ -998,24 +1062,43 @@ class WritingPageMixin:
         """
         try:
             stream, _mime = clipboard.read_finish(result)
-        except GLib.Error:
+        except GLib.Error as err:
+            if (getattr(self, '_closed', False)
+                    or err.matches(Gio.io_error_quark(),
+                                   Gio.IOErrorEnum.CANCELLED)):
+                return
             self._paste_html(clipboard, b'')
+            return
+        if getattr(self, '_closed', False):
+            try:
+                stream.close(None)
+            except GLib.Error:
+                pass
             return
         sink = Gio.MemoryOutputStream.new_resizable()
         sink.splice_async(
             stream, Gio.OutputStreamSpliceFlags.CLOSE_SOURCE
             | Gio.OutputStreamSpliceFlags.CLOSE_TARGET,
-            GLib.PRIORITY_DEFAULT, None, self._on_html_spliced, clipboard)
+            GLib.PRIORITY_DEFAULT, cancellable, self._on_html_spliced,
+            clipboard)
 
     def _on_html_spliced(self, sink, result, clipboard):
         try:
             sink.splice_finish(result)
             data = sink.steal_as_bytes().get_data() or b''
-        except GLib.Error:
+        except GLib.Error as err:
+            if (getattr(self, '_closed', False)
+                    or err.matches(Gio.io_error_quark(),
+                                   Gio.IOErrorEnum.CANCELLED)):
+                return
             data = b''
+        if getattr(self, '_closed', False):
+            return
         self._paste_html(clipboard, data)
 
     def _paste_html(self, clipboard, data):
+        if getattr(self, '_closed', False):
+            return
         text = journal_markup.from_html(_decode_html(data)) if data else ''
         buf = self.body.get_buffer()
         if not text:

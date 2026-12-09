@@ -316,3 +316,45 @@ def test_closing_the_main_window_flushes_the_annotations_window(monkeypatch):
     monkeypatch.setattr(module_positions, 'flush', lambda: None)
     BibleWindow._on_close_request(fake, None)
     assert flushed == [1]
+
+
+def test_close_request_shuts_down_editors_and_cancels_store_reload(
+        isolated, display):
+    """Closing the window via close-request must tear down editors and cancel
+    pending store-reload idles, not wait for a Python destroy() override."""
+    import writing_page
+    annotations.save_highlight('KJVA', 'John', 3, 16, '#ffff00')
+    win = annotations_window.AnnotationsWindow(on_navigate=lambda *a: None)
+    try:
+        assert win._entry_editor in writing_page._LIVE
+        assert win._sermon_editor in writing_page._LIVE
+        win.get_visible = lambda: True
+        win.is_active = lambda: False
+        annotations.save_underline('KJVA', 'Mark', 1, 1, True)
+        assert win._store_reload_source != 0
+
+        win.emit('close-request')
+
+        assert win._store_reload_source == 0
+        assert not win._store_reload_pending
+        assert win._entry_editor not in writing_page._LIVE
+        assert win._sermon_editor not in writing_page._LIVE
+        assert win._entry_editor._closed is True
+        assert win._sermon_editor._closed is True
+    finally:
+        win.destroy()
+
+
+def test_select_entry_reloads_when_added_externally(isolated, display,
+                                                    monkeypatch):
+    import journal
+    monkeypatch.setattr(journal, 'JOURNAL_FILE',
+                        str(isolated / 'journal.json'))
+    monkeypatch.setattr(journal, '_cache', None)
+    win = annotations_window.AnnotationsWindow(on_navigate=lambda *a: None)
+    try:
+        journal.save('ext1', title='Added while open', body='words')
+        assert win.select_entry('ext1') is True
+        assert win._current_entry['id'] == 'ext1'
+    finally:
+        win.destroy()

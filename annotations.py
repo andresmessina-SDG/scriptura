@@ -457,14 +457,18 @@ def _save(data: Annotations) -> bool:
     # original intact instead of truncating it to zero bytes —
     # annotations.json holds the user's irreplaceable highlights,
     # notes, and tags.
+    tmp = ANNOTATIONS_FILE + '.tmp'
     try:
-        tmp = ANNOTATIONS_FILE + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, ANNOTATIONS_FILE)
     except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
         _log.exception('Failed to save')
         if _on_save_error is not None and not _save_error_reported:
             _save_error_reported = True
@@ -597,6 +601,20 @@ def save_tags(module: str | None, book: str, chapter: int,
     _save(data)
 
 
+def save_note_and_tags(module: str | None, book: str, chapter: int,
+                       verse: int | str, text: str | None,
+                       tags: list[str]) -> None:
+    """Write a verse's note and tags in a single atomic save."""
+    data, key, vkey = _verse_slot(module, book, chapter, verse)
+    slot = data[key][vkey]
+    slot['note'] = text
+    slot['tags'] = [
+        str(t).strip() for t in tags if t is not None and str(t).strip()
+    ]
+    _stamp(slot)
+    _save(data)
+
+
 def get_all_tags() -> list[str]:
     tags: set[str] = set()
     for verses in _load().values():
@@ -724,6 +742,13 @@ def save_chapter_note_tags(module: str | None, book: str, chapter: int, tags: li
         _load().get(_chapter_key(book, chapter), {}).get('chapter_note'))
     _write_chapter_note(book, chapter,
                         existing['note'] if existing else '', tags)
+
+
+def save_chapter_note_and_tags(module: str | None, book: str, chapter: int,
+                               text: str, tags: list[str]) -> None:
+    """Write a chapter note and its tags in a single atomic save."""
+    clean = [str(t).strip() for t in tags if t is not None and str(t).strip()]
+    _write_chapter_note(book, chapter, text, clean)
 
 
 def delete_annotation(module: str | None, book: str, chapter: int,

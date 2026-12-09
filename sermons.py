@@ -220,14 +220,18 @@ def _save(data: Store) -> bool:
     value is the only signal that the file behind it is stale."""
     global _cache, _save_error_reported
     _cache = data
+    tmp = SERMONS_FILE + '.tmp'
     try:
-        tmp = SERMONS_FILE + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, SERMONS_FILE)
     except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
         _log.exception('Failed to save')
         if _on_save_error is not None and not _save_error_reported:
             _save_error_reported = True

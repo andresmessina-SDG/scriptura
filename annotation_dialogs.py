@@ -741,7 +741,10 @@ def compare_translations(pane, verse, popover=None):
 
         def on_read(_btn):
             comp.popdown()
-            GLib.idle_add(lambda: (root.read_difference(pane, *where), GLib.SOURCE_REMOVE)[1])
+            GLib.idle_add(lambda: (
+                root.read_difference(pane, *where)
+                if pane.get_root() is root else None,
+                GLib.SOURCE_REMOVE)[1])
         read.connect('clicked', on_read)
         doors.append(read)
     if node is not None and hasattr(root, 'show_on_line'):
@@ -751,7 +754,10 @@ def compare_translations(pane, verse, popover=None):
         def on_see(_btn, node_id=node['id']):
             comp.popdown()
             # After the popover has gone, so the keyboard lands on the Line.
-            GLib.idle_add(lambda: (root.show_on_line(node_id, pane), GLib.SOURCE_REMOVE)[1])
+            GLib.idle_add(lambda: (
+                root.show_on_line(node_id, pane)
+                if pane.get_root() is root else None,
+                GLib.SOURCE_REMOVE)[1])
         see.connect('clicked', on_see)
         doors.append(see)
     if doors.get_first_child() is not None:
@@ -766,9 +772,11 @@ def compare_translations(pane, verse, popover=None):
     targets = {mod: compare_target(reading, mod, book, chapter, verse)
                for mod in names}
 
-    def fetch(_task):
+    def fetch(task):
         results = []
         for mod in names:
+            if not task.is_current():
+                return []
             # One Bible that fails says so in its row; the rest still show.
             try:
                 vs = content.load_chapter(mod, book, chapter)
@@ -836,8 +844,15 @@ def compare_translations(pane, verse, popover=None):
             comp_list.append(row)
 
     # One key for every compare: a newer popover replaces the old one's fetch.
-    tasks.submit(key='compare', work=fetch, apply=populate,
-                 on_error=lambda _e: populate([]))
+    task = tasks.submit(key='compare', work=fetch, apply=populate,
+                        on_error=lambda _e: populate([]))
+
+    def on_closed(_p):
+        delayed_spinner.stop()
+        if task.is_current():
+            tasks.cancel('compare')
+
+    comp.connect('closed', on_closed)
 
 
 def _compare_names():
@@ -900,7 +915,10 @@ def _open_journal_on(pane, parent_popover):
     if root is None or not hasattr(root, '_open_journal_on'):
         return
     book, chapter = pane.book, pane.chapter
-    GLib.idle_add(lambda: (root._open_journal_on(book, chapter), GLib.SOURCE_REMOVE)[1])
+    GLib.idle_add(lambda: (
+        root._open_journal_on(book, chapter)
+        if pane.view.get_root() is root else None,
+        GLib.SOURCE_REMOVE)[1])
 
 
 def _open_sermons_on(pane, parent_popover):
@@ -914,7 +932,10 @@ def _open_sermons_on(pane, parent_popover):
     if root is None or not hasattr(root, '_open_sermons_on'):
         return
     book, chapter = pane.book, pane.chapter
-    GLib.idle_add(lambda: (root._open_sermons_on(book, chapter), GLib.SOURCE_REMOVE)[1])
+    GLib.idle_add(lambda: (
+        root._open_sermons_on(book, chapter)
+        if pane.view.get_root() is root else None,
+        GLib.SOURCE_REMOVE)[1])
 
 
 def _selected_comment(pane):
@@ -1011,7 +1032,10 @@ def _write_entry(pane, verses, parent_popover):
     root = pane.view.get_root()
     if root is None or not hasattr(root, '_open_annotations'):
         return
-    GLib.idle_add(lambda: (root._open_annotations({'anchors': anchors}), GLib.SOURCE_REMOVE)[1])
+    GLib.idle_add(lambda: (
+        root._open_annotations({'anchors': anchors})
+        if pane.view.get_root() is root else None,
+        GLib.SOURCE_REMOVE)[1])
 
 
 # ── Note editor (Adw.Window) ─────────────────────────────────────────────────
@@ -1026,6 +1050,8 @@ def _edit_note(pane, verse, current_note, current_tags, parent_popover):
 
 def _show_note_window(pane, verse, current_note, current_tags):
     root = pane.view.get_root()
+    if root is None:
+        return GLib.SOURCE_REMOVE
     dialog = Adw.Dialog()
     dialog.set_title(f'{book_label(pane.book)} {pane.chapter}:{verse}')
     dialog.set_content_width(420)
@@ -1122,11 +1148,11 @@ def _show_note_window(pane, verse, current_note, current_tags):
 
 def _save_note_window(pane, verse, note_buf, tags_entry):
     start, end = note_buf.get_bounds()
-    annotations.save_note(pane.module, pane.book, pane.chapter, verse,
-                           note_buf.get_text(start, end, True))
     raw = tags_entry.get_text().strip()
     tags = [t.strip() for t in raw.split(',') if t.strip()] if raw else []
-    annotations.save_tags(pane.module, pane.book, pane.chapter, verse, tags)
+    annotations.save_note_and_tags(
+        pane.module, pane.book, pane.chapter, verse,
+        note_buf.get_text(start, end, True), tags)
     pane._refresh_verse_annotation(verse)
 
 
@@ -1194,7 +1220,9 @@ def build_suggested_topics(book, chapter, verse, tags_entry):
             chip_box.append(btn)
         wrapper.set_visible(True)
 
-    tasks.submit(key=f'topics:{id(chip_box)}', work=fetch, apply=apply,
+    task_key = f'topics:{id(chip_box)}'
+    wrapper.connect('unrealize', lambda _w: tasks.cancel(task_key))
+    tasks.submit(key=task_key, work=fetch, apply=apply,
                  on_error=lambda _e: None)
     return wrapper
 
@@ -1212,6 +1240,8 @@ def show_chapter_note(pane):
     tags = data['tags'] if data else []
 
     root = pane.view.get_root()
+    if root is None:
+        return
     dialog = Adw.Dialog()
     dialog.set_title(_('{ref} — Chapter Note').format(
         ref=f'{book_label(pane.book)} {pane.chapter}'))
@@ -1271,11 +1301,9 @@ def show_chapter_note(pane):
 
 def _save_chapter_note(pane, buf, tags_entry):
     start, end = buf.get_bounds()
-    annotations.save_chapter_note(
-        pane.module, pane.book, pane.chapter,
-        buf.get_text(start, end, True))
     raw = tags_entry.get_text().strip()
     tags = [t.strip() for t in raw.split(',') if t.strip()] if raw else []
-    annotations.save_chapter_note_tags(
-        pane.module, pane.book, pane.chapter, tags)
+    annotations.save_chapter_note_and_tags(
+        pane.module, pane.book, pane.chapter,
+        buf.get_text(start, end, True), tags)
     pane._update_chapter_note_indicator()

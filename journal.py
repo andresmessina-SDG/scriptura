@@ -225,14 +225,18 @@ def _save(data: Journal) -> bool:
     """
     global _cache, _save_error_reported
     _cache = data
+    tmp = JOURNAL_FILE + '.tmp'
     try:
-        tmp = JOURNAL_FILE + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, JOURNAL_FILE)
     except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
         _log.exception('Failed to save')
         if _on_save_error is not None and not _save_error_reported:
             _save_error_reported = True
@@ -378,6 +382,43 @@ def save(entry_id: str, *, date: str | None = None, title: str = '',
         'modified': now,
     }
     data['entries'][entry_id] = stored
+    return _save(data)
+
+
+def save_many(entries: list[dict[str, Any]]) -> bool:
+    """Write a batch of entries in a single atomic save.
+
+    Each item is a dict matching `save()`'s fields (`id` plus optional
+    `date`, `title`, `body`, `anchors`, `tags`, `plan`, `collect`).
+    Returns True immediately when `entries` is empty.
+    """
+    if not entries:
+        return True
+    data = _load()
+    now = _now()
+    for item in entries:
+        entry_id = item['id']
+        existing = data['entries'].get(entry_id)
+        existing = existing if isinstance(existing, dict) else {}
+        date = item.get('date')
+        anchors = item.get('anchors')
+        tags = item.get('tags')
+        plan = item.get('plan')
+        collect = item.get('collect')
+        data['entries'][entry_id] = {
+            'date': date if isinstance(date, str) and date else
+            _str(existing.get('date')) or today(),
+            'title': _str(item.get('title')),
+            'body': _str(item.get('body')),
+            'anchors': _anchors(anchors if anchors is not None
+                                else existing.get('anchors')),
+            'tags': _tags(tags if tags is not None else existing.get('tags')),
+            'plan': _plan(plan if plan is not None else existing.get('plan')),
+            'collect': collect if isinstance(collect, str) and collect
+            else _str(existing.get('collect')) or None,
+            'created': _str(existing.get('created')) or now,
+            'modified': now,
+        }
     return _save(data)
 
 

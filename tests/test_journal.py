@@ -324,3 +324,20 @@ def test_export_raw_is_the_on_disk_shape(isolated):
     assert raw['version'] == journal.SCHEMA_VERSION
     assert 'e1' in raw['entries']
     json.dumps(raw)     # must survive the backup document
+
+
+def test_save_many_writes_once(isolated, monkeypatch):
+    saves = []
+    real_save = journal._save
+    monkeypatch.setattr(journal, '_save',
+                        lambda d: (saves.append(1), real_save(d))[1])
+    ok = journal.save_many([
+        {'id': 'b1', 'title': 'First', 'body': 'one', 'tags': ['a']},
+        {'id': 'b2', 'title': 'Second', 'body': 'two', 'tags': ['b']},
+    ])
+    assert ok is True
+    assert len(saves) == 1
+    journal._cache = None
+    assert {e['id'] for e in journal.all_entries()} == {'b1', 'b2'}
+    assert journal.save_many([]) is True
+    assert len(saves) == 1

@@ -26,11 +26,11 @@ import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 gi.require_version('Gdk', '4.0')
-from gi.repository import Gdk, Gtk, Adw, GLib, Pango
+from gi.repository import Gdk, Gio, Gtk, Adw, GLib, Pango
 
 from a11y import set_accessible_label
 from gtk_utils import Autosave, clear_children
-from i18n import _, ngettext, book_label, format_date, format_short_date
+from i18n import N_, _, ngettext, book_label, format_date, format_short_date
 import annotation_dialogs
 import annotations
 import church_year
@@ -45,11 +45,6 @@ import writing_page
 from writing_page import (_BODY_MARGIN, _LIST_INSET, _LIVE, _SheetScroll,
                           _STYLES, _WritingView, WritingPageMixin,
                           refresh_writing_style)
-
-
-def N_(message):
-    """No-op gettext marker for module-level data; translated at display."""
-    return message
 
 
 def reference_fault(book, chapter, verse):
@@ -236,13 +231,14 @@ class _Editor(Gtk.Box):
             return []
         lowered = partial.casefold()
         taken = {t.casefold() for t in done}
-        hits = [t for t in self._tag_vocabulary()
+        vocab = self._tag_vocabulary()
+        hits = [t for t in vocab
                 if t.casefold().startswith(lowered)
                 and t.casefold() not in taken and t.casefold() != lowered]
         # Whole-word matches first, then anything containing the fragment —
         # "yer" should still find "prayer" once nothing starts with it.
         if not hits:
-            hits = [t for t in self._tag_vocabulary()
+            hits = [t for t in vocab
                     if lowered in t.casefold() and t.casefold() not in taken
                     and t.casefold() != lowered]
         return hits[:6]
@@ -322,6 +318,9 @@ class _Editor(Gtk.Box):
         """Put the caret at the end of the title if focus selected all of
         it. A selection the writer is making is never the whole title the
         instant focus arrives, so it is left alone."""
+        self._unselect_source = 0
+        if getattr(self, '_closed', False):
+            return GLib.SOURCE_REMOVE
         bounds = self.title.get_selection_bounds()
         text = self.title.get_text()
         if text and bounds and tuple(bounds) == (0, len(text)):
@@ -695,15 +694,11 @@ class MarkEditor(_Editor):
                     if t.strip()]
 
         if e.get('is_chapter_note'):
-            annotations.save_chapter_note(
-                None, e['book'], e['chapter'], text or '')
-            annotations.save_chapter_note_tags(
-                None, e['book'], e['chapter'], raw_tags)
+            annotations.save_chapter_note_and_tags(
+                None, e['book'], e['chapter'], text or '', raw_tags)
         else:
-            annotations.save_note(
-                None, e['book'], e['chapter'], e['verse'], text)
-            annotations.save_tags(
-                None, e['book'], e['chapter'], e['verse'], raw_tags)
+            annotations.save_note_and_tags(
+                None, e['book'], e['chapter'], e['verse'], text, raw_tags)
 
         e['note'] = text
         e['tags'] = raw_tags
@@ -775,6 +770,13 @@ class _ProseEditor(WritingPageMixin, _Editor):
         #: The lines whose markers show, as marks so they ride edits above.
         self._shown: tuple[Gtk.TextMark, Gtk.TextMark] | None = None
         self._saved_source = 0
+        self._unselect_source = 0
+        self._closed = False
+        self._paste_cancellable: Gio.Cancellable | None = None
+        self._md_tags: dict[str, Gtk.TextTag] = {}
+        self._line_tags: tuple[Gtk.TextTag, ...] = ()
+        self._last_theme_colors: tuple[tuple[float, float, float, float],
+                                       tuple[float, float, float, float]] | None = None
         #: The drawn bullet, measured once per face, column and leading.
         self._dot: tuple[tuple, Pango.Layout, float] | None = None
         self._ref_hit = None
@@ -784,13 +786,25 @@ class _ProseEditor(WritingPageMixin, _Editor):
 
     def shutdown(self):
         """Never leave a restyle armed on an editor going away."""
+        self._closed = True
+        if self._paste_cancellable is not None:
+            self._paste_cancellable.cancel()
+            self._paste_cancellable = None
         self._restyle.cancel()
         _LIVE.discard(self)
         if self._saved_source:
             GLib.source_remove(self._saved_source)
             self._saved_source = 0
+        if self._unselect_source:
+            GLib.source_remove(self._unselect_source)
+            self._unselect_source = 0
+        self.find.close()
         self._ref_card.unparent()
         super().shutdown()
+
+    def _schedule_unselect_title(self, _controller):
+        if not self._closed and not self._unselect_source:
+            self._unselect_source = GLib.idle_add(self._unselect_title)
 
     def _build(self):
         """The prose side of the pane, head to foot."""
@@ -807,8 +821,7 @@ class _ProseEditor(WritingPageMixin, _Editor):
         # but a click, so a page opened with the title focused lost it to
         # the first key. A title is a line of the page, not a form field.
         unselect = Gtk.EventControllerFocus()
-        unselect.connect('enter', lambda _c: GLib.idle_add(
-            self._unselect_title))
+        unselect.connect('enter', self._schedule_unselect_title)
         self.title.add_controller(unselect)
         self.title.connect('changed', self._edited)
         self._watch_focus(self.title)
@@ -1477,67 +1490,79 @@ class _ProseEditor(WritingPageMixin, _Editor):
         indents, not offsets from it.
         """
         table = buf.get_tag_table()
-        if table.lookup('md-strong') is not None:
-            return
-        buf.create_tag('md-strong', weight=Pango.Weight.BOLD)
-        buf.create_tag('md-emphasis', style=Pango.Style.ITALIC)
-        # A heading is bold at the body's size; its level's tag, below, sets
-        # the size (tag scales multiply). Three steps a reader can see:
-        # 1.25, 1.12, and the body's own size for the third and deeper.
-        buf.create_tag('md-heading', weight=Pango.Weight.BOLD,
-                       pixels_above_lines=10, pixels_below_lines=4)
-        buf.create_tag('md-subheading', weight=Pango.Weight.BOLD,
-                       pixels_above_lines=10, pixels_below_lines=4)
-        buf.create_tag('md-level-1', scale=self._LEVEL_SCALE[2],
-                       pixels_above_lines=16)
-        buf.create_tag('md-level-2', scale=self._LEVEL_SCALE[3],
-                       pixels_above_lines=12)
-        # A rule's line is drawn in the middle of its own; the space around
-        # it is what makes it a break rather than a line of dashes.
-        buf.create_tag('md-rule', pixels_above_lines=6, pixels_below_lines=6)
-        # A quoted passage should look quoted — that is the whole reason §6.5
-        # asked for any of this, and italic-plus-a-hair was not it. A block:
-        # set in, held off the paragraphs either side, on a faint rounded
-        # field with a bar down its edge, drawn by `_draw_quote`.
-        buf.create_tag('md-quote', style=Pango.Style.ITALIC,
-                       left_margin=_BODY_MARGIN + 20,
-                       pixels_above_lines=6, pixels_below_lines=6)
-        # Set in; the marker, when it shows, hangs left of the words (the
-        # hang tags), so a wrapped item aligns under its own words.
-        buf.create_tag('md-bullet', left_margin=_BODY_MARGIN + _LIST_INSET)
-        # The syntax stays visible and editable, but recedes. Nothing is
-        # hidden from the person who typed it. GtkTextTag has no alpha
-        # property, so the colour is the view's own ink knocked back — read
-        # from the widget at restyle time, which is how it follows the theme.
-        # Smaller as well as dimmer. At full size a '#' is the largest
-        # glyph on its own heading and a '**' pair brackets the word like
-        # scaffolding; at 0.8 they read as notation beside the words rather
-        # than as words.
-        buf.create_tag('md-marker', scale=0.8)
-        # A list's number is its words' size and ink: it is read, not
-        # skipped. After md-marker, so it outranks that tag's dimming.
-        buf.create_tag('md-list-number', scale=1 / 0.8)
-        # A marker off the line being written folds away.
-        buf.create_tag('md-hidden', invisible=True)
-        # A table's pipes fold away too, but keep their room: the columns
-        # are lined up with them in place, so a row the caret comes to
-        # shows its pipes without a word moving. After md-marker, so it
-        # outranks that tag's dimming.
-        clear = Gdk.RGBA()
-        clear.alpha = 0
-        buf.create_tag('md-ghost', foreground_rgba=clear)
-        # A table's delimiter row, drawn as a line under the header. Small,
-        # so the line sits close under it.
-        buf.create_tag('md-table-rule', scale=0.6)
-        # A bullet's '- ' is opened out, so the dash stands a bullet's
-        # distance from its words — and the dot drawn in its place when it
-        # folds sits exactly where the dash will appear.
-        buf.create_tag('md-bullet-mark', letter_spacing=self._BULLET_SPACING)
-        # A reference is a door, so it looks like one: the accent ink and an
-        # underline, the app's own link vocabulary.
-        buf.create_tag('md-ref', underline=Pango.Underline.SINGLE)
-        # And one that leads nowhere looks like the slip it is.
-        buf.create_tag('md-ref-dead', underline=Pango.Underline.ERROR)
+        if table.lookup('md-strong') is None:
+            buf.create_tag('md-strong', weight=Pango.Weight.BOLD)
+            buf.create_tag('md-emphasis', style=Pango.Style.ITALIC)
+            # A heading is bold at the body's size; its level's tag, below, sets
+            # the size (tag scales multiply). Three steps a reader can see:
+            # 1.25, 1.12, and the body's own size for the third and deeper.
+            buf.create_tag('md-heading', weight=Pango.Weight.BOLD,
+                           pixels_above_lines=10, pixels_below_lines=4)
+            buf.create_tag('md-subheading', weight=Pango.Weight.BOLD,
+                           pixels_above_lines=10, pixels_below_lines=4)
+            buf.create_tag('md-level-1', scale=self._LEVEL_SCALE[2],
+                           pixels_above_lines=16)
+            buf.create_tag('md-level-2', scale=self._LEVEL_SCALE[3],
+                           pixels_above_lines=12)
+            # A rule's line is drawn in the middle of its own; the space around
+            # it is what makes it a break rather than a line of dashes.
+            buf.create_tag('md-rule', pixels_above_lines=6,
+                           pixels_below_lines=6)
+            # A quoted passage should look quoted — that is the whole reason
+            # §6.5 asked for any of this, and italic-plus-a-hair was not it.
+            # A block: set in, held off the paragraphs either side, on a faint
+            # rounded field with a bar down its edge, drawn by `_draw_quote`.
+            buf.create_tag('md-quote', style=Pango.Style.ITALIC,
+                           left_margin=_BODY_MARGIN + 20,
+                           pixels_above_lines=6, pixels_below_lines=6)
+            # Set in; the marker, when it shows, hangs left of the words (the
+            # hang tags), so a wrapped item aligns under its own words.
+            buf.create_tag('md-bullet',
+                           left_margin=_BODY_MARGIN + _LIST_INSET)
+            # The syntax stays visible and editable, but recedes. Nothing is
+            # hidden from the person who typed it. GtkTextTag has no alpha
+            # property, so the colour is the view's own ink knocked back — read
+            # from the widget at restyle time, which is how it follows the
+            # theme. Smaller as well as dimmer. At full size a '#' is the
+            # largest glyph on its own heading and a '**' pair brackets the
+            # word like scaffolding; at 0.8 they read as notation beside the
+            # words rather than as words.
+            buf.create_tag('md-marker', scale=0.8)
+            # A list's number is its words' size and ink: it is read, not
+            # skipped. After md-marker, so it outranks that tag's dimming.
+            buf.create_tag('md-list-number', scale=1 / 0.8)
+            # A marker off the line being written folds away.
+            buf.create_tag('md-hidden', invisible=True)
+            # A table's pipes fold away too, but keep their room: the columns
+            # are lined up with them in place, so a row the caret comes to
+            # shows its pipes without a word moving. After md-marker, so it
+            # outranks that tag's dimming.
+            clear = Gdk.RGBA()
+            clear.alpha = 0
+            buf.create_tag('md-ghost', foreground_rgba=clear)
+            # A table's delimiter row, drawn as a line under the header. Small,
+            # so the line sits close under it.
+            buf.create_tag('md-table-rule', scale=0.6)
+            # A bullet's '- ' is opened out, so the dash stands a bullet's
+            # distance from its words — and the dot drawn in its place when it
+            # folds sits exactly where the dash will appear.
+            buf.create_tag('md-bullet-mark',
+                           letter_spacing=self._BULLET_SPACING)
+            # A reference is a door, so it looks like one: the accent ink and
+            # an underline, the app's own link vocabulary.
+            buf.create_tag('md-ref', underline=Pango.Underline.SINGLE)
+            # And one that leads nowhere looks like the slip it is.
+            buf.create_tag('md-ref-dead', underline=Pango.Underline.ERROR)
+        names = self._LINE_TAGS + ('md-ref', 'md-ref-dead')
+        self._md_tags = {
+            name: tag for name in names
+            if (tag := table.lookup(name)) is not None
+        }
+        self._line_tags = tuple(
+            self._md_tags[name] for name in self._LINE_TAGS
+            if name in self._md_tags
+        )
+        self._last_theme_colors = None
 
     def _count_words(self, buf):
         """How long the entry is, for the one reader who needs to know.
@@ -1641,8 +1666,16 @@ class _ProseEditor(WritingPageMixin, _Editor):
         buf = self.body.get_buffer()
         self._count_words(buf)
         start, end = buf.get_bounds()
-        buf.remove_tag_by_name('md-ref', start, end)
-        buf.remove_tag_by_name('md-ref-dead', start, end)
+        ref_tag = self._md_tags.get('md-ref')
+        dead_tag = self._md_tags.get('md-ref-dead')
+        if ref_tag is not None:
+            buf.remove_tag(ref_tag, start, end)
+        else:
+            buf.remove_tag_by_name('md-ref', start, end)
+        if dead_tag is not None:
+            buf.remove_tag(dead_tag, start, end)
+        else:
+            buf.remove_tag_by_name('md-ref-dead', start, end)
         text = buf.get_text(start, end, True)
         # Kept so a click can be answered without parsing again, and so the
         # answer is the one the reader can see underlined.
@@ -1654,9 +1687,14 @@ class _ProseEditor(WritingPageMixin, _Editor):
                 self.dead_refs.append((a, b, fault))
             else:
                 self.refs.append(span)
-            buf.apply_tag_by_name('md-ref-dead' if fault else 'md-ref',
-                                  buf.get_iter_at_offset(a),
-                                  buf.get_iter_at_offset(b))
+            tag = dead_tag if fault else ref_tag
+            s_it = buf.get_iter_at_offset(a)
+            e_it = buf.get_iter_at_offset(b)
+            if tag is not None:
+                buf.apply_tag(tag, s_it, e_it)
+            else:
+                buf.apply_tag_by_name(
+                    'md-ref-dead' if fault else 'md-ref', s_it, e_it)
 
     def _on_body_click(self, gesture, n_press, x, y):
         """A click on a reference offers it; Ctrl+click goes straight there.
@@ -1707,29 +1745,37 @@ class _ProseEditor(WritingPageMixin, _Editor):
     def _dim_markers(self, buf):
         """Point the marker and reference tags at live theme colours.
 
-        Re-read every restyle rather than set once: a tag holds a literal
+        Re-checked on restyle rather than set once: a tag holds a literal
         colour, so one minted under the light theme would stay light in the
-        dark one. Typing heals it immediately; this call is what makes the
-        first paint after a theme flip right too.
+        dark one. Mutating a TextTag property invalidates the whole buffer's
+        layout, so only write the tags when the ink or accent actually changed.
         """
-        table = buf.get_tag_table()
-        tag = table.lookup('md-marker')
+        ink = self.body.get_color()
+        accent = Adw.StyleManager.get_default().get_accent_color_rgba()
+        colors = (
+            (ink.red, ink.green, ink.blue, ink.alpha),
+            (accent.red, accent.green, accent.blue, accent.alpha),
+        )
+        if colors == self._last_theme_colors:
+            return
+        self._last_theme_colors = colors
+        tags = self._md_tags
+        table = None if tags else buf.get_tag_table()
+        tag = tags.get('md-marker') if tags else table.lookup('md-marker')
         if tag is not None:
-            ink = self.body.get_color()
             dim = Gdk.RGBA()
             dim.red, dim.green, dim.blue = ink.red, ink.green, ink.blue
             dim.alpha = ink.alpha * 0.35
             tag.set_property('foreground-rgba', dim)
-        number = table.lookup('md-list-number')
+        number = (tags.get('md-list-number') if tags
+                  else table.lookup('md-list-number'))
         if number is not None:
-            number.set_property('foreground-rgba', self.body.get_color())
-        ref = table.lookup('md-ref')
+            number.set_property('foreground-rgba', ink)
+        ref = tags.get('md-ref') if tags else table.lookup('md-ref')
         if ref is not None:
             # The desktop's accent, not a literal blue — the reader may have
             # chosen another, and a tag cannot hold a named colour.
-            ref.set_property(
-                'foreground-rgba',
-                Adw.StyleManager.get_default().get_accent_color_rgba())
+            ref.set_property('foreground-rgba', accent)
 
     def _fill_anchors(self):
         """The entry's passages, and the way to add another.
@@ -2056,12 +2102,23 @@ class SermonEditor(_ProseEditor):
         win = sermon_delivery.DeliveryWindow(shown[1], body, idea=shown[3],
                                              series=shown[4],
                                              transient_for=self.get_root())
-        win.connect('close-request',
-                    lambda w: setattr(self, '_delivery', (None, None))
-                    if getattr(self, '_delivery', (None, None))[1] is w else None)
+        win.connect('close-request', self._on_delivery_closed, win)
         self._delivery = (shown, win)
         win.present()
         return win
+
+    def _on_delivery_closed(self, _w, win):
+        if getattr(self, '_delivery', (None, None))[1] is win:
+            self._delivery = (None, None)
+        return False
+
+    def shutdown(self):
+        regroup_id = getattr(self, '_regroup_id', None)
+        if regroup_id is not None:
+            GLib.source_remove(regroup_id)
+            self._regroup_id = None
+        self._delivery = (None, None)
+        super().shutdown()
 
     def _build_head(self, box):
         # ── The big idea ────────────────────────────────────────────────
