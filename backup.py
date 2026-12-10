@@ -35,12 +35,7 @@ import logging
 import os
 from typing import Any
 
-import annotations
-import bookmarks
-import journal
 import paths
-import reading_plans
-import sermons
 
 FORMAT = 'scriptura-study-data'
 VERSION = 3
@@ -52,6 +47,11 @@ _log = logging.getLogger('scriptura.backup')
 
 def collect() -> dict[str, Any]:
     """The full backup document, ready for json.dump."""
+    import annotations
+    import bookmarks
+    import journal
+    import reading_plans
+    import sermons
     return {
         'format': FORMAT,
         'version': VERSION,
@@ -128,6 +128,11 @@ def restore(payload: dict[str, Any]) -> list[str]:
     wrong file is one more Restore… away from undone. A copy that cannot be
     written is logged and the restore goes ahead: the reader confirmed it.
     """
+    import annotations
+    import bookmarks
+    import journal
+    import reading_plans
+    import sermons
     safety_copy()
     return [key for key, ok in (
         ('annotations', annotations.replace_all(payload.get('annotations', {}))),

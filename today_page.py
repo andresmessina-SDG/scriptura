@@ -19,7 +19,9 @@ import re
 
 import gi
 gi.require_version('Gtk', '4.0')
+gi.require_version('Gdk', '4.0')
 gi.require_version('Adw', '1')
+gi.require_version('Graphene', '1.0')
 gi.require_version('Gsk', '4.0')
 from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk, Adw, Pango
 
@@ -308,14 +310,10 @@ def fetch_antiphon(module: str, book: str, chapter: int,
     """
     import content
     import sword_bridge
-    verses = content.load_chapter(module, book, chapter)
-    if not verses:
+    html = content.load_verse(module, book, chapter, verse)
+    if not html:
         return None
-    # Verse 0 is a Psalm superscription or a book preamble where a module
-    # carries one — the day opens at verse 1 wherever there is one.
-    numbered = ([v for v in verses if v[0] == verse] if verse else []) \
-        or [v for v in verses if v[0] >= 1] or verses
-    text = sword_bridge.plain_text(numbered[0][1]).strip()
+    text = sword_bridge.plain_text(html).strip()
     if not text:
         return None
     if len(text) > _ANTIPHON_MAX:

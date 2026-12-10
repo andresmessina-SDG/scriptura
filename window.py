@@ -11,12 +11,9 @@ from gtk_utils import clear_children, fade_in, file_dialog_failed, free_when_clo
 import sword_bridge
 import settings
 import updates
-import devotional_audio
 import mpris
 import tasks
 import motion
-import night_light
-import downloads
 import module_positions
 import onboarding
 import backup
@@ -26,25 +23,31 @@ import journal
 import reading_plans
 import sermons
 import annotations
-import search_controller
-import annotation_dialogs
-import bible_family
-import export_dialog
-import passage_print
 from pane import BiblePane
 from appearance_page import AppearancePageMixin
 from present import PresentView
 from plan_session import PlanPill, PlanSession
-from today_page import TodayView, fetch_antiphon, fetch_epigraph
-from module_manager import ModuleManagerWindow
 from family_card import FamilyCard
 from search_panel import SearchPanel
-from annotations_window import AnnotationsWindow
 
 _log = logging.getLogger('scriptura.window')
 from crossref_panel import CrossRefPanel
 from a11y import announce, set_accessible_label
 from i18n import _, ngettext, book_label, month_abbr
+
+
+def _annotations_window_cls():
+    cls = globals().get('AnnotationsWindow')
+    if cls is None:
+        from annotations_window import AnnotationsWindow as cls
+        globals()['AnnotationsWindow'] = cls
+    return cls
+
+
+def __getattr__(name):
+    if name == 'AnnotationsWindow':
+        return _annotations_window_cls()
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
 # How long the Today page waits for the chapter it leaves onto before it
@@ -107,8 +110,7 @@ def nav_books(modules, current_book=None):
     told the ESV has not got this book, and the section leaves once they
     move back into the 66.
     """
-    if any(sword_bridge.module_has_book(m, b)
-           for m in modules for b in DEUTEROCANON):
+    if any(sword_bridge.has_any_deuterocanon(m) for m in modules):
         return BOOKS + DEUTEROCANON
     if current_book in DEUTEROCANON:
         return BOOKS + DEUTEROCANON
@@ -221,6 +223,36 @@ class _FractionPaned(Gtk.Paned):
         Gtk.Paned.do_size_allocate(self, width, height, baseline)
 
 
+class _IndexHolder:
+    """Lightweight replacement for the two permanently hidden Gtk.DropDown
+    state holders (`book_drop`, `chapter_drop`).
+
+    Preserves the exact `get_model` / `set_model` / `get_selected` /
+    `set_selected` interface without building two offscreen GtkPopovers and
+    ~230 list-item widgets on startup and on every chapter change."""
+
+    def __init__(self, model):
+        self._model = model
+        self._selected = 0
+
+    def get_model(self):
+        return self._model
+
+    def set_model(self, model):
+        self._model = model
+        self._selected = 0
+
+    def get_selected(self):
+        return self._selected
+
+    def set_selected(self, index):
+        n = self._model.get_n_items() if self._model is not None else 0
+        if 0 <= index < n:
+            self._selected = index
+        elif n == 0:
+            self._selected = 0
+
+
 def stored_window_size():
     """(width, height) from settings, or the defaults when either is below a
     pixel. The app writes what it measured; a file edited by hand can hold
@@ -288,20 +320,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # Keeps the panes below the header while the Today page has the top.
         self._top_bar_handler = None
         self._build_ui()
-        self._load_all_panes()
-        # Evening paper (opt-in): follow Night Light once the panes exist.
-        self._night_monitor = None
-        self._evening_now = 0.0
-        if settings.get('evening_paper'):
-            self._start_evening_paper()
-        self.connect('close-request', self._on_close_request)
-        if self._startup_devt_module:
-            self._startup_navigate_to_devotional_ref(self._startup_devt_module)
-        # Today page content — after the panes so its paper mirrors pane 1.
-        self._today_suppress = False
-        self._today_dark_handler = None
-        if self._today_view is not None:
-            self._populate_today(now=True)
         _scheme_map = {
             'light':   Adw.ColorScheme.FORCE_LIGHT,
             'dark':    Adw.ColorScheme.FORCE_DARK,
@@ -310,6 +328,43 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         Adw.StyleManager.get_default().set_color_scheme(
             _scheme_map.get(settings.get('color_scheme') or 'default',
                             Adw.ColorScheme.DEFAULT))
+        # Evening paper (opt-in): follow Night Light once the panes exist.
+        self._night_monitor = None
+        self._evening_now = 0.0
+        if settings.get('evening_paper'):
+            self._start_evening_paper()
+        self.connect('close-request', self._on_close_request)
+        # Today page content — after the panes & color scheme so its paper
+        # mirrors pane 1, and BEFORE _load_all_panes so its synchronous
+        # antiphon/epigraph read never waits on sword_bridge._lock behind
+        # background chapter fetches.
+        self._today_suppress = False
+        self._today_dark_handler = None
+        if self._today_view is not None:
+            self._populate_today(now=True)
+        # If launched via `bible:John+3:16` URI, resolve it BEFORE
+        # _load_all_panes so we fetch the URI target directly instead of
+        # fetching and discarding the previously saved chapter. The saved
+        # place stays on the Back stack; bad refs silently no-op.
+        startup_verse = None
+        from_uri = False
+        if self._startup_ref:
+            result = self._parse_jump(self._startup_ref)
+            if result:
+                u_book, u_chap, u_verse = result
+                holder = self._book_module(u_book)
+                if holder is not None and u_book in self.nav_books():
+                    prev = self._current_loc
+                    if prev != (u_book, u_chap):
+                        self._nav._push_nav_back((prev[0], prev[1], None))
+                        self._nav._update_nav_btns()
+                    self._current_loc = (u_book, u_chap)
+                    self._nav._push_recent(u_book, u_chap)
+                    startup_verse = u_verse
+                    from_uri = True
+        self._load_all_panes(target_verse=startup_verse, from_uri=from_uri)
+        if self._startup_devt_module and not self._startup_ref:
+            self._startup_navigate_to_devotional_ref(self._startup_devt_module)
         # Surface any corrupted-data fallbacks once at startup so the user
         # knows their file wasn't readable (and their default state isn't a
         # silent loss). Deferred to idle so the window has time to lay out
@@ -356,22 +411,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 self._toast,
                 _("Couldn't save reading-plan progress — check disk space or "
                   "permissions. The change may be lost when you quit.")))
-        # If launched via `bible:John+3:16` URI, go there now, before the
-        # window is first drawn. Sent on an idle, as a later link is, it
-        # painted four states in ~500ms: empty panes, the saved chapter
-        # under a "John 3" title, John 3 from the top, then verse 16. Now the
-        # saved chapter's render is superseded before it lands, and the text
-        # is kept back until verse 16 is in place. Bad refs silently no-op.
-        if self._startup_ref:
-            result = self._parse_jump(self._startup_ref)
-            if result:
-                book, chapter, verse = result
-                self._go_to(book, chapter, verse)
-                # After the go, which renders on a task: nothing is drawn
-                # yet, and a refused go leaves nothing to veil for.
-                if verse and self._current_loc == (book, chapter):
-                    for pane in (self.pane1, self.pane2):
-                        pane.veil_opening()
 
     def open_reference(self, ref):
         """Go to a reference sent from outside — a `bible:` link, at launch
@@ -531,19 +570,12 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         recent_hold.connect('pressed', self._on_back_history)
         self._back_btn.add_controller(recent_hold)
 
-        # Dropdowns remain as authoritative state holders for book/chapter
-        # index — used by Alt+arrow navigation and the quick-jump bar — but
-        # are not visible and have no change handlers. All navigation flows
+        # Lightweight index holders for book/chapter state — used by
+        # Alt+arrow navigation and the quick-jump bar. All navigation flows
         # through _go_to(), which writes to them.
-        self.book_drop = Gtk.DropDown(model=Gtk.StringList.new(BOOKS))
-        self.book_drop.set_visible(False)
-        header.pack_start(self.book_drop)
-
-        self.chapter_drop = Gtk.DropDown(
-            model=Gtk.StringList.new([str(i) for i in range(1, 51)])
-        )
-        self.chapter_drop.set_visible(False)
-        header.pack_start(self.chapter_drop)
+        self.book_drop = _IndexHolder(Gtk.StringList.new(BOOKS))
+        self.chapter_drop = _IndexHolder(
+            Gtk.StringList.new([str(i) for i in range(1, 51)]))
 
         # Combined Book + Chapter reference button — Apple-Books style.
         self._ref_btn = Gtk.MenuButton()
@@ -884,7 +916,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                                on_hint=self._hints.maybe_fire,
                                on_open_verse=self._open_verse_in_pane2,
                                on_search_query=self._search_for,
-                               pane_id=1)
+                               pane_id=1,
+                               readable_names=readable_names)
         self.pane2 = BiblePane(module_name=p2_mod,
                                on_word_click=self._on_word_click,
                                on_click_outside_search=self._hide_search,
@@ -902,7 +935,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                                on_hint=self._hints.maybe_fire,
                                on_open_verse=self._open_verse_in_pane2,
                                on_search_query=self._search_for,
-                               pane_id=2)
+                               pane_id=2,
+                               readable_names=readable_names)
         # Initial f* sensitivity for the startup modules — the pane
         # callbacks above only fire on later switches.
         self._update_fnote_sensitivity()
@@ -1107,6 +1141,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._today_revealer = None
         self._today_leaving = None
         if settings.get('open_to_today') and not self._startup_ref:
+            from today_page import TodayView
             self._today_view = TodayView(
                 on_begin=self._on_today_begin,
                 on_continue=self._on_today_continue,
@@ -1580,8 +1615,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _on_nav_fwd(self, btn):
         self._nav._on_nav_fwd(btn)
 
-    def _load_all_panes(self):
-        self._nav._load_all_panes()
+    def _load_all_panes(self, target_verse=None, from_uri=False):
+        self._nav._load_all_panes(target_verse=target_verse, from_uri=from_uri)
 
     def _update_ref_label(self, book, chapter):
         self._nav._update_ref_label(book, chapter)
@@ -1733,6 +1768,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         else:
             pane = src
         if not pane._is_family:
+            import bible_family
             pane._apply_module_change(bible_family.MODULE_KEY)
         return pane
 
@@ -1786,6 +1822,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             if pane._on_toast:
                 pane._on_toast(_('Choose a verse to compare'))
             return
+        import annotation_dialogs
         annotation_dialogs.compare_translations(pane, verses[0])
 
     def _search_for(self, query):
@@ -2236,6 +2273,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     def _start_evening_paper(self):
         if self._night_monitor is None:
+            import night_light
             self._night_monitor = night_light.NightLightMonitor(
                 self._on_evening_strength)
 
@@ -2288,6 +2326,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._today_view.clear_epigraph()
         self._today_view.clear_antiphon()
         self._sync_today_listen()
+        from today_page import fetch_antiphon, fetch_epigraph
         self._today_fetch('today-epigraph', now,
                           lambda: fetch_epigraph(collect_key),
                           self._on_today_epigraph)
@@ -2450,6 +2489,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             self._stop_today_listen()
             self._today_view.clear_listen()
             return
+        import devotional_audio
         if not devotional_audio.playback_ready(f'today:{id(self)}',
                                                self._sync_today_listen):
             self._today_view.clear_listen()
@@ -2477,6 +2517,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _on_today_listen_index(self, day):
         if self._today_view is None or datetime.date.today() != day:
             return
+        import devotional_audio
         got = devotional_audio.todays_strength(day)
         if got is not None:
             self._today_listen = got
@@ -2500,6 +2541,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             return
         if not getattr(self, '_today_listen', None):
             return
+        import devotional_audio
         url, title = self._today_listen
         cached = devotional_audio.cached_episode(url)
         if cached:
@@ -2539,6 +2581,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             self._stop_today_listen()
             return
         if getattr(self, '_today_player', None) is None:
+            import devotional_audio
             self._today_player = devotional_audio.Player()
         if not self._today_player.play(path):
             self._stop_today_listen()
@@ -2558,6 +2601,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         title = self._today_listen[1]
         media = getattr(self, '_today_media', None)
         if media is None or media.title != title:
+            import devotional_audio
             self._today_media = mpris.Reading(
                 title, devotional_audio.DAILY_STRENGTH_SERIES,
                 player=self._today_player,
@@ -2863,6 +2907,18 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             pane.stop_audio()
         if pane.get_visible() != visible:
             pane.set_visible(visible)
+            if visible and getattr(pane, '_deferred_initial_load', False):
+                pane._deferred_initial_load = False
+                book, chapter = self._current_loc
+                target_v = getattr(pane, '_window_target_verse', None)
+                if target_v:
+                    pane.load_reference_at_verse(book, chapter, target_v)
+                else:
+                    v = module_positions.get_verse_position(
+                        pane.module, book, chapter)
+                    if v:
+                        pane._restore_top_verse = v
+                    pane.load_reference(book, chapter)
             self._update_ref_label(*self._current_loc)
 
     def _on_breakpoint_changed(self, *_args):
@@ -3086,6 +3142,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # A download runs on a daemon thread and dies with the process.
         # Closing this window ends the process, so say so first, as the
         # welcome screen does for its own.
+        import downloads
         if downloads.busy() and not getattr(self, '_quit_anyway', False):
             self._ask_quit_mid_download()
             return True
@@ -3116,7 +3173,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             # module_positions store so each module reopens where it
             # was last viewed regardless of which pane shows it next.
             self.pane1._save_position_to_module_state()
-            self.pane2._save_position_to_module_state()
+            if not getattr(self.pane2, '_deferred_initial_load', False):
+                self.pane2._save_position_to_module_state()
             # Force synchronous writes — the debounced timers above
             # would otherwise still be waiting when the process exits,
             # and the final session state would be lost.
@@ -3140,6 +3198,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         return False
 
     def _ask_quit_mid_download(self):
+        import downloads
         jobs = downloads.active()
         if len(jobs) == 1:
             body = _('{name} hasn’t finished. Quit now and it stops; the '
@@ -3179,6 +3238,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         query = self._search_panel._entry.get_text().strip()
         case = self._search_panel._case_btn.get_active()
         if query:
+            import search_controller
             target_mod = self._search_panel._current_module()
             # 'All Bibles' has no single source module — highlight on whatever
             # each pane is showing; otherwise only the matching module's pane.
@@ -3339,7 +3399,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             if new_sermon is not None:
                 self._annotations_win.start_sermon(**new_sermon)
             return
-        self._annotations_win = AnnotationsWindow(
+        self._annotations_win = _annotations_window_cls()(
             on_navigate=self._on_annotations_navigate,
             on_annotation_changed=self._refresh_panes,
             reading_module=lambda: self.pane1.module,
@@ -3491,6 +3551,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             return
         if not pane.book:
             return
+        import passage_print
         passage_print.print_passage(pane, pane.current_verses())
 
     def _export_passage(self):
@@ -3500,6 +3561,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             return
         if not pane.book:
             return
+        import export_dialog
         export_dialog.export_passage(pane, pane.current_verses())
 
     def _bible_pane_in_view(self):
@@ -3530,6 +3592,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             if pane._on_toast:
                 pane._on_toast(_('Choose a verse to compare'))
             return
+        import annotation_dialogs
         annotation_dialogs.compare_translations(pane, verses[0])
 
     def _write_about_here(self):
@@ -3772,6 +3835,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if self._modules_win is not None and self._modules_win.get_visible():
             self._modules_win.present()
             return
+        from module_manager import ModuleManagerWindow
         self._modules_win = ModuleManagerWindow(
             on_modules_changed=self._on_modules_changed,
             on_show_in_family=self._manager_show_in_family,

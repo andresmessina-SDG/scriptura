@@ -21,13 +21,34 @@ from urllib.parse import quote
 
 from gi.repository import Gio, GLib
 
-import content
-import passage_export
-import settings
-import sword_bridge
-import window
-from overlays import match_book
 from i18n import book_label
+
+
+def _lazy(name):
+    """Import a heavy dependency on first search call (or test attribute access)
+    rather than at app launch, when GNOME Shell has not queried us."""
+    if name in globals():
+        return globals()[name]
+    if name == 'content':
+        import content as mod
+    elif name == 'passage_export':
+        import passage_export as mod
+    elif name == 'settings':
+        import settings as mod
+    elif name == 'sword_bridge':
+        import sword_bridge as mod
+    elif name == 'window':
+        import window as mod
+    elif name == 'overlays':
+        import overlays as mod
+    else:
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+    globals()[name] = mod
+    return mod
+
+
+def __getattr__(name):
+    return _lazy(name)
 
 OBJECT_PATH = '/io/github/andresmessina_SDG/Scriptura/SearchProvider'
 
@@ -75,11 +96,11 @@ def parse(terms):
     # Two letters at least: "a 1" is not a reference to Amos.
     if sum(ch.isalpha() for ch in query) < 2:
         return None
-    book = match_book(query, window.BOOKS)
+    book = _lazy('overlays').match_book(query, _lazy('window').BOOKS)
     if book is None:
         return None
     chapter = int(m.group(2))
-    if not 1 <= chapter <= sword_bridge.chapter_count_in(None, book):
+    if not 1 <= chapter <= _lazy('sword_bridge').chapter_count_in(None, book):
         return None
     return book, chapter, int(m.group(3)) if m.group(3) else None
 
@@ -91,8 +112,8 @@ def identifier(ref):
 
 
 def _module():
-    bibles = content.text_bible_names()
-    chosen = settings.get('pane1_module')
+    bibles = _lazy('content').text_bible_names()
+    chosen = _lazy('settings').get('pane1_module')
     if chosen in bibles:
         return chosen
     return bibles[0] if bibles else None
@@ -106,7 +127,7 @@ def _lookup(terms):
     if module is None:
         return None, None, None
     book, chapter, verse = ref
-    text = passage_export.verse_text(
+    text = _lazy('passage_export').verse_text(
         module, book, chapter, [verse] if verse else None)
     if not text:
         return None, None, None
@@ -125,7 +146,7 @@ def _text(ref):
     if module is None:
         return None
     book, chapter, verse = ref
-    text = passage_export.verse_text(
+    text = _lazy('passage_export').verse_text(
         module, book, chapter, [verse] if verse else None)
     return text or None
 

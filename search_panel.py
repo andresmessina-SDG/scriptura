@@ -9,7 +9,6 @@ from a11y import set_accessible_label
 from gtk_utils import clear_children, DelayedSpinner
 import sword_bridge
 import ebible_bridge
-import journal_markup
 import lemma_index
 import paths
 import search_controller
@@ -906,14 +905,19 @@ class SearchPanel(Gtk.Box):
             head = entry.get('title') or _('Untitled sermon')
             # The big idea, where an entry previews its body: it is the one
             # line that says what the manuscript argues.
-            snippet = (entry.get('idea')
-                       or journal_markup.preview(entry.get('body') or ''))
+            idea = entry.get('idea')
+            if idea:
+                snippet = idea
+            else:
+                import journal_markup
+                snippet = journal_markup.preview(entry.get('body') or '')
         elif is_entry:
             row._entry_id = entry['id']
             head = entry.get('title') or _('Untitled entry')
             # Joined and stripped of its notation: a two-line cap counts
             # SOFT wraps, so a paragraphed entry drew every paragraph and
             # one result filled the panel. Same call the list row makes.
+            import journal_markup
             snippet = journal_markup.preview(entry.get('body') or '')
         else:
             row._nav = (entry['book'], entry['chapter'],

@@ -75,11 +75,22 @@ def _setup_gettext():
 _setup_gettext()
 
 import backup  # noqa: E402
-import gtk_utils  # noqa: E402
 import mpris  # noqa: E402
 import search_provider  # noqa: E402
-from styles import load_app_css  # noqa: E402
-from window import BibleWindow  # noqa: E402  (after logging setup)
+
+
+def _bible_window():
+    cls = globals().get('BibleWindow')
+    if cls is None:
+        from window import BibleWindow as cls
+        globals()['BibleWindow'] = cls
+    return cls
+
+
+def __getattr__(name):
+    if name == 'BibleWindow':
+        return _bible_window()
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
 def _parse_bible_uri(uri):
@@ -368,8 +379,9 @@ class BibleApp(Adw.Application):
         windows = self.get_windows()
         if not windows:
             return False
+        win_cls = _bible_window()
         main_win = next(
-            (w for w in windows if isinstance(w, BibleWindow)), None)
+            (w for w in windows if isinstance(w, win_cls)), None)
         if main_win is None:
             windows[0].present()        # still on the welcome window
             return True
@@ -381,6 +393,8 @@ class BibleApp(Adw.Application):
     def _on_activate(self, app):
         if self._raise_open_window():
             return
+        import gtk_utils
+        from styles import load_app_css
         _register_icon_search_path()
         _pin_icon_theme()
         _drop_headerbar_icon()
@@ -405,6 +419,8 @@ class BibleApp(Adw.Application):
                     break
         if self._raise_open_window(ref):
             return
+        import gtk_utils
+        from styles import load_app_css
         _register_icon_search_path()
         _pin_icon_theme()
         _drop_headerbar_icon()
@@ -425,14 +441,14 @@ class BibleApp(Adw.Application):
         has_modules = bool(sword_bridge.has_any_module()
                            or ebible_bridge.module_names())
         if has_modules and not force_welcome:
-            BibleWindow(application=app, startup_ref=startup_ref).present()
+            _bible_window()(application=app, startup_ref=startup_ref).present()
             return
         # Welcome flow: a bible: URI without installed modules is ignored
         # (no place to navigate to until at least one Bible is installed).
         from welcome import WelcomeWindow
         WelcomeWindow(
             application=app,
-            on_ready=lambda: BibleWindow(application=app).present(),
+            on_ready=lambda: _bible_window()(application=app).present(),
         ).present()
 
 
@@ -516,6 +532,10 @@ def _on_startup(app):
     backup.daily_copy()
     # An app left open for a week made no copy after its first day.
     GLib.timeout_add_seconds(_DAILY_TICK_S, _daily_tick)
+    # Install the urllib User-Agent on idle after first paint: importing
+    # urllib.request + http.client + ssl costs ~20-25ms, and nothing touches
+    # the network before the window is up.
+    GLib.idle_add(lambda: (_name_ourselves_to_hosts(), GLib.SOURCE_REMOVE)[1])
     # Started by the desktop's search, with no window: stay up between
     # keystrokes, then quit once the reader has stopped typing.
     if app.get_flags() & Gio.ApplicationFlags.IS_SERVICE:
@@ -569,7 +589,6 @@ def _register_bundled_fonts():
 
 
 def main():
-    _name_ourselves_to_hosts()
     _register_bundled_fonts()
     app = BibleApp(unique=True)
     app.connect('startup', _on_startup)

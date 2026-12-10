@@ -15,7 +15,6 @@ import gi
 gi.require_version('PangoCairo', '1.0')
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
-import writing_page  # noqa: E402
 import settings  # noqa: E402
 from a11y import set_accessible_label  # noqa: E402
 from gtk_utils import free_when_closed  # noqa: E402
@@ -651,6 +650,7 @@ class AppearancePageMixin:
         self._spacing_val_lbl.set_text(f'{val:.1f}×')
         self.pane1.set_appearance(line_spacing=val)
         self.pane2.set_appearance(line_spacing=val)
+        import writing_page
         writing_page.refresh_writing_style()
 
     def _on_appear_width(self, scale):
@@ -659,6 +659,7 @@ class AppearancePageMixin:
         self._width_val_lbl.set_text(f'{px}px')
         self.pane1.set_reading_width(px)
         self.pane2.set_reading_width(px)
+        import writing_page
         writing_page.refresh_writing_style()
 
     def _on_appear_bold(self, btn):

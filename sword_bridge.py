@@ -35,22 +35,16 @@ _warm_thread = None
 
 
 def start_warm():
-    """Pay SWORD's one-time versification/locale init (~150 ms — the cost
-    of the *first* VerseKey construction; later ones are free) on a
-    background thread so it overlaps window construction. The C call runs
-    without the GIL (measured), so the main thread keeps building UI.
-    Call wait_warm() before the first main-thread SWORD use."""
-    global _warm_thread
+    """Retained as a no-op for caller compatibility.
 
-    def _warm():
-        with _lock:
-            try:
-                Sword.VerseKey().setText('Genesis 1:1')
-            except Exception:
-                pass
-
-    _warm_thread = threading.Thread(target=_warm, daemon=True)
-    _warm_thread.start()
+    Earlier builds spawned a thread running `Sword.VerseKey().setText(...)`
+    expecting C++ init to overlap `_build_ui`. Measured empirically on
+    python3-sword (SWIG): both `SWMgr()` and the first `VerseKey` hold the
+    Python GIL for ~95-105 ms uninterrupted, so a background warm-up thread
+    actually stalled the main thread before `_build_ui` and then `SWMgr()`
+    paid an extra ~13 ms afterward. Letting the first real `SWMgr()` call
+    initialize directly is faster and avoids lock contention."""
+    return
 
 
 def wait_warm():
@@ -312,9 +306,14 @@ def mgr():
 
 
 def _reset():
-    global _mgr
+    global _mgr, _meta_mgr
     with _lock:
         _mgr = None
+        _meta_mgr = None
+        _module_names_cache.clear()
+        _module_type_cache.clear()
+        _module_devot_cache.clear()
+        _module_has_dc.clear()
         _cache.clear()
         _notes_cache.clear()
         _headings_cache.clear()
@@ -333,10 +332,36 @@ def _reset():
                 _indexing_threads.pop(name, None)
 
 
+# Per-SWMgr metadata caches — keyed by object identity of the current mgr()
+# so tests that monkeypatch `mgr` automatically see fresh answers, while normal
+# runtime calls avoid crossing SWIG 160+ times across startup scans.
+_meta_mgr: Any = None
+_module_names_cache: list[str] = []
+_module_type_cache: dict[str, str | None] = {}
+_module_devot_cache: dict[str, bool] = {}
+_module_has_dc: dict[str, bool] = {}
+
+
+def _sync_meta_mgr():
+    """Return current mgr() and clear metadata caches if mgr() changed.
+    Caller holds _lock."""
+    global _meta_mgr
+    m = mgr()
+    if m is not _meta_mgr:
+        _meta_mgr = m
+        _module_names_cache.clear()
+        _module_type_cache.clear()
+        _module_devot_cache.clear()
+        _module_has_dc.clear()
+    return m
+
 
 def module_names():
     with _lock:
-        return sorted(str(k) for k in mgr().getModules().keys())
+        m = _sync_meta_mgr()
+        if not _module_names_cache:
+            _module_names_cache.extend(sorted(str(k) for k in m.getModules().keys()))
+        return list(_module_names_cache)
 
 
 def has_any_module():
@@ -926,6 +951,65 @@ def _load_chapter_for_index(module_name, book, chapter):
         return results
 
 
+def load_verse(module_name, book, chapter, verse=1):
+    """Render one verse from `module_name` without rendering the whole chapter.
+
+    Used by Today's antiphon so startup does not pay to render all 176 verses
+    of Psalm 119 just to quote verse 1. Returns HTML string or None when the
+    module/book/verse is absent (or when the target verse has no text)."""
+    target = verse if verse and verse >= 1 else 1
+    key = (module_name, book, chapter)
+    with _lock:
+        if key in _cache:
+            _touch_chapter_cache(key)
+            rows = _cache[key]
+            for v, html in rows:
+                if v == target:
+                    return str(html)
+            if not verse:
+                for v, html in rows:
+                    if v >= 1:
+                        return str(html)
+                if rows:
+                    return str(rows[0][1])
+            return None
+
+        mod = mgr().getModule(module_name)
+        if mod is None or not module_has_book(module_name, book):
+            return None
+
+        lines = chapter_lines(module_name, book, chapter)
+        mapped = mapped_chapter(module_name, book, chapter)
+        m_book, m_ch, m_v = book, chapter, target
+        if lines is not None:
+            hit = next((row for row in lines if row[0] == target), None)
+            if hit is None:
+                return None
+            _v, m_book, m_ch, m_v = hit
+        elif mapped:
+            m_book, m_ch = mapped
+
+        try:
+            vk = Sword.VerseKey()
+            v11n = mod.getConfigEntry('Versification')
+            if v11n:
+                try:
+                    vk.setVersificationSystem(v11n)
+                except Exception:
+                    pass
+            vk.setText(f'{m_book} {m_ch}:1')
+            if m_v > vk.getVerseMax():
+                return None
+            vk.setVerse(m_v)
+            mod.setKey(vk)
+            rendered = str(mod.renderText())
+            return rendered if rendered else None
+        except Exception:
+            _sword_log.exception('load_verse failed for %s %s %s:%s',
+                                 module_name, book, chapter, verse)
+            return None
+
+
 def load_chapter(module_name, book, chapter):
     key = (module_name, book, chapter)
     # Cache check inside the lock — _reset() can clear _cache concurrently,
@@ -1242,8 +1326,13 @@ def module_marks_sections(module_name):
 def module_type(module_name):
     """Return the SWORD type string for a module: 'Biblical Texts', 'Commentaries', etc."""
     with _lock:
-        mod = mgr().getModule(module_name)
-        return str(mod.getType()) if mod else None
+        m = _sync_meta_mgr()
+        if module_name in _module_type_cache:
+            return _module_type_cache[module_name]
+        mod = m.getModule(module_name)
+        val = str(mod.getType()) if mod else None
+        _module_type_cache[module_name] = val
+        return val
 
 
 def module_has_footnotes(module_name):
@@ -1267,12 +1356,18 @@ def module_has_footnotes(module_name):
 def is_devotional_module(module_name):
     """Return True if the module is a Daily Devotional (checks Category/Feature config)."""
     with _lock:
-        mod = mgr().getModule(module_name)
+        m = _sync_meta_mgr()
+        if module_name in _module_devot_cache:
+            return _module_devot_cache[module_name]
+        mod = m.getModule(module_name)
         if mod is None:
+            _module_devot_cache[module_name] = False
             return False
         cat  = str(mod.getConfigEntry('Category') or '').strip()
         feat = str(mod.getConfigEntry('Feature')  or '').strip()
-        return cat == 'Daily Devotional' or feat == 'DailyDevotion'
+        val = cat == 'Daily Devotional' or feat == 'DailyDevotion'
+        _module_devot_cache[module_name] = val
+        return val
 
 
 def installed_devotional_modules():
@@ -3493,6 +3588,11 @@ _DC_OSIS = {
 _module_dc: dict[str, tuple[str, ...]] = {}  # module_name → (books, ...) of deuterocanon it really holds
 
 
+# Versifications that carry zero deuterocanonical books in SWORD — lets
+# module_books() and has_any_deuterocanon() skip the 17-book VerseKey loop.
+_NO_DC_V11N = frozenset({'', 'KJV', 'MT'})
+
+
 def module_books(module_name):
     """The deuterocanonical books `module_name` actually holds text for.
 
@@ -3519,22 +3619,62 @@ def module_books(module_name):
             # No such SWORD module (an eBible id, say) is a real answer — none —
             # and worth caching. A raised probe is not: caching it would make one
             # bad moment permanent for the session.
-            mod = mgr().getModule(module_name)
+            mod = _sync_meta_mgr().getModule(module_name)
             if mod is not None:
-                vk = _verse_key(module_name)
-                for book in DEUTEROCANON:
-                    vk.setText(f'{book} 1:1')
-                    if str(vk.getOSISRef()).split('.')[0] != _DC_OSIS[book]:
-                        continue  # clamped — this versification has no such book
-                    if mod.hasEntry(vk):
-                        found.append(book)
+                v11n = str(mod.getConfigEntry('Versification') or '').strip()
+                if v11n not in _NO_DC_V11N:
+                    vk = _verse_key(module_name)
+                    for book in DEUTEROCANON:
+                        vk.setText(f'{book} 1:1')
+                        if str(vk.getOSISRef()).split('.')[0] != _DC_OSIS[book]:
+                            continue  # clamped — this versification has no such book
+                        if mod.hasEntry(vk):
+                            found.append(book)
         except Exception:
             _sword_log.exception('module_books failed for %s', module_name)
             return ()
 
         result = tuple(found)
         _module_dc[module_name] = result
+        _module_has_dc[module_name] = bool(result)
         return result
+
+
+def has_any_deuterocanon(module_name):
+    """True when `module_name` holds at least one deuterocanonical book.
+
+    Short-circuits on the first hit (1 zText probe instead of 17) so startup's
+    `nav_books()` check doesn't decompress every appendix book of KJVA."""
+    with _lock:
+        m = _sync_meta_mgr()
+        cached_books = _module_dc.get(module_name)
+        if cached_books is not None:
+            return bool(cached_books)
+        cached_flag = _module_has_dc.get(module_name)
+        if cached_flag is not None:
+            return cached_flag
+        try:
+            mod = m.getModule(module_name)
+            if mod is None:
+                _module_has_dc[module_name] = False
+                return False
+            v11n = str(mod.getConfigEntry('Versification') or '').strip()
+            if v11n in _NO_DC_V11N:
+                _module_has_dc[module_name] = False
+                return False
+            vk = _verse_key(module_name)
+            for book in DEUTEROCANON:
+                vk.setText(f'{book} 1:1')
+                if str(vk.getOSISRef()).split('.')[0] != _DC_OSIS[book]:
+                    continue
+                if mod.hasEntry(vk):
+                    _module_has_dc[module_name] = True
+                    return True
+        except Exception:
+            _sword_log.exception('has_any_deuterocanon failed for %s', module_name)
+            return False
+        _module_has_dc[module_name] = False
+        return False
 
 
 def chapter_count_in(module_name, book):

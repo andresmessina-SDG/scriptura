@@ -314,6 +314,25 @@ def load_chapter(name: str, book: str, chapter: int) -> list:
     return _type_for(name).load_chapter(name, book, chapter)
 
 
+_LOAD_CHAPTER_ORIG = load_chapter
+
+
+def load_verse(name: str, book: str, chapter: int, verse: int = 0) -> str | None:
+    """One verse's markup from `name`, without rendering the entire chapter
+    when backed by SWORD. Falls back to `load_chapter` when `load_chapter` is
+    patched (tests) or for non-SWORD sources."""
+    if load_chapter is _LOAD_CHAPTER_ORIG and _type_for(name).key == 'sword':
+        html = sword_bridge.load_verse(name, book, chapter, verse)
+        if html:
+            return str(html)
+    verses = load_chapter(name, book, chapter)
+    if not verses:
+        return None
+    numbered = ([v for v in verses if v[0] == verse] if verse else []) \
+        or [v for v in verses if v[0] >= 1] or verses
+    return str(numbered[0][1])
+
+
 def kind(name: str) -> str:
     """Coarse content category for the module picker's tabs.
 

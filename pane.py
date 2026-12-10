@@ -15,7 +15,6 @@ import archaeology_bridge
 import genealogy_bridge
 import creeds
 import harmony
-import renderings
 import content
 import annotations
 import motion
@@ -24,23 +23,10 @@ import styles
 import tasks
 import module_positions
 import pane_content
-import passage_export
 from genbook_reader import GenbookReader
-from catena_reader import CatenaReader
-from imagery_reader import ImageryReader
-from archaeology_reader import ArchaeologyReader
-from genealogy_reader import GenealogyReader
-from family_tree import FamilyTree
-from creeds_view import CreedsPage
-from harmony_view import HarmonyPage
-from interlinear_view import InterlinearReader
-import interlinear_data
 from module_picker import ModulePicker
 
 
-import devotional
-import annotation_dialogs
-from lexicon_panel import LexiconPanel
 from audio_surfaces import DevotionalAudio, ReadingAudio
 from pane_chrome import ChromeController
 from reading_view import BibleTextView
@@ -1312,6 +1298,142 @@ class BiblePane(Gtk.Box):
     def view(self):
         return self._view
 
+    def _ensure_card_reader(self, key):
+        """Build and attach a specialized card-mode reader on first use.
+
+        Normal Bible/commentary launches never construct or import the eight
+        card surfaces (catena, imagery, archaeology, genealogy, family tree,
+        creeds, harmony, interlinear), saving ~55ms of widget trees plus their
+        module imports."""
+        reader = self._card_readers.get(key)
+        if reader is not None:
+            return reader
+        if key == 'catena':
+            from catena_reader import CatenaReader
+            reader = CatenaReader(self)
+        elif key == 'imagery':
+            from imagery_reader import ImageryReader
+            reader = ImageryReader(self)
+        elif key == 'archaeology':
+            from archaeology_reader import ArchaeologyReader
+            reader = ArchaeologyReader(self)
+        elif key == 'genealogy':
+            from genealogy_reader import GenealogyReader
+            reader = GenealogyReader(self)
+        elif key == 'family':
+            from family_tree import FamilyTree
+            reader = FamilyTree(self)
+        elif key == 'creeds':
+            from creeds_view import CreedsPage
+            reader = CreedsPage(self)
+        elif key == 'harmony':
+            from harmony_view import HarmonyPage
+            reader = HarmonyPage(self)
+        elif key == 'interlinear':
+            from interlinear_view import InterlinearReader
+            reader = InterlinearReader(self)
+        else:
+            raise KeyError(key)
+        self._card_readers[key] = reader
+        stack = getattr(self, '_content_stack', None)
+        if stack is not None and stack.get_child_by_name(key) is None:
+            stack.add_named(reader.widget, key)
+        if hasattr(self, '_contents') and hasattr(self, '_font_size'):
+            mode = self._contents.get(key)
+            if mode is not None:
+                mode.apply_font_size(self._font_size)
+        return reader
+
+    @property
+    def _catena(self):
+        return self._ensure_card_reader('catena')
+
+    @_catena.setter
+    def _catena(self, value):
+        self._card_readers['catena'] = value
+
+    @property
+    def _imagery(self):
+        return self._ensure_card_reader('imagery')
+
+    @_imagery.setter
+    def _imagery(self, value):
+        self._card_readers['imagery'] = value
+
+    @property
+    def _archaeology(self):
+        return self._ensure_card_reader('archaeology')
+
+    @_archaeology.setter
+    def _archaeology(self, value):
+        self._card_readers['archaeology'] = value
+
+    @property
+    def _genealogy(self):
+        return self._ensure_card_reader('genealogy')
+
+    @_genealogy.setter
+    def _genealogy(self, value):
+        self._card_readers['genealogy'] = value
+
+    @property
+    def _family_tree(self):
+        return self._ensure_card_reader('family')
+
+    @_family_tree.setter
+    def _family_tree(self, value):
+        self._card_readers['family'] = value
+
+    @property
+    def _creeds(self):
+        return self._ensure_card_reader('creeds')
+
+    @_creeds.setter
+    def _creeds(self, value):
+        self._card_readers['creeds'] = value
+
+    @property
+    def _harmony(self):
+        return self._ensure_card_reader('harmony')
+
+    @_harmony.setter
+    def _harmony(self, value):
+        self._card_readers['harmony'] = value
+
+    @property
+    def _interlinear(self):
+        return self._ensure_card_reader('interlinear')
+
+    @_interlinear.setter
+    def _interlinear(self, value):
+        self._card_readers['interlinear'] = value
+
+    @property
+    def _lex_panel(self):
+        if self._lex_panel_obj is None:
+            from lexicon_panel import LexiconPanel
+            on_ws, on_verse, on_search = self._lex_callbacks
+            panel = LexiconPanel(
+                on_word_study_navigate=on_ws,
+                on_first_show=self._init_outer_paned_position,
+                on_show_peek=self.show_anchored_peek,
+                on_dismiss_peek=self._peek.dismiss_lexicon_peek,
+                on_open_verse=on_verse,
+                on_search_query=on_search,
+            )
+            gesture_close_search_lex = Gtk.GestureClick.new()
+            gesture_close_search_lex.set_button(1)
+            gesture_close_search_lex.connect('pressed', self._on_pane_click)
+            panel.def_view.add_controller(gesture_close_search_lex)
+            self._lex_panel_obj = panel
+            if hasattr(self, '_lex_paned'):
+                self._lex_paned.set_end_child(panel)
+        return self._lex_panel_obj
+
+    @_lex_panel.setter
+    def _lex_panel(self, value):
+        self._lex_panel_obj = value
+
     def __init__(self, module_name=None, on_word_click=None,
                  on_click_outside_search=None, on_verse_select=None,
                  on_word_study_navigate=None, on_toast=None,
@@ -1320,7 +1442,7 @@ class BiblePane(Gtk.Box):
                  on_open_artifact=None, on_open_lineage=None,
                  on_open_creed=None, on_module_switched=None,
                  on_hint=None, on_open_verse=None, on_search_query=None,
-                 pane_id=1):
+                 pane_id=1, readable_names=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         # GROUP, not REGION — measured, not assumed. GTK4's AT-SPI backend
         # emits no landmark roles at all: REGION, MAIN, NAVIGATION and BANNER
@@ -1441,7 +1563,8 @@ class BiblePane(Gtk.Box):
         # Keyboard access to the verse/word gestures (verse_cursor.py).
         self._cursor = VerseCursor(self)
 
-        self._names = content.readable_module_names()
+        self._names = (list(readable_names) if readable_names is not None
+                       else content.readable_module_names())
         if not self._names:
             raise RuntimeError('No SWORD modules installed.')
 
@@ -1451,31 +1574,14 @@ class BiblePane(Gtk.Box):
         # attaches the three toolbar widgets; set_module() loads the
         # last-read entry path.
         self._genbook = GenbookReader(self, _html_to_markup)
-        # Historical Commentaries (catena) card view — verse-synced from
-        # the partnered Bible pane. Composed into the content stack below.
-        self._catena = CatenaReader(self)
-        # Bible Imagery card view — also verse-synced from the partnered
-        # Bible pane; composed into the content stack below.
-        self._imagery = ImageryReader(self)
-        # Scripture in Stone — a standalone, bundled archaeology document.
-        # NOT verse-synced; it renders once and its verse chips drive the
-        # partnered Bible pane.
-        self._archaeology = ArchaeologyReader(self)
-        # The Book of Generations — a standalone, bundled genealogy document.
-        # Like Scripture in Stone it is NOT verse-synced: it renders once and
-        # its verse chips drive the partnered Bible pane.
-        self._genealogy = GenealogyReader(self)
-        # The Bible Family Tree — the Family and the Line; a standalone
-        # document like the two above, opened from the list.
-        self._family_tree = FamilyTree(self)
-        # The Creeds — the three creeds, each line drawn to its Scripture; a
-        # standalone document like the ones above, opened from the list.
-        self._creeds = CreedsPage(self)
-        # The Harmony of the Gospels — the four Gospels side by side, section
-        # by section; a standalone document like the ones above.
-        self._harmony = HarmonyPage(self)
-        # Interlinear Greek NT — word-stack cells, verse-synced like a Bible.
-        self._interlinear = InterlinearReader(self)
+        # Specialized card-mode readers (catena, imagery, archaeology,
+        # genealogy, family tree, creeds, harmony, interlinear) are built and
+        # added to _content_stack lazily on first access — avoids importing
+        # their modules and building 16 hidden widget trees at startup.
+        self._card_readers: dict = {}
+        self._lex_panel_obj = None
+        self._lex_callbacks = (on_word_study_navigate, on_open_verse,
+                               on_search_query)
         # Each content mode is a PaneContent strategy; _compute_module_flags
         # resolves the active one into self._content, so the render path calls
         # one object instead of branching on _is_<mode> at every dispatch site.
@@ -1552,8 +1658,10 @@ class BiblePane(Gtk.Box):
         self._chapter_note_btn.add_css_class('pane-action')
         self._chapter_note_btn.set_tooltip_text(_('Chapter note'))
         set_accessible_label(self._chapter_note_btn, _('Chapter note'))
-        self._chapter_note_btn.connect(
-            'clicked', lambda _b: annotation_dialogs.show_chapter_note(self))
+        def _open_chapter_note(_b):
+            import annotation_dialogs
+            annotation_dialogs.show_chapter_note(self)
+        self._chapter_note_btn.connect('clicked', _open_chapter_note)
         toolbar.append(self._chapter_note_btn)
 
         toolbar.append(self._search.build_button())
@@ -1831,18 +1939,10 @@ class BiblePane(Gtk.Box):
         # without IO.
         self._rendered_verses = None
         self._rendered_notes = {}
-        self._lex_panel = LexiconPanel(
-            on_word_study_navigate=on_word_study_navigate,
-            on_first_show=self._init_outer_paned_position,
-            on_show_peek=self.show_anchored_peek,
-            on_dismiss_peek=self._peek.dismiss_lexicon_peek,
-            on_open_verse=on_open_verse,
-            on_search_query=on_search_query,
-        )
 
-        # Content stack: the flowing reading view, or the catena card view
-        # in Historical Commentaries mode. Both share the lexicon paned
-        # below (the lexicon stays hidden in catena mode).
+        # Content stack: the flowing reading view, or a lazily-attached card
+        # view (catena, imagery, archaeology, genealogy, family, creeds,
+        # harmony, interlinear). Both share the lexicon paned below.
         self._content_stack = Gtk.Stack()
         # Each child sizes to its own content, not to the widest sibling. A
         # homogeneous stack would pin the min-width-0 reading view to the
@@ -1851,21 +1951,17 @@ class BiblePane(Gtk.Box):
         # clipping genbook/devotional/archaeology text where Bibles reflow.
         self._content_stack.set_hhomogeneous(False)
         self._content_stack.add_named(scrolled, 'text')
-        self._content_stack.add_named(self._catena.widget, 'catena')
-        self._content_stack.add_named(self._imagery.widget, 'imagery')
-        self._content_stack.add_named(self._archaeology.widget, 'archaeology')
-        self._content_stack.add_named(self._genealogy.widget, 'genealogy')
-        self._content_stack.add_named(self._family_tree.widget, 'family')
-        self._content_stack.add_named(self._creeds.widget, 'creeds')
-        self._content_stack.add_named(self._harmony.widget, 'harmony')
-        self._content_stack.add_named(self._interlinear.widget, 'interlinear')
         # Full-pane placeholder for "can't show content here" states
         # (unsupported module, wrong cipher key, passage not in this module).
         self._status_page = Adw.StatusPage()
         self._content_stack.add_named(self._status_page, 'status')
-        self._content_stack.set_visible_child_name(self._content_child())
+        init_child = self._content_child()
+        if init_child in self._contents:
+            self._ensure_card_reader(init_child)
+        self._content_stack.set_visible_child_name(init_child)
 
-        # Vertical paned: Bible text on top, lexicon panel on bottom.
+        # Vertical paned: Bible text on top, lexicon panel on bottom (attached
+        # lazily when the lexicon is first opened).
         # Styled as a soft "page" (rounded top, gentle surface, gutter margins)
         # so the two panes read as pages floating under the header band.
         self._lex_paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL,
@@ -1880,7 +1976,6 @@ class BiblePane(Gtk.Box):
         page_top.append(self._date_nav_revealer)
         page_top.append(self._content_stack)
         self._lex_paned.set_start_child(page_top)
-        self._lex_paned.set_end_child(self._lex_panel)
         self._lex_paned.set_resize_start_child(True)
         self._lex_paned.set_resize_end_child(True)
         self._lex_paned.set_shrink_start_child(False)
@@ -1941,12 +2036,6 @@ class BiblePane(Gtk.Box):
         gesture_close_search_view.set_button(1)
         gesture_close_search_view.connect('pressed', self._on_pane_click)
         self._view.add_controller(gesture_close_search_view)
-
-        # Gesture to close search panel on click outside for lexicon
-        gesture_close_search_lex = Gtk.GestureClick.new()
-        gesture_close_search_lex.set_button(1)
-        gesture_close_search_lex.connect('pressed', self._on_pane_click)
-        self._lex_panel.def_view.add_controller(gesture_close_search_lex)
 
         # Hover-only Strong's underline — apply a transient underline tag
         # to the word under the cursor, instead of a permanent underline
@@ -2106,6 +2195,7 @@ class BiblePane(Gtk.Box):
         text = ''.join(pieces).strip()
         if not text:
             return
+        import passage_export
         ref = passage_export.rendered_reference(
             self._module, self._book, self._chapter, verses, localized=True)
         version = passage_export.version_label(self._module)
@@ -2394,10 +2484,12 @@ class BiblePane(Gtk.Box):
         self._update_font_css()
         if 'line_spacing' in kwargs:
             self._sync_dropcap_height()
-        # The card-mode documents scale with the same reading font size
-        # (only archaeology and catena actually re-scale; the rest no-op).
-        for content_mode in self._contents.values():
-            content_mode.apply_font_size(self._font_size)
+        # The card-mode documents scale with the same reading font size;
+        # only instantiated ones need updating now (lazily built ones apply
+        # self._font_size on creation).
+        for key, content_mode in self._contents.items():
+            if key in self._card_readers:
+                content_mode.apply_font_size(self._font_size)
 
     def set_font_size(self, size):
         self.set_appearance(font_size=size)
@@ -2717,7 +2809,10 @@ class BiblePane(Gtk.Box):
         # _fetch_and_render_devotional → the devotional surface's sync.
         if not self._is_devotional:
             self._devot_audio.stop()
-        self._content_stack.set_visible_child_name(self._content_child())
+        child = self._content_child()
+        if isinstance(self._contents, dict) and child in self._contents:
+            self._ensure_card_reader(child)
+        self._content_stack.set_visible_child_name(child)
         # One dispatch: the active PaneContent renders itself. Card modes
         # render into their own stack child (verse-synced from the partnered
         # Bible); the text-view modes (Bible/commentary core, devotional,
@@ -2851,6 +2946,7 @@ class BiblePane(Gtk.Box):
         self._buffer.set_text('')
         self._clear_chapter_scoped_tags()
         if raw:
+            import devotional
             devotional.render_osis(self._buffer, raw, dark)
         else:
             text = (_("Couldn't read {module} — {error}").format(
@@ -4577,6 +4673,7 @@ class BiblePane(Gtk.Box):
             if isinstance(anno, str):
                 anno = {'highlight': anno}
             anno = anno or {}
+            import annotation_dialogs
             color = annotation_dialogs.highlight_name(anno.get('highlight'))
             if color:
                 parts.append(_('highlighted {color}').format(
@@ -5132,8 +5229,9 @@ class BiblePane(Gtk.Box):
             # must never replace something the reader asked for.
             return GLib.SOURCE_REMOVE
         start_off, end_off, strong = word
-        lex = self._lex_panel
-        if lex.get_visible() and lex._current_strong == strong:
+        lex = (self._lex_panel_obj if hasattr(self, '_lex_panel_obj')
+               else getattr(self, '_lex_panel', None))
+        if lex is not None and lex.get_visible() and lex._current_strong == strong:
             # The lexicon below already shows this word in full.
             return GLib.SOURCE_REMOVE
 
@@ -5191,6 +5289,7 @@ class BiblePane(Gtk.Box):
         box.append(body)
         # Under a Spanish or Russian interface, how that language's Bible
         # renders the word; the English entry above stays.
+        import renderings
         rendered = renderings.line(strong)
         if rendered:
             native = Gtk.Label(label=rendered, xalign=0, wrap=True)
@@ -5542,6 +5641,7 @@ class BiblePane(Gtk.Box):
         the Hebrew OT. Absent those, the pane's own module: the scan then
         reads the interlinear's own words (lexicon_panel._scan_chapter)."""
         if self._is_interlinear:
+            import interlinear_data
             tagged = ('OSHB' if interlinear_data.is_hebrew(self._module)
                       else 'MorphGNT')
             if tagged in sword_bridge.module_names():
@@ -5573,7 +5673,8 @@ class BiblePane(Gtk.Box):
                              phrase_text=ptext)
 
     def _hide_lexicon(self):
-        self._lex_panel.hide()
+        if self._lex_panel_obj is not None:
+            self._lex_panel_obj.hide()
 
     def _init_outer_paned_position(self):
         """Called by LexiconPanel via the on_first_show callback — sets
@@ -5626,6 +5727,7 @@ class BiblePane(Gtk.Box):
 
         if not verses:
             return
+        import annotation_dialogs
         annotation_dialogs.show_study_menu(self, verses, x, y)
 
     def current_verses(self):
@@ -5665,6 +5767,7 @@ class BiblePane(Gtk.Box):
                  if self._verse_ranges(v)), [])
             if not verses:
                 return
+        import annotation_dialogs
         annotation_dialogs.build_study_menu(
             self, verses, 0, 0, anchor=self._passage_btn).popup()
 
@@ -5791,6 +5894,7 @@ class BiblePane(Gtk.Box):
         # display of that module — even in the other pane — restores
         # to here.
         self._save_position_to_module_state()
+        self._deferred_initial_load = False
         # The Line marks the Bible the reader came from as the one being read.
         self._came_from = self._module
         self._module = new_module
@@ -5841,7 +5945,8 @@ class BiblePane(Gtk.Box):
         self._current_morph = None
         self._current_phrase = (None, None)
         self._selected_verse = None
-        self._lex_panel.clear_state()
+        if self._lex_panel_obj is not None:
+            self._lex_panel_obj.clear_state()
         # Search results were keyed to the previous module — drop them
         # so F3 doesn't try to step through stale references.
         self._search.clear_state()

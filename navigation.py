@@ -212,10 +212,22 @@ class NavigationController:
 
         if verse:
             self.pane1.load_reference_at_verse(book, chapter, verse)
-            self.pane2.load_reference_at_verse(book, chapter, verse)
+            if (not getattr(self.pane2, '_deferred_initial_load', False)
+                    or self.pane2.get_visible()):
+                self.pane2.load_reference_at_verse(book, chapter, verse)
+            else:
+                self.pane2._window_book = book
+                self.pane2._window_chapter = chapter
+                self.pane2._window_target_verse = verse
         else:
             self.pane1.load_reference(book, chapter)
-            self.pane2.load_reference(book, chapter)
+            if (not getattr(self.pane2, '_deferred_initial_load', False)
+                    or self.pane2.get_visible()):
+                self.pane2.load_reference(book, chapter)
+            else:
+                self.pane2._window_book = book
+                self.pane2._window_chapter = chapter
+                self.pane2._window_target_verse = None
 
     def _here(self):
         """(book, chapter, verse) for the history: the window's place and
@@ -334,18 +346,16 @@ class NavigationController:
         settings.put('recent_passages', [])
         self._build_recent_popover_content()
 
-    def _load_all_panes(self):
+    def _load_all_panes(self, target_verse=None, from_uri=False):
         # Source of truth at startup is self._current_loc, which was
-        # restored from settings in __init__. Sync the hidden dropdowns
-        # (used by Alt+arrow nav and the chapter-count model) to match.
+        # restored from settings in __init__ (or overridden by a bible: URI).
+        # Sync the hidden dropdowns (used by Alt+arrow nav and the
+        # chapter-count model) to match.
         book, chapter = self._current_loc
         # book_drop was built on the bare 66 — the panes did not exist yet,
         # so nothing could know whether the appendix belonged. They do now.
         self._sync_nav_books()
         self.book_drop.set_selected(self.nav_books().index(book))
-        # First main-thread SWORD call: join the warm-up thread started in
-        # __init__ (a no-op wait by now — _build_ui takes longer than the
-        # init), then clamp the restored chapter, deferred from __init__.
         sword_bridge.wait_warm()
         count = sword_bridge.chapter_count_in(self._book_module(book), book)
         chapter = max(1, min(chapter, count))
@@ -354,22 +364,39 @@ class NavigationController:
             Gtk.StringList.new([str(i) for i in range(1, count + 1)]))
         self.chapter_drop.set_selected(chapter - 1)
         self._update_ref_label(book, chapter)
+        if target_verse:
+            self.pane1.load_reference_at_verse(book, chapter, target_verse)
+            self.pane1.veil_opening()
+            if self.pane2.get_visible():
+                self.pane2.load_reference_at_verse(book, chapter, target_verse)
+                self.pane2.veil_opening()
+            else:
+                self.pane2._deferred_initial_load = True
+                self.pane2._window_book = book
+                self.pane2._window_chapter = chapter
+                self.pane2._window_target_verse = target_verse
+            return
         # Restore per-module scroll positions via the shared
-        # module_positions store. Setting _restore_top_verse BEFORE
-        # load_reference triggers _fetch_and_render — the render path
-        # consumes the attribute and routes through _scroll_to_verse_silent.
-        v1 = module_positions.get_verse_position(
-            self.pane1.module, book, chapter)
-        v2 = module_positions.get_verse_position(
-            self.pane2.module, book, chapter)
+        # module_positions store (skipped on an explicit `bible:` URI so
+        # `bible:John+3` opens at the top of the chapter).
+        v1 = (None if from_uri else
+              module_positions.get_verse_position(self.pane1.module, book, chapter))
         if v1:
             self.pane1._restore_top_verse = v1
             self.pane1.veil_opening()
-        if v2:
-            self.pane2._restore_top_verse = v2
-            self.pane2.veil_opening()
         self.pane1.load_reference(book, chapter)
-        self.pane2.load_reference(book, chapter)
+        if self.pane2.get_visible():
+            v2 = (None if from_uri else
+                  module_positions.get_verse_position(self.pane2.module, book, chapter))
+            if v2:
+                self.pane2._restore_top_verse = v2
+                self.pane2.veil_opening()
+            self.pane2.load_reference(book, chapter)
+        else:
+            self.pane2._deferred_initial_load = True
+            self.pane2._window_book = book
+            self.pane2._window_chapter = chapter
+            self.pane2._window_target_verse = None
 
     def _update_ref_label(self, book, chapter):
         # Over a resource with no chapter (the Creeds, a devotional) the
