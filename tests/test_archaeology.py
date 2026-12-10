@@ -387,3 +387,108 @@ def test_map_and_timeline_cache_base_and_release_on_close():
     assert reader._tl_base_surf is tl_base
     reader._on_tl_closed(None)
     assert reader._tl_base_surf is None and reader._tl_points == []
+
+
+def test_plate_shell_virtualization_eviction_search_and_anchor():
+    """Only plates near the viewport exist as live widgets; off-screen plates
+    collapse to height-preserving shells and re-materialize cleanly on scroll,
+    search, or jump without shifting the visible plate."""
+    import time
+    import gi
+    gi.require_version('Adw', '1')
+    from gi.repository import Adw, Gdk, GLib
+    if Gdk.Display.get_default() is None:
+        pytest.skip('needs a display')
+    Adw.init()
+    import archaeology_reader as ar
+
+    win = Adw.Window()
+    win.set_default_size(900, 800)
+    reader = ar.ArchaeologyReader()
+    reader.render()
+    # Only the top two plates are materialized up front; the rest are shells.
+    assert sum(1 for _c, _k, st in reader._shells if st['built']) == 2
+    win.set_content(reader.widget)
+    win.present()
+
+    ctx = GLib.MainContext.default()
+    fc = win.get_frame_clock()
+    frames = [0]
+    if fc is not None:
+        fc.connect('after-paint', lambda _fc: frames.__setitem__(0, frames[0] + 1))
+
+    def wait_frame(timeout_s=1.5):
+        start = frames[0]
+        deadline = time.monotonic() + timeout_s
+        while frames[0] == start and time.monotonic() < deadline:
+            ctx.iteration(True)
+        t_end = time.monotonic() + 0.04
+        while time.monotonic() < t_end:
+            while ctx.pending():
+                ctx.iteration(False)
+            time.sleep(0.004)
+
+    wait_frame()
+    adj = reader._scroller.get_vadjustment()
+    upper = adj.get_upper()
+    page = adj.get_page_size()
+    assert page > 0 and upper > page * 10
+
+    # Jump to bottom: top plate evicts; jump back to top: re-materializes cleanly.
+    adj.set_value(upper - page)
+    wait_frame()
+    assert not reader._shells[0][2]['built']
+    adj.set_value(0)
+    wait_frame()
+    assert reader._shells[0][2]['built']
+
+    # Search materializes visible hits; clearing search does not build all 58 shells.
+    reader._search.set_text('mesha')
+    reader._on_search(reader._search)
+    wait_frame()
+    vis_hits = [st for c, k, st in reader._shells if k == 'plate' and c.get_visible()]
+    assert vis_hits and all(st['built'] for st in vis_hits)
+
+    reader._search.set_text('')
+    reader._on_search(reader._search)
+    wait_frame()
+    assert sum(1 for _c, _k, st in reader._shells if st['built']) <= 8
+
+    # Above-viewport materialization and eviction preserve the visible plate's y.
+    # Pick p28 (well above p35 and outside the preload band) so the background
+    # idle pump doesn't materialize it before we measure sy_before.
+    p35, _k35, s35 = reader._shells[35]
+    p28, _k28, s28 = reader._shells[28]
+    reader._materialize(p35, 'plate', s35, anchor=False)
+    wait_frame()
+    ok, b35 = p35.compute_bounds(reader._page)
+    assert ok
+    adj.set_value(b35.get_y())
+    wait_frame()
+    reader._evict(p28, 'plate', s28)
+    p28.set_size_request(-1, 500)
+    wait_frame()
+    assert not s28['built']
+    ok, b35_before = p35.compute_bounds(reader._page)
+    assert ok
+    sy_before = b35_before.get_y() - adj.get_value()
+
+    reader._materialize(p28, 'plate', s28, anchor=True)
+    wait_frame()
+    ok, b35_after = p35.compute_bounds(reader._page)
+    assert ok
+    sy_after = b35_after.get_y() - adj.get_value()
+    assert abs(sy_after - sy_before) <= 2.0
+
+    reader._evict(p28, 'plate', s28)
+    wait_frame()
+    ok, b35_ev = p35.compute_bounds(reader._page)
+    assert ok
+    sy_ev = b35_ev.get_y() - adj.get_value()
+    assert abs(sy_ev - sy_after) <= 2.0
+
+    reader._on_unrealize()
+    assert reader._decode_pool is None
+    assert reader._tex_cache_bytes == 0
+    win.close()
+

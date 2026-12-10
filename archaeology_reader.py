@@ -18,7 +18,8 @@ document you open and read, so it ignores the partnered Bible's navigation and
 renders once. A Contents button jumps between chapters.
 """
 
-from collections import deque
+from collections import OrderedDict, deque
+from concurrent.futures import ThreadPoolExecutor
 import logging
 import math
 import re
@@ -87,6 +88,36 @@ _CITY_LABELS = [
 #: what not to throw away yet.
 _LOAD_MARGIN = 1.0
 _KEEP_MARGIN = 3.0
+#: Maximum decoded photo bytes kept in the LRU cache for instant back-scroll
+#: and zoom. Holds ~6–8 plates (average ~3 MB RGBA each) while bounding RAM.
+_TEX_CACHE_MAX_BYTES = 24 * 1024 * 1024
+_MAX_CONCURRENT_DECODES = 2
+
+
+def _estimate_plate_height(entry):
+    """Conservative height estimate for an unmaterialized plate shell so the
+    scrollbar reflects the document's true length before plates are visited."""
+    h = 600
+    if entry.get('provenance'):
+        h += 32
+    if entry.get('fact'):
+        h += max(36, len(entry['fact']) // 3)
+        for q in entry.get('quotes', []):
+            h += 48 + max(32, len(q['text']) // 3)
+        h += 28 * len(entry.get('notes', []))
+        if entry.get('refs'):
+            h += 28
+            for r in entry['refs']:
+                h += 46 + max(28, len(r.get('text', '')) // 3)
+    else:
+        h += max(70, len(entry.get('caption', '')) // 2)
+        if entry.get('refs'):
+            h += 46
+    if any(r.get('apocrypha') for r in entry.get('refs', [])):
+        h += 240
+    if entry.get('related'):
+        h += 46
+    return h
 
 
 def _band(y0, y1, top, page):
@@ -112,8 +143,18 @@ class ArchaeologyReader:
         self._entry_anchors: dict[str, Gtk.Widget] = {}
         self._sections: list[tuple] = []     # (divider, [(plate, search_text)])
         self._lazy: list[tuple] = []         # (plate, picture, image path)
-        self._to_load: deque[tuple] = deque()  # queued for the idle loader
+        self._shells: list[tuple] = []       # (container, kind, state dict)
+        self._shell_by_widget: dict[Gtk.Widget, tuple] = {}
+        self._chapter_first_plates: dict[str, list[Gtk.Widget]] = {}
+        self._mat_queue: deque[tuple] = deque()
+        self._to_load: deque[tuple] = deque()  # queued for background decode
         self._load_source = 0
+        self._tex_cache: OrderedDict[str, tuple[Gdk.Texture, int]] = OrderedDict()
+        self._tex_cache_bytes = 0
+        self._tex_inflight: set[str] = set()
+        self._decode_pool: ThreadPoolExecutor | None = None
+        self._decode_gen = 0
+        self._awaiting_alloc = False
         self._focus_idle = 0
         self._pump_idle = 0
         self._jump_idle = 0
@@ -216,9 +257,11 @@ class ArchaeologyReader:
         # is the reader scrolling, `changed` is the page itself getting an
         # allocation — which is when the first plates learn where they are, and
         # so the only moment the top of the gallery can be filled in at all.
+        # Coalesced via _schedule_pump so scroll/resize bursts don't walk the
+        # gallery multiple times inside one frame.
         adj = self._scroller.get_vadjustment()
-        adj.connect('value-changed', lambda *_a: self._pump_images())
-        adj.connect('changed', lambda *_a: self._pump_images())
+        adj.connect('value-changed', lambda *_a: self._schedule_pump())
+        adj.connect('changed', self._on_adj_changed)
 
         # Font scaling: the reading text follows the app's reading size
         # (apply_font_size, called by the pane); titles, meta lines, chips
@@ -271,7 +314,12 @@ class ArchaeologyReader:
         if self._load_source:
             GLib.source_remove(self._load_source)
             self._load_source = 0
+        self._mat_queue.clear()
         self._to_load.clear()
+        self._decode_gen += 1
+        self._tex_inflight.clear()
+        self._tex_cache.clear()
+        self._tex_cache_bytes = 0
         if self._jump_idle:
             GLib.source_remove(self._jump_idle)
             self._jump_idle = 0
@@ -282,6 +330,9 @@ class ArchaeologyReader:
 
     def _on_unrealize(self, _w=None):
         self._on_unmap()
+        if self._decode_pool is not None:
+            self._decode_pool.shutdown(wait=False)
+            self._decode_pool = None
         self._detach_font_provider()
         if self._text_menu.get_parent() is not None:
             self._text_menu.unparent()
@@ -341,7 +392,14 @@ class ArchaeologyReader:
 
     # ── rendering ─────────────────────────────────────────────────────────────
     def render(self):
-        """Build the document once (idempotent)."""
+        """Build the document once (idempotent).
+
+        Only lightweight plate/apparatus shells are attached up front; each
+        shell populates its ~34 widgets as it nears the viewport and evicts
+        them once scrolled far away (keeping its measured height), so opening,
+        resizing, font scaling and scrolling only lay out the ~3–5 plates on
+        screen instead of all 2,078 widgets across the 64,000px page.
+        """
         if self._built:
             return
         doc = archaeology_bridge.document()
@@ -357,33 +415,68 @@ class ArchaeologyReader:
             self._chapter_anchors[chap['id']] = divider
             self._page.append(divider)
             plates: list[tuple] = []
+            first_plates: list[Gtk.Widget] = []
             for entry in chap['entries']:
-                plate = self._plate(entry)
+                plate = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                plate.add_css_class('stone-plate')
+                est_h = _estimate_plate_height(entry)
+                plate.set_size_request(-1, est_h)
+                pic = self._make_picture(entry)
+                path = archaeology_bridge.image_path(entry['image'])
+                self._lazy.append((plate, pic, path))
+                state = {
+                    'built': False, 'h': est_h,
+                    'entry': entry, 'pic': pic, 'path': path,
+                }
+                shell = (plate, 'plate', state)
+                self._shells.append(shell)
+                self._shell_by_widget[plate] = shell
                 self._page.append(plate)
                 self._entry_anchors[entry['image']] = plate
                 plates.append((plate, self._search_text(entry)))
+                if len(first_plates) < 2:
+                    first_plates.append(plate)
                 # Map each referenced verse to the first plate that attests it,
                 # matching archaeology_bridge._ensure_index() so the Bible
                 # pane's tooltip and jump target always agree.
                 for r in entry['refs']:
                     self._verse_anchors.setdefault(
                         (r['book'], r['chapter'], r['verse']), plate)
+            self._chapter_first_plates[chap['id']] = first_plates
             self._sections.append((divider, plates))
 
-        # Closing reference sections (scholarly apparatus).
+        # Closing reference sections (scholarly apparatus), also virtualized
+        # until scrolled near the bottom of the gallery.
         if doc['terms']:
-            sec = self._clamp(self._glossary_section(doc['terms']), _TEXT_W)
+            sec = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            est_h = 120 + len(doc['terms']) * 96
+            sec.set_size_request(-1, est_h)
+            shell = (sec, 'glossary',
+                     {'built': False, 'h': est_h, 'data': doc['terms']})
+            self._shells.append(shell)
+            self._shell_by_widget[sec] = shell
             self._chapter_anchors['_glossary'] = sec
             self._apparatus.append(sec)
             self._page.append(sec)
         if doc['reading']:
-            sec = self._clamp(self._reading_section(doc['reading']), _TEXT_W)
+            sec = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            est_h = 120 + len(doc['reading']) * 78
+            sec.set_size_request(-1, est_h)
+            shell = (sec, 'reading',
+                     {'built': False, 'h': est_h, 'data': doc['reading']})
+            self._shells.append(shell)
+            self._shell_by_widget[sec] = shell
             self._chapter_anchors['_reading'] = sec
             self._apparatus.append(sec)
             self._page.append(sec)
 
         self._build_contents(doc)
         self.apply_font_size(getattr(self._pane, '_font_size', None))
+        # Materialize the top two plates immediately so the first visible
+        # frame renders text without waiting for an idle round-trip (images
+        # still stay empty until the viewport pumps them).
+        for container, kind, state in self._shells[:2]:
+            self._materialize(container, kind, state, anchor=False)
         self._built = True
         # The adjustment's `changed` covers the normal path; this covers a
         # reader rendered into a pane that is already laid out, where nothing
@@ -440,10 +533,7 @@ class ArchaeologyReader:
             box.append(row)
         return box
 
-    def _plate(self, entry):
-        plate = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        plate.add_css_class('stone-plate')
-
+    def _make_picture(self, entry):
         pic = Gtk.Picture()
         pic.set_content_fit(Gtk.ContentFit.CONTAIN)
         pic.set_can_shrink(True)
@@ -461,10 +551,10 @@ class ArchaeologyReader:
             _('Click to enlarge') if n_views == 1
             else ngettext('Click to enlarge ({n} view)',
                           'Click to enlarge ({n} views)', n_views).format(n=n_views))
-        plate.append(self._clamp(pic, _IMG_W))
-        self._lazy.append(
-            (plate, pic, archaeology_bridge.image_path(entry['image'])))
+        return pic
 
+    def _populate_plate(self, plate, entry, pic):
+        plate.append(self._clamp(pic, _IMG_W))
         txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         txt.append(self._label(entry['title'], 'stone-title', selectable=True))
 
@@ -553,7 +643,75 @@ class ArchaeologyReader:
         if entry['credit']:
             txt.append(self._credit(entry))
         plate.append(self._clamp(txt, _TEXT_W))
-        return plate
+
+    def _materialize(self, container, kind, state, *, anchor=True):
+        """Populate a shell's widgets on demand, keeping the viewport pinned
+        if a shell above the current scroll position changes height."""
+        if state['built']:
+            return
+        adj = self._scroller.get_vadjustment()
+        top = adj.get_value()
+        above = False
+        cw = container.get_width() or max(1, self._page.get_width() - 40)
+        old_h = float(state['h'])
+        if anchor and not self._awaiting_alloc and adj.get_page_size() > 0:
+            ok, rect = container.compute_bounds(self._page)
+            if ok and rect.get_height() > 0:
+                # Use measure() (margin-box) for both old_h and new_h so CSS
+                # margins (.stone-plate has 44px top + 10px bottom) match
+                # set_size_request(-1, h) exactly to 0.0 px.
+                _mn, cur_h, _, _ = container.measure(
+                    Gtk.Orientation.VERTICAL, cw)
+                old_h = float(cur_h)
+                above = (rect.get_y() + rect.get_height()) <= top + 1.0
+        container.set_size_request(-1, -1)
+        if kind == 'plate':
+            self._populate_plate(container, state['entry'], state['pic'])
+        elif kind == 'glossary':
+            container.append(
+                self._clamp(self._glossary_section(state['data']), _TEXT_W))
+        elif kind == 'reading':
+            container.append(
+                self._clamp(self._reading_section(state['data']), _TEXT_W))
+        state['built'] = True
+        if anchor and above and cw > 0:
+            _mn, nat_h, _, _ = container.measure(
+                Gtk.Orientation.VERTICAL, cw)
+            dh = nat_h - old_h
+            if abs(dh) >= 1.0:
+                adj.set_value(max(0.0, top + dh))
+
+    def _materialize_widget(self, widget, *, anchor=False):
+        shell = self._shell_by_widget.get(widget)
+        if shell is not None:
+            self._materialize(shell[0], shell[1], shell[2], anchor=anchor)
+
+    def _evict(self, container, kind, state):
+        """Drop a far-off-screen shell's widgets while locking in its measured
+        height so eviction never shifts the scroll position."""
+        if not state['built']:
+            return
+        if container is self._flash_widget:
+            return
+        if (self._menu_target is not None
+                and self._menu_target.is_ancestor(container)):
+            return
+        cw = container.get_width() or max(1, self._page.get_width() - 40)
+        if cw > 0 and container.get_visible():
+            _mn, nat_h, _, _ = container.measure(
+                Gtk.Orientation.VERTICAL, cw)
+            if nat_h > 0:
+                state['h'] = max(40, int(nat_h))
+        if kind == 'plate':
+            pic = state['pic']
+            pic.set_paintable(None)
+            parent = pic.get_parent()
+            if isinstance(parent, Adw.Clamp):
+                parent.set_child(None)
+        while (ch := container.get_first_child()) is not None:
+            container.remove(ch)
+        container.set_size_request(-1, state['h'])
+        state['built'] = False
 
     def _release_focus(self):
         self._focus_idle = 0
@@ -650,7 +808,13 @@ class ArchaeologyReader:
     def _zoom_page(self, image, caption, alt=''):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
-        pic = Gtk.Picture.new_for_filename(archaeology_bridge.image_path(image))
+        path = archaeology_bridge.image_path(image)
+        cached = self._tex_cache.get(path)
+        if cached is not None:
+            self._tex_cache.move_to_end(path)
+            pic = Gtk.Picture.new_for_paintable(cached[0])
+        else:
+            pic = Gtk.Picture.new_for_filename(path)
         pic.set_content_fit(Gtk.ContentFit.CONTAIN)
         pic.set_can_shrink(True)
         pic.set_alternative_text(alt or '')
@@ -724,13 +888,35 @@ class ArchaeologyReader:
             self._front.set_visible(not searching)
         for w in self._apparatus:
             w.set_visible(not searching)
+        first_hits: list[Gtk.Widget] = []
         for divider, plates in self._sections:
             any_visible = False
             for plate, text in plates:
                 hit = (not searching) or (q in text)
                 plate.set_visible(hit)
+                if not hit:
+                    shell = self._shell_by_widget.get(plate)
+                    if shell is not None and shell[2]['built']:
+                        self._evict(shell[0], shell[1], shell[2])
+                elif searching and len(first_hits) < 3:
+                    first_hits.append(plate)
                 any_visible = any_visible or hit
             divider.set_visible(any_visible)
+        if searching:
+            # A filtered list is much shorter than the full gallery; return to
+            # the top and materialize the first matches immediately so results
+            # appear at once even if the reader had scrolled far down.
+            self._scroller.get_vadjustment().set_value(0)
+            for plate in first_hits:
+                self._materialize_widget(plate, anchor=False)
+        elif self._scroller.get_vadjustment().get_value() < 100:
+            for container, kind, state in self._shells[:2]:
+                self._materialize(container, kind, state, anchor=False)
+        # Visibility changes invalidate every child's y-coordinate until the
+        # next layout pass emits adjustment `changed`; hold off band-based
+        # materialization and eviction until then so newly revealed shells
+        # with stale y=0 bounds aren't all materialized at once.
+        self._awaiting_alloc = True
         self._schedule_pump()
 
     # ── font scaling ──────────────────────────────────────────────────────────
@@ -790,7 +976,11 @@ class ArchaeologyReader:
             box.append(btn)
         self._contents_pop.set_child(box)
 
-    # ── photographs, decoded only where the reader can see them ───────────
+    # ── viewport virtualization & off-thread photograph decoding ──────────
+    def _on_adj_changed(self, *_args):
+        self._awaiting_alloc = False
+        self._schedule_pump()
+
     def _schedule_pump(self):
         if self._pump_idle:
             return
@@ -802,56 +992,162 @@ class ArchaeologyReader:
         return GLib.SOURCE_REMOVE
 
     def _pump_images(self):
-        """Load the plates in view, drop the ones long out of it.
+        """Materialize shells and decode photos near the viewport; evict far
+        ones.
 
-        Every plate is built up front — a Box does not virtualise — and
-        `set_filename` decodes its file there and then. All 56 of them cost
-        383ms and 126MB to open a pane showing two. The band each picture
-        sits in is a fixed 420px whatever arrives in it, so a photograph
-        appearing late moves nothing and the scroll position is safe.
+        Only the ~3–5 plates within the viewport band exist as live widgets;
+        off-screen plates collapse to empty height-preserving boxes so opening,
+        window/pane resizing, font scaling and scrolling only measure a handful
+        of widgets instead of all 2,078. Photos decode off the main thread into
+        a bounded LRU cache so scrolling never stalls on JPEG decoding.
         """
         adj = self._scroller.get_vadjustment()
         page = adj.get_page_size()
         if page <= 0:                 # not laid out yet; `changed` will call
             return
+        if self._awaiting_alloc:
+            # Bounds are stale until the post-filter layout pass emits
+            # `changed`; decode photos for already-built visible plates only.
+            want_img: list[tuple] = []
+            for container, kind, state in self._shells:
+                if kind == 'plate' and state['built'] and container.get_visible():
+                    self._queue_or_apply_photo(0.0, state, want_img)
+            self._to_load = deque(
+                (pic, path, state) for _d, pic, path, state in want_img)
+            self._dispatch_decodes()
+            return
         top = adj.get_value()
+        bottom = top + page
         middle = top + page / 2
-        want = []
-        for plate, pic, path in self._lazy:
-            if not plate.get_visible():
+        want_in_view = []
+        want_margin = []
+        want_img = []
+        for container, kind, state in self._shells:
+            if not container.get_visible():
                 continue
-            ok, rect = plate.compute_bounds(self._page)
+            ok, rect = container.compute_bounds(self._page)
             if not ok:
                 continue
             y0 = rect.get_y()
             y1 = y0 + rect.get_height()
             near, far = _band(y0, y1, top, page)
-            loaded = pic.get_paintable() is not None
-            if near and not loaded:
-                want.append((abs((y0 + y1) / 2 - middle), pic, path))
-            elif far and loaded:
-                pic.set_paintable(None)   # frees the texture; the file stays
-        # Nearest the middle of the view first, so what the reader is looking
-        # at arrives before what is merely close.
-        want.sort(key=lambda w: w[0])
-        self._to_load = deque((pic, path) for _d, pic, path in want)
-        if self._to_load and self._load_source == 0:
+            dist = abs((y0 + y1) / 2 - middle)
+            if near and not state['built']:
+                if y1 > top and y0 < bottom:
+                    want_in_view.append((dist, container, kind, state))
+                else:
+                    want_margin.append((dist, container, kind, state))
+            elif far and state['built']:
+                self._evict(container, kind, state)
+            if kind == 'plate' and state['built'] and near:
+                self._queue_or_apply_photo(dist, state, want_img)
+
+        # Build plates currently intersecting the viewport immediately so a
+        # scrollbar drag or Contents jump never flashes an empty box.
+        want_in_view.sort(key=lambda w: w[0])
+        for dist, container, kind, state in want_in_view:
+            self._materialize(container, kind, state, anchor=True)
+            if kind == 'plate':
+                self._queue_or_apply_photo(dist, state, want_img)
+
+        # Build off-screen preload-band plates one per idle tick, nearest first.
+        want_margin.sort(key=lambda w: w[0])
+        self._mat_queue = deque(
+            (container, kind, state)
+            for _d, container, kind, state in want_margin)
+        if self._mat_queue and self._load_source == 0:
             self._load_source = GLib.idle_add(self._load_one)
 
-    def _load_one(self):
-        """One photograph per turn of the main loop.
+        # Nearest the middle of the view first, so what the reader is looking
+        # at arrives before what is merely close.
+        want_img.sort(key=lambda w: w[0])
+        self._to_load = deque(
+            (pic, path, state) for _d, pic, path, state in want_img)
+        self._dispatch_decodes()
 
-        Decoding is ~7ms a file, and `value-changed` fires many times through
-        a flick: doing the whole band inline cost 23ms in one callback, which
-        is a dropped frame in the middle of a scroll. An idle hands the frame
-        back between files, so the gallery fills in while it moves.
-        """
-        while self._to_load:
-            pic, path = self._to_load.popleft()
-            if pic.get_paintable() is None:
-                pic.set_filename(path)
+    def _queue_or_apply_photo(self, dist, state, want_img):
+        pic = state['pic']
+        if pic.get_paintable() is not None:
+            return
+        path = state['path']
+        cached = self._tex_cache.get(path)
+        if cached is not None:
+            self._tex_cache.move_to_end(path)
+            pic.set_paintable(cached[0])
+        else:
+            want_img.append((dist, pic, path, state))
+
+    def _load_one(self):
+        """Materialize one preload-band shell per turn of the main loop so
+        rapid scrolling stays responsive."""
+        while self._mat_queue:
+            container, kind, state = self._mat_queue.popleft()
+            if not state['built'] and container.get_visible():
+                self._materialize(container, kind, state, anchor=True)
+                if kind == 'plate':
+                    want_img: list[tuple] = []
+                    self._queue_or_apply_photo(0.0, state, want_img)
+                    if want_img:
+                        _d, pic, path, st = want_img[0]
+                        self._to_load.append((pic, path, st))
+                        self._dispatch_decodes()
                 return GLib.SOURCE_CONTINUE
         self._load_source = 0
+        return GLib.SOURCE_REMOVE
+
+    def _dispatch_decodes(self):
+        """Start up to `_MAX_CONCURRENT_DECODES` off-thread photo decodes."""
+        while (self._to_load
+               and len(self._tex_inflight) < _MAX_CONCURRENT_DECODES):
+            pic, path, state = self._to_load.popleft()
+            if not state['built'] or pic.get_paintable() is not None:
+                continue
+            cached = self._tex_cache.get(path)
+            if cached is not None:
+                self._tex_cache.move_to_end(path)
+                pic.set_paintable(cached[0])
+                continue
+            if path in self._tex_inflight:
+                continue
+            self._tex_inflight.add(path)
+            if self._decode_pool is None:
+                self._decode_pool = ThreadPoolExecutor(
+                    max_workers=_MAX_CONCURRENT_DECODES,
+                    thread_name_prefix='stone-img')
+            gen = self._decode_gen
+            fut = self._decode_pool.submit(self._decode_texture, path)
+            fut.add_done_callback(
+                lambda f, p=path, g=gen, w=pic, st=state: GLib.idle_add(
+                    self._finish_decode, f, p, g, w, st))
+
+    @staticmethod
+    def _decode_texture(path):
+        """Decode one photograph on a worker thread (no GTK widget touches)."""
+        return Gdk.Texture.new_from_filename(path)
+
+    def _finish_decode(self, fut, path, gen, pic, state):
+        self._tex_inflight.discard(path)
+        try:
+            tex = fut.result()
+        except Exception:
+            _log.warning('failed to decode artifact image %s', path,
+                         exc_info=True)
+            tex = None
+        if tex is not None and gen == self._decode_gen:
+            size = tex.get_width() * tex.get_height() * 4
+            prev = self._tex_cache.pop(path, None)
+            if prev is not None:
+                self._tex_cache_bytes -= prev[1]
+            self._tex_cache[path] = (tex, size)
+            self._tex_cache_bytes += size
+            while (len(self._tex_cache) > 4
+                   and self._tex_cache_bytes > _TEX_CACHE_MAX_BYTES):
+                _k, (_old_tex, old_size) = self._tex_cache.popitem(last=False)
+                self._tex_cache_bytes -= old_size
+            if state['built'] and pic.get_paintable() is None:
+                pic.set_paintable(tex)
+        if gen == self._decode_gen:
+            self._dispatch_decodes()
         return GLib.SOURCE_REMOVE
 
     def _reveal_for_navigation(self, target):
@@ -868,6 +1164,9 @@ class ArchaeologyReader:
         if anchor is None:
             return
         self._reveal_for_navigation(anchor)
+        self._materialize_widget(anchor, anchor=False)
+        for plate in self._chapter_first_plates.get(chapter_id, ()):
+            self._materialize_widget(plate, anchor=False)
         if self._jump_idle:
             GLib.source_remove(self._jump_idle)
 
@@ -876,6 +1175,7 @@ class ArchaeologyReader:
             ok, rect = anchor.compute_bounds(self._page)
             if ok:
                 self._scroller.get_vadjustment().set_value(rect.get_y())
+                self._schedule_pump()
             return GLib.SOURCE_REMOVE
 
         # Defer so a freshly-realised layout has valid bounds.
@@ -912,6 +1212,7 @@ class ArchaeologyReader:
         if w is None:
             return
         self._reveal_for_navigation(w)
+        self._materialize_widget(w, anchor=False)
         self._cancel_scroll_timer()
         self._scroll_target = w
         self._scroll_tries = 0
@@ -931,6 +1232,7 @@ class ArchaeologyReader:
             self._scroll_target = None
             return GLib.SOURCE_REMOVE
         self._scroller.get_vadjustment().set_value(max(0, rect.get_y() - 8))
+        self._schedule_pump()
         self._clear_flash()
         self._flash_widget = w
         w.add_css_class('stone-flash')
@@ -946,6 +1248,7 @@ class ArchaeologyReader:
         if w is None:
             return
         self._reveal_for_navigation(w)
+        self._materialize_widget(w, anchor=False)
         self._cancel_scroll_timer()
         self._scroll_target = w
         self._scroll_tries = 0
