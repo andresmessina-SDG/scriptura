@@ -64,7 +64,9 @@ MIN_BOOK_GAP = 17
 #: 352 (44 characters), so wide waits for a pane that holds all three: at
 #: 880 the lines got 213 px and every title wrapped.
 WIDE_SP = 1080
-NARROW_SP = 420
+# Medium mode's compact rail + column measures ~428px under Adwaita Sans 11;
+# breaking to narrow at 440sp keeps a clean margin with no dead zone.
+NARROW_SP = 440
 THREAD_MS = 550
 
 

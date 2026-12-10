@@ -7,7 +7,8 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 import datetime
 from gi.repository import Gtk, Adw, GLib, Gdk, Gio
-from gtk_utils import clear_children, fade_in, file_dialog_failed, free_when_closed
+from gtk_utils import (ProportionalPaned, clear_children, fade_in,
+                       file_dialog_failed, free_when_closed)
 import sword_bridge
 import settings
 import updates
@@ -151,76 +152,7 @@ def _draw_harmony_glyph(area, cr, w, h):
     cr.stroke()
 
 
-class _FractionPaned(Gtk.Paned):
-    """Paned that keeps its divider at a fraction of its own width.
-
-    Without an explicit position, GtkPaned re-derives the split from the
-    children's natural widths — so content changes inside a pane (the
-    lexicon panel appearing, a definition loading) visibly wobbled both
-    reading columns. Here the divider follows a fraction instead: 50%
-    until the user drags it, then theirs; re-applied whenever the paned's
-    width changes and immune to child size requests."""
-
-    __gtype_name__ = 'ScripturaFractionPaned'
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self._fraction = 0.5
-        self._applying = False
-        self.connect('notify::position', self._record_drag)
-
-    # Keep a pane usable at either extreme: the divider stops before it can
-    # squeeze one column down to its chrome.
-    _MIN_FRACTION = 0.2
-    _MAX_FRACTION = 0.8
-
-    def _record_drag(self, *_args):
-        w = self.get_width()
-        if w > 0 and not self._applying:
-            self._fraction = self.get_position() / w
-
-    def nudge_fraction(self, delta):
-        """Move the divider by `delta` of the width, clamped.
-
-        The keyboard alternative to dragging the grip (WCAG 2.5.7).
-        GtkPaned's own arrow bindings move one pixel per press, which is
-        not a usable way to rebalance a reading column.
-
-        Steps from the stored fraction, not from the divider's current
-        position: held-down key repeat delivers many presses within one
-        main-loop turn, and reading the position back would give every one
-        of them the same stale answer — thirty presses would move one
-        step."""
-        self.set_fraction(self._fraction + delta)
-
-    def set_fraction(self, fraction):
-        """Store a clamped fraction and re-run the allocation.
-
-        Clamped against the children's own minimum widths as well as the
-        fixed 20/80 stops, because GtkPaned silently refuses to shrink a
-        child below its minimum. Without that, the stored fraction could
-        run past what the toolkit will honour and the next few presses
-        would move a number nobody can see."""
-        lo, hi = self._MIN_FRACTION, self._MAX_FRACTION
-        width = self.get_width()
-        if width > 0:
-            start, end = self.get_start_child(), self.get_end_child()
-            if start is not None:
-                lo = max(lo, start.measure(
-                    Gtk.Orientation.HORIZONTAL, -1)[0] / width)
-            if end is not None:
-                hi = min(hi, (width - end.measure(
-                    Gtk.Orientation.HORIZONTAL, -1)[0]) / width)
-        self._fraction = min(max(fraction, lo), max(lo, hi))
-        self.queue_allocate()
-
-    def do_size_allocate(self, width, height, baseline):
-        target = round(width * self._fraction)
-        if width > 0 and self.get_position() != target:
-            self._applying = True
-            self.set_position(target)
-            self._applying = False
-        Gtk.Paned.do_size_allocate(self, width, height, baseline)
+_FractionPaned = ProportionalPaned
 
 
 class _IndexHolder:
@@ -959,8 +891,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # still showing.
         self.pane2.set_visible(self._btn_split.get_active())
         self._show_split_controls(self._btn_split.get_active())
-        self._paned.set_resize_start_child(True)
-        self._paned.set_resize_end_child(True)
+        # ProportionalPaned sets resize_start=False, resize_end=True so GTK
+        # does not double-scale position on top of do_size_allocate.
         self._paned.set_shrink_start_child(False)
         self._paned.set_shrink_end_child(False)
 
@@ -3001,6 +2933,23 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # restore the 420px floor when leaving the ultra band.
         self._search_split.set_min_sidebar_width(0 if narrow else 420)
         self._card_split.set_min_sidebar_width(0 if narrow else 420)
+        self._menu_split.set_min_sidebar_width(0 if narrow else 340)
+        self._apply_menu_ultra_narrow()
+
+    def _apply_menu_ultra_narrow(self):
+        """Let the menu sidebar shrink cleanly inside ultra-narrow windows.
+
+        Adw.OverlaySplitView propagates its sidebar's minimum width to the
+        window even while closed; dropping horizontal NEVER policy and
+        folding the footer button labels keeps the window below 360px."""
+        if not self._menu_panel_built:
+            return
+        narrow = self._ultra_narrow
+        hpol = (Gtk.PolicyType.AUTOMATIC if narrow else Gtk.PolicyType.NEVER)
+        for sc in (self._menu_scroll, self._appear_scroll):
+            sc.set_policy(hpol, Gtk.PolicyType.AUTOMATIC)
+        for lbl in self._menu_footer_labels:
+            lbl.set_visible(not narrow)
 
     def _apply_narrow_pane(self):
         """While collapsed, show exactly one pane: pane 1 in single mode, or the
@@ -4129,8 +4078,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._build_plan_section(_body)
         self._menu_scroll = _scroller(_body)
         self._menu_stack.add_named(self._menu_scroll, 'menu')
-        self._menu_stack.add_named(
-            _scroller(self._build_appearance_page()), 'appearance')
+        self._appear_scroll = _scroller(self._build_appearance_page())
+        self._menu_stack.add_named(self._appear_scroll, 'appearance')
         panel.append(self._menu_stack)
 
         panel.append(self._build_menu_footer())
@@ -4446,14 +4395,19 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
         # Two doors, both named: an icon alone is what this footer used to
         # be, three glyphs a reader had to hover to decode.
-        def _labelled(icon, text):
+        self._menu_footer_labels = []
+
+        def _labelled(icon, text, track=False):
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             box.append(Gtk.Image.new_from_icon_name(icon))
-            box.append(Gtk.Label(label=text))
+            lbl = Gtk.Label(label=text)
+            if track:
+                self._menu_footer_labels.append(lbl)
+            box.append(lbl)
             return box
 
         prefs_btn = Gtk.Button(child=_labelled(
-            'scriptura-emblem-system-symbolic', _('Preferences')))
+            'scriptura-emblem-system-symbolic', _('Preferences'), track=True))
         prefs_btn.add_css_class('flat')
         prefs_btn.add_css_class('menu-utility-action')
         prefs_btn.set_tooltip_text(_('Preferences (Ctrl+,)'))
@@ -4462,7 +4416,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
         # Help folds the three reference doors into one short list.
         help_btn = Gtk.MenuButton(child=_labelled(
-            'scriptura-help-browser-symbolic', _('Help')))
+            'scriptura-help-browser-symbolic', _('Help'), track=True))
         help_btn.add_css_class('flat')
         help_btn.add_css_class('menu-utility-action')
         help_pop = Gtk.Popover()

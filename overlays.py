@@ -185,6 +185,7 @@ class OverlayManager:
         if not self._menu_panel_built:
             self._menu_panel_built = True
             self._menu_split.set_sidebar(self._build_menu_panel())
+            self._win._apply_menu_ultra_narrow()
         return GLib.SOURCE_REMOVE
 
     def _toggle_menu(self, _btn):

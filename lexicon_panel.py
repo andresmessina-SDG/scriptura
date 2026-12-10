@@ -26,7 +26,7 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gdk, GLib, Pango
 import a11y
 from a11y import set_accessible_label
-from gtk_utils import clear_children, fade_in, DelayedSpinner
+from gtk_utils import ProportionalPaned, clear_children, fade_in, DelayedSpinner
 
 import content
 import interlinear_data
@@ -470,12 +470,12 @@ class LexiconPanel(Gtk.Box):
         ws_box.append(ws_scroll)
 
         # ── Horizontal paned: definition left, word study right ──
-        self._h_paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL,
-                                  hexpand=True, vexpand=True)
+        self._h_paned = ProportionalPaned(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            fraction=0.67, min_fraction=0.25, max_fraction=0.85,
+            hexpand=True, vexpand=True)
         self._h_paned.set_start_child(def_box)
         self._h_paned.set_end_child(ws_box)
-        self._h_paned.set_resize_start_child(True)
-        self._h_paned.set_resize_end_child(True)
         self._h_paned.set_shrink_start_child(False)
         self._h_paned.set_shrink_end_child(False)
         self._position_tries = 0
@@ -622,7 +622,7 @@ class LexiconPanel(Gtk.Box):
         """
         w = self._h_paned.get_allocated_width()
         if w > 100 and self._h_paned.get_position() < 120:
-            self._h_paned.set_position(int(w * 0.67))
+            self._h_paned.set_fraction(0.67)
 
     def clear_state(self):
         """Reset transient state when the module changes — called by

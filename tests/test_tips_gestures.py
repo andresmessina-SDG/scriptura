@@ -122,6 +122,10 @@ EXPECTED_GESTURE_SITES = {
     # a line under its switch; being in the view, not in Tips, it is where
     # the reader needs it.
     'family_view.py': 3,
+    # Double-clicking a split-pane divider resets it to its default ratio
+    # (50/50 for the main split). Standard desktop split convention; Ctrl+\
+    # is already listed in Keyboard Shortcuts.
+    'gtk_utils.py': 1,
     'imagery_reader.py': 4,
     'interlinear_view.py': 1,
     'lexicon_panel.py': 1,

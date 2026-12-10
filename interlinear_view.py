@@ -23,7 +23,7 @@ import re
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Gtk, GLib
+from gi.repository import Adw, Gtk, GLib
 
 import interlinear_data
 import settings
@@ -83,8 +83,9 @@ class InterlinearReader:
         self._root.connect('unrealize', self._on_unrealize)
 
         # Chip strip: which analysis lines show. Same capsule idiom as the
-        # module picker's filter chips.
-        chips = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        # module picker's filter chips; a WrapBox so narrow split panes wrap
+        # cleanly onto two rows instead of forcing a ~390px pane floor.
+        chips = Adw.WrapBox(child_spacing=6, line_spacing=6)
         chips.set_margin_start(14)
         chips.set_margin_end(14)
         chips.set_margin_top(10)
@@ -141,8 +142,10 @@ class InterlinearReader:
         # Attribution: the credit is part of the feature (CC BY), kept quiet.
         attrib = Gtk.Label(label=interlinear_data.ATTRIBUTION)
         attrib.add_css_class('interlinear-attrib')
+        attrib.set_wrap(True)
         attrib.set_xalign(0)
         attrib.set_margin_start(22)
+        attrib.set_margin_end(22)
         attrib.set_margin_bottom(14)
 
         column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)

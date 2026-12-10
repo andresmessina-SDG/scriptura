@@ -417,3 +417,161 @@ class Autosave:
         if self._source is not None:
             GLib.source_remove(self._source)
             self._source = None
+
+
+class ProportionalPaned(Gtk.Paned):
+    """Gtk.Paned that scales both panes proportionally on window resize.
+
+    Stock GtkPaned drifts whenever a child temporarily hits its minimum size
+    during a shrink (window snap, corner snap, edge drag, or narrow-mode
+    collapse). Calling `set_position` inside `do_size_allocate` while both
+    `resize-start-child` and `resize-end-child` are True makes GtkPaned scale
+    the position a second time and emit `notify::position` back into drag
+    listeners — squeezing one pane to its minimum on shrink and the other on
+    expand.
+
+    Here the paned keeps the reader's intended split ratio (`_fraction`) as
+    the source of truth:
+    - `resize-start-child=False, resize-end-child=True` stops GtkPaned from
+      double-scaling `position` during allocation.
+    - `do_size_allocate` computes `round((total - handle) * _fraction)`,
+      clamps it temporarily against child minimum sizes without mutating
+      `_fraction`, and wraps the whole allocation (including chaining up to
+      `Gtk.Paned.do_size_allocate`) in `_applying = True`.
+    - `_record_drag` updates `_fraction` only when the user actually drags
+      the handle while both children are visible and the total size has not
+      changed.
+    - Double-clicking the divider handle resets to `default_fraction`.
+    """
+
+    __gtype_name__ = 'ScripturaProportionalPaned'
+
+    _MIN_FRACTION = 0.2
+    _MAX_FRACTION = 0.8
+
+    def __init__(self, *, fraction: float = 0.5,
+                 min_fraction: float = 0.2,
+                 max_fraction: float = 0.8, **kwargs):
+        super().__init__(**kwargs)
+        self._default_fraction = float(fraction)
+        self._fraction = float(fraction)
+        self._min_fraction = float(min_fraction)
+        self._max_fraction = float(max_fraction)
+        self._applying = False
+        self._last_size = 0
+        # Keep start non-resizing so GtkPaned uses our exact set_position()
+        # without re-scaling it on window size changes.
+        self.set_resize_start_child(False)
+        self.set_resize_end_child(True)
+        self.connect('notify::position', self._record_drag)
+        self._attach_double_click_reset()
+
+    def _separator(self):
+        """Return GtkPaned's internal separator handle widget, if present."""
+        start, end = self.get_start_child(), self.get_end_child()
+        child = self.get_first_child()
+        while child is not None:
+            if child.get_css_name() == 'separator' or (
+                    child is not start and child is not end):
+                return child
+            child = child.get_next_sibling()
+        return None
+
+    def _attach_double_click_reset(self):
+        sep = self._separator()
+        if sep is None:
+            return
+        click = Gtk.GestureClick(button=1)
+        click.connect('pressed', self._on_handle_pressed)
+        sep.add_controller(click)
+
+    def _on_handle_pressed(self, _gesture, n_press, _x, _y):
+        if n_press == 2 and self._both_visible():
+            self.set_fraction(self._default_fraction)
+
+    def _axis_size(self) -> int:
+        if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
+            return int(self.get_width())
+        return int(self.get_height())
+
+    def _handle_size(self) -> int:
+        sep = self._separator()
+        if sep is None:
+            return 1
+        return max(0, int(sep.measure(self.get_orientation(), -1)[0]))
+
+    def _both_visible(self) -> bool:
+        start, end = self.get_start_child(), self.get_end_child()
+        return (start is not None and end is not None
+                and start.get_visible() and end.get_visible())
+
+    def _available(self, total: int) -> int:
+        return max(1, total - self._handle_size())
+
+    def _child_mins(self) -> tuple[int, int]:
+        ori = self.get_orientation()
+        start, end = self.get_start_child(), self.get_end_child()
+        min1 = (0 if self.get_shrink_start_child() or start is None
+                else int(start.measure(ori, -1)[0]))
+        min2 = (0 if self.get_shrink_end_child() or end is None
+                else int(end.measure(ori, -1)[0]))
+        return min1, min2
+
+    def _clamped_target(self, total: int) -> int:
+        avail = self._available(total)
+        target = round(avail * self._fraction)
+        min1, min2 = self._child_mins()
+        hi = max(min1, avail - min2)
+        return min(max(target, min1), hi)
+
+    def _record_drag(self, *_args) -> None:
+        if self._applying or not self._both_visible():
+            return
+        total = self._axis_size()
+        if total <= 0 or total != self._last_size:
+            return
+        avail = self._available(total)
+        self._fraction = min(max(self.get_position() / avail, 0.0), 1.0)
+
+    def nudge_fraction(self, delta: float) -> None:
+        """Move the divider by `delta` of the available size, clamped.
+
+        Starts from the currently visible ratio when `_fraction` is
+        temporarily clamped at a narrow width, so every keypress moves
+        visibly instead of spending presses inside the clamped zone."""
+        total = self._axis_size()
+        if total > 0 and self._both_visible():
+            avail = self._available(total)
+            current = self._clamped_target(total) / avail
+        else:
+            current = self._fraction
+        self.set_fraction(current + delta)
+
+    def set_fraction(self, fraction: float) -> None:
+        """Store a clamped fraction and re-run the allocation.
+
+        Clamped against the children's own minimum sizes as well as the
+        fixed stops, so keyboard nudges never run past what GTK will honor."""
+        lo, hi = self._min_fraction, self._max_fraction
+        total = self._axis_size()
+        if total > 0 and self._both_visible():
+            avail = self._available(total)
+            min1, min2 = self._child_mins()
+            lo = max(lo, min1 / avail)
+            hi = min(hi, (avail - min2) / avail)
+        self._fraction = min(max(float(fraction), lo), max(lo, hi))
+        self.queue_allocate()
+
+    def do_size_allocate(self, width: int, height: int, baseline: int) -> None:
+        total = (width if self.get_orientation() == Gtk.Orientation.HORIZONTAL
+                 else height)
+        self._applying = True
+        try:
+            if total > 0 and self._both_visible():
+                target = self._clamped_target(total)
+                if self.get_position() != target:
+                    self.set_position(target)
+            Gtk.Paned.do_size_allocate(self, width, height, baseline)
+            self._last_size = total
+        finally:
+            self._applying = False

@@ -24,6 +24,7 @@ import tasks
 import module_positions
 import pane_content
 from genbook_reader import GenbookReader
+from gtk_utils import ProportionalPaned
 from module_picker import ModulePicker
 
 
@@ -1723,6 +1724,7 @@ class BiblePane(Gtk.Box):
         set_accessible_label(prev_day_btn, _('Previous day'))
         prev_day_btn.connect('clicked', lambda _: self._go_devotional_day(-1))
         self._date_label = Gtk.Label(label='', xalign=0.5, hexpand=True)
+        self._date_label.set_ellipsize(Pango.EllipsizeMode.END)
         self._date_label.add_css_class('heading')
         next_day_btn = Gtk.Button(icon_name='scriptura-go-next-symbolic')
         next_day_btn.add_css_class('flat')
@@ -1752,6 +1754,13 @@ class BiblePane(Gtk.Box):
         self._date_nav = date_nav_stack
         self._date_nav_revealer.set_child(date_nav_stack)
         self._date_nav_revealer.set_reveal_child(False)
+        # A collapsed SLIDE_DOWN Gtk.Revealer still reports its child's full
+        # horizontal minimum width, pinning non-devotional panes at ~336px
+        # after visiting a devotional. Hide it while fully collapsed.
+        self._date_nav_revealer.set_visible(False)
+        self._date_nav_revealer.connect(
+            'notify::child-revealed',
+            lambda r, _p: r.set_visible(r.get_reveal_child() or r.get_child_revealed()))
         # Inside the page, not in the chrome band: in the band it pushed a
         # devotional's page 40 px below the page beside it in the split.
         # Margins on the child, so a hidden bar takes no room at all.
@@ -1964,8 +1973,10 @@ class BiblePane(Gtk.Box):
         # lazily when the lexicon is first opened).
         # Styled as a soft "page" (rounded top, gentle surface, gutter margins)
         # so the two panes read as pages floating under the header band.
-        self._lex_paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL,
-                                    vexpand=True, hexpand=True)
+        self._lex_paned = ProportionalPaned(
+            orientation=Gtk.Orientation.VERTICAL,
+            fraction=0.72, min_fraction=0.2, max_fraction=0.9,
+            vexpand=True, hexpand=True)
         self._lex_paned.add_css_class('reading-page')
         # Clip the scroll/lexicon to the page's rounded corners (square child
         # corners would otherwise poke past the 16px card edge).
@@ -1976,8 +1987,6 @@ class BiblePane(Gtk.Box):
         page_top.append(self._date_nav_revealer)
         page_top.append(self._content_stack)
         self._lex_paned.set_start_child(page_top)
-        self._lex_paned.set_resize_start_child(True)
-        self._lex_paned.set_resize_end_child(True)
         self._lex_paned.set_shrink_start_child(False)
         self._lex_paned.set_shrink_end_child(True)
         # The chrome band floats in a Gtk.Overlay, so its reveal/hide can
@@ -2080,6 +2089,7 @@ class BiblePane(Gtk.Box):
         self._sync_chrome()
 
         if self._is_devotional:
+            self._date_nav_revealer.set_visible(True)
             self._date_nav_revealer.set_reveal_child(True)
             self._sync_btn.set_active(True)
             GLib.idle_add(self._fetch_and_render_devotional)
@@ -5679,9 +5689,13 @@ class BiblePane(Gtk.Box):
     def _init_outer_paned_position(self):
         """Called by LexiconPanel via the on_first_show callback — sets
         the vertical Paned's divider so the lex panel gets ~200px tall
-        on first reveal."""
+        on first reveal, scaling proportionally on later window resizes."""
         h = self._lex_paned.get_allocated_height()
-        self._lex_paned.set_position(h - 200 if h > 200 else 300)
+        if h > 200:
+            avail = self._lex_paned._available(h)
+            self._lex_paned.set_fraction(max(0.35, min(0.9, (avail - 200) / avail)))
+        else:
+            self._lex_paned.set_fraction(0.72)
         return GLib.SOURCE_REMOVE
 
     def _verses_in_range(self, start, end):
@@ -5927,7 +5941,11 @@ class BiblePane(Gtk.Box):
             if v:
                 self._restore_top_verse = v
         is_devot = self._is_devotional
+        if is_devot:
+            self._date_nav_revealer.set_visible(True)
         self._date_nav_revealer.set_reveal_child(is_devot)
+        if not is_devot and not self._date_nav_revealer.get_child_revealed():
+            self._date_nav_revealer.set_visible(False)
         self._sync_view_top_margin()
         self._sync_chrome()
         self._search.button.set_active(False)
