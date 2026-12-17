@@ -11990,3 +11990,27 @@ msgstr "Tradicional"
 #: hymnal_window.py
 msgid "Words"
 msgstr "Letra"
+
+#: today_page.py
+msgid "Listen"
+msgstr "Escuchar"
+
+#: today_page.py
+msgid "The Collect"
+msgstr "Oración colecta"
+
+#: today_page.py
+msgid "Add Daily Light"
+msgstr "Añadir Daily Light"
+
+#: today_page.py
+msgid "Adding Daily Light…"
+msgstr "Añadiendo Daily Light…"
+
+#: today_page.py
+msgid "Download Daily Light on the Daily Path, a reading of Scripture for each morning and evening"
+msgstr "Descargar Daily Light on the Daily Path, una lectura de la Escritura para cada mañana y cada tarde"
+
+#: welcome.py
+msgid "daily readings"
+msgstr "lecturas diarias"

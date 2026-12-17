@@ -378,74 +378,80 @@ class TestSourceLines:
             assert len(line) <= 70, f'{trad}: {len(line)} chars — {line}'
 
 
-class TestEpigraphFallback:
-    def test_collect_fills_empty_devotional_slot(self, monkeypatch):
+class TestTheCardsSource:
+    def _none_installed(self, monkeypatch):
         import sword_bridge
         monkeypatch.setattr(
             sword_bridge, 'installed_devotional_modules', lambda: [])
-        got = today_page.fetch_epigraph('anglican:advent1')
-        assert got is not None
-        text, source, quoted = got
-        assert text.startswith('Almighty God, give us grace')
-        assert quoted is False
 
-    def test_no_tradition_stays_silent(self, monkeypatch):
-        import sword_bridge
-        monkeypatch.setattr(
-            sword_bridge, 'installed_devotional_modules', lambda: [])
-        assert today_page.fetch_epigraph(None) is None
+    def test_collect_fills_the_card(self, monkeypatch):
+        self._none_installed(monkeypatch)
+        got = today_page.fetch_card('anglican:advent1')
+        assert got is not None and not got.offer
+        assert got.body[0].startswith('Almighty God, give us grace')
 
-    def _devotional(self, monkeypatch):
+    def test_a_reader_with_nothing_is_offered_daily_light(self, monkeypatch):
+        self._none_installed(monkeypatch)
+        got = today_page.fetch_card(None)
+        assert got is not None and got.offer
+
+    def test_the_offer_is_only_made_in_daily_lights_language(
+            self, monkeypatch):
+        self._none_installed(monkeypatch)
+        assert today_page.fetch_card(None, 'ru') is None
+
+    def _devotional(self, monkeypatch, names=('Dev',)):
         import sword_bridge
         raw = ('<p><hi type="italic">The Lord is my shepherd.</hi> '
                '<reference>Ps. 23:1</reference></p>')
         monkeypatch.setattr(
-            sword_bridge, 'installed_devotional_modules', lambda: ['Dev'])
+            sword_bridge, 'installed_devotional_modules', lambda: list(names))
         monkeypatch.setattr(
-            sword_bridge, 'get_devotional_raw', lambda _n: raw)
+            sword_bridge, 'get_devotional_raw',
+            lambda n: (_DAILY_RAW if n == today_page.DAILY_LIGHT else raw))
         monkeypatch.setattr(
             sword_bridge, 'module_info',
             lambda _n: {'description': 'A Devotional'})
 
-    def test_devotional_takes_the_slot_when_no_calendar_is_chosen(
+    def test_another_devotional_takes_the_card_without_daily_light(
             self, monkeypatch):
         self._devotional(monkeypatch)
-        got = today_page.fetch_epigraph(None)
-        assert got is not None
-        assert got[0] == 'The Lord is my shepherd.'
-        assert got[2] is True
+        got = today_page.fetch_card(None)
+        assert got.body == ['\u201cThe Lord is my shepherd.\u201d']
+        assert got.heading == 'A Devotional'
+        assert got.source == 'Ps. 23:1'
+
+    def test_daily_light_is_preferred_over_another_devotional(
+            self, monkeypatch):
+        self._devotional(monkeypatch, names=('Dev', today_page.DAILY_LIGHT))
+        monkeypatch.setattr(today_page, 'EVENING_HOUR', 25)   # morning
+        got = today_page.fetch_card(None)
+        assert got.heading.startswith('Daily Light')
+        assert got.lead == 'Seek ye the LORD.'
 
     def test_the_collect_wins_over_an_installed_devotional(self, monkeypatch):
         # Choosing a calendar is asking to be shown that tradition's day. A
-        # devotional speaks every day of the year, so were it to keep the slot
+        # devotional speaks every day of the year, so were it to keep the card
         # the collects would never be seen at all.
         self._devotional(monkeypatch)
-        got = today_page.fetch_epigraph('anglican:advent1')
-        assert got is not None
-        assert got[0].startswith('Almighty God, give us grace')
-        assert got[2] is False
-
-    def test_an_unfillable_day_yields_nothing_at_all(self, monkeypatch):
-        # With no devotional either, the answer must be None rather than
-        # anything left over. The Today page clears the slot on this, and if
-        # it did not, a reader switching calendars would see the previous
-        # tradition's prayer standing under the new day's name.
-        import sword_bridge
-        monkeypatch.setattr(
-            sword_bridge, 'installed_devotional_modules', lambda: [])
-        assert today_page.fetch_epigraph('roman:good_friday') is None
+        got = today_page.fetch_card('anglican:advent1')
+        assert got.body[0].startswith('Almighty God, give us grace')
 
     def test_devotional_covers_a_day_the_calendar_cannot_fill(
             self, monkeypatch):
         # Roman coverage is partial by design. On a day it cannot fill, a
         # reader with a devotional installed would rather hear it than
-        # nothing — the silence is only for readers who have neither.
+        # nothing.
         self._devotional(monkeypatch)
         assert collects.collect_for('roman:good_friday') is None
-        got = today_page.fetch_epigraph('roman:good_friday')
-        assert got is not None
-        assert got[0] == 'The Lord is my shepherd.'
-        assert got[2] is True
+        got = today_page.fetch_card('roman:good_friday')
+        assert got.body == ['\u201cThe Lord is my shepherd.\u201d']
+
+
+_DAILY_RAW = ('<i>Morning</i>:<br /> <br /> Seek ye the LORD.<br /> <br /> '
+              'Call upon him.<br /> <br /> <scripRef passage="Isa 55:6">'
+              'Isa 55:6</scripRef><br /> <i>Evening</i>:<br /> <br /> '
+              'Rest.<br /> <br /> Be still.<br />')
 
 
 class TestChurchSlavonicTroparia:

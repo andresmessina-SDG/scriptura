@@ -63,6 +63,9 @@ _LEXICON = 'lexicon'
 _NOTES = 'notes'
 _XREF = 'cross-references'
 _TOPICS = 'topics'
+#: Today's neutral card reads it: a day's portion of Scripture for every
+#: reader, whatever their tradition.
+_DEVOTIONAL = 'devotional'
 #: Installed and useful, but deliberately absent from the summary: the
 #: listening pill is per-pane and keyed to its module, so a card that
 #: promises audio while opening on two silent texts promises what the
@@ -113,6 +116,7 @@ _CATALOGUE = {
             'opens': ('BSB', None),
             'items': [
                 ('sword', 'BSB', 'Berean Standard Bible', _BIBLE),
+                ('sword', 'Daily', 'Daily Light on the Daily Path', _DEVOTIONAL),
             ],
         },
         'study': {
@@ -128,6 +132,7 @@ _CATALOGUE = {
                 ('sword',    'StrongsGreek',  "Strong's Greek Lexicon", _LEXICON),
                 ('opendata', 'dodson',        'Dodson Greek Lexicon', _LEXICON),
                 ('sword',    'TSK',           'Treasury of Scripture Knowledge', _XREF),
+                ('sword',    'Daily',         'Daily Light on the Daily Path', _DEVOTIONAL),
             ],
         },
         'full': {
@@ -150,6 +155,7 @@ _CATALOGUE = {
                 ('opendata', 'cross_references', 'OpenBible Cross-References', _XREF),
                 ('opendata', 'topics',        'OpenBible Topics', _TOPICS),
                 ('sword',    'TSK',           'Treasury of Scripture Knowledge', _XREF),
+                ('sword',    'Daily',         'Daily Light on the Daily Path', _DEVOTIONAL),
             ],
         },
     },
@@ -303,6 +309,7 @@ _SIZES = {
     ('opendata', 'topics'): 418_478,
     ('sword', 'ASV'): 3_285_762,
     ('sword', 'BSB'): 8_171_648,
+    ('sword', 'Daily'): 312_408,
     ('sword', 'Easton'): 1_437_674,
     ('sword', 'Geneva1599'): 1_535_614,
     ('sword', 'JFB'): 5_687_741,
@@ -375,6 +382,8 @@ def _summarise(items, gt=None, ngt=None):
         parts.append(gt('lexicon'))
     if _XREF in facets:
         parts.append(gt('cross-references'))
+    if _DEVOTIONAL in facets:
+        parts.append(gt('daily readings'))
     return ' · '.join(parts)
 
 

@@ -268,7 +268,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self.connect('close-request', self._on_close_request)
         # Today page content — after the panes & color scheme so its paper
         # mirrors pane 1, and BEFORE _load_all_panes so its synchronous
-        # antiphon/epigraph read never waits on sword_bridge._lock behind
+        # card read never waits on sword_bridge._lock behind
         # background chapter fetches.
         self._today_suppress = False
         self._today_dark_handler = None
@@ -1079,7 +1079,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 on_continue=self._on_today_continue,
                 on_choose_plans=self._on_today_choose_plans,
                 on_listen=self._on_today_listen,
-                on_write=self._write_about_today)
+                on_write=self._write_about_today,
+                on_add_daily=self._on_today_add_daily)
             # A fade, not a slide. A revealer slides by growing its child
             # (height / progress), and an overlay child fills the window, so
             # the "slide" held its box and stretched the page inside it:
@@ -2252,40 +2253,27 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             Adw.StyleManager.get_default().disconnect(self._today_dark_handler)
         self._today_dark_handler = Adw.StyleManager.get_default().connect(
             'notify::dark', lambda *_a: self._refresh_today_appearance())
-        # Emptied before the fetch, not after it: on a rebuild the old foot
-        # line is the previous calendar's, and it must not stand under the new
+        # Emptied before the fetch, not after it: on a rebuild the old card
+        # is the previous calendar's, and it must not stand under the new
         # day's name for however long the lookup takes.
-        self._today_view.clear_epigraph()
-        self._today_view.clear_antiphon()
+        self._today_view.clear_card()
         self._sync_today_listen()
-        from today_page import fetch_antiphon, fetch_epigraph
-        self._today_fetch('today-epigraph', now,
-                          lambda: fetch_epigraph(collect_key),
-                          self._on_today_epigraph)
-        # The day's opening line, read out of the reader's own Bible. After
-        # populate, which is what resolves which chapter today opens at.
-        #
-        # _first_bible_module, not pane 1's: a reader whose first pane holds a
-        # commentary or a confession would have had Abbott's note on John 1,
-        # or the front matter of the 1689, standing on the page as though it
-        # were Scripture.
-        bible = self._first_bible_module()
-        target = self._today_view.antiphon_target()
-        if bible and target:
-            book, chapter, verse = target
-            self._today_fetch('today-antiphon', now,
-                              lambda: fetch_antiphon(bible, book, chapter, verse),
-                              self._on_today_antiphon)
+        import i18n
+        from today_page import fetch_card
+        language = i18n.current_language()
+        self._today_fetch('today-card', now,
+                          lambda: fetch_card(collect_key, language),
+                          self._on_today_card)
 
     def _today_fetch(self, key, now, work, apply):
         """Fill one of the page's lines: at once when the window is opening,
         on a task when the page is repopulated while up.
 
         At open it cannot wait for a task. The applies run at DEFAULT_IDLE,
-        below the redraw, so the first frame went out without the opening
-        verse and the collect though both were read before the window was
-        even mapped; they landed together ~350ms later and moved the whole
-        column up ~80px. Read here they cost a few ms before the first frame.
+        below the redraw, so the first frame went out without the card
+        though it was read before the window was even mapped; it landed
+        ~350ms later and moved the whole column up. Read here it costs a few
+        ms before the first frame.
         """
         if now:
             try:
@@ -2342,6 +2330,13 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # repeated one: "Psalms 146" sat centred above the page's own
         # "Psalms 11-15" hero, two titles competing for the same glance.
         self._ref_btn.set_visible(False)
+        # The reading tools mean nothing over a page that is not a text, so
+        # the header keeps the menu, the way back and forward, search and the
+        # window's own controls. Child-visible, not visible: the breakpoints
+        # own `visible` on these and go on setting it underneath, so the
+        # header comes back in whatever state the width now asks for.
+        for w in self._today_hidden_tools():
+            w.set_child_visible(False)
         # Only the ink is dynamic; everything structural is in style.css
         # under .today-chrome, where the class-coverage test can see it.
         self._header_css.load_from_data(f"""
@@ -2352,6 +2347,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 color: {ink};
             }}
         """.encode())
+
+    def _today_hidden_tools(self):
+        return (self._study_box, self._bookmark_btn, self._view_box,
+                self._narrow_switch_box, self._swap_btn)
 
     def _hold_panes_below_header(self):
         if self._top_bar_handler is not None or self._header.has_css_class(
@@ -2374,6 +2373,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._header_css.load_from_data(b'')
         self._ref_btn.set_visible(True)
         fade_in(self._ref_btn)
+        for w in self._today_hidden_tools():
+            w.set_child_visible(True)
+            if w.get_visible():
+                fade_in(w)
 
     def _undress_header(self):
         """Put the chrome back. The panes were held at their place under the
@@ -2390,23 +2393,31 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._header.remove_css_class('today-chrome')
         self._header.remove_css_class('today-leaving')
         self._ref_btn.set_visible(True)
+        for w in self._today_hidden_tools():
+            w.set_child_visible(True)
         self._header_css.load_from_data(b'')
 
-    def _on_today_antiphon(self, text):
+    def _on_today_card(self, card):
         if self._today_view is None:
             return
-        if text:
-            self._today_view.set_antiphon(text)
+        if card is not None:
+            self._today_view.set_card(card)
         else:
-            self._today_view.clear_antiphon()
+            self._today_view.clear_card()
 
-    def _on_today_epigraph(self, result):
-        if self._today_view is None:
-            return
-        if result:
-            self._today_view.set_epigraph(*result)
-        else:
-            self._today_view.clear_epigraph()
+    def _on_today_add_daily(self):
+        """Install Daily Light from the card's offer, then set the card."""
+        import today_page
+
+        def done(_r=None):
+            self._on_modules_changed()
+            if self._today_view is not None:
+                self._populate_today()
+        tasks.submit(
+            key=f'today-daily:{id(self)}',
+            work=lambda _t: sword_bridge.install_module(today_page.DAILY_LIGHT),
+            apply=done,
+            on_error=lambda _e: done())
 
     # ── Today's spoken devotional ────────────────────────────────────────
     # Offered only for the current day. Its feed is a rolling thirty-day
@@ -2611,8 +2622,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if self._today_dark_handler is not None:
             Adw.StyleManager.get_default().disconnect(self._today_dark_handler)
             self._today_dark_handler = None
-        tasks.cancel(f'today-epigraph:{id(self)}')
-        tasks.cancel(f'today-antiphon:{id(self)}')
+        tasks.cancel(f'today-card:{id(self)}')
         self._stop_today_listen()
         # can_target off immediately so the leaving page never eats a click;
         # fully hidden (and out of the picking/AT tree) after the fade.

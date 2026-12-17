@@ -11986,3 +11986,27 @@ msgstr "Народный текст"
 #: hymnal_window.py
 msgid "Words"
 msgstr "Текст"
+
+#: today_page.py
+msgid "Listen"
+msgstr "Слушать"
+
+#: today_page.py
+msgid "The Collect"
+msgstr "Молитва дня"
+
+#: today_page.py
+msgid "Add Daily Light"
+msgstr "Добавить Daily Light"
+
+#: today_page.py
+msgid "Adding Daily Light…"
+msgstr "Добавляется Daily Light…"
+
+#: today_page.py
+msgid "Download Daily Light on the Daily Path, a reading of Scripture for each morning and evening"
+msgstr "Загрузить Daily Light on the Daily Path — чтение Писания на каждое утро и вечер"
+
+#: welcome.py
+msgid "daily readings"
+msgstr "ежедневные чтения"

@@ -1,10 +1,11 @@
 """The Today page — a calm pre-reading landing surface ("Morning Office").
 
 Shown once per session over the reading layout when the app opens (opt-out
-via the menu panel's "Open to Today" switch). Pure typography on the reading
-paper: the date, the active plan's day as a serif hero line, a whispered
-progress phrase, and — when a devotional module is installed — today's
-devotional quote set at the foot like a printed epigraph.
+via the menu panel's "Open to Today" switch). Printed like a prayer book, in
+the reader's ink and one red: the date, the active plan's day as a serif hero
+line, its doors (begin, listen, write), and a card for prayer — the day's
+collect when a church calendar is chosen, Daily Light on the Daily Path
+otherwise. The card scrolls inside itself; the page never does.
 
 The page is deliberately standalone: it composes reading_plans, the
 last-position settings, and the devotional bridge, and never touches
@@ -14,8 +15,10 @@ technology, no gamification).
 """
 
 import datetime
+import html
 import math
 import re
+from dataclasses import dataclass, field
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -58,18 +61,25 @@ from a11y import set_accessible_label
 from gtk_utils import DelayedPulse
 from i18n import _, book_label, format_date, weekday_name
 
-# Longest epigraph we'll set at the foot — beyond this the quote is cut at a
-# word boundary. Devotional opening quotes are a verse line, almost always
-# shorter; the cap only guards against unusually chatty modules.
+# Longest devotional quote the card sets for a module other than Daily Light
+# — beyond this it is cut at a word boundary. Opening quotes are a verse
+# line, almost always shorter; the cap only guards against chatty modules.
 _EPIGRAPH_MAX = 240
 
-# The antiphon is one line, not a paragraph: a long verse is cut at a word.
-_ANTIPHON_MAX = 150
+# The card's measure: narrower than the column it sits in, so the page's
+# centre of gravity stays the day's reading and not its prayer.
+_CARD_MEASURE = 560
 
-# The foot's own measure. The epigraph ran 565px against a 313px hero, so the
-# page's centre of gravity was a footnote — a foot block is capped narrower
-# than the column it closes and can no longer out-measure the day's reading.
-_EPIGRAPH_MEASURE = 560
+# The card's height ceilings, tallest first. On a short window the card gives
+# way before the title does (_fit_hero): it scrolls inside itself, so a lower
+# ceiling costs the reader a scroll, where a smaller title costs the page.
+_CARD_HEIGHTS = (196, 160, 120)
+
+# The one colour on the page that is not the reader's ink: the rubric red of
+# a prayer book, for its headings, its ornament and its initial. The same red
+# for every tradition, with a lighter cast on a dark paper.
+_RUBRIC_LIGHT = '#9b3a2e'
+_RUBRIC_DARK = '#d98a74'
 
 # ── The paper ─────────────────────────────────────────────────────────────
 # The surface was laid paper — the wire marks of a mould — until the page
@@ -89,6 +99,9 @@ _VIGNETTE_ALPHA = 0.032
 # never typed — a fleuron character would depend on a font the reader may
 # have swapped out, and Georgia has no ornament block at all.
 _ORNAMENT_ALPHA = 0.22
+
+# Daily Light's own SWORD key; a reader with no devotional is offered it.
+DAILY_LIGHT = 'Daily'
 
 # The margin rail's measure: what the date line asks for whole in the widest
 # language the app ships — English 207px, Russian 259, Spanish 265 (measured)
@@ -115,12 +128,8 @@ _GAP_TIGHT = 8     # lines of one voice (date and designation)
 _GAP_CLOSE = 12    # within a block (reference, its verse, its whisper)
 _GAP_BLOCK = 40    # between the page's blocks
 
-_MARK_SIZE = 58
-_MARK_GAP = 16     # between the marks when they share the column at narrow
-# The gutter is the mark's width plus room to sit clear of both the type and
-# the window's edge — at the mark's width plus one gap the disc was tangent
-# to the window and the rounded corner cut it.
-_GUTTER = _MARK_SIZE + 2 * _MARK_GAP
+# The doors under the hero: Begin, Listen, Write.
+_ACTION_GAP = 10
 
 # How long the page's size must hold still before its ground is struck
 # again. A sheet costs ~43ms and the page is re-sized on every frame of a
@@ -179,30 +188,6 @@ def _draw_lozenge(cr, cx, cy, r):
     cr.line_to(cx - r, cy)
     cr.close_path()
     cr.fill()
-
-
-def progress_whisper(day_n: int, total: int) -> str:
-    """One quiet, unit-free phrase for how far along the plan is. No numbers,
-    no bars — shame-free to the point of near-silence (the day count already
-    lives in the kicker line)."""
-    if total <= 1 or day_n < 1:
-        return ''
-    f = day_n / total
-    if f < 0.10:
-        return _('just getting started')
-    if f < 0.35:
-        return _('about a quarter of the way through')
-    if f < 0.48:
-        return _('coming up on halfway')
-    if f < 0.55:
-        return _('right about halfway')
-    if f < 0.62:
-        return _('a little past halfway')
-    if f < 0.85:
-        return _('well into the second half')
-    if f < 0.97:
-        return _('nearly finished')
-    return _('the final days')
 
 
 def passage_parts(readings: list[reading_plans.Reading]) -> list[str]:
@@ -287,79 +272,105 @@ def parse_epigraph(raw_osis: str, evening: bool = False) -> tuple[str, str] | No
     return quote, ref
 
 
-def fetch_antiphon(module: str, book: str, chapter: int,
-                   verse: int = 0) -> str | None:
-    """The opening line of today's appointed reading, or None.
+@dataclass
+class Card:
+    """What the prayer card holds. `body` paragraphs and `lead` are Pango
+    markup, escaped; `offer` asks for a door to Daily Light instead of text."""
+    heading: str
+    lead: str = ''
+    body: list[str] = field(default_factory=list)
+    source: str = ''
+    offer: bool = False
 
-    The office books open a day with an antiphon — one sentence carrying the
-    emphasis of the occasion, said before the psalm. This page had no
-    Scripture on it at all: the hero is a reference, and the foot is a
-    devotional module's quote, which is an optional install and which a
-    chosen church calendar displaces. A reader with a calendar and no
-    devotional opened a Bible to a page with no Bible on it.
 
-    Verse 1 of the first appointed chapter, not a chosen "verse of the day":
-    it needs no curation, it cannot be wrong, and it is literally where
-    today's reading opens; a day that opens mid-chapter passes its verse.
-    The reader's own module answers, so it arrives in their translation and
-    their language.
+_DL_SECTION = re.compile(r'<i>\s*(Morning|Evening)\s*</i>\s*:', re.I)
+_DL_REF = re.compile(r'<scripRef\b[^>]*>(.*?)</scripRef>', re.S)
+_DL_PARA = re.compile(r'<br\s*/?>\s*<br\s*/?>')
+_DL_SUPPLIED = re.compile(r'\[([^\]]+)\]')
 
-    Through `content`, never `sword_bridge`: an eBible key answers [] from
-    the SWORD bridge without raising (GUIDANCE — one way in to a chapter).
-    Blocking work — call from a task worker.
-    """
-    import content
-    import sword_bridge
-    html = content.load_verse(module, book, chapter, verse)
-    if not html:
+
+def _dl_markup(text: str) -> str:
+    """One Daily Light paragraph as markup: its line breaks closed up, the
+    verses run on with an em dash as the printed book sets them, and the
+    words the KJV translators supplied — bracketed in the module — set in
+    italic, as a KJV prints them."""
+    text = html.unescape(re.sub(r'<[^>]+>', ' ', text))
+    text = re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r'\s*--\s*', '\u2014', text)
+    return _DL_SUPPLIED.sub(r'<i>\1</i>', html.escape(text, quote=False))
+
+
+def parse_daily_light(raw: str, evening: bool = False) -> dict | None:
+    """Daily Light's portion for the hour: {'lead', 'body', 'refs'}, or None.
+
+    The module is ThML, one entry a day holding both portions: an italic
+    "Morning:" or "Evening:", the portion's key verse, its paragraphs, and
+    the references in <scripRef> runs at the foot. Every word of it is
+    Scripture, so nothing is cut."""
+    if not raw:
         return None
-    text = sword_bridge.plain_text(html).strip()
+    parts = _DL_SECTION.split(raw)
+    sections = {parts[i].lower(): parts[i + 1]
+                for i in range(1, len(parts) - 1, 2)}
+    text = sections.get('evening' if evening else 'morning') or sections.get(
+        'morning')
     if not text:
         return None
-    if len(text) > _ANTIPHON_MAX:
-        cut = text.rfind(' ', 0, _ANTIPHON_MAX)
-        text = text[:cut if cut > 0 else _ANTIPHON_MAX].rstrip(' ,;:') + '…'
-    return text
+    refs = ' '.join(re.sub(r'\s+', ' ', r).strip()
+                    for r in _DL_REF.findall(text))
+    paras = [p for p in (_dl_markup(chunk) for chunk in
+                         _DL_PARA.split(_DL_REF.sub('', text))) if p]
+    if not paras:
+        return None
+    return {'lead': paras[0], 'body': paras[1:], 'refs': refs}
 
 
-def fetch_epigraph(collect_key: str | None = None
-                   ) -> tuple[str, str, bool] | None:
-    """Today's epigraph: (text, source_line, quoted).
+def fetch_card(collect_key: str | None = None,
+               language: str = 'en') -> Card | None:
+    """Today's prayer card, or None when there is nothing to set.
 
-    The day's prayer wins the slot. Choosing a church calendar is a reader
-    asking to be shown their own tradition's day, so it would be odd for a
-    devotional module to go on answering over it — and a devotional speaks
-    every day, which would mean the collects were never seen at all.
-
-    A devotional module takes the slot when no calendar is chosen, and on the
-    days a chosen calendar cannot fill: coverage is partial by design, and a
-    reader who has a devotional installed would rather hear it than nothing.
-    `collect_key` is the church_year designation key. Blocking SWORD work —
-    call from a task worker. None when neither yields.
+    The day's collect wins when a church calendar is chosen: the reader asked
+    to be shown their tradition's day. Otherwise Daily Light on the Daily
+    Path — Scripture only, so every reader can pray it — and failing that
+    any devotional the reader has installed. A reader with none, in a
+    language Daily Light is written in, is offered it.
+    Blocking SWORD work — call from a task worker or before the first frame.
     """
     import sword_bridge
     if collect_key:
         import collects
-        import i18n
-        # The collect is read in whatever language the reader has the app in
-        # — a tradition that carries its own text answers, and English
-        # stands in per key where it does not.
-        found = collects.collect_for(collect_key, i18n.current_language())
+        found = collects.collect_for(collect_key, language)
         if found:
-            return found[0], found[1], False
+            return Card(heading=_('The Collect'),
+                        body=[html.escape(found[0], quote=False)],
+                        source=found[1])
     evening = datetime.datetime.now().hour >= EVENING_HOUR
-    for name in sword_bridge.installed_devotional_modules():
-        raw = sword_bridge.get_devotional_raw(name)
-        parsed = parse_epigraph(raw, evening)
+    hour = _('Evening') if evening else _('Morning')
+    installed = sword_bridge.installed_devotional_modules()
+    if DAILY_LIGHT in installed:
+        portion = parse_daily_light(
+            sword_bridge.get_devotional_raw(DAILY_LIGHT), evening)
+        if portion:
+            return Card(heading=f'Daily Light \u00b7 {hour}',
+                        lead=portion['lead'], body=portion['body'],
+                        source=portion['refs'])
+    for name in installed:
+        if name == DAILY_LIGHT:
+            continue
+        parsed = parse_epigraph(sword_bridge.get_devotional_raw(name), evening)
         if parsed:
             quote, ref = parsed
             desc = sword_bridge.module_info(name)['description'] or name
             # Module descriptions often carry a subtitle after a colon
             # ("… Morning and Evening: Daily Readings") — too loud for a
-            # foot line. The reference's own colons are never touched.
+            # heading. The reference's own colons are never touched.
             desc = desc.split(':', 1)[0].strip()
-            source = f'{ref} — {desc}' if ref else desc
-            return quote, source, True
+            return Card(heading=desc,
+                        body=['\u201c' + html.escape(quote, quote=False)
+                              + '\u201d'],
+                        source=ref)
+    if language == 'en' and DAILY_LIGHT not in installed:
+        return Card(heading='Daily Light', offer=True)
     return None
 
 
@@ -396,12 +407,51 @@ class _Viewport(Gtk.ScrolledWindow):
         return GLib.SOURCE_REMOVE
 
 
+class _Sheet(Gtk.ScrolledWindow):
+    """The card's scroller. Where there is more text above or below, that
+    edge fades into the paper instead of cutting a line in half — and only
+    there: a card that fits, or a reader at the top, sees a plain edge."""
+
+    _FADE_TOP = 16
+    _FADE_BOTTOM = 28
+
+    def __init__(self):
+        super().__init__()
+        self.get_vadjustment().connect('value-changed',
+                                       lambda *_a: self.queue_draw())
+        self.get_vadjustment().connect('changed',
+                                       lambda *_a: self.queue_draw())
+
+    def do_snapshot(self, snapshot):
+        adj = self.get_vadjustment()
+        w, h = self.get_width(), self.get_height()
+        above = adj.get_value() > 0.5
+        below = adj.get_value() + adj.get_page_size() < adj.get_upper() - 0.5
+        if not (above or below) or h <= self._FADE_TOP + self._FADE_BOTTOM:
+            Gtk.ScrolledWindow.do_snapshot(self, snapshot)
+            return
+        black, clear = Gdk.RGBA(), Gdk.RGBA()
+        black.alpha = 1.0
+        clear.alpha = 0.0
+        stops = [_stop(0.0, clear if above else black),
+                 _stop(self._FADE_TOP / h, black),
+                 _stop(1.0 - self._FADE_BOTTOM / h, black),
+                 _stop(1.0, clear if below else black)]
+        snapshot.push_mask(Gsk.MaskMode.ALPHA)
+        snapshot.append_linear_gradient(
+            Graphene.Rect().init(0, 0, w, h),
+            Graphene.Point().init(0, 0), Graphene.Point().init(0, h), stops)
+        snapshot.pop()
+        Gtk.ScrolledWindow.do_snapshot(self, snapshot)
+        snapshot.pop()
+
+
 class TodayView(Gtk.Box):
     """The Morning Office surface. The window owns showing/dismissing it;
     this widget owns its content and look."""
 
     def __init__(self, on_begin, on_continue, on_choose_plans,
-                 on_listen=None, on_write=None):
+                 on_listen=None, on_write=None, on_add_daily=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.add_css_class('today-view')
         self._on_begin = on_begin
@@ -409,6 +459,7 @@ class TodayView(Gtk.Box):
         self._on_choose_plans = on_choose_plans
         self._on_listen = on_listen
         self._on_write = on_write
+        self._on_add_daily = on_add_daily
         # (book, chapter, verse) for the plan day; verse 0 is the chapter's top
         self._begin_target: tuple[str, int, int] | None = None
         self._continue_target = None   # (book, chapter) for last position
@@ -422,8 +473,13 @@ class TodayView(Gtk.Box):
         self.get_style_context().add_provider(
             self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self._serif_css = Gtk.CssProvider()
-        self._card_css = Gtk.CssProvider()
+        # Everything struck from the reader's ink, paper and the rubric: a
+        # provider styles only the widget it is added to, so it goes on each
+        # one that needs it (_dress).
+        self._ink_css = Gtk.CssProvider()
         self._ink = '#888888'
+        self._rubric = _RUBRIC_LIGHT
+        self._card_cap = _CARD_HEIGHTS[0]
         self._surface = '#ffffff'
         self._sheet = None          # the ground, struck once and kept
         self._sheet_for = None      # what it was struck for
@@ -440,44 +496,23 @@ class TodayView(Gtk.Box):
         v.set_margin_start(24)
         v.set_margin_end(24)
         clamp.set_child(v)
-        # The page is a column with a margin either side, and the margins are
-        # structural: they hold their width whether or not anything is in
-        # them, so the type never shifts off the page's centre when a mark
-        # appears. Both marks — the spoken devotional and the journal door —
-        # live there rather than in the run of type, because neither is
-        # reading, and a page whose design law is "one vertical run of type"
-        # cannot carry three centred links down its middle.
-        #
-        # Margins rather than overlay children: an overlay child is anchored
-        # to the WINDOW, and at 1440px the listen disc stood 400px clear of
-        # the words it belonged to. As row siblings the marks are in the
-        # column's own margin at every width, with nothing to recompute on
-        # resize, and the pair keeps the column centred by construction.
-        #
-        # The rail sits in the left margin at FILL, so its first line lands
-        # on the column's first line with no arithmetic.
+        # The page is a column, with a margin either side only at the wide
+        # breakpoint, where the left one carries the rail (the date as a
+        # Kalendar heading) and the right one balances it so the column stays
+        # on the page's centre. The rail sits at the head of its margin, so
+        # its first line lands on the column's first line with no arithmetic.
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        # An Overlay, not a box: the rail sits at the head of the margin and
-        # the mark at its middle, and stacking them would have pushed the
-        # mark down by the rail's height on one side of the page only.
-        self._margin_left = Gtk.Overlay()
-        self._margin_left.set_size_request(_GUTTER, -1)
-        self._margin_left.set_child(self._build_write_mark())
-        self._margin_left.add_overlay(self._build_rail())
+        self._margin_left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self._margin_left.append(self._build_rail())
         self._margin_right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self._margin_right.set_size_request(_GUTTER, -1)
-        self._margin_right.append(self._build_listen_card())
         row.append(self._margin_left)
         row.append(clamp)
         row.append(self._margin_right)
         # The row as a whole is clamped to the column plus its two margins.
         # Without it the page's spare width went to the inner clamp, which
-        # then centred the column inside ITSELF — the marks hugging the
-        # clamp's edge while the type stood 140px further in. Clamping the
-        # row instead leaves the inner clamp exactly the column's width, so a
-        # mark 16px off its edge is 16px off the words at every size.
-        self._row_clamp = Adw.Clamp(maximum_size=720 + 2 * _GUTTER,
-                                    tightening_threshold=720 + 2 * _GUTTER)
+        # then centred the column inside ITSELF.
+        self._row_clamp = Adw.Clamp(maximum_size=720,
+                                    tightening_threshold=720)
         self._row_clamp.set_child(row)
 
         # Optically centred, not geometrically: a block of type set on the
@@ -527,10 +562,6 @@ class TodayView(Gtk.Box):
             Adw.BreakpointCondition.parse('max-width: 640px'))
         self._narrow_bp.add_setter(clamp, 'maximum-size', 560)
         self._narrow_bp.add_setter(clamp, 'tightening-threshold', 480)
-        # No margins at all when there is no width to spare — the marks come
-        # into the column instead (_place_marks).
-        self._narrow_bp.add_setter(self._margin_left, 'width-request', 0)
-        self._narrow_bp.add_setter(self._margin_right, 'width-request', 0)
         self._narrow_bp.add_setter(self._row_clamp, 'maximum-size', 560)
         self._narrow_bp.add_setter(self._row_clamp, 'tightening-threshold', 560)
         self._narrow_bp.connect('apply', lambda _b: self._set_mode('narrow'))
@@ -609,51 +640,30 @@ class TodayView(Gtk.Box):
             self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         v.append(self._passage)
 
-        # The day's own opening line, under the reference that names it.
-        # Below rather than above (where an office book's antiphon stands):
-        # a reference and then the words it points at reads as a title and
-        # its opening, and it keeps the caps-to-hero run unbroken.
-        self._antiphon = _centered(Gtk.Label())
-        self._antiphon.add_css_class('today-antiphon')
-        self._antiphon.set_margin_top(_GAP_CLOSE)
-        self._antiphon.get_style_context().add_provider(
-            self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self._antiphon.set_visible(False)
-        v.append(self._antiphon)
-
-        self._whisper = _line(Gtk.Label())
-        self._whisper.add_css_class('today-whisper')
-        # The reading serif, not the UI sans: it was the one lowercase line
-        # in the upper page set in the structural voice, and it is a phrase
-        # about the reading rather than a label on it.
-        self._whisper.get_style_context().add_provider(
-            self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self._whisper.set_margin_top(_GAP_CLOSE)
-        v.append(self._whisper)
-
-        # Where the marks stand when the pane is too narrow to have margins:
-        # under the hero, side by side in the column, instead of on top of
-        # the line the disc used to cover (§5 — "the disc overlaps the text").
-        self._listen_slot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,
-                                    spacing=_MARK_GAP)
-        self._listen_slot.set_halign(Gtk.Align.CENTER)
-        self._listen_slot.set_margin_top(_GAP_BLOCK)
-        self._listen_slot.set_visible(False)
-        v.append(self._listen_slot)
+        # The doors: Begin in ink, Listen and Write beside it as outlines.
+        # One row at the default and wide widths; at narrow Begin takes the
+        # row and the other two share the one under it (_place_actions).
+        self._actions = Gtk.Grid(column_spacing=_ACTION_GAP,
+                                 row_spacing=_ACTION_GAP)
+        self._actions.set_halign(Gtk.Align.CENTER)
+        self._actions.set_margin_top(_GAP_BLOCK)
+        v.append(self._actions)
 
         self._begin_btn = Gtk.Button()
-        self._begin_btn.add_css_class('flat')
-        self._begin_btn.add_css_class('today-go')
-        # Its own provider, like the serif labels below: a provider added to
-        # a widget's style context styles that widget, so a descendant rule
-        # on .today-view would never reach the button.
-        self._go_css = Gtk.CssProvider()
-        self._begin_btn.get_style_context().add_provider(
-            self._go_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self._begin_btn.set_halign(Gtk.Align.CENTER)
-        self._begin_btn.set_margin_top(_GAP_BLOCK)
+        self._begin_btn.add_css_class('today-begin')
         self._begin_btn.connect('clicked', self._on_begin_clicked)
-        v.append(self._begin_btn)
+        self._dress(self._begin_btn)
+        self._actions.attach(self._begin_btn, 0, 0, 1, 1)
+        self._listen_btn = self._build_listen()
+        self._actions.attach(self._listen_btn, 1, 0, 1, 1)
+        self._write_btn = self._pill(
+            'scriptura-document-edit-symbolic', _('Write'),
+            lambda _b: self._on_write() if self._on_write else None)
+        self._write_btn.set_tooltip_text(_('Write about today'))
+        set_accessible_label(self._write_btn, _('Write about today'))
+        self._write_btn.set_visible(self._on_write is not None)
+        self._actions.attach(self._write_btn, 2, 0, 1, 1)
+        self._actions_narrow = False
 
         self._continue_btn = Gtk.Button()
         self._continue_btn.add_css_class('flat')
@@ -664,37 +674,9 @@ class TodayView(Gtk.Box):
             'clicked', lambda _b: self._on_continue(self._continue_target))
         v.append(self._continue_btn)
 
-        self._epigraph_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self._epigraph_verse = _centered(Gtk.Label())
-        self._epigraph_verse.add_css_class('today-epigraph-verse')
-        self._epigraph_verse.get_style_context().add_provider(
-            self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self._epigraph_box.append(self._epigraph_verse)
-        # One line like the other caps voices, but this one can run long
-        # (module descriptions), so it ellipsizes rather than pinning the
-        # window's minimum width at narrow sizes. halign FILL, not CENTER:
-        # a tracked label given exactly its natural width ellipsizes anyway
-        # (GTK measures tracked text one letter-space short — probed), so
-        # let it have the clamp's full width and centre via xalign.
-        self._epigraph_src = _line(Gtk.Label())
-        self._epigraph_src.set_halign(Gtk.Align.FILL)
-        self._epigraph_src.set_hexpand(True)
-        self._epigraph_src.set_ellipsize(Pango.EllipsizeMode.END)
-        self._epigraph_src.add_css_class('today-epigraph-src')
-        self._epigraph_src.set_margin_top(_GAP_TIGHT)
-        self._epigraph_box.append(self._epigraph_src)
-        self._epigraph_box.set_visible(False)
-        foot = self._foot = Adw.Clamp(maximum_size=_EPIGRAPH_MEASURE,
-                                      tightening_threshold=_EPIGRAPH_MEASURE)
-        foot.set_margin_top(_GAP_BLOCK)
-        foot.set_child(self._epigraph_box)
-        v.append(foot)
+        self._card = self._build_card()
+        v.append(self._card)
 
-        # The tailpiece: three lozenges, the printer's asterism, closing the
-        # page under whatever the last voice on it turned out to be.
-        self._tailpiece = self._build_ornament(self._draw_tailpiece, 140, 12)
-        self._tailpiece.set_margin_top(_GAP_BLOCK)
-        v.append(self._tailpiece)
         self.connect('unrealize', self._on_unrealize)
 
     def _on_unrealize(self, *_a):
@@ -824,35 +806,33 @@ class TodayView(Gtk.Box):
         return area
 
     def _draw_headpiece(self, cr, w, h):
-        """A lozenge between two rules — the mark that opens a page."""
+        """Two rules in the ink and, between them, a lozenge between two
+        points in the rubric — the page's opening, printed in two colours."""
         r, g, b = self._ink_rgb()
-        cr.set_source_rgba(r, g, b, _ORNAMENT_ALPHA)
         cx, cy = w / 2, h / 2
-        _draw_lozenge(cr, cx, cy, 4.0)
+        cr.set_source_rgba(r, g, b, _ORNAMENT_ALPHA)
         cr.set_line_width(1.0)
         for direction in (-1, 1):
-            near = cx + direction * 14
-            far = cx + direction * (w / 2)
-            cr.move_to(near, cy + 0.5)
-            cr.line_to(far, cy + 0.5)
+            cr.move_to(cx + direction * 16, cy + 0.5)
+            cr.line_to(cx + direction * (w / 2), cy + 0.5)
         cr.stroke()
+        rub = Gdk.RGBA()
+        rub.parse(self._rubric)
+        cr.set_source_rgba(rub.red, rub.green, rub.blue, 1.0)
+        _draw_lozenge(cr, cx, cy, 4.0)
+        for direction in (-1, 1):
+            cr.arc(cx + direction * 9, cy, 1.3, 0, 2 * math.pi)
+            cr.fill()
 
     def _draw_rail_rule(self, cr, w, h):
-        """One hairline, the headpiece's rule at the margin's measure."""
-        r, g, b = self._ink_rgb()
-        cr.set_source_rgba(r, g, b, _ORNAMENT_ALPHA)
+        """A short rule in the rubric, under the rail's date."""
+        rub = Gdk.RGBA()
+        rub.parse(self._rubric)
+        cr.set_source_rgba(rub.red, rub.green, rub.blue, 1.0)
         cr.set_line_width(1.0)
         cr.move_to(0, h / 2 + 0.5)
         cr.line_to(w, h / 2 + 0.5)
         cr.stroke()
-
-    def _draw_tailpiece(self, cr, w, h):
-        """Three lozenges — the asterism that closes one."""
-        r, g, b = self._ink_rgb()
-        cr.set_source_rgba(r, g, b, _ORNAMENT_ALPHA)
-        cy = h / 2
-        for offset in (-16, 0, 16):
-            _draw_lozenge(cr, w / 2 + offset, cy, 3.0)
 
     def _build_rail(self):
         """The wide-width margin rail: at 1240px and over, the date and the
@@ -869,77 +849,30 @@ class TodayView(Gtk.Box):
         rail.set_margin_start(_RAIL_MARGIN)
         rail.set_margin_top(40)           # the column's own top margin
         rail.set_size_request(_RAIL_WIDTH, -1)
-        # A short rule opening the rail, the headpiece's own line repeated at
-        # the margin's measure: without it the rail stood as an island of
-        # caps with nothing on the page to tie it to.
-        self._rail_rule = self._build_ornament(self._draw_rail_rule, 40, 9)
-        self._rail_rule.set_halign(Gtk.Align.START)
-        self._rail_rule.set_margin_bottom(12)
-        rail.append(self._rail_rule)
+        # The day's name large and italic in the reading serif, the date in
+        # caps under it, then a short rule in the rubric: a Kalendar's head.
+        self._rail_day = Gtk.Label(xalign=0.0)
+        self._rail_day.add_css_class('today-rail-day')
+        self._rail_day.get_style_context().add_provider(
+            self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        rail.append(self._rail_day)
         self._rail_date = Gtk.Label(xalign=0.0, wrap=True,
                                     max_width_chars=_RAIL_CHARS)
         self._rail_date.add_css_class('today-rail-date')
+        self._rail_date.set_margin_top(8)
         rail.append(self._rail_date)
+        self._rail_rule = self._build_ornament(self._draw_rail_rule, 28, 9)
+        self._rail_rule.set_halign(Gtk.Align.START)
+        self._rail_rule.set_margin_top(14)
+        rail.append(self._rail_rule)
         self._rail_church = Gtk.Label(xalign=0.0, wrap=True,
                                       max_width_chars=_RAIL_CHARS)
         self._rail_church.add_css_class('today-rail-church')
-        self._rail_church.set_margin_top(8)
+        self._rail_church.set_margin_top(12)
         rail.append(self._rail_church)
         rail.set_visible(False)
         self._rail = rail
         return rail
-
-    def _build_write_mark(self):
-        """The journal door as a mark in the left margin.
-
-        It was the third centred line in the column, in the same voice as the
-        fallback reading door, and the middle of the page read as a list of
-        links. Writing is not reading: it belongs in the margin beside the
-        spoken devotional, as the second of a pair of marks, and the run of
-        type is left to the day and its two doors into Scripture.
-
-        A disc with no ring — nothing about a journal entry has a progress —
-        so the pair reads as one family rather than two controls."""
-        # The pencil, not the journal notebook: shot at the 16px this disc
-        # actually carries, the notebook's ribbon cut-out eats the cover and
-        # the glyph reads as a "U". The notebook was drawn for a switcher
-        # row, where a label stands beside it; a mark in the margin has only
-        # a tooltip, so the glyph has to carry the meaning alone.
-        self._write_btn = Gtk.Button(
-            icon_name='scriptura-document-edit-symbolic')
-        self._write_btn.add_css_class('today-mark')
-        self._write_btn.set_halign(Gtk.Align.CENTER)
-        self._write_btn.set_valign(Gtk.Align.CENTER)
-        self._write_css = Gtk.CssProvider()
-        self._write_btn.get_style_context().add_provider(
-            self._write_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self._write_btn.set_tooltip_text(_('Write about today'))
-        set_accessible_label(self._write_btn, _('Write about today'))
-        self._write_btn.connect(
-            'clicked', lambda _b: self._on_write() if self._on_write else None)
-
-        # The same anatomy as the listen mark — a mark-sized field with the
-        # disc centred over it — minus the ring. A plain box left the disc
-        # at its own start, 8px off the centre its twin sits on.
-        field = Gtk.Box()
-        field.set_size_request(_MARK_SIZE, _MARK_SIZE)
-        self._write_mark = Gtk.Overlay()
-        self._write_mark.set_child(field)
-        self._write_mark.add_overlay(self._write_btn)
-
-        holder = Gtk.Box()
-        # Hugging the column's edge, not centred in the margin: at the wide
-        # breakpoint the margin is 244px and a centred mark stood 122px clear
-        # of the words it belongs to, which is the window-anchored fault this
-        # rebuild was for. The gutter's extra width becomes outer slack.
-        holder.set_halign(Gtk.Align.END)
-        holder.set_valign(Gtk.Align.CENTER)
-        holder.set_margin_end(_MARK_GAP)
-        holder.set_vexpand(True)
-        holder.append(self._write_mark)
-        holder.set_visible(self._on_write is not None)
-        self._write_holder = holder
-        return holder
 
     def _set_mode(self, mode):
         """Apply a breakpoint's layout. '' is the default width."""
@@ -954,14 +887,13 @@ class TodayView(Gtk.Box):
         self._eyebrow.set_visible(not wide)
         self._church.set_visible(bool(self._church_line) and not wide)
         self._apply_spacing(0)
-        self._place_marks()
+        self._place_actions()
         self._queue_fit()
 
     def _apply_spacing(self, tier: int, ornaments: bool = True) -> None:
         """Apply vertical whitespace tier from `_SPACING_TIERS`."""
         outer, block, close, tight = _SPACING_TIERS[tier]
         self._headpiece.set_visible(ornaments)
-        self._tailpiece.set_visible(ornaments)
         self._column.set_margin_top(outer)
         self._column.set_margin_bottom(outer)
         # In wide mode the date moves to the margin rail so _eyebrow/_church
@@ -970,14 +902,9 @@ class TodayView(Gtk.Box):
         self._church.set_margin_top(tight)
         self._kicker.set_margin_top(block)
         self._passage.set_margin_top(close)
-        self._antiphon.set_margin_top(close)
-        self._whisper.set_margin_top(close)
-        self._listen_slot.set_margin_top(block)
-        self._begin_btn.set_margin_top(block)
+        self._actions.set_margin_top(block)
         self._continue_btn.set_margin_top(close)
-        self._foot.set_margin_top(block)
-        self._epigraph_src.set_margin_top(tight)
-        self._tailpiece.set_margin_top(block)
+        self._card.set_margin_top(block)
 
     def _queue_fit(self) -> None:
         if not self._fit_idle:
@@ -1019,172 +946,205 @@ class TodayView(Gtk.Box):
         return bool(max(m_min, m_nat) <= height)
 
     def _fit_hero(self) -> None:
-        """Fit the page into the viewport without scrolling: first restore
-        generous spacing and step the hero down (54 → 42 → 32 → 26px), then
-        progressively tighten empty vertical margins if a long collect or
-        short viewport still overflows."""
+        """Fit the page into the viewport without scrolling. In order: the
+        card gives way first (196 → 160 → 120px; it scrolls inside itself),
+        then the hero steps down (54 → 42 → 32 → 26px), then the empty
+        vertical margins tighten, and last the headpiece goes."""
         width, height = self._scroller.get_width(), self._scroller.get_height()
         if width <= 0 or height <= 0:
             return
         self._apply_spacing(0)
+        self._set_card_cap(_CARD_HEIGHTS[0])
         if self._hero_parts and self._passage.get_visible():
-            sizes = {p for p in _HERO_PX.values() if p <= _HERO_PX[self._mode]}
+            self._set_hero(_HERO_PX[self._mode])
+        if self._fits_viewport(width, height):
+            return
+        for cap in _CARD_HEIGHTS[1:]:
+            self._set_card_cap(cap)
+            if self._fits_viewport(width, height):
+                return
+        if self._hero_parts and self._passage.get_visible():
+            sizes = {p for p in _HERO_PX.values() if p < _HERO_PX[self._mode]}
             for px in sorted(sizes | {_HERO_LEAST_PX}, reverse=True):
                 self._set_hero(px)
                 if self._fits_viewport(width, height):
                     return
-        elif self._fits_viewport(width, height):
-            return
         for tier in range(1, len(_SPACING_TIERS)):
             self._apply_spacing(tier)
             if self._fits_viewport(width, height):
                 return
         # Final fallback for very short windows (e.g. narrow split with a
-        # long collect): drop purely decorative ornaments before scrolling.
+        # long collect): drop the purely decorative headpiece before scrolling.
         self._apply_spacing(len(_SPACING_TIERS) - 1, ornaments=False)
 
-    def _marks_home(self, mark, margin_home):
-        return self._listen_slot if self._mode == 'narrow' else margin_home
+    def _dress(self, widget):
+        """Give `widget` the ink provider (see set_appearance)."""
+        widget.get_style_context().add_provider(
+            self._ink_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        return widget
 
-    def _homes(self):
-        # Write first, so that sharing the column they keep the order they
-        # have in the margins: the journal on the left, the reading on the
-        # right.
-        return ((self._write_mark, self._write_holder),
-                (self._listen_mark, self._listen_card))
+    def _pill(self, icon_name, text, on_clicked):
+        """An outlined door: a glyph and a word."""
+        box = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        icon = Gtk.Image.new_from_icon_name(icon_name)
+        box.append(icon)
+        box.append(Gtk.Label(label=text))
+        btn = Gtk.Button(child=box)
+        btn.add_css_class('today-pill')
+        btn.connect('clicked', on_clicked)
+        btn._icon = icon
+        return self._dress(btn)
 
-    def _move_marks_home(self):
-        """Re-hang the marks. Never called straight from a breakpoint: see
-        `_place_marks`."""
-        self._marks_move_queued = False
-        for mark, margin_home in self._homes():
-            home = self._marks_home(mark, margin_home)
-            if mark.get_parent() is not home:
-                mark.unparent()
-                home.append(mark)
-        return GLib.SOURCE_REMOVE
+    def _build_listen(self):
+        """Today's spoken devotional, as the second door.
 
-    def _place_marks(self):
-        """Hang the two marks where this width has room for them: the
-        column's margins normally, the column itself when there are none.
-
-        The move itself goes on an idle. A breakpoint's apply/unapply runs
-        inside the bin's size-allocate, and changing the widget hierarchy
-        there is not allowed — and the menu sidebar sliding in over a narrow
-        window is exactly a width animation that crosses this breakpoint,
-        frame after frame. Visibility is safe to set here; parenthood is not.
-        """
-        narrow = self._mode == 'narrow'
-        writing = self._on_write is not None
-        if any(mark.get_parent() is not self._marks_home(mark, home)
-               for mark, home in self._homes()):
-            if not self._marks_move_queued:
-                self._marks_move_queued = True
-                GLib.idle_add(self._move_marks_home)
-        self._listen_card.set_visible(not narrow and self._listen_shown)
-        self._write_holder.set_visible(not narrow and writing)
-        self._listen_mark.set_visible(not narrow or self._listen_shown)
-        self._write_mark.set_visible(not narrow or writing)
-        self._listen_slot.set_visible(
-            narrow and (self._listen_shown or writing))
-
-    def _build_listen_card(self):
-        """Today's spoken devotional as a single mark in the margin.
-
-        Not a card. This page is type on paper — the design law puts the
-        reading surface at depth 0, "no boxes" — and a bounded panel was the
-        only edged object on the whole surface, which is why it read as having
-        landed here rather than belonging. A book's margin carries marks, not
-        widgets: one disc, ink-coloured, naming itself only when reached for.
-
-        Progress is a ring around the disc rather than a bar. A bar has to be
-        aligned to something and inset from something; a ring is simply part
-        of the mark.
-        """
+        Its progress is a hairline along the foot of the pill rather than a
+        number: the page counts nothing. Fetching, a short arc travels the
+        same hairline, so the one mark does both jobs."""
         self._listen_fraction = 0.0
         self._listen_shown = False
         # Where the fetch's travelling arc has got to, or None when there is
-        # no fetch. The ring says "this reading is working" before it can say
-        # how far through it is.
+        # no fetch.
         self._listen_sweep = None
-
-        self._listen_ring = Gtk.DrawingArea()
-        self._listen_ring.set_content_width(58)
-        self._listen_ring.set_content_height(58)
-        self._listen_ring.set_draw_func(self._draw_listen_ring)
-        self._listen_ring.set_can_target(False)   # the button takes the click
+        btn = self._pill('scriptura-media-playback-start-symbolic',
+                         _('Listen'),
+                         lambda _b: self._on_listen and self._on_listen())
+        inner = btn.get_child()
+        btn.set_child(None)
+        self._listen_track = Gtk.DrawingArea()
+        self._listen_track.set_content_height(2)
+        self._listen_track.set_valign(Gtk.Align.END)
+        self._listen_track.set_can_target(False)
+        self._listen_track.set_draw_func(self._draw_listen_track)
+        overlay = Gtk.Overlay(child=inner)
+        overlay.add_overlay(self._listen_track)
+        btn.set_child(overlay)
         self._listen_wait = DelayedPulse(
             show=lambda: setattr(self, '_listen_sweep', 0.0),
             tick=self._advance_listen_sweep,
             hide=self._clear_listen_sweep,
-            interval_ms=40)   # an arc travelling, not a bar stepping
+            interval_ms=40)
+        btn.set_visible(False)
+        return btn
 
-        self._listen_btn = Gtk.Button(
-            icon_name='scriptura-media-playback-start-symbolic')
-        self._listen_btn.add_css_class('today-mark')
-        self._listen_btn.set_halign(Gtk.Align.CENTER)
-        self._listen_btn.set_valign(Gtk.Align.CENTER)
-        self._listen_play_css = Gtk.CssProvider()
-        self._listen_btn.get_style_context().add_provider(
-            self._listen_play_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self._listen_btn.connect(
-            'clicked', lambda _b: self._on_listen and self._on_listen())
+    def _place_actions(self):
+        """One row of doors, or at narrow Begin above the other two.
 
-        mark = self._listen_mark = Gtk.Overlay()
-        mark.set_child(self._listen_ring)
-        mark.add_overlay(self._listen_btn)
+        On an idle: a breakpoint applies inside the bin's size-allocate, and
+        re-laying out the grid there is not allowed."""
+        narrow = self._mode == 'narrow'
+        if narrow == self._actions_narrow:
+            return
+        self._actions_narrow = narrow
+        GLib.idle_add(self._lay_out_actions)
 
-        # The title is the mark's own tooltip rather than a label: a lone disc
-        # keeps the margin empty, and a play glyph has never needed explaining.
-        self._listen_title = Gtk.Label()      # kept for the API below
+    def _lay_out_actions(self):
+        narrow = self._actions_narrow
+        grid = self._actions
+        for child in (self._begin_btn, self._listen_btn, self._write_btn):
+            grid.remove(child)
+        if narrow:
+            grid.attach(self._begin_btn, 0, 0, 2, 1)
+            grid.attach(self._listen_btn, 0, 1, 1, 1)
+            grid.attach(self._write_btn, 1, 1, 1, 1)
+        else:
+            grid.attach(self._begin_btn, 0, 0, 1, 1)
+            grid.attach(self._listen_btn, 1, 0, 1, 1)
+            grid.attach(self._write_btn, 2, 0, 1, 1)
+        grid.set_column_homogeneous(narrow)
+        grid.set_halign(Gtk.Align.FILL if narrow else Gtk.Align.CENTER)
+        self._queue_fit()
+        return GLib.SOURCE_REMOVE
 
-        card = Gtk.Box()
-        card.set_halign(Gtk.Align.START)
-        card.set_valign(Gtk.Align.CENTER)
-        card.set_margin_start(_MARK_GAP)
-        card.set_vexpand(True)
-        card.append(mark)
-        card.set_visible(False)
-        self._listen_card = card
-        return card
+    def _build_card(self):
+        """The card for prayer: a sheet between two hairlines, its heading in
+        the rubric, its text scrolling inside it so the page never has to."""
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        card.add_css_class('today-sheet')
+        self._dress(card)
+        self._card_heading = Gtk.Label()
+        self._card_heading.add_css_class('today-sheet-heading')
+        self._dress(self._card_heading)
+        card.append(self._card_heading)
 
-    def _draw_listen_ring(self, _area, cr, width, height):
-        """A faint track, and the arc of it that has been read."""
-        import math
-        r = min(width, height) / 2 - 2
-        cx, cy = width / 2, height / 2
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        text.set_margin_start(8)
+        text.set_margin_end(8)
+        text.set_margin_bottom(18)
+
+        def para(css):
+            label = Gtk.Label(xalign=0.0, wrap=True, use_markup=True)
+            label.set_natural_wrap_mode(Gtk.NaturalWrapMode.NONE)
+            label.add_css_class(css)
+            label.get_style_context().add_provider(
+                self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            return label
+        self._card_lead = para('today-sheet-lead')
+        text.append(self._card_lead)
+        self._card_body = para('today-sheet-body')
+        text.append(self._card_body)
+        self._card_source = Gtk.Label(xalign=0.0, wrap=True)
+        self._card_source.add_css_class('today-sheet-source')
+        self._card_source.set_margin_top(4)
+        text.append(self._card_source)
+        self._card_add = Gtk.Button(label=_('Add Daily Light'))
+        self._card_add.add_css_class('today-pill')
+        self._card_add.set_halign(Gtk.Align.CENTER)
+        self._card_add.set_tooltip_text(
+            _('Download Daily Light on the Daily Path, a reading of '
+              'Scripture for each morning and evening'))
+        self._card_add.connect('clicked', self._on_add_daily_clicked)
+        self._dress(self._card_add)
+        text.append(self._card_add)
+
+        self._card_scroll = _Sheet()
+        self._card_scroll.set_policy(Gtk.PolicyType.NEVER,
+                                     Gtk.PolicyType.AUTOMATIC)
+        self._card_scroll.set_propagate_natural_height(True)
+        self._card_scroll.set_max_content_height(_CARD_HEIGHTS[0])
+        self._card_scroll.set_child(text)
+        card.append(self._card_scroll)
+
+        holder = Adw.Clamp(maximum_size=_CARD_MEASURE,
+                           tightening_threshold=_CARD_MEASURE)
+        holder.set_margin_top(_GAP_BLOCK)
+        holder.set_child(card)
+        holder.set_visible(False)
+        return holder
+
+    def _set_card_cap(self, cap: int) -> None:
+        if cap != self._card_cap:
+            self._card_cap = cap
+            self._card_scroll.set_max_content_height(cap)
+
+    def _on_add_daily_clicked(self, _btn):
+        if self._on_add_daily is None:
+            return
+        self._card_add.set_sensitive(False)
+        self._card_add.set_label(_('Adding Daily Light…'))
+        self._on_add_daily()
+
+    def _draw_listen_track(self, _area, cr, width, height):
+        """The part of the reading that has been heard, or the fetch's arc."""
         ink = Gdk.RGBA()
         ink.parse(self._ink)
-        # The full track, faint. The played arc, brighter and a touch
-        # thicker, so it reads as motion at arm's length while staying
-        # delicate up close — the track alone was legible only at the mark.
-        cr.set_line_width(2.0)
-        cr.set_source_rgba(ink.red, ink.green, ink.blue, 0.15)
-        cr.arc(cx, cy, r, 0, 2 * math.pi)
-        cr.stroke()
+        cr.set_source_rgba(ink.red, ink.green, ink.blue, 0.55)
         if self._listen_sweep is not None:
-            # Waiting on the file: a short arc travelling the same track the
-            # reading will later fill, in the same weight, so the ring reads
-            # as one thing doing two jobs rather than two indicators.
-            cr.set_line_width(2.5)
-            cr.set_source_rgba(ink.red, ink.green, ink.blue, 0.7)
-            start = -math.pi / 2 + 2 * math.pi * self._listen_sweep
-            cr.arc(cx, cy, r, start, start + math.pi / 3)
-            cr.stroke()
+            span = width / 4
+            x = (width + span) * self._listen_sweep - span
+            cr.rectangle(max(0.0, x), 0, min(span, width - max(0.0, x)), height)
+            cr.fill()
         elif self._listen_fraction > 0.0:
-            cr.set_line_width(2.5)
-            cr.set_source_rgba(ink.red, ink.green, ink.blue, 0.7)
-            cr.arc(cx, cy, r, -math.pi / 2,
-                   -math.pi / 2 + 2 * math.pi * self._listen_fraction)
-            cr.stroke()
+            cr.rectangle(0, 0, width * self._listen_fraction, height)
+            cr.fill()
 
     def _advance_listen_sweep(self):
         self._listen_sweep = ((self._listen_sweep or 0.0) + 0.03) % 1.0
-        self._listen_ring.queue_draw()
+        self._listen_track.queue_draw()
 
     def _clear_listen_sweep(self):
         self._listen_sweep = None
-        self._listen_ring.queue_draw()
+        self._listen_track.queue_draw()
 
     # ── Content ──────────────────────────────────────────────────────────
 
@@ -1211,7 +1171,8 @@ class TodayView(Gtk.Box):
         self._church_line = church_line
         self._church.set_text(church_line or '')
         self._church.set_visible(bool(church_line) and self._mode != 'wide')
-        self._rail_date.set_text(self._eyebrow.get_text())
+        self._rail_day.set_text(weekday_name(today.weekday()))
+        self._rail_date.set_text(format_date(today))
         self._rail_church.set_text(church_line or '')
         self._rail_church.set_visible(bool(church_line))
 
@@ -1239,12 +1200,11 @@ class TodayView(Gtk.Box):
                 self._kicker.set_text(name)
                 self._hero_parts = []
                 self._passage.set_text(_('Plan complete'))
-                self._whisper.set_visible(False)
                 # A door forward. The page had none: a finished plan left the
                 # reader on a hero that named an ending, under a line that
                 # offered the place they left off and nothing else.
                 self._begin_target = None
-                self._begin_btn.set_label(_('Choose another reading plan →'))
+                self._begin_btn.set_label(_('Choose another reading plan'))
                 set_accessible_label(self._begin_btn,
                                      _('Choose another reading plan'))
                 self._begin_btn.set_visible(True)
@@ -1252,12 +1212,9 @@ class TodayView(Gtk.Box):
                 readings = days[anchor]
                 self._hero_parts = passage_parts(readings)
                 self._set_hero(_HERO_PX[self._mode])
-                whisper = progress_whisper(anchor + 1, total)
-                self._whisper.set_text(whisper)
-                self._whisper.set_visible(bool(whisper))
                 first = reading_plans.passages(readings)[:1]
                 self._begin_target = first[0][:3] if first else None
-                self._begin_btn.set_label(_('Begin today’s reading →'))
+                self._begin_btn.set_label(_('Begin today’s reading'))
                 set_accessible_label(self._begin_btn, _('Begin today’s reading'))
                 self._begin_btn.set_visible(self._begin_target is not None)
             self._passage.set_visible(True)
@@ -1265,9 +1222,8 @@ class TodayView(Gtk.Box):
             # No plan running: one quiet line offering the plans instead.
             self._kicker.set_visible(False)
             self._passage.set_visible(False)
-            self._whisper.set_visible(False)
             self._begin_target = None
-            self._begin_btn.set_label(_('Choose a reading plan →'))
+            self._begin_btn.set_label(_('Choose a reading plan'))
             set_accessible_label(self._begin_btn, _('Choose a reading plan'))
             self._begin_btn.set_visible(True)
 
@@ -1297,52 +1253,39 @@ class TodayView(Gtk.Box):
             self._continue_btn.set_visible(False)
         self._fit_hero()
 
-    def antiphon_target(self) -> tuple[str, int, int] | None:
-        """(book, chapter, verse) whose line the antiphon should speak:
-        today's appointed reading, or the place the reader left off when no
-        plan is running; verse 0 is the chapter's opening. Resolved by
-        `populate`, so call it after."""
-        if self._begin_target is not None:
-            return self._begin_target
-        target = self._continue_target
-        return target if target is None else (target[0], int(target[1]), 0)
-
-    def set_antiphon(self, text: str) -> None:
-        """The day's opening line, under the reference that names it."""
-        self._antiphon.set_text(text)
-        self._antiphon.set_attributes(_mark_safe_attrs(text))
-        self._antiphon.set_visible(True)
+    def set_card(self, card: 'Card') -> None:
+        """Set the prayer card. Whole or not at all: the caller clears it
+        when there is nothing to set."""
+        self._card_heading.set_text(card.heading)
+        self._card_lead.set_markup(card.lead)
+        self._card_lead.set_visible(bool(card.lead))
+        body = '\n\n'.join(card.body)
+        if body:
+            body = self._initial(body)
+        self._card_body.set_markup(body)
+        self._card_body.set_attributes(_mark_safe_attrs(body))
+        self._card_body.set_visible(bool(body))
+        source = self._trim_source(card.source)
+        self._card_source.set_text(source)
+        self._card_source.set_visible(bool(source))
+        self._card_add.set_visible(card.offer)
+        self._card_add.set_sensitive(True)
+        self._card_add.set_label(_('Add Daily Light'))
+        self._card_scroll.get_vadjustment().set_value(0)
+        self._card.set_visible(True)
         self._fit_hero()
 
-    def clear_antiphon(self) -> None:
-        """No line — the page simply opens at its reference.
-
-        Emptied before every fetch, like the epigraph: on a rebuild the
-        standing line is the previous day's or the previous module's, and it
-        must not sit under the new reference while the lookup runs."""
-        self._antiphon.set_text('')
-        self._antiphon.set_visible(False)
-        self._fit_hero()
-
-    def set_epigraph(self, quote: str, source: str,
-                     quoted: bool = True) -> None:
-        """The devotional foot line — whole or not at all (stays hidden
-        when there's nothing worth setting). `quoted` wraps the text in
-        quotation marks — right for a scripture line, wrong for a prayer
-        (a collect is prayed, not cited)."""
-        shown = f'“{quote}”' if quoted else quote
-        self._epigraph_verse.set_text(shown)
-        self._epigraph_verse.set_attributes(_mark_safe_attrs(shown))
-        # Italic is the mark of a quotation, and a collect is not quoted —
-        # it is prayed. The flag that already decides the quotation marks
-        # decides the face with them.
-        if quoted:
-            self._epigraph_verse.remove_css_class('today-prayer')
-        else:
-            self._epigraph_verse.add_css_class('today-prayer')
-        self._epigraph_src.set_text(self._trim_source(source))
-        self._epigraph_box.set_visible(True)
-        self._fit_hero()
+    def _initial(self, markup: str) -> str:
+        """The body's first letter set larger and in the rubric — a prayer
+        book's initial. A label cannot drop it into the lines below, so it
+        stands in the first line, raised."""
+        start = 0
+        while start < len(markup) and markup[start] == '<':
+            start = markup.index('>', start) + 1
+        if start >= len(markup) or not markup[start].isalpha():
+            return markup
+        return (f'{markup[:start]}<span foreground="{self._rubric}" '
+                f'size="165%">{markup[start]}</span>{markup[start + 1:]}')
 
     def _trim_source(self, source: str) -> str:
         """Drop the day's designation from the foot line when the head of the
@@ -1381,11 +1324,11 @@ class TodayView(Gtk.Box):
         else:
             icon, label = ('scriptura-media-playback-start-symbolic',
                            _('Listen to today\'s devotional'))
-        self._listen_btn.set_icon_name(icon)
+        self._listen_btn._icon.set_from_icon_name(icon)
         self._listen_btn.set_tooltip_text(
             label if fetching else (title or None))
         self._listen_shown = True
-        self._place_marks()
+        self._listen_btn.set_visible(True)
         self._fit_hero()
         set_accessible_label(self._listen_btn, label)
         if fetching:
@@ -1397,26 +1340,26 @@ class TodayView(Gtk.Box):
         """No reading for today — the invitation is simply not made."""
         self._listen_wait.stop()
         self._listen_shown = False
-        self._place_marks()
+        self._listen_btn.set_visible(False)
         self.set_listen_progress(0.0, showing=False)
         self._fit_hero()
 
     def set_listen_progress(self, fraction: float,
                             showing: bool = True) -> None:
         self._listen_fraction = fraction if showing else 0.0
-        self._listen_ring.queue_draw()
+        self._listen_track.queue_draw()
 
-    def clear_epigraph(self) -> None:
-        """Empty the foot line.
+    def clear_card(self) -> None:
+        """Empty the card.
 
-        Needed because the page can now be rebuilt in place, when the reader
+        Needed because the page can be rebuilt in place, when the reader
         changes calendar. Without it a tradition that has nothing for today
         leaves the previous tradition's prayer standing under the new day's
-        name — the right prayer on the wrong day, arrived at through the
-        interface rather than through the pack."""
-        self._epigraph_verse.set_text('')
-        self._epigraph_src.set_text('')
-        self._epigraph_box.set_visible(False)
+        name."""
+        self._card.set_visible(False)
+        self._card_lead.set_text('')
+        self._card_body.set_text('')
+        self._card_source.set_text('')
         self._fit_hero()
 
     # ── Look ─────────────────────────────────────────────────────────────
@@ -1424,46 +1367,35 @@ class TodayView(Gtk.Box):
     def set_appearance(self, appearance: dict) -> None:
         """Mirror the reading pane's paper / ink / serif (already
         evening-blended by the caller — see pane.reading_appearance)."""
-        # The primary action is set in the reading gold — the same antique
-        # gold the drop cap defaults to — rather than the stock blue accent,
-        # and it picks its light or dark cast from the PAPER, the way the ink
-        # does, so a light paper under a dark desktop still gets the deeper
-        # gold. The default is used, not dropcap_color_hex(): a reader who has
-        # tinted their drop caps has made a choice about Scripture's opening
-        # letter, not about what colour this page's buttons are.
-        from pane import (DROPCAP_GOLD_DARK, DROPCAP_GOLD_LIGHT,
-                          is_dark_paper)
-        gold = (DROPCAP_GOLD_DARK if is_dark_paper(appearance['surface'])
-                else DROPCAP_GOLD_LIGHT)
+        from pane import is_dark_paper
+        self._rubric = (_RUBRIC_DARK if is_dark_paper(appearance['surface'])
+                        else _RUBRIC_LIGHT)
         self._css.load_from_data((
             '.today-view {{ background-color: {surface}; color: {ink}; }}'
             .format(**appearance)).encode())
-        mark_css = (
-            'button.today-mark {{'
-            ' background-color: alpha({ink}, 0.13); color: {ink}; }}'
-            'button.today-mark:hover {{'
-            ' background-color: alpha({ink}, 0.22); }}'
-            .format(**appearance)).encode()
-        self._listen_play_css.load_from_data(mark_css)
-        self._write_css.load_from_data(mark_css)
+        # Begin is set in the ink, its word in the paper: the one solid
+        # object on the page, and it is the door into Scripture. The other
+        # doors are outlines in the same ink.
+        self._ink_css.load_from_data((
+            'button.today-begin {{ background-color: {ink};'
+            ' color: {surface}; }}'
+            'button.today-begin:hover {{'
+            ' background-color: alpha({ink}, 0.86); }}'
+            'button.today-pill {{ color: {ink};'
+            ' border-color: alpha({ink}, 0.22); }}'
+            'button.today-pill:hover {{'
+            ' background-color: alpha({ink}, 0.06); }}'
+            '.today-sheet {{ border-color: alpha({ink}, 0.16); }}'
+            '.today-sheet-heading {{ color: {rubric}; }}'
+            .format(rubric=self._rubric, **appearance)).encode())
         self._ink = appearance['ink']
         self._surface = appearance['surface']
-        self._listen_ring.queue_draw()
+        self._listen_track.queue_draw()
         self._headpiece.queue_draw()
-        self._tailpiece.queue_draw()
         self._rail_rule.queue_draw()
         self.queue_draw()          # the sheet is struck from this ink
-        # The card's surface is the page's ink at low alpha, not a theme
-        # colour: this page's paper is the pane's, and may be light while the
-        # desktop is dark.
-        self._card_css.load_from_data((
-            '.today-listen-card {{ background-color: transparent; }}'
-
-
-            .format(**appearance)).encode())
-        self._go_css.load_from_data(
-            f'.today-go {{ color: {gold}; }}'.encode())
         self._serif_css.load_from_data((
             'label {{ font-family: {family}; }}'
             .format(**appearance)).encode())
         self._fit_hero()
+

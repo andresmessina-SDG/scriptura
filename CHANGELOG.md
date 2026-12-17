@@ -6,6 +6,13 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+### Changed
+- **Today, printed like a prayer book**: the reader's ink and one rubric red, a red headpiece, and at wide widths the day's name in italic over the date in the margin. Begin, Listen and Write stand together as doors under the day's reading (Begin above the other two on a narrow pane). A card for prayer holds the day's collect when a church calendar is chosen, and Daily Light on the Daily Path otherwise, morning or evening by the clock; it scrolls inside itself with faded edges, and on a short window it gives way before the title does. The opening verse and the "halfway" line are gone, and the header keeps only the menu, back, forward, search and the window's controls while Today is up.
+- **Daily Light in the English starting library**: every English tier now installs Daily Light on the Daily Path (public domain, Scripture only). A reader with no devotional sees a one-click "Add Daily Light" on Today.
+
+### Fixed
+- **Today opens faster**: its drawn ground is kept on disk as raw pixels, so the page no longer spends 40–54 ms drawing it before the first frame; it reads back in a few ms.
+
 ## [1.13.0] — 2026-12-09
 
 ### Added

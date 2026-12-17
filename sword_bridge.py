@@ -951,65 +951,6 @@ def _load_chapter_for_index(module_name, book, chapter):
         return results
 
 
-def load_verse(module_name, book, chapter, verse=1):
-    """Render one verse from `module_name` without rendering the whole chapter.
-
-    Used by Today's antiphon so startup does not pay to render all 176 verses
-    of Psalm 119 just to quote verse 1. Returns HTML string or None when the
-    module/book/verse is absent (or when the target verse has no text)."""
-    target = verse if verse and verse >= 1 else 1
-    key = (module_name, book, chapter)
-    with _lock:
-        if key in _cache:
-            _touch_chapter_cache(key)
-            rows = _cache[key]
-            for v, html in rows:
-                if v == target:
-                    return str(html)
-            if not verse:
-                for v, html in rows:
-                    if v >= 1:
-                        return str(html)
-                if rows:
-                    return str(rows[0][1])
-            return None
-
-        mod = mgr().getModule(module_name)
-        if mod is None or not module_has_book(module_name, book):
-            return None
-
-        lines = chapter_lines(module_name, book, chapter)
-        mapped = mapped_chapter(module_name, book, chapter)
-        m_book, m_ch, m_v = book, chapter, target
-        if lines is not None:
-            hit = next((row for row in lines if row[0] == target), None)
-            if hit is None:
-                return None
-            _v, m_book, m_ch, m_v = hit
-        elif mapped:
-            m_book, m_ch = mapped
-
-        try:
-            vk = Sword.VerseKey()
-            v11n = mod.getConfigEntry('Versification')
-            if v11n:
-                try:
-                    vk.setVersificationSystem(v11n)
-                except Exception:
-                    pass
-            vk.setText(f'{m_book} {m_ch}:1')
-            if m_v > vk.getVerseMax():
-                return None
-            vk.setVerse(m_v)
-            mod.setKey(vk)
-            rendered = str(mod.renderText())
-            return rendered if rendered else None
-        except Exception:
-            _sword_log.exception('load_verse failed for %s %s %s:%s',
-                                 module_name, book, chapter, verse)
-            return None
-
-
 def load_chapter(module_name, book, chapter):
     key = (module_name, book, chapter)
     # Cache check inside the lock — _reset() can clear _cache concurrently,
@@ -1495,6 +1436,7 @@ DISPLAY_NAMES = {
     'CWPDomesticalDuties':  'Of Domestical Duties',
     'CWPChristianEconomy':  'Christian Economy',
     # Devotionals
+    'Daily':         'Daily Light on the Daily Path',
     'SME':           'Spurgeon — Morning & Evening',
     'Spurgeon':      "Spurgeon's Morning & Evening",
     'Chambers':      'My Utmost for His Highest',

@@ -13,34 +13,6 @@ _DATA_COLLECTS = os.path.join(
     'data', 'collects.toml')
 
 
-class TestProgressWhisper:
-    def test_degenerate_totals_are_silent(self):
-        assert today_page.progress_whisper(1, 0) == ''
-        assert today_page.progress_whisper(1, 1) == ''
-        assert today_page.progress_whisper(0, 365) == ''
-
-    def test_ladder_is_monotonic_over_a_year(self):
-        # Every day of a 365-day plan gets some phrase, and the sequence
-        # only ever moves forward through the ladder (no regressions).
-        phrases = [today_page.progress_whisper(d, 365) for d in range(1, 366)]
-        assert all(phrases)
-        order = []
-        for p in phrases:
-            if not order or order[-1] != p:
-                order.append(p)
-        assert len(order) == len(set(order))  # each tier appears once
-
-    def test_halfway_reads_as_halfway(self):
-        assert 'halfway' in today_page.progress_whisper(183, 365)
-
-    def test_final_day(self):
-        assert today_page.progress_whisper(365, 365) == 'the final days'
-
-    def test_short_plan_hits_the_same_ladder(self):
-        assert today_page.progress_whisper(1, 30) == 'just getting started'
-        assert 'finished' in today_page.progress_whisper(29, 30)
-
-
 class TestPassageDisplay:
     def test_full_names_and_ranges(self):
         readings = [('Psalms', 111), ('Psalms', 112), ('Psalms', 113),
@@ -238,45 +210,37 @@ class TestAdaptiveLayout:
     """The page answers the width it is given. These hold the two moves that
     a later refactor could silently undo."""
 
-    def test_the_listen_mark_leaves_the_margin_when_there_is_none(self, view):
-        # The whole point of the narrow mode: at 640px and under the disc
-        # used to be drawn on top of the line beneath it.
+    @staticmethod
+    def _cell(view, child):
+        return tuple(view._actions.query_child(child))
+
+    def test_the_doors_share_one_row_until_the_page_is_narrow(self, view):
+        # At narrow Begin takes the row and Listen and Write share the one
+        # under it, rather than three pills squeezed side by side.
         view.set_listen('Today’s reading')
-        assert view._listen_mark.get_parent() is view._listen_card
+        assert view._listen_btn.get_visible()
+        assert self._cell(view, view._begin_btn) == (0, 0, 1, 1)
+        assert self._cell(view, view._listen_btn) == (1, 0, 1, 1)
+        assert self._cell(view, view._write_btn) == (2, 0, 1, 1)
         view._set_mode('narrow')
         _settle()
-        assert view._listen_mark.get_parent() is view._listen_slot
-        assert view._listen_slot.get_visible()
-        assert not view._listen_card.get_visible()
+        assert self._cell(view, view._begin_btn) == (0, 0, 2, 1)
+        assert self._cell(view, view._listen_btn) == (0, 1, 1, 1)
+        assert self._cell(view, view._write_btn) == (1, 1, 1, 1)
         view._set_mode('')
         _settle()
-        assert view._listen_mark.get_parent() is view._listen_card
+        assert self._cell(view, view._write_btn) == (2, 0, 1, 1)
 
-    def test_a_mark_that_was_never_offered_stays_unoffered(self, view):
-        # The journal door is always there, so the narrow slot still stands;
-        # what must not appear is a play disc for a reading nobody has.
+    def test_a_reading_nobody_offered_has_no_door(self, view):
+        view.set_listen('Today’s reading')
         view.clear_listen()
-        view._set_mode('narrow')
-        _settle()
-        assert not view._listen_mark.get_visible()
-        assert view._write_mark.get_visible()
-        assert not view._listen_card.get_visible()
+        assert not view._listen_btn.get_visible()
+        assert view._write_btn.get_visible()
 
-    def test_the_journal_door_is_a_mark_not_a_line_in_the_column(self, view):
-        # It was a third centred link under Continue; it is now the left-hand
-        # mark, and the column carries only the day and its two reading doors.
-        assert view._write_btn.get_parent() is not None
-        assert view._write_mark.get_parent() is view._write_holder
-        assert view._write_btn.get_label() is None
-
-    def test_a_page_with_no_journal_door_keeps_its_margins(self, display):
-        # The margins are structural: without the pair the column would sit
-        # off the page's centre whenever one mark was missing.
+    def test_a_page_with_no_journal_has_no_write_door(self, display):
         v = today_page.TodayView(lambda *a: None, lambda *a: None,
                                  lambda *a: None, on_listen=lambda: None)
-        assert not v._write_holder.get_visible()
-        assert (v._margin_left.get_size_request().width
-                == v._margin_right.get_size_request().width)
+        assert not v._write_btn.get_visible()
 
     def test_the_date_lines_move_to_the_rail_and_back(self, view):
         assert view._eyebrow.get_visible() and not view._rail.get_visible()
@@ -285,7 +249,8 @@ class TestAdaptiveLayout:
         assert view._rail.get_visible()
         assert not view._eyebrow.get_visible()
         assert not view._church.get_visible()
-        assert view._rail_date.get_text() == view._eyebrow.get_text()
+        assert view._rail_day.get_text() in view._eyebrow.get_text()
+        assert view._rail_date.get_text() in view._eyebrow.get_text()
         assert view._rail_church.get_text() == view._church.get_text()
         # The margins hold their width on both sides, so the column stays on
         # the page's own centre whether or not a mark is in them.
@@ -359,16 +324,34 @@ class TestHeroFit:
         view._set_hero(32)
         assert 'Matthew 26' in view._passage.get_text()
 
-    def test_async_antiphon_and_epigraph_refit_the_page(self, view, monkeypatch):
-        """Antiphon and epigraph arrive asynchronously after initial layout;
-        each must trigger a re-fit so the page never overflows into a scroll."""
+    def test_the_card_refits_the_page_when_it_comes_and_goes(
+            self, view, monkeypatch):
+        """The card can arrive after the first layout (a rebuild, an install);
+        each change must trigger a re-fit so the page never scrolls."""
         calls = []
         monkeypatch.setattr(view, '_fit_hero', lambda: calls.append('fit'))
-        view.set_antiphon('In the beginning was the Word.')
-        view.set_epigraph('A short quote.', 'John 1:1', quoted=True)
-        view.clear_epigraph()
-        view.clear_antiphon()
-        assert len(calls) == 4
+        view.set_card(today_page.Card(heading='Daily Light', body=['x']))
+        view.clear_card()
+        assert len(calls) == 2
+
+    def test_the_card_gives_way_before_the_title(self, view, monkeypatch):
+        # The card scrolls inside itself, so a lower ceiling costs the reader
+        # a scroll; a smaller title costs the page.
+        view._hero_parts = ['Psalms 83–85']
+        view._passage.set_visible(True)
+        monkeypatch.setattr(view._scroller, 'get_width', lambda: 1000)
+        monkeypatch.setattr(view._scroller, 'get_height', lambda: 600)
+        monkeypatch.setattr(
+            view._page_box, 'measure',
+            lambda _o, _w: ((580,) * 2 if view._card_cap <= 160
+                            else (650,) * 2) + (-1, -1))
+        set_at = []
+        real = view._set_hero
+        monkeypatch.setattr(view, '_set_hero',
+                            lambda px: (set_at.append(px), real(px)))
+        view._fit_hero()
+        assert view._card_cap == 160
+        assert set_at == [today_page._HERO_PX['']]
 
     def test_vertical_spacing_tightens_when_least_hero_still_overflows(
             self, view, monkeypatch):
@@ -382,111 +365,115 @@ class TestHeroFit:
         monkeypatch.setattr(
             view._page_box, 'measure',
             lambda _o, _w: (
-                580 if view._begin_btn.get_margin_top() <= 24 else 650,
-                580 if view._begin_btn.get_margin_top() <= 24 else 650,
+                580 if view._actions.get_margin_top() <= 24 else 650,
+                580 if view._actions.get_margin_top() <= 24 else 650,
                 -1, -1))
         view._fit_hero()
-        assert view._begin_btn.get_margin_top() == 24
+        assert view._actions.get_margin_top() == 24
+        assert view._card_cap == today_page._CARD_HEIGHTS[-1]
         assert view._headpiece.get_visible()
         # Growing the viewport back restores full generous spacing
         monkeypatch.setattr(view._scroller, 'get_height', lambda: 800)
         view._fit_hero()
-        assert view._begin_btn.get_margin_top() == today_page._GAP_BLOCK
+        assert view._actions.get_margin_top() == today_page._GAP_BLOCK
+        assert view._card_cap == today_page._CARD_HEIGHTS[0]
 
 
-class TestAntiphon:
-    """The day's opening line — the page's only guaranteed Scripture."""
+class TestTheCard:
+    """The card for prayer: the page says a thing once, and its text opens
+    on the rubric's initial."""
 
-    @pytest.fixture
-    def chapter(self, monkeypatch):
-        import content
-        rows: list = []
-
-        def fake(_name, _book, _chapter):
-            return rows
-
-        monkeypatch.setattr(content, 'load_chapter', fake)
-        return rows
-
-    def test_the_day_opens_at_verse_one(self, chapter):
-        # Verse 0 is a Psalm superscription where a module carries one, and
-        # a day does not open at "A Psalm of David".
-        chapter.extend([(0, 'A Psalm of David'), (1, 'The LORD is my shepherd')])
-        assert (today_page.fetch_antiphon('KJV', 'Psalms', 23)
-                == 'The LORD is my shepherd')
-
-    def test_a_day_that_opens_mid_chapter_opens_at_its_verse(self, chapter):
-        chapter.extend([(1, 'Then the high priest'), (54, 'Then took they him')])
-        assert (today_page.fetch_antiphon('KJV', 'Luke', 22, 54)
-                == 'Then took they him')
-
-    def test_a_verse_the_module_lacks_falls_back_to_verse_one(self, chapter):
-        chapter.extend([(0, 'A Psalm of David'), (1, 'The LORD is my shepherd')])
-        assert (today_page.fetch_antiphon('KJV', 'Psalms', 23, 7)
-                == 'The LORD is my shepherd')
-
-    def test_a_chapter_that_is_all_preamble_still_answers(self, chapter):
-        chapter.append((0, 'A Song of degrees'))
-        assert today_page.fetch_antiphon('KJV', 'Psalms', 120) == 'A Song of degrees'
-
-    def test_a_chapter_the_module_cannot_answer_is_silent(self, chapter):
-        assert today_page.fetch_antiphon('KJV', 'Psalms', 23) is None
-
-    def test_a_long_verse_is_cut_at_a_word(self, chapter):
-        chapter.append((1, 'word ' * 60))
-        got = today_page.fetch_antiphon('KJV', 'Esther', 8)
-        assert got is not None
-        assert got.endswith('…')
-        assert len(got) <= today_page._ANTIPHON_MAX + 1
-        assert 'wor…' not in got          # never mid-word
-
-    def test_the_target_is_the_plan_day_then_the_last_place(self, view):
-        assert view.antiphon_target() == view._begin_target or \
-            view.antiphon_target() == ('John', 3, 0)
-        view._begin_target = None
-        view._continue_target = ('Romans', 2)
-        assert view.antiphon_target() == ('Romans', 2, 0)
-        view._continue_target = None
-        assert view.antiphon_target() is None
-
-
-class TestTheFootLine:
-    """A prayer is not a quotation, and the page says a thing once."""
-
-    def test_a_collect_is_set_roman(self, view):
-        view.set_epigraph('Almighty God, give us grace', 'Book of Common Prayer',
-                          quoted=False)
-        assert view._epigraph_verse.has_css_class('today-prayer')
-        assert '“' not in view._epigraph_verse.get_text()
-
-    def test_a_cited_verse_keeps_the_italic_and_the_marks(self, view):
-        view.set_epigraph('For God so loved the world', 'John 3:16', quoted=True)
-        assert not view._epigraph_verse.has_css_class('today-prayer')
-        assert view._epigraph_verse.get_text().startswith('“')
-
-    def test_the_face_changes_back(self, view):
-        view.set_epigraph('Almighty God', 'BCP', quoted=False)
-        view.set_epigraph('For God so loved', 'John 3:16', quoted=True)
-        assert not view._epigraph_verse.has_css_class('today-prayer')
+    def _card(self, **kw):
+        kw.setdefault('heading', 'The Collect')
+        kw.setdefault('body', ['Almighty God, give us grace'])
+        return today_page.Card(**kw)
 
     def test_the_days_name_is_not_printed_twice(self, view):
         view.populate(('John', 3), 'KJV',
                       church_line='The First Sunday in Advent')
-        view.set_epigraph(
-            'Almighty God, give us grace',
-            'The First Sunday in Advent — Book of Common Prayer', quoted=False)
-        assert view._epigraph_src.get_text() == 'Book of Common Prayer'
+        view.set_card(self._card(
+            source='The First Sunday in Advent — Book of Common Prayer'))
+        assert view._card_source.get_text() == 'Book of Common Prayer'
 
     def test_a_source_that_is_not_the_days_name_is_left_alone(self, view):
         view.populate(('John', 3), 'KJV',
                       church_line='The First Sunday in Advent')
-        view.set_epigraph('For God so loved', 'John 3:16 — Daily Strength')
-        assert view._epigraph_src.get_text() == 'John 3:16 — Daily Strength'
+        view.set_card(self._card(source='John 3:16 — Daily Strength'))
+        assert view._card_source.get_text() == 'John 3:16 — Daily Strength'
 
     def test_no_calendar_leaves_every_source_whole(self, view):
         view.populate(('John', 3), 'KJV', church_line=None)
-        view.set_epigraph('x', 'The First Sunday in Advent — BCP', quoted=False)
-        assert view._epigraph_src.get_text().startswith('The First Sunday')
+        view.set_card(self._card(source='The First Sunday in Advent — BCP'))
+        assert view._card_source.get_text().startswith('The First Sunday')
+
+    def test_the_text_opens_on_a_red_initial(self, view):
+        view.set_card(self._card(body=['<i>Almighty</i> God']))
+        markup = view._initial('<i>Almighty</i> God')
+        assert markup.startswith(f'<i><span foreground="{view._rubric}"')
+        assert view._card_body.get_text() == 'Almighty God'
+
+    def test_an_offer_is_a_door_not_text(self, view):
+        view.set_card(today_page.Card(heading='Daily Light', offer=True))
+        assert view._card.get_visible()
+        assert view._card_add.get_visible()
+        assert not view._card_body.get_visible()
+        view.set_card(self._card())
+        assert not view._card_add.get_visible()
+
+    def test_a_cleared_card_is_gone_whole(self, view):
+        view.set_card(self._card())
+        view.clear_card()
+        assert not view._card.get_visible()
+        assert view._card_body.get_text() == ''
+
+
+# Daily Light's own markup for 17 December, cut short; the shape is the
+# module's (ThML: an italic hour, the key verse, paragraphs, scripRefs).
+_DAILY = (
+    '<i>Morning</i>:<br /> <br />           Quicken us, and we will call '
+    'upon thy name.<br /> <br />    It is the spirit that quickeneth.--The '
+    'Spirit also helpeth<br /> our infirmities.<br /> <br />    And he that '
+    'searcheth the<br /> hearts knoweth what [is] the mind of the Spirit.'
+    '<br /> <br /> <scripRef passage=" Ps 80:18 Joh 6:63"> Ps 80:18 Joh '
+    '6:63</scripRef><br /> <scripRef passage=" Ro 8:26,27"> Ro 8:26,27'
+    '</scripRef><br /> <br /> <br /> <i>Evening</i>:<br /> <br />    Have '
+    'no fellowship with the unfruitful works of darkness.<br /> <br />    '
+    'Be not deceived.<br /> <br /> <scripRef passage=" Eph 5:11"> Eph 5:11'
+    '</scripRef><br /> <br /> <br />')
+
+
+class TestDailyLight:
+    """Every word of it is Scripture, so it is set whole, as printed."""
+
+    def test_the_morning_portion_opens_on_its_key_verse(self):
+        got = today_page.parse_daily_light(_DAILY)
+        assert got['lead'] == 'Quicken us, and we will call upon thy name.'
+        assert len(got['body']) == 2
+        assert got['refs'] == 'Ps 80:18 Joh 6:63 Ro 8:26,27'
+
+    def test_its_verses_run_on_with_a_dash(self):
+        body = today_page.parse_daily_light(_DAILY)['body'][0]
+        assert 'quickeneth.\u2014The Spirit' in body
+        assert '--' not in body and '<br' not in body
+
+    def test_the_translators_supplied_words_are_set_in_italic(self):
+        body = today_page.parse_daily_light(_DAILY)['body'][1]
+        assert 'knoweth what <i>is</i> the mind' in body
+        assert '[' not in body
+
+    def test_the_evening_takes_the_second_portion(self):
+        got = today_page.parse_daily_light(_DAILY, evening=True)
+        assert got['lead'].startswith('Have no fellowship')
+        assert got['refs'] == 'Eph 5:11'
+
+    def test_nothing_to_parse_is_none(self):
+        assert today_page.parse_daily_light('') is None
+        assert today_page.parse_daily_light('no portions here') is None
+
+    def test_markup_in_the_text_is_escaped(self):
+        got = today_page.parse_daily_light(
+            '<i>Morning</i>:<br /><br />a &amp; b<br /><br />x < y')
+        assert got['body'] == ['x &lt; y']
 
 
 class TestTheGround:
@@ -763,11 +750,33 @@ class TestTheHeaderOverToday:
         import window
         s._hold_panes_below_header = (
             lambda: window.BibleWindow._hold_panes_below_header(s))
+        s._study_box, s._bookmark_btn, s._view_box = (
+            Gtk.Box(), Gtk.Button(), Gtk.Box())
+        s._narrow_switch_box, s._swap_btn = Gtk.Box(), Gtk.Button()
+        s._narrow_switch_box.set_visible(False)
+        for w in (s._study_box, s._bookmark_btn, s._view_box,
+                  s._narrow_switch_box, s._swap_btn):
+            s._header.pack_end(w)
+        s._today_hidden_tools = (
+            lambda: window.BibleWindow._today_hidden_tools(s))
         s._header_css = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), s._header_css,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         return s
+
+    def test_the_reading_tools_leave_the_header_and_come_back(self, stand):
+        # Over a page that is not a text the tools mean nothing. Their
+        # `visible` belongs to the breakpoints, so it is left alone: what
+        # was hidden for width stays hidden when the header comes back.
+        import window
+        window.BibleWindow._dress_header_for_today(stand, '#d8d2c7')
+        tools = stand._today_hidden_tools()
+        assert not any(w.get_child_visible() for w in tools)
+        assert stand._bookmark_btn.get_visible()
+        window.BibleWindow._undress_header(stand)
+        assert all(w.get_child_visible() for w in tools)
+        assert not stand._narrow_switch_box.get_visible()
 
     def test_the_page_is_given_the_top_edge(self, stand):
         import window
@@ -940,13 +949,6 @@ class TestTheFinishedPlan:
         view.populate(('Romans', 2), 'KJV')
         assert not view._begin_btn.get_visible()
         assert not view._continue_btn.get_label().startswith('Or ')
-
-    def test_the_verse_falls_back_to_the_place_left_off(self, view, plan):
-        plan['day'] = 30
-        plan['done'] = set(range(30))
-        view.populate(('Romans', 2), 'KJV')
-        assert view.antiphon_target() == ('Romans', 2, 0)
-
 
 class TestALapsedSchedule:
     """A plan whose dates have run out but whose days have not been read.

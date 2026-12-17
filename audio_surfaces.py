@@ -153,7 +153,7 @@ class DevotionalAudio(_Surface):
         self._devot_audio_row = audio
         # Where the reading has got to: a hairline under the row, filling as
         # it plays. No elapsed time and no scrubber — the page counts nothing
-        # else either (see today_page.progress_whisper).
+        # else either.
         self._devot_progress = Gtk.ProgressBar()
         self._devot_progress.add_css_class('reading-progress')
         self._devot_progress.set_visible(False)
