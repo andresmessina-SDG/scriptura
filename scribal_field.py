@@ -25,8 +25,11 @@ in Aramaic — Hebrew 73.6%, Greek 25.6%, Aramaic 0.86%.
 The field keeps to the margins and the type column stands on clean skin,
 which is how a codex leaf is built: a written block inside a ruled margin.
 """
+import hashlib
 import math
+import os
 import random
+import threading
 
 import cairo
 import gi
@@ -392,21 +395,30 @@ def sheet(width: int, height: int, scale: int,
     hit = _cache.get(key)
     if hit is not None:
         return hit
-    try:
-        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, dev_w, dev_h)
-    except (cairo.Error, MemoryError):     # pragma: no cover - belt and brace
-        return None
-    cr = cairo.Context(surface)
-    cr.scale(scale, scale)
-    draw_parchment(cr, width, height, ink,
-                   alpha_for(paper, ink, WEIGHT_GROUND) * 0.58)
-    draw_abecedary(cr, width, height, ink, alpha_for(paper, ink))
-    surface.flush()
+    stride = dev_w * 4                     # cairo's ARGB32 stride: no padding
+    path = _disk_path(key)
+    data = _read_disk(path, stride * dev_h)
+    if data is None:
+        try:
+            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, dev_w, dev_h)
+        except (cairo.Error, MemoryError):  # pragma: no cover - belt and brace
+            return None
+        cr = cairo.Context(surface)
+        cr.scale(scale, scale)
+        draw_parchment(cr, width, height, ink,
+                       alpha_for(paper, ink, WEIGHT_GROUND) * 0.58)
+        draw_abecedary(cr, width, height, ink, alpha_for(paper, ink))
+        surface.flush()
+        data = bytes(surface.get_data())
+        stride = surface.get_stride()
+        if path:
+            threading.Thread(target=_write_disk, args=(path, data),
+                             daemon=True).start()
     # Straight from the cairo buffer: a GdkPixbuf round trip would copy the
     # sheet twice and unpremultiply it on the way through for nothing.
     texture = Gdk.MemoryTexture.new(
         dev_w, dev_h, Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
-        GLib.Bytes.new(bytes(surface.get_data())), surface.get_stride())
+        GLib.Bytes.new(data), stride)
     # One sheet in hand and one on the way out: a window being resized would
     # otherwise grow the cache without bound.
     if len(_cache) > 3:
@@ -418,3 +430,73 @@ def sheet(width: int, height: int, scale: int,
 def forget() -> None:
     """Drop every cached sheet — the ink or the paper has changed."""
     _cache.clear()
+
+
+# ── the sheet on disk ─────────────────────────────────────────────────────
+# Drawing the sheet costs 40-54ms at 1440x810, all of it before the page's
+# first frame. Read back as raw pixels it costs 1.5-6ms (a PNG decode was
+# 13ms, measured 2026-12-17), so each sheet is kept on disk once drawn and
+# the next launch at the same size reads it instead.
+#
+# Raw premultiplied BGRA, the bytes cairo drew, named by everything that
+# shapes the drawing. _DRAW_VERSION is part of the name: change how the sheet
+# is drawn and bump it, or readers keep the old drawing.
+_DRAW_VERSION = 1
+#: Where the sheets are kept. None = the app's cache dir; tests point it at
+#: scratch (tests/conftest.py).
+DISK_DIR: str | None = None
+# Two sheets: a window that is maximised and restored keeps both.
+_DISK_KEEP = 2
+
+
+def _disk_dir() -> str:
+    if DISK_DIR is not None:
+        return DISK_DIR
+    import paths
+    return os.path.join(paths.cache_dir(), 'today-ground')
+
+
+def _disk_path(key: tuple) -> str | None:
+    name = hashlib.sha1(repr((_DRAW_VERSION, key)).encode()).hexdigest()
+    try:
+        return os.path.join(_disk_dir(), f'{name}.raw')
+    except Exception:
+        return None
+
+
+def _read_disk(path: str | None, size: int) -> 'bytes | None':
+    """The sheet's pixels, or None when there is no file of the right size:
+    a torn or foreign file is redrawn rather than shown."""
+    if not path:
+        return None
+    try:
+        with open(path, 'rb') as f:
+            data = f.read(size + 1)
+    except OSError:
+        return None
+    if len(data) != size:
+        return None
+    try:
+        os.utime(path)          # in use: not one of the sheets to let go
+    except OSError:
+        pass
+    return data
+
+
+def _write_disk(path: str, data: bytes) -> None:
+    """Keep the sheet, then the newest _DISK_KEEP of them. Off the main
+    thread, and never fatal: the drawing is the authority, this is a copy."""
+    try:
+        folder = os.path.dirname(path)
+        os.makedirs(folder, exist_ok=True)
+        tmp = f'{path}.{os.getpid()}.tmp'
+        with open(tmp, 'wb') as f:
+            f.write(data)
+        os.replace(tmp, path)
+        sheets = sorted((os.path.join(folder, n) for n in os.listdir(folder)
+                         if n.endswith('.raw')),
+                        key=os.path.getmtime, reverse=True)
+        for old in sheets[_DISK_KEEP:]:
+            os.remove(old)
+    except OSError:
+        pass

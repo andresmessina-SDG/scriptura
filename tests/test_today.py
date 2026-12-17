@@ -573,6 +573,50 @@ class TestTheGround:
             scribal_field.sheet(w, 100, 1, *self.DARK)
         assert len(scribal_field._cache) <= 4
 
+    @pytest.fixture
+    def disk(self, tmp_path, monkeypatch):
+        """The sheet's disk copy in scratch, written at once rather than on a
+        thread, so a test can read back what the last strike kept."""
+        class _Now:
+            def __init__(self, target, args, daemon):
+                self._run = lambda: target(*args)
+
+            def start(self):
+                self._run()
+        monkeypatch.setattr(scribal_field, 'DISK_DIR', str(tmp_path))
+        monkeypatch.setattr(scribal_field.threading, 'Thread', _Now)
+        scribal_field.forget()
+        return tmp_path
+
+    def test_a_struck_sheet_is_read_back_from_disk_not_redrawn(
+            self, disk, monkeypatch):
+        # Drawing costs 40-54ms before the first frame; the raw pixels read
+        # back in a few. The next launch must not draw at all.
+        first = scribal_field.sheet(300, 200, 1, *self.DARK)
+        scribal_field.forget()
+
+        def boom(*_a, **_k):
+            raise AssertionError('drew instead of reading the disk copy')
+        monkeypatch.setattr(scribal_field, 'draw_parchment', boom)
+        monkeypatch.setattr(scribal_field, 'draw_abecedary', boom)
+        again = scribal_field.sheet(300, 200, 1, *self.DARK)
+        assert again is not first
+        assert ((again.get_width(), again.get_height())
+                == (first.get_width(), first.get_height()))
+
+    def test_a_torn_disk_copy_is_redrawn_not_shown(self, disk):
+        scribal_field.sheet(300, 200, 1, *self.DARK)
+        (raw,) = disk.glob('*.raw')
+        raw.write_bytes(raw.read_bytes()[:1000])
+        scribal_field.forget()
+        assert scribal_field.sheet(300, 200, 1, *self.DARK) is not None
+        assert raw.stat().st_size == 300 * 200 * 4
+
+    def test_the_disk_keeps_only_the_last_two_sheets(self, disk):
+        for w in (300, 310, 320, 330):
+            scribal_field.sheet(w, 100, 1, *self.DARK)
+        assert len(list(disk.glob('*.raw'))) == 2
+
     @pytest.mark.parametrize('w,h', [(0, 200), (300, 0), (-1, 200), (300, -1),
                                      (40000, 200), (300, 40000),
                                      (20000, 20000)])
