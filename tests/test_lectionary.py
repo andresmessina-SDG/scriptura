@@ -1,0 +1,169 @@
+"""The Anglican office on Today: the 1662 Psalter and the 1871 Lessons."""
+import datetime
+
+import pytest
+
+import church_year
+import lectionary
+import today_page
+
+
+def refs(lessons):
+    return [f'{lesson["book"]} {lesson["ref"]}'.strip() for lesson in lessons]
+
+
+def day(s):
+    return datetime.date.fromisoformat(s)
+
+
+class TestTheTable:
+    def test_every_day_has_four_lessons(self):
+        days = lectionary._data()['days']
+        assert len(days) == 366
+        for key, row in days.items():
+            assert len(row) == 4, key
+            for lesson in row:
+                assert lesson['chapter'] >= 1 and lesson['verse'] >= 1, key
+
+    def test_to_verse_stops_before_it(self):
+        # "Isaiah 30 to v. 27" (Advent 4): the next lesson opens at 27.
+        sundays = lectionary._data()['sundays']
+        assert refs(sundays['advent4'][:1]) == ['Isaiah 30:1–26']
+
+    def test_cells_the_scan_put_right(self):
+        days = lectionary._data()['days']
+        # The transcription had Ezekiel for thirteen days of Jeremiah.
+        assert refs(days['08-11'][:1]) == ['Jeremiah 7:1–16']
+        assert refs(days['01-01'][:1]) == ['Genesis 17:9–27']
+        assert refs(days['10-18'][2:3]) == ['Sirach 38:1–14']
+
+    def test_a_lesson_in_two_places(self):
+        assert refs(lectionary._data()['days']['06-17'][2:3]) == ['Ezra 1, 3']
+
+    def test_one_chapter_books_have_no_number(self):
+        assert refs(lectionary._data()['days']['10-04'][2:3]) == ['Obadiah']
+
+    def test_apocrypha_is_marked(self):
+        first = lectionary._data()['days']['11-18'][0]
+        assert first['apocrypha'] and first['book'] == 'Baruch'
+        assert 'apocrypha' not in lectionary._data()['days']['11-19'][0]
+
+
+class TestWhichLessons:
+    def test_a_weekday_reads_the_calendar(self):
+        assert refs(lectionary.lessons(day('2026-12-17'), False)) == [
+            'Isaiah 49:1–12', 'Revelation 1']
+
+    def test_a_sunday_has_its_own_first_lessons(self):
+        # Advent 3, 2026: the Sunday's Isaiah, the Calendar's second lesson.
+        calendar = lectionary._data()['days']['12-13']
+        assert refs(lectionary.lessons(day('2026-12-13'), False)) == [
+            'Isaiah 25', refs(calendar[1:2])[0]]
+
+    def test_advent_sunday_wins_over_st_andrew(self):
+        # 30 November 2025 is Advent Sunday and St Andrew's day.
+        assert refs(lectionary.lessons(day('2025-11-30'), False))[0] == \
+            'Isaiah 1'
+
+    def test_another_sunday_gives_way_to_the_holy_day(self):
+        # 21 December 2025: Advent 4 and St Thomas; the holy day's lessons.
+        assert refs(lectionary.lessons(day('2025-12-21'), False)) == [
+            'Job 42:1–6', 'John 20:19–23']
+
+    def test_moveable_holy_days(self):
+        good_friday = church_year.easter_gregorian(2027) \
+            - datetime.timedelta(days=2)
+        assert refs(lectionary.lessons(good_friday, True)) == [
+            'Isaiah 52:13–53:12', '1 Peter 2']
+
+    def test_sunday_next_before_advent(self):
+        assert refs(lectionary.lessons(day('2027-11-21'), False))[0] == \
+            'Ecclesiastes 11–12'
+
+
+class TestPsalms:
+    def test_by_the_day_of_the_month(self):
+        psalms, proper = lectionary.psalms(day('2026-12-17'), False)
+        assert [p['psalm'] for p in psalms] == [86, 87, 88] and not proper
+
+    def test_the_31st_reads_the_30th(self):
+        assert lectionary.psalms(day('2026-12-31'), True) == \
+            lectionary.psalms(day('2026-12-30'), True)
+        assert lectionary.psalter_day(day('2026-12-31')) == 30
+
+    def test_psalm_119_in_sections(self):
+        psalms, _proper = lectionary.psalms(day('2026-12-25'), False)
+        assert _proper      # Christmas: proper psalms
+        psalms, _proper = lectionary.psalms(day('2027-01-25'), False)
+        assert psalms == [{'psalm': 119, 'from': 33, 'to': 72}]
+
+    def test_proper_psalms(self):
+        easter = church_year.easter_gregorian(2027)
+        psalms, proper = lectionary.psalms(easter, True)
+        assert proper and [p['psalm'] for p in psalms] == [113, 114, 118]
+
+
+class TestOnThePage:
+    def test_titles(self):
+        title = today_page.psalms_title
+        assert title([{'psalm': 75}, {'psalm': 76}, {'psalm': 77}]) == \
+            'Psalms 75–77'
+        assert title([{'psalm': 78}]) == 'Psalm 78'
+        assert title([{'psalm': 119, 'from': 1, 'to': 32}]) == \
+            'Psalm 119:1–32'
+        assert title([{'psalm': 19}, {'psalm': 45}, {'psalm': 85}]) == \
+            'Psalms 19, 45, 85'
+
+    def test_apocrypha_links_only_with_a_bible_that_holds_it(self):
+        lesson = {'book': 'Sirach', 'chapter': 1, 'verse': 1,
+                  'ref': '1:1–13', 'apocrypha': True}
+        plain = today_page.lessons_markup([lesson])
+        assert '<a ' not in plain and 'Ecclesiasticus 1:1' in plain
+        assert '(Apocrypha)' in plain
+        linked = today_page.lessons_markup([dict(lesson, module='KJVA')])
+        assert linked.startswith('<a href="0">Ecclesiasticus')
+
+    def test_sunday_designation_under_a_feast(self):
+        assert church_year.sunday_designation(
+            day('2025-11-30'), 'anglican')[0] == 'anglican:advent1'
+
+
+@pytest.fixture
+def display():
+    from gi.repository import Gdk, Gtk
+    Gtk.init_check()
+    if Gdk.Display.get_default() is None:
+        pytest.skip('needs a display: TodayView builds real widgets')
+
+
+class TestTheOfficePage:
+    @pytest.fixture
+    def page(self, display):
+        opened = []
+        v = today_page.TodayView(
+            lambda *a: None, lambda *a: None, lambda *a: None,
+            on_write=lambda: None, on_open_ref=lambda *a: opened.append(a))
+        v.opened = opened
+        return v
+
+    def test_office_takes_the_title_and_begin(self, page):
+        office = today_page.fetch_office(day('2026-12-17'), 9)
+        page.populate(None, None, office=office)
+        assert page.is_office
+        assert page._kicker.get_text() == \
+            'Morning Prayer \u00b7 The Seventeenth Day'
+        assert page._hero_parts == ['Psalms 86\u201388']
+        assert page._begin_target == ('Psalms', 86, 0)
+        assert page._begin_btn.get_label() == 'Begin Morning Prayer'
+        assert 'Isaiah 49:1\u201312' in page._verse.get_label()
+
+    def test_a_lesson_opens(self, page):
+        office = today_page.fetch_office(day('2026-12-17'), 9)
+        page.populate(None, None, office=office)
+        page._verse.emit('activate-link', '1')
+        assert page.opened == [('Revelation', 1, 1, None)]
+
+    def test_evening_from_four(self):
+        office = today_page.fetch_office(day('2026-12-17'), 16)
+        assert office['evening']
+        assert [p['psalm'] for p in office['psalms']] == [89]

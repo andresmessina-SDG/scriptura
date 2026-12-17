@@ -12079,3 +12079,39 @@ msgstr "{day} {month}"
 #: preferences.py
 msgid "Baptist (1689)"
 msgstr "Баптистский (1689)"
+
+#: today_page.py
+msgid "Ecclesiasticus"
+msgstr "Сирах"
+
+#: today_page.py
+msgid "(Apocrypha)"
+msgstr "(неканоническая книга)"
+
+#: today_page.py
+msgid "Psalms {n}"
+msgstr "Псалмы {n}"
+
+#: today_page.py
+msgid "Morning Prayer · Proper Psalms"
+msgstr "Утренняя молитва · Особые псалмы"
+
+#: today_page.py
+msgid "Evening Prayer · Proper Psalms"
+msgstr "Вечерняя молитва · Особые псалмы"
+
+#: today_page.py
+msgid "Morning Prayer · The {ordinal} Day"
+msgstr "Утренняя молитва · {ordinal} число"
+
+#: today_page.py
+msgid "Evening Prayer · The {ordinal} Day"
+msgstr "Вечерняя молитва · {ordinal} число"
+
+#: today_page.py
+msgid "Begin Morning Prayer"
+msgstr "Начать утреннюю молитву"
+
+#: today_page.py
+msgid "Begin Evening Prayer"
+msgstr "Начать вечернюю молитву"

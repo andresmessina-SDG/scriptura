@@ -182,7 +182,7 @@ class TestTheLordsDayPage:
             proofs=catechism.LORDS_DAY_PROOFS)
         page.set_card(card)
         page._card_proofs.emit('activate-link', '3')
-        assert page.opened == [('Revelation', 1, 10)]
+        assert page.opened == [('Revelation', 1, 10, None)]
 
     def test_a_second_section_stands_under_the_first(self, page):
         page.populate(None, None, baptist=True)

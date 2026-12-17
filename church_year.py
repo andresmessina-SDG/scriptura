@@ -430,6 +430,15 @@ def day_designation(date: datetime.date, tradition: str) -> Designation | None:
     return f'{tradition}:{key}', name
 
 
+def sunday_designation(date: datetime.date, tradition: str) -> Designation:
+    """The designation of the Sunday that opens `date`'s week, whatever
+    holy day `date` itself may be: the BCP lessons are kept by the Sunday
+    even when a saint's day falls on it. Western traditions only."""
+    sunday = date - datetime.timedelta(days=(date.weekday() + 1) % 7)
+    key, name = _western_sunday(sunday, tradition == 'roman')
+    return f'{tradition}:{key}', name
+
+
 #: {tradition: {key: name}} — built once per tradition, on demand.
 _NAMES: dict[str, dict[str, str]] = {}
 

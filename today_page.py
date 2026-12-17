@@ -59,7 +59,7 @@ import reading_plans
 import scribal_field
 from a11y import set_accessible_label
 from gtk_utils import DelayedPulse
-from i18n import (_, C_, book_label, format_date, month_name,
+from i18n import (_, C_, N_, book_label, format_date, month_name,
                   weekday_name)
 
 # Longest devotional quote the card sets for a module other than Daily Light
@@ -423,6 +423,67 @@ def proof_markup(proofs: list[dict]) -> str:
     return '  \u00b7  '.join(links)
 
 
+#: The Prayer Book's name for the book the reader's Bible calls Sirach.
+_PRAYER_BOOK_NAMES = {'Sirach': N_('Ecclesiasticus')}
+
+
+def lessons_markup(lessons: list[dict]) -> str:
+    """The office's lessons, `Isaiah 30:1–26 · John 4`. Each is a link
+    whose target is its index into `lessons`; an Apocrypha lesson says so,
+    and is plain text when no installed Bible holds it (no 'module')."""
+    parts = []
+    for i, lesson in enumerate(lessons):
+        name = _PRAYER_BOOK_NAMES.get(lesson['book'])
+        ref = '{book} {ref}'.format(
+            book=_(name) if name else book_label(lesson['book']),
+            ref=lesson['ref']).strip()
+        text = html.escape(ref)
+        if lesson.get('apocrypha') and not lesson.get('module'):
+            parts.append(text)
+        else:
+            parts.append(f'<a href="{i}">{text}</a>')
+        if lesson.get('apocrypha'):
+            parts[-1] += ' <span size="80%">{}</span>'.format(
+                html.escape(_('(Apocrypha)')))
+    return '  \u00b7  '.join(parts)
+
+
+def psalms_title(psalms: list[dict]) -> str:
+    """The office's psalms as the page's title: "Psalms 75–77", "Psalm 78",
+    "Psalm 119:1–32", "Psalms 19, 45, 85"."""
+    numbers = [p['psalm'] for p in psalms]
+    if len(psalms) == 1:
+        p = psalms[0]
+        n = str(p['psalm'])
+        if 'from' in p:
+            n += f':{p["from"]}\u2013{p["to"]}'
+        return _('Psalm {n}').format(n=n)
+    if numbers == list(range(numbers[0], numbers[-1] + 1)):
+        n = f'{numbers[0]}\u2013{numbers[-1]}'
+    else:
+        n = ', '.join(str(x) for x in numbers)
+    return _('Psalms {n}').format(n=n)
+
+
+def fetch_office(day: datetime.date, hour: int) -> dict:
+    """The day's Morning or Evening Prayer (Evening from EVENING_HOUR), as
+    populate() takes it. An Apocrypha lesson is given a Bible to open in
+    when one that holds it is installed."""
+    import lectionary
+    import sword_bridge
+    evening = hour >= EVENING_HOUR
+    psalms, proper = lectionary.psalms(day, evening)
+    lessons = lectionary.lessons(day, evening)
+    for i, lesson in enumerate(lessons):
+        if lesson.get('apocrypha'):
+            held = [m for m in ('KJVA',) + tuple(sword_bridge.module_names())
+                    if sword_bridge.module_has_book(m, lesson['book'])]
+            if held:
+                lessons[i] = dict(lesson, module=held[0])
+    return {'evening': evening, 'psalms': psalms, 'proper': proper,
+            'day': lectionary.psalter_day(day), 'lessons': lessons}
+
+
 class _Viewport(Gtk.ScrolledWindow):
     """The page's scroller, which asks for the hero to be fitted again when
     its size changes (after the layout pass: the fit changes what is in
@@ -571,6 +632,7 @@ class TodayView(Gtk.Box):
         self._on_sermon = on_sermon
         #: the Baptist tradition's Lord's Day: its own title and doors
         self.is_lords_day = False
+        self.is_office = False
         self._baptist = False
         # (book, chapter, verse) for the plan day; verse 0 is the chapter's top
         self._begin_target: tuple[str, int, int] | None = None
@@ -775,6 +837,8 @@ class TodayView(Gtk.Box):
         self._verse.get_style_context().add_provider(
             self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self._verse.set_visible(False)
+        self._verse.connect('activate-link', self._on_proof_link)
+        self._dress(self._verse)
         v.append(self._verse)
 
         # The doors: Begin in ink, Listen and Write beside it as outlines.
@@ -1326,7 +1390,8 @@ class TodayView(Gtk.Box):
         except (ValueError, IndexError):
             return True
         if self._on_open_ref is not None:
-            self._on_open_ref(p['book'], p['chapter'], p['verse'])
+            self._on_open_ref(p['book'], p['chapter'], p['verse'],
+                              p.get('module'))
         return True
 
     def _on_write_clicked(self, _btn):
@@ -1380,13 +1445,15 @@ class TodayView(Gtk.Box):
     def populate(self, last_position: tuple[str, int] | None,
                  continue_detail: str | None,
                  church_line: str | None = None,
-                 baptist: bool = False) -> None:
+                 baptist: bool = False,
+                 office: dict | None = None) -> None:
         """Fill the page from the plan store and the given last reading
         position. `continue_detail` is the pane's module name (shown after
         the reference), or None to omit it. `church_line` is the liturgical
         designation from church_year (None hides the line). `baptist` keeps
         the Baptist tradition's week, and its Lord's Day in place of the
-        plan."""
+        plan. `office` (from fetch_office) puts the day's Morning or Evening
+        Prayer in the plan's place."""
         today = datetime.date.today()
         # Day name and date, composed with the house '·' separator. Both come
         # from the catalogue rather than strftime — see i18n's Dates section
@@ -1403,6 +1470,7 @@ class TodayView(Gtk.Box):
         self._rail_church.set_visible(bool(church_line))
         self._baptist = baptist
         self.is_lords_day = lords_day = baptist and today.weekday() == 6
+        self.is_office = office is not None
         if baptist:
             week_line = _week_line(today)
             for strip, line in ((self._week_strip, self._week_line),
@@ -1411,7 +1479,7 @@ class TodayView(Gtk.Box):
                 line.set_text(week_line)
         self._week.set_visible(baptist and self._mode != 'wide')
         self._rail_week.set_visible(baptist)
-        self._verse.set_visible(lords_day)
+        self._verse.set_visible(lords_day or office is not None)
         self._write_btn._label.set_text(
             _('Sermon notes') if lords_day else _('Write'))
         tip = (_('Begin notes on today’s sermon') if lords_day
@@ -1477,6 +1545,8 @@ class TodayView(Gtk.Box):
         self._continue_target = last_position
         if lords_day:
             self._set_lords_day(has_plan and not finished, anchor)
+        elif office is not None:
+            self._set_office(office, has_plan and not finished, anchor)
         elif last_position:
             book, chapter = last_position
             ref = f'{book_label(book)} {chapter}'
@@ -1511,6 +1581,7 @@ class TodayView(Gtk.Box):
         self._hero_parts = [_('The Lord’s Day')]
         self._set_hero(_HERO_PX[self._mode])
         self._passage.set_visible(True)
+        self._verse._proofs = []
         self._verse.set_markup(
             '<i>\u201c{v}\u201d</i>\n<span size="80%">{ref}</span>'.format(
                 v=html.escape(catechism.LORDS_DAY_VERSE),
@@ -1522,6 +1593,40 @@ class TodayView(Gtk.Box):
         self._begin_btn.set_label(label)
         set_accessible_label(self._begin_btn, label)
         self._begin_btn.set_visible(True)
+        self._keep_plan(plan_running, anchor)
+
+    def _set_office(self, office: dict, plan_running: bool,
+                    anchor: int) -> None:
+        """Morning or Evening Prayer in the plan's place: the psalms as the
+        title, the lessons as a line of links under it, a door to the first
+        psalm, and the plan kept on the quiet line."""
+        import church_year
+        evening = office['evening']
+        if office['proper']:
+            kicker = (_('Evening Prayer · Proper Psalms') if evening
+                      else _('Morning Prayer · Proper Psalms'))
+        else:
+            kicker = (_('Evening Prayer · The {ordinal} Day') if evening
+                      else _('Morning Prayer · The {ordinal} Day')
+                      ).format(ordinal=church_year._ordinal(office['day']))
+        self._kicker.set_text(kicker)
+        self._kicker.set_visible(True)
+        self._hero_parts = [psalms_title(office['psalms'])]
+        self._set_hero(_HERO_PX[self._mode])
+        self._passage.set_visible(True)
+        self._verse._proofs = office['lessons']
+        self._verse.set_markup(lessons_markup(office['lessons']))
+        first = office['psalms'][0]
+        self._begin_target = ('Psalms', first['psalm'], first.get('from', 0))
+        label = (_('Begin Evening Prayer') if evening
+                 else _('Begin Morning Prayer'))
+        self._begin_btn.set_label(label)
+        set_accessible_label(self._begin_btn, label)
+        self._begin_btn.set_visible(True)
+        self._keep_plan(plan_running, anchor)
+
+    def _keep_plan(self, plan_running: bool, anchor: int) -> None:
+        """The quiet line when the day has its own title: the plan, kept."""
         if plan_running:
             self._continue_target = 'plan'
             keep = _('Or keep your plan — day {n}').format(n=anchor + 1)
@@ -1688,6 +1793,10 @@ class TodayView(Gtk.Box):
             'label.today-sheet-proofs > link {{'
             ' color: alpha({ink}, 0.62); text-decoration: none; }}'
             'label.today-sheet-proofs > link:hover {{'
+            ' color: {rubric}; text-decoration: underline; }}'
+            'label.today-verse > link {{'
+            ' color: {ink}; text-decoration: none; }}'
+            'label.today-verse > link:hover {{'
             ' color: {rubric}; text-decoration: underline; }}'
             .format(rubric=self._rubric, **appearance)).encode())
         self._ink = appearance['ink']

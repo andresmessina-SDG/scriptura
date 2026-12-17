@@ -2246,8 +2246,13 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         module = settings.get('pane1_module')
         detail = sword_bridge.display_name(module) if module else None
         baptist = tradition == 'baptist'
+        office = None
+        if tradition == 'anglican':
+            from today_page import fetch_office
+            now_ = datetime.datetime.now()
+            office = fetch_office(now_.date(), now_.hour)
         self._today_view.populate(last, detail, church_line=church_line,
-                                  baptist=baptist)
+                                  baptist=baptist, office=office)
         self._refresh_today_appearance()
         # A System-scheme flip (or Night Light toggling dark) re-papers the
         # page while it's up; disconnected again on dismissal. Dropped first
@@ -2685,8 +2690,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         GLib.timeout_add(16, poll)
 
     def _on_today_begin(self, book, chapter, verse=0):
-        # The Lord's Day's door is the sabbath psalm, not the plan's day.
-        if self._today_view is not None and self._today_view.is_lords_day:
+        # The Lord's Day's door is the sabbath psalm, and the office's its
+        # first psalm, not the plan's day.
+        view = self._today_view
+        if view is not None and (view.is_lords_day or view.is_office):
             self._go_to(book, chapter, verse or None)
             return
         self._start_todays_plan(book, chapter, verse)
@@ -2704,8 +2711,13 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if book is not None:
             self._go_to(book, chapter, verse or None)
 
-    def _on_today_ref(self, book, chapter, verse):
-        """A proof under the catechism or the Confession: open the verse."""
+    def _on_today_ref(self, book, chapter, verse, module=None):
+        """A proof under the catechism or the Confession, or one of the
+        office's lessons: open the verse. A lesson from the Apocrypha comes
+        with a Bible that holds it, which the first pane takes when no open
+        pane can answer for the book."""
+        if module and self._book_module(book) is None:
+            self.pane1._apply_module_change(module)
         self._go_to(book, chapter, verse)
 
     def _on_today_sermon(self):

@@ -86,6 +86,10 @@ install_subdir('creeds', install_dir: pkgdatadir / 'data')
 # tools/build_catechism.py from EEBO-TCP A29458 (CC0); read by catechism.py.
 install_subdir('catechism', install_dir: pkgdatadir / 'data')
 
+# Morning and Evening Prayer: the 1662 Psalter and the 1871 Table of
+# Lessons. Built by tools/build_lectionary.py; read by lectionary.py.
+install_subdir('lectionary', install_dir: pkgdatadir / 'data')
+
 # The Harmony of the Gospels: Robertson's sections and the Eusebian canons,
 # with typed links. Built by tools/harmony/build_harmony.py; read by harmony.py.
 install_subdir('harmony', install_dir: pkgdatadir / 'data')
