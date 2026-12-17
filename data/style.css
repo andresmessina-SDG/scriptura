@@ -2537,6 +2537,19 @@ button.today-pill:active {
     font-size: 18px;
     line-height: 1.2;   /* ~1.58em on the reading serif */
 }
+.today-sheet-proofs {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+}
+.today-week-line {
+    font-size: 15px;
+    font-style: italic;
+    opacity: 0.68;
+}
+.today-verse {
+    font-size: 19px;
+    opacity: 0.78;
+}
 .today-sheet-source {
     font-size: 11.5px;
     letter-spacing: 0.08em;

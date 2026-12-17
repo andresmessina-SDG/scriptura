@@ -12010,3 +12010,72 @@ msgstr "Загрузить Daily Light on the Daily Path — чтение Пис
 #: welcome.py
 msgid "daily readings"
 msgstr "ежедневные чтения"
+
+#: today_page.py
+msgid "For prayer this week"
+msgstr "Для молитвы на этой неделе"
+
+#: today_page.py
+msgid "For the household tonight"
+msgstr "Для семьи сегодня вечером"
+
+#: today_page.py
+msgid "From the Confession"
+msgstr "Из Исповедания"
+
+#: today_page.py
+msgid "Baptist Catechism, 1695 · Question {n}"
+msgstr "Баптистский катехизис, 1695 · Вопрос {n}"
+
+#: today_page.py
+msgid "Second London Confession, 1689 · 22.7"
+msgstr "Второе Лондонское исповедание, 1689 · 22.7"
+
+#: today_page.py
+msgid "The Christian Sabbath"
+msgstr "Христианская суббота"
+
+#: today_page.py
+msgid "The Lord’s Day"
+msgstr "День Господень"
+
+#: today_page.py
+msgid "Prepare for worship · {psalm}"
+msgstr "Приготовьтесь к богослужению · {psalm}"
+
+#: today_page.py
+msgid "Psalm {n}"
+msgstr "Псалом {n}"
+
+#: today_page.py
+msgid "Or keep your plan — day {n}"
+msgstr "Или продолжите план — день {n}"
+
+#: today_page.py
+msgid "Sermon notes"
+msgstr "Заметки к проповеди"
+
+#: today_page.py
+msgid "Begin notes on today’s sermon"
+msgstr "Начать заметки к сегодняшней проповеди"
+
+#: today_page.py
+msgid "The first day of the week, on which Christ rose."
+msgstr "Первый день недели, в который воскрес Христос."
+
+#: today_page.py
+msgid "The Lord’s Day comes tomorrow."
+msgstr "День Господень — завтра."
+
+#: today_page.py
+msgid "The Lord’s Day comes on {day}, {date}."
+msgstr "День Господень — {day}, {date}."
+
+#: today_page.py
+msgctxt "date, day and month"
+msgid "{day} {month}"
+msgstr "{day} {month}"
+
+#: preferences.py
+msgid "Baptist (1689)"
+msgstr "Баптистский (1689)"

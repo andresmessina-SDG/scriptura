@@ -12014,3 +12014,72 @@ msgstr "Descargar Daily Light on the Daily Path, una lectura de la Escritura par
 #: welcome.py
 msgid "daily readings"
 msgstr "lecturas diarias"
+
+#: today_page.py
+msgid "For prayer this week"
+msgstr "Para orar esta semana"
+
+#: today_page.py
+msgid "For the household tonight"
+msgstr "Para la familia esta noche"
+
+#: today_page.py
+msgid "From the Confession"
+msgstr "De la Confesión"
+
+#: today_page.py
+msgid "Baptist Catechism, 1695 · Question {n}"
+msgstr "Catecismo Bautista, 1695 · Pregunta {n}"
+
+#: today_page.py
+msgid "Second London Confession, 1689 · 22.7"
+msgstr "Segunda Confesión de Londres, 1689 · 22.7"
+
+#: today_page.py
+msgid "The Christian Sabbath"
+msgstr "El día de reposo cristiano"
+
+#: today_page.py
+msgid "The Lord’s Day"
+msgstr "El día del Señor"
+
+#: today_page.py
+msgid "Prepare for worship · {psalm}"
+msgstr "Prepárate para el culto · {psalm}"
+
+#: today_page.py
+msgid "Psalm {n}"
+msgstr "Salmo {n}"
+
+#: today_page.py
+msgid "Or keep your plan — day {n}"
+msgstr "O sigue tu plan — día {n}"
+
+#: today_page.py
+msgid "Sermon notes"
+msgstr "Notas del sermón"
+
+#: today_page.py
+msgid "Begin notes on today’s sermon"
+msgstr "Empezar notas sobre el sermón de hoy"
+
+#: today_page.py
+msgid "The first day of the week, on which Christ rose."
+msgstr "El primer día de la semana, en que Cristo resucitó."
+
+#: today_page.py
+msgid "The Lord’s Day comes tomorrow."
+msgstr "El día del Señor es mañana."
+
+#: today_page.py
+msgid "The Lord’s Day comes on {day}, {date}."
+msgstr "El día del Señor es el {day}, {date}."
+
+#: today_page.py
+msgctxt "date, day and month"
+msgid "{day} {month}"
+msgstr "{day} de {month}"
+
+#: preferences.py
+msgid "Baptist (1689)"
+msgstr "Bautista (1689)"

@@ -1,0 +1,3436 @@
+{
+ "title": "The Baptist Catechism",
+ "edition": "A Brief Instruction in the Principles of Christian Religion, the fifth edition, London 1695 (EEBO-TCP A29458, CC0)",
+ "questions": [
+  {
+   "n": 1,
+   "q": "Who is the first and chiefest being?",
+   "a": "God is the first and chiefest being.",
+   "proofs": [
+    {
+     "book": "Isaiah",
+     "chapter": 44,
+     "verses": "6",
+     "verse": 6
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 48,
+     "verses": "12",
+     "verse": 12
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "q": "Ought every one to believe there is a God?",
+   "a": "Every one ought to believe there is a God; and it is their great sin and folly who do not.",
+   "proofs": [
+    {
+     "book": "Hebrews",
+     "chapter": 11,
+     "verses": "6",
+     "verse": 6
+    },
+    {
+     "book": "Psalms",
+     "chapter": 14,
+     "verses": "1",
+     "verse": 1
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "q": "How may we know there is a God?",
+   "a": "The light of nature in man, and the works of God plainly declare there is a God; but his Word and Spirit only, do it fully and effectually, for the salvation of sinners.",
+   "proofs": [
+    {
+     "book": "Romans",
+     "chapter": 1,
+     "verses": "19–20",
+     "verse": 19
+    },
+    {
+     "book": "Psalms",
+     "chapter": 19,
+     "verses": "1–3",
+     "verse": 1
+    },
+    {
+     "book": "Acts",
+     "chapter": 17,
+     "verses": "24",
+     "verse": 24
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 2,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "2 Timothy",
+     "chapter": 3,
+     "verses": "15–16",
+     "verse": 15
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "q": "What is the Word of God?",
+   "a": "The Holy Scriptures of the Old and New Testament are the Word of God, and the only certain rule of faith and obedience.",
+   "proofs": [
+    {
+     "book": "2 Timothy",
+     "chapter": 3,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 2,
+     "verses": "20",
+     "verse": 20
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "q": "May all men make use of the Holy Scriptures?",
+   "a": "All men are not only permitted, but commanded and exhorted, to read, hear, and understand the Holy Scriptures.",
+   "proofs": [
+    {
+     "book": "John",
+     "chapter": 5,
+     "verses": "39",
+     "verse": 39
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 17,
+     "verses": "18–19",
+     "verse": 18
+    },
+    {
+     "book": "Revelation",
+     "chapter": 1,
+     "verses": "3",
+     "verse": 3
+    },
+    {
+     "book": "Acts",
+     "chapter": 8,
+     "verses": "30",
+     "verse": 30
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "q": "What things are chiefly contained in the Holy Scriptures?",
+   "a": "The Holy Scriptures chiefly contain, what man ought to believe concerning God, and what duty God requireth of man.",
+   "proofs": [
+    {
+     "book": "2 Timothy",
+     "chapter": 1,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "2 Timothy",
+     "chapter": 3,
+     "verses": "15–16",
+     "verse": 15
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "q": "What is God?",
+   "a": "God is a Spirit, infinite, eternal, and unchangeable, in his being, wisdom, power, holiness, justice, goodness and truth.",
+   "proofs": [
+    {
+     "book": "John",
+     "chapter": 4,
+     "verses": "24",
+     "verse": 24
+    },
+    {
+     "book": "Job",
+     "chapter": 11,
+     "verses": "7–9",
+     "verse": 7
+    },
+    {
+     "book": "Psalms",
+     "chapter": 90,
+     "verses": "2",
+     "verse": 2
+    },
+    {
+     "book": "James",
+     "chapter": 1,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "Exodus",
+     "chapter": 3,
+     "verses": "14",
+     "verse": 14
+    },
+    {
+     "book": "Psalms",
+     "chapter": 147,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "Revelation",
+     "chapter": 4,
+     "verses": "8",
+     "verse": 8
+    },
+    {
+     "book": "Revelation",
+     "chapter": 15,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Exodus",
+     "chapter": 34,
+     "verses": "6–7",
+     "verse": 6
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "q": "Are there more gods than one?",
+   "a": "There is but one only, the living and true God.",
+   "proofs": [
+    {
+     "book": "Deuteronomy",
+     "chapter": 6,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Jeremiah",
+     "chapter": 10,
+     "verses": "10",
+     "verse": 10
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "q": "How many persons are there in the Godhead?",
+   "a": "There are three persons in the Godhead, the Father, the Son, and the Holy Spirit; and these three are one God, the same in essence, equal in power and glory.",
+   "proofs": [
+    {
+     "book": "1 John",
+     "chapter": 5,
+     "verses": "7",
+     "verse": 7
+    },
+    {
+     "book": "Matthew",
+     "chapter": 28,
+     "verses": "19",
+     "verse": 19
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "q": "What are the decrees of God?",
+   "a": "The decrees of God are, his eternal purpose according to the counsel of his will, whereby, for his own glory, he hath foreordained whatsoever comes to pass.",
+   "proofs": [
+    {
+     "book": "Ephesians",
+     "chapter": 1,
+     "verses": "4, 11",
+     "verse": 4
+    },
+    {
+     "book": "Romans",
+     "chapter": 9,
+     "verses": "22–23",
+     "verse": 22
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "q": "How doth God execute his decrees?",
+   "a": "God executeth his decrees in the works of creation and providence.",
+   "proofs": []
+  },
+  {
+   "n": 12,
+   "q": "What is the work of creation?",
+   "a": "The work of creation, is God's making all things of nothing, by the word of his power, in the space of six days, and all very good.",
+   "proofs": [
+    {
+     "book": "Genesis",
+     "chapter": 1,
+     "verses": "",
+     "verse": 1
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 11,
+     "verses": "3",
+     "verse": 3
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "q": "How did God create man?",
+   "a": "God created man, male and female, after his own image, in knowledg, righteousness and holiness, with dominion over the creatures.",
+   "proofs": [
+    {
+     "book": "Genesis",
+     "chapter": 1,
+     "verses": "26–28",
+     "verse": 26
+    },
+    {
+     "book": "Colossians",
+     "chapter": 3,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 4,
+     "verses": "24",
+     "verse": 24
+    }
+   ]
+  },
+  {
+   "n": 14,
+   "q": "What are God's works of providence?",
+   "a": "God's works of providence, are his most holy, wise, and powerful preserving, and governing all his creatures, and all their actions.",
+   "proofs": [
+    {
+     "book": "Psalms",
+     "chapter": 145,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "Psalms",
+     "chapter": 104,
+     "verses": "24",
+     "verse": 24
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 28,
+     "verses": "29",
+     "verse": 29
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 1,
+     "verses": "3",
+     "verse": 3
+    },
+    {
+     "book": "Psalms",
+     "chapter": 103,
+     "verses": "19",
+     "verse": 19
+    },
+    {
+     "book": "Matthew",
+     "chapter": 10,
+     "verses": "29–31",
+     "verse": 29
+    }
+   ]
+  },
+  {
+   "n": 15,
+   "q": "What special act of providence did God exercise towards man in the estate wherein he was created?",
+   "a": "When God had created man, he entred into a covenant of life with him, upon condition of perfect obedience: forbidding him to eat of the tree of the knowledg of good and evil, upon pain of death.",
+   "proofs": [
+    {
+     "book": "Galatians",
+     "chapter": 3,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "Genesis",
+     "chapter": 2,
+     "verses": "17",
+     "verse": 17
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "q": "Did our first parents continue in the estate wherein they were created?",
+   "a": "Our first parents being left to the freedom of their own will, fell from the estate wherein they were created, by sinning against God.",
+   "proofs": [
+    {
+     "book": "Genesis",
+     "chapter": 3,
+     "verses": "6–8, 13",
+     "verse": 6
+    },
+    {
+     "book": "Ecclesiastes",
+     "chapter": 7,
+     "verses": "29",
+     "verse": 29
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "q": "What is sin?",
+   "a": "Sin is any want of conformity unto, or transgression of the law of God.",
+   "proofs": [
+    {
+     "book": "1 John",
+     "chapter": 3,
+     "verses": "4",
+     "verse": 4
+    }
+   ]
+  },
+  {
+   "n": 18,
+   "q": "What was the sin whereby our first parents fell from the estate wherein they were created?",
+   "a": "The sin whereby our first parents fell from the estate wherein they were created, was their eating the forbidden fruit.",
+   "proofs": [
+    {
+     "book": "Genesis",
+     "chapter": 3,
+     "verses": "6, 12",
+     "verse": 6
+    }
+   ]
+  },
+  {
+   "n": 19,
+   "q": "Did all mankind fall in Adam's first transgression?",
+   "a": "The covenant being made with Adam, not only for himself, but for his posterity, all mankind descending from him by ordinary generation, sinned in him, and fell with him in his first transgression.",
+   "proofs": [
+    {
+     "book": "Genesis",
+     "chapter": 2,
+     "verses": "16–17",
+     "verse": 16
+    },
+    {
+     "book": "Romans",
+     "chapter": 5,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 15,
+     "verses": "21–22",
+     "verse": 21
+    }
+   ]
+  },
+  {
+   "n": 20,
+   "q": "Into what estate did the fall bring mankind?",
+   "a": "The fall brought mankind into an estate of sin and misery.",
+   "proofs": [
+    {
+     "book": "Romans",
+     "chapter": 5,
+     "verses": "12",
+     "verse": 12
+    }
+   ]
+  },
+  {
+   "n": 21,
+   "q": "Wherein consists the sinfulness of that estate whereinto man fell?",
+   "a": "The sinfulness of that estate whereinto man fell, consists in the guilt of Adam's first sin, the want of original righteousness, and the corruption of his whole nature, which is commonly called original sin; together with all actual transgressions which proceed from it.",
+   "proofs": [
+    {
+     "book": "Romans",
+     "chapter": 5,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 2,
+     "verses": "1–3",
+     "verse": 1
+    },
+    {
+     "book": "James",
+     "chapter": 1,
+     "verses": "14–15",
+     "verse": 14
+    },
+    {
+     "book": "Matthew",
+     "chapter": 15,
+     "verses": "19",
+     "verse": 19
+    }
+   ]
+  },
+  {
+   "n": 22,
+   "q": "What is the misery of that estate whereinto man fell?",
+   "a": "All mankind by their fall lost communion with God, are under his wrath and curse; and so made liable to all miseries in this life, to death it self, and to the pains of hell for ever.",
+   "proofs": [
+    {
+     "book": "Genesis",
+     "chapter": 3,
+     "verses": "8, 10, 24",
+     "verse": 8
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 2,
+     "verses": "2–3",
+     "verse": 2
+    },
+    {
+     "book": "Galatians",
+     "chapter": 3,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "Lamentations",
+     "chapter": 3,
+     "verses": "39",
+     "verse": 39
+    },
+    {
+     "book": "Romans",
+     "chapter": 6,
+     "verses": "23",
+     "verse": 23
+    },
+    {
+     "book": "Matthew",
+     "chapter": 25,
+     "verses": "41, 46",
+     "verse": 41
+    }
+   ]
+  },
+  {
+   "n": 23,
+   "q": "Did God leave all mankind to perish in the estate of sin and misery?",
+   "a": "God, having out of his meer good pleasure, from all eternity, elected some to everlasting life, did enter into a covenant of grace, to deliver them out of the estate of sin and misery, and to bring them into an estate of salvation by a Redeemer.",
+   "proofs": [
+    {
+     "book": "Ephesians",
+     "chapter": 1,
+     "verses": "4–5",
+     "verse": 4
+    },
+    {
+     "book": "Romans",
+     "chapter": 3,
+     "verses": "20–22",
+     "verse": 20
+    },
+    {
+     "book": "Galatians",
+     "chapter": 3,
+     "verses": "21–22",
+     "verse": 21
+    }
+   ]
+  },
+  {
+   "n": 24,
+   "q": "Who is the Redeemer of God's elect?",
+   "a": "The only Redeemer of God's elect, is the Lord Jesus Christ; who being the eternal Son of God, became man, and so was; and continueth to be God and man, in two distinct natures, and one person for ever.",
+   "proofs": [
+    {
+     "book": "1 Timothy",
+     "chapter": 2,
+     "verses": "5–6",
+     "verse": 5
+    },
+    {
+     "book": "John",
+     "chapter": 1,
+     "verses": "14",
+     "verse": 14
+    },
+    {
+     "book": "Galatians",
+     "chapter": 4,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Romans",
+     "chapter": 9,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "Luke",
+     "chapter": 1,
+     "verses": "35",
+     "verse": 35
+    },
+    {
+     "book": "Colossians",
+     "chapter": 2,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 7,
+     "verses": "24–25",
+     "verse": 24
+    }
+   ]
+  },
+  {
+   "n": 25,
+   "q": "How did Christ, being the Son of God, become man?",
+   "a": "Christ the Son of God became man, by taking to himself a true body, and a reasonable soul; being conceived by the power of the Holy Spirit in the womb of the virgin Mary, and born of her, yet without sin.",
+   "proofs": [
+    {
+     "book": "Hebrews",
+     "chapter": 2,
+     "verses": "14, 16",
+     "verse": 14
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 10,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "Matthew",
+     "chapter": 26,
+     "verses": "38",
+     "verse": 38
+    },
+    {
+     "book": "Luke",
+     "chapter": 1,
+     "verses": "27, 31, 34–35, 42",
+     "verse": 27
+    },
+    {
+     "book": "Galatians",
+     "chapter": 4,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 4,
+     "verses": "15",
+     "verse": 15
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 7,
+     "verses": "26",
+     "verse": 26
+    }
+   ]
+  },
+  {
+   "n": 26,
+   "q": "What offices doth Christ execute as our Redeemer?",
+   "a": "Christ as our Redeemer executeth the offices of a prophet, of a priest, and of a king, both in his estate of humiliation and exaltation.",
+   "proofs": [
+    {
+     "book": "Acts",
+     "chapter": 3,
+     "verses": "22",
+     "verse": 22
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 12,
+     "verses": "25",
+     "verse": 25
+    },
+    {
+     "book": "2 Corinthians",
+     "chapter": 13,
+     "verses": "3",
+     "verse": 3
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 5,
+     "verses": "5–7",
+     "verse": 5
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 7,
+     "verses": "25",
+     "verse": 25
+    },
+    {
+     "book": "Psalms",
+     "chapter": 2,
+     "verses": "6",
+     "verse": 6
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 9,
+     "verses": "6–7",
+     "verse": 6
+    },
+    {
+     "book": "Matthew",
+     "chapter": 21,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "Psalms",
+     "chapter": 2,
+     "verses": "8–11",
+     "verse": 8
+    }
+   ]
+  },
+  {
+   "n": 27,
+   "q": "How doth Christ execute the office of a prophet?",
+   "a": "Christ executeth the office of a prophet, in revealing to us, by his Word and Spirit, the will of God for our salvation.",
+   "proofs": [
+    {
+     "book": "John",
+     "chapter": 1,
+     "verses": "18",
+     "verse": 18
+    },
+    {
+     "book": "1 Peter",
+     "chapter": 1,
+     "verses": "10–12",
+     "verse": 10
+    },
+    {
+     "book": "John",
+     "chapter": 15,
+     "verses": "15",
+     "verse": 15
+    },
+    {
+     "book": "John",
+     "chapter": 20,
+     "verses": "31",
+     "verse": 31
+    }
+   ]
+  },
+  {
+   "n": 28,
+   "q": "How doth Christ execute the office of a priest?",
+   "a": "Christ executeth the office of a priest, in his once offering up of himself a sacrifice to satisfy divine justice, and reconcile us to God, and in making continual intercession for us.",
+   "proofs": [
+    {
+     "book": "Hebrews",
+     "chapter": 9,
+     "verses": "14, 28",
+     "verse": 14
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 2,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 7,
+     "verses": "24–25",
+     "verse": 24
+    }
+   ]
+  },
+  {
+   "n": 29,
+   "q": "How doth Christ execute the office of a king?",
+   "a": "Christ executeth the office of a king, in subduing us to himself in ruling, and defending us, and in restraining and conquering all his and our enemies.",
+   "proofs": [
+    {
+     "book": "Acts",
+     "chapter": 15,
+     "verses": "14–16",
+     "verse": 14
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 33,
+     "verses": "22",
+     "verse": 22
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 32,
+     "verses": "1–2",
+     "verse": 1
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 15,
+     "verses": "25",
+     "verse": 25
+    },
+    {
+     "book": "Psalms",
+     "chapter": 110,
+     "verses": "",
+     "verse": 1
+    }
+   ]
+  },
+  {
+   "n": 30,
+   "q": "Wherein did Christ's humiliation consist?",
+   "a": "Christ's humiliation consisted in his being born, and that in a low condition; made under the law, undergoing the miseries of this life, the wrath of God, and the cursed death of the cross; in being buried, and continuing under the power of death for a time.",
+   "proofs": [
+    {
+     "book": "Luke",
+     "chapter": 2,
+     "verses": "7",
+     "verse": 7
+    },
+    {
+     "book": "Galatians",
+     "chapter": 4,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 12,
+     "verses": "2–3",
+     "verse": 2
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 53,
+     "verses": "2–3",
+     "verse": 2
+    },
+    {
+     "book": "Luke",
+     "chapter": 22,
+     "verses": "44",
+     "verse": 44
+    },
+    {
+     "book": "Matthew",
+     "chapter": 27,
+     "verses": "46",
+     "verse": 46
+    },
+    {
+     "book": "Philippians",
+     "chapter": 2,
+     "verses": "8",
+     "verse": 8
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 15,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "24–27, 31",
+     "verse": 24
+    },
+    {
+     "book": "Matthew",
+     "chapter": 12,
+     "verses": "40",
+     "verse": 40
+    }
+   ]
+  },
+  {
+   "n": 31,
+   "q": "Wherein consisteth Christ's exaltation?",
+   "a": "Christ's exaltation consisteth in his rising again from the dead on the third day, in ascending up into heaven in sitting at the right hand of God the Father, and in coming to judg the world at the last day.",
+   "proofs": [
+    {
+     "book": "1 Corinthians",
+     "chapter": 15,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Mark",
+     "chapter": 16,
+     "verses": "19",
+     "verse": 19
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 1,
+     "verses": "20",
+     "verse": 20
+    },
+    {
+     "book": "Acts",
+     "chapter": 1,
+     "verses": "11",
+     "verse": 11
+    },
+    {
+     "book": "Acts",
+     "chapter": 17,
+     "verses": "31",
+     "verse": 31
+    }
+   ]
+  },
+  {
+   "n": 32,
+   "q": "How are we made partakers of the redemption purchased by Christ?",
+   "a": "We are made partakers of the redemption purchased by Christ, by the effectual application of it to us by his Holy Spirit.",
+   "proofs": [
+    {
+     "book": "John",
+     "chapter": 1,
+     "verses": "11–12",
+     "verse": 11
+    },
+    {
+     "book": "Titus",
+     "chapter": 3,
+     "verses": "5–6",
+     "verse": 5
+    }
+   ]
+  },
+  {
+   "n": 33,
+   "q": "How doth the Spirit apply to us the redemption purchased by Christ?",
+   "a": "The Spirit applieth to us the redemption purchased by Christ, by working faith in us, and thereby uniting us to Christ, in our effectual calling.",
+   "proofs": [
+    {
+     "book": "Ephesians",
+     "chapter": 1,
+     "verses": "13–14",
+     "verse": 13
+    },
+    {
+     "book": "John",
+     "chapter": 6,
+     "verses": "37, 39",
+     "verse": 37
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 2,
+     "verses": "8",
+     "verse": 8
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 3,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 1,
+     "verses": "9",
+     "verse": 9
+    }
+   ]
+  },
+  {
+   "n": 34,
+   "q": "What is effectual calling?",
+   "a": "Effectual calling, is the work of God's Spirit, whereby, convincing us of our sin and misery, enlightning our minds in the knowledg of Christ, and renewing our wills, he doth perswade and enable us to imbrace Jesus Christ freely offered to us in the gospel.",
+   "proofs": [
+    {
+     "book": "2 Timothy",
+     "chapter": 1,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "2 Thessalonians",
+     "chapter": 2,
+     "verses": "13–14",
+     "verse": 13
+    },
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "37",
+     "verse": 37
+    },
+    {
+     "book": "Acts",
+     "chapter": 26,
+     "verses": "18",
+     "verse": 18
+    },
+    {
+     "book": "Ezekiel",
+     "chapter": 36,
+     "verses": "26–27",
+     "verse": 26
+    },
+    {
+     "book": "John",
+     "chapter": 6,
+     "verses": "44–45",
+     "verse": 44
+    },
+    {
+     "book": "Philippians",
+     "chapter": 2,
+     "verses": "13",
+     "verse": 13
+    }
+   ]
+  },
+  {
+   "n": 35,
+   "q": "What benefits do they that are effectually called, partake of in this life?",
+   "a": "They that are effectually called, do in this life partake of justification, adoption, sanctification, and the several benefits which in this life do either accompany or flow from them.",
+   "proofs": [
+    {
+     "book": "Romans",
+     "chapter": 8,
+     "verses": "30",
+     "verse": 30
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 1,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 1,
+     "verses": "30",
+     "verse": 30
+    }
+   ]
+  },
+  {
+   "n": 36,
+   "q": "What is justification?",
+   "a": "Justification is an act of God's free grace, wherein he pardoneth all our sins, and accepteth us as righteous in his sight, only for the righteousness of Christ imputed to us, and received by faith alone.",
+   "proofs": [
+    {
+     "book": "Romans",
+     "chapter": 3,
+     "verses": "24–25",
+     "verse": 24
+    },
+    {
+     "book": "Romans",
+     "chapter": 4,
+     "verses": "6–8",
+     "verse": 6
+    },
+    {
+     "book": "2 Corinthians",
+     "chapter": 5,
+     "verses": "19, 21",
+     "verse": 19
+    },
+    {
+     "book": "Romans",
+     "chapter": 5,
+     "verses": "17–19",
+     "verse": 17
+    },
+    {
+     "book": "Galatians",
+     "chapter": 2,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Philippians",
+     "chapter": 3,
+     "verses": "9",
+     "verse": 9
+    }
+   ]
+  },
+  {
+   "n": 37,
+   "q": "What is adoption?",
+   "a": "Adoption is an act of God's free grace, whereby we are received into the number, and have a right to all the privileges of the sons of God.",
+   "proofs": [
+    {
+     "book": "1 John",
+     "chapter": 3,
+     "verses": "1",
+     "verse": 1
+    },
+    {
+     "book": "John",
+     "chapter": 1,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "Romans",
+     "chapter": 8,
+     "verses": "14",
+     "verse": 14
+    }
+   ]
+  },
+  {
+   "n": 38,
+   "q": "What is sanctification?",
+   "a": "Sanctification is the work of God's free grace, whereby we are renewed in the whole man after the image of God, and are enabled more and more to die unto sin, and live unto righteousness.",
+   "proofs": [
+    {
+     "book": "2 Thessalonians",
+     "chapter": 2,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 4,
+     "verses": "23–24",
+     "verse": 23
+    },
+    {
+     "book": "Romans",
+     "chapter": 6,
+     "verses": "4, 6",
+     "verse": 4
+    }
+   ]
+  },
+  {
+   "n": 39,
+   "q": "What are the benefits which in this life do accompany or flow from justification, adoption, and sanctification?",
+   "a": "The benefits which in this life do accompany or flow from justification, adoption, and sanctification, are assurance of God's love, peace of conscience, joy in the Holy Spirit, increase of grace, and perseverance therein to the end.",
+   "proofs": [
+    {
+     "book": "Romans",
+     "chapter": 5,
+     "verses": "1–2, 5",
+     "verse": 1
+    },
+    {
+     "book": "Romans",
+     "chapter": 14,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "Proverbs",
+     "chapter": 4,
+     "verses": "18",
+     "verse": 18
+    },
+    {
+     "book": "1 John",
+     "chapter": 5,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "1 Peter",
+     "chapter": 1,
+     "verses": "5",
+     "verse": 5
+    }
+   ]
+  },
+  {
+   "n": 40,
+   "q": "What benefits do believers receive from Christ at their death?",
+   "a": "The souls of believers are at their death made perfect in holiness, and do immediately pass into glory: and their bodies being still united to Christ, do rest in their graves till the resurrection.",
+   "proofs": [
+    {
+     "book": "Hebrews",
+     "chapter": 12,
+     "verses": "23",
+     "verse": 23
+    },
+    {
+     "book": "2 Corinthians",
+     "chapter": 5,
+     "verses": "1, 6, 8",
+     "verse": 1
+    },
+    {
+     "book": "Philippians",
+     "chapter": 1,
+     "verses": "23",
+     "verse": 23
+    },
+    {
+     "book": "Luke",
+     "chapter": 23,
+     "verses": "43",
+     "verse": 43
+    },
+    {
+     "book": "1 Thessalonians",
+     "chapter": 4,
+     "verses": "14",
+     "verse": 14
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 57,
+     "verses": "2",
+     "verse": 2
+    },
+    {
+     "book": "Job",
+     "chapter": 19,
+     "verses": "26–27",
+     "verse": 26
+    }
+   ]
+  },
+  {
+   "n": 41,
+   "q": "What benefits do believers receive from Christ at the resurrection?",
+   "a": "At the resurrection believers being raised up in glory, shall be openly acknowledged, and acquitted in the day of judgment, and made perfectly blessed, both in soul and body, in the full enjoyment of God, to all eternity.",
+   "proofs": [
+    {
+     "book": "1 Corinthians",
+     "chapter": 15,
+     "verses": "43",
+     "verse": 43
+    },
+    {
+     "book": "Matthew",
+     "chapter": 25,
+     "verses": "23",
+     "verse": 23
+    },
+    {
+     "book": "Matthew",
+     "chapter": 10,
+     "verses": "32",
+     "verse": 32
+    },
+    {
+     "book": "1 John",
+     "chapter": 3,
+     "verses": "2",
+     "verse": 2
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 13,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "1 Thessalonians",
+     "chapter": 4,
+     "verses": "17–18",
+     "verse": 17
+    }
+   ]
+  },
+  {
+   "n": 42,
+   "q": "But what shall be done to the wicked at their death?",
+   "a": "The souls of the wicked shall at their death be cast into the torments of hell, and their bodies lie in their graves, till the resurrection and judgment of the great day.",
+   "proofs": [
+    {
+     "book": "Luke",
+     "chapter": 16,
+     "verses": "23–24",
+     "verse": 23
+    },
+    {
+     "book": "Acts",
+     "chapter": 1,
+     "verses": "25",
+     "verse": 25
+    },
+    {
+     "book": "1 Peter",
+     "chapter": 3,
+     "verses": "19",
+     "verse": 19
+    },
+    {
+     "book": "Psalms",
+     "chapter": 49,
+     "verses": "14",
+     "verse": 14
+    }
+   ]
+  },
+  {
+   "n": 43,
+   "q": "What shall be done to the wicked at the day of judgment?",
+   "a": "At the day of judgment the bodies of the wicked being raised out of their graves, shall be sentenced together with their souls, to unspeakable torments, with the devil and his angels for ever.",
+   "proofs": [
+    {
+     "book": "John",
+     "chapter": 5,
+     "verses": "28–29",
+     "verse": 28
+    },
+    {
+     "book": "Matthew",
+     "chapter": 25,
+     "verses": "41, 46",
+     "verse": 41
+    },
+    {
+     "book": "2 Thessalonians",
+     "chapter": 1,
+     "verses": "8–9",
+     "verse": 8
+    }
+   ]
+  },
+  {
+   "n": 44,
+   "q": "What is the duty which God requireth of man?",
+   "a": "The duty which God requireth of man, is obedience to his revealed will.",
+   "proofs": [
+    {
+     "book": "Micah",
+     "chapter": 6,
+     "verses": "8",
+     "verse": 8
+    },
+    {
+     "book": "1 Samuel",
+     "chapter": 15,
+     "verses": "22",
+     "verse": 22
+    }
+   ]
+  },
+  {
+   "n": 45,
+   "q": "What did God at first reveal to man for the rule of his obedience?",
+   "a": "The rule which God at first revealed to man for his obedience, was the moral law.",
+   "proofs": [
+    {
+     "book": "Romans",
+     "chapter": 2,
+     "verses": "14–15",
+     "verse": 14
+    },
+    {
+     "book": "Romans",
+     "chapter": 10,
+     "verses": "5",
+     "verse": 5
+    }
+   ]
+  },
+  {
+   "n": 46,
+   "q": "Where is the moral law summarily comprehended?",
+   "a": "The moral law is summarily comprehended in the Ten Commandments.",
+   "proofs": [
+    {
+     "book": "Deuteronomy",
+     "chapter": 10,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Matthew",
+     "chapter": 19,
+     "verses": "17",
+     "verse": 17
+    }
+   ]
+  },
+  {
+   "n": 47,
+   "q": "What is the sum of the Ten Commandments?",
+   "a": "The sum of the Ten Commandments is, to love the Lord our God, with all our heart, with all our soul, with all our strength, and with all our mind; and our neighbour as our selves.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 22,
+     "verses": "37–40",
+     "verse": 37
+    }
+   ]
+  },
+  {
+   "n": 48,
+   "q": "What is the preface to the Ten Commandments?",
+   "a": "The preface to the Ten Commandments, is in these words, [I am the Lord thy God, which have brought thee out of the land of Egypt, out of the house of bondage].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "2",
+     "verse": 2
+    }
+   ]
+  },
+  {
+   "n": 49,
+   "q": "What doth the preface to the Ten Commandments teach us?",
+   "a": "The preface to the Ten Commandments teacheth us, that because God is the LORD, and our God, and Redeemer, therefore we are bound to keep all his commandments.",
+   "proofs": [
+    {
+     "book": "Luke",
+     "chapter": 1,
+     "verses": "74–75",
+     "verse": 74
+    },
+    {
+     "book": "1 Peter",
+     "chapter": 1,
+     "verses": "15–19",
+     "verse": 15
+    }
+   ]
+  },
+  {
+   "n": 50,
+   "q": "Which is the first commandment?",
+   "a": "The first commandment is, [Thou shalt have no other gods before me].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "3",
+     "verse": 3
+    }
+   ]
+  },
+  {
+   "n": 51,
+   "q": "What is required in the first commandment?",
+   "a": "The first commandment requireth us, to know and acknowledg God to be the only true God, and our God; and to worship and glorify him accordingly.",
+   "proofs": [
+    {
+     "book": "1 Chronicles",
+     "chapter": 28,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 26,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "Matthew",
+     "chapter": 4,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "Psalms",
+     "chapter": 29,
+     "verses": "2",
+     "verse": 2
+    }
+   ]
+  },
+  {
+   "n": 52,
+   "q": "What is forbidden in the first commandment?",
+   "a": "The first commandment forbiddeth the denying, or not worshipping and glorifying the true God, as God, and our God and the giving that worship and glory to any other, which is due unto him alone.",
+   "proofs": [
+    {
+     "book": "Psalms",
+     "chapter": 14,
+     "verses": "1",
+     "verse": 1
+    },
+    {
+     "book": "Romans",
+     "chapter": 1,
+     "verses": "21",
+     "verse": 21
+    },
+    {
+     "book": "Psalms",
+     "chapter": 81,
+     "verses": "10–11",
+     "verse": 10
+    },
+    {
+     "book": "Romans",
+     "chapter": 1,
+     "verses": "25–26",
+     "verse": 25
+    }
+   ]
+  },
+  {
+   "n": 53,
+   "q": "What are we specially taught by these words [before me] in the first commandment?",
+   "a": "These words [before me] in the first commandment, teach us, that God who seeth all things, taketh notice of, and is much displeased with the sin of having any other god.",
+   "proofs": [
+    {
+     "book": "Ezekiel",
+     "chapter": 8,
+     "verses": "5",
+     "verse": 5
+    }
+   ]
+  },
+  {
+   "n": 54,
+   "q": "Which is the second commandment?",
+   "a": "The second commandment is, [Thou shalt not make unto thee any graven image, or any likeness of any thing that is in heaven above, or that is in the earth beneath, or that is in the water under the earth; thou shalt not bow down thy self to them, nor serve them: for I the LORD thy God am a jealous God, visiting the iniquity of the fathers upon the children, unto the third and fourth generation of them that hate me; and shewing mercy unto thousands of them that love me and keep my commandments].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "4–6",
+     "verse": 4
+    }
+   ]
+  },
+  {
+   "n": 55,
+   "q": "What is required in the second commandment?",
+   "a": "The second commandment requireth, the receiving, observing, and keeping pure and entire all such religious worship and ordinances, as God hath appointed in his Word.",
+   "proofs": [
+    {
+     "book": "Deuteronomy",
+     "chapter": 32,
+     "verses": "46",
+     "verse": 46
+    },
+    {
+     "book": "Matthew",
+     "chapter": 28,
+     "verses": "20",
+     "verse": 20
+    },
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "42",
+     "verse": 42
+    }
+   ]
+  },
+  {
+   "n": 56,
+   "q": "What is forbidden in the second commandment?",
+   "a": "The second commandment forbiddeth the worshipping of God by images, or any other way not appointed in his Word.",
+   "proofs": [
+    {
+     "book": "Deuteronomy",
+     "chapter": 4,
+     "verses": "15–19",
+     "verse": 15
+    },
+    {
+     "book": "Exodus",
+     "chapter": 32,
+     "verses": "5, 8",
+     "verse": 5
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 12,
+     "verses": "31–32",
+     "verse": 31
+    }
+   ]
+  },
+  {
+   "n": 57,
+   "q": "What are the reasons annexed to the second commandment?",
+   "a": "The reasons annexed to the second commandment are, God's soveraignty over us, his propriety in us, and the zeal he hath to his own worship.",
+   "proofs": [
+    {
+     "book": "Psalms",
+     "chapter": 95,
+     "verses": "2–3, 6",
+     "verse": 2
+    },
+    {
+     "book": "Psalms",
+     "chapter": 45,
+     "verses": "11",
+     "verse": 11
+    },
+    {
+     "book": "Exodus",
+     "chapter": 34,
+     "verses": "13–14",
+     "verse": 13
+    }
+   ]
+  },
+  {
+   "n": 58,
+   "q": "Which is the third commandment?",
+   "a": "The third commandment is, [Thou shalt not take the name of the Lord thy God in vain; for the Lord will not hold him guiltless that taketh his name in vain].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "7",
+     "verse": 7
+    }
+   ]
+  },
+  {
+   "n": 59,
+   "q": "What is required in the third commandment?",
+   "a": "The third commandment requireth, the holy and reverent use of God's names, titles, attributes ordinances Word, and works.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 28,
+     "verses": "58",
+     "verse": 58
+    },
+    {
+     "book": "Psalms",
+     "chapter": 68,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Revelation",
+     "chapter": 15,
+     "verses": "3–4",
+     "verse": 3
+    },
+    {
+     "book": "Malachi",
+     "chapter": 1,
+     "verses": "11, 14",
+     "verse": 11
+    },
+    {
+     "book": "Psalms",
+     "chapter": 138,
+     "verses": "1–2",
+     "verse": 1
+    },
+    {
+     "book": "Job",
+     "chapter": 36,
+     "verses": "24",
+     "verse": 24
+    }
+   ]
+  },
+  {
+   "n": 60,
+   "q": "What is forbidden in the third commandment?",
+   "a": "The third commandment forbiddeth all profaning and abusing of any thing, whereby God makes himself known.",
+   "proofs": [
+    {
+     "book": "Malachi",
+     "chapter": 1,
+     "verses": "6–7, 12",
+     "verse": 6
+    },
+    {
+     "book": "Malachi",
+     "chapter": 2,
+     "verses": "2",
+     "verse": 2
+    },
+    {
+     "book": "Malachi",
+     "chapter": 3,
+     "verses": "14",
+     "verse": 14
+    }
+   ]
+  },
+  {
+   "n": 61,
+   "q": "What is the reason annexed to the third commandment?",
+   "a": "The reason annexed to the third commandment, is, that however the breakers of this commandment may escape punishment from men, yet the Lord our God will not suffer them to escape his righteous judgment.",
+   "proofs": [
+    {
+     "book": "1 Samuel",
+     "chapter": 2,
+     "verses": "12, 17, 22, 24, 29",
+     "verse": 12
+    },
+    {
+     "book": "1 Samuel",
+     "chapter": 3,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 28,
+     "verses": "58–59",
+     "verse": 58
+    }
+   ]
+  },
+  {
+   "n": 62,
+   "q": "Which is the fourth commandment?",
+   "a": "The fourth commandment is, [Remember the Sabbath day to keep it holy: six days shalt thou labour and do all thy work; but the seventh day is the Sabbath of the LORD thy God, in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy man-servant, nor thy maid-servant, nor thy cattel, nor thy stranger that is within thy gates: for in six days the LORD made heaven and earth, the sea, and all that in them is, and rested the seventh day; wherefore the LORD blessed the Sabbath day, and hallowed it].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "8–11",
+     "verse": 8
+    }
+   ]
+  },
+  {
+   "n": 63,
+   "q": "What is required in the fourth commandment?",
+   "a": "The fourth commandment requireth the keeping holy to God one whole day in seven, to be a Sabbath to himself.",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "8–11",
+     "verse": 8
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 5,
+     "verses": "12–14",
+     "verse": 12
+    }
+   ]
+  },
+  {
+   "n": 64,
+   "q": "Which day of the seven hath God appointed to be the weekly Sabbath?",
+   "a": "Before the resurrection of Christ, God appointed the seventh day of the week to be the weekly Sabbath, and the first day of the week ever since, to continue to the end of the world, which is the christian Sabbath.",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "8–11",
+     "verse": 8
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 5,
+     "verses": "12–14",
+     "verse": 12
+    },
+    {
+     "book": "Psalms",
+     "chapter": 118,
+     "verses": "24",
+     "verse": 24
+    },
+    {
+     "book": "Matthew",
+     "chapter": 28,
+     "verses": "1",
+     "verse": 1
+    },
+    {
+     "book": "Mark",
+     "chapter": 2,
+     "verses": "27–28",
+     "verse": 27
+    },
+    {
+     "book": "Mark",
+     "chapter": 16,
+     "verses": "2",
+     "verse": 2
+    },
+    {
+     "book": "Luke",
+     "chapter": 24,
+     "verses": "1, 30–36",
+     "verse": 1
+    },
+    {
+     "book": "John",
+     "chapter": 20,
+     "verses": "1, 19–21, 26",
+     "verse": 1
+    },
+    {
+     "book": "Acts",
+     "chapter": 1,
+     "verses": "3",
+     "verse": 3
+    },
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "1–2",
+     "verse": 1
+    },
+    {
+     "book": "Acts",
+     "chapter": 20,
+     "verses": "7",
+     "verse": 7
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 16,
+     "verses": "1–2",
+     "verse": 1
+    },
+    {
+     "book": "Revelation",
+     "chapter": 1,
+     "verses": "10",
+     "verse": 10
+    }
+   ]
+  },
+  {
+   "n": 65,
+   "q": "How is the Sabbath to be sanctified?",
+   "a": "The Sabbath is to be sanctified by a holy resting all that day, even from such worldly employments and recreations as are lawful on other days; and spending the whole time in the publick and private exercises of God's worship, except so much as is to be taken up in the works of necessity and mercy.",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "8, 10",
+     "verse": 8
+    },
+    {
+     "book": "Exodus",
+     "chapter": 16,
+     "verses": "25–28",
+     "verse": 25
+    },
+    {
+     "book": "Nehemiah",
+     "chapter": 13,
+     "verses": "15–19, 21–22",
+     "verse": 15
+    },
+    {
+     "book": "Luke",
+     "chapter": 4,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Acts",
+     "chapter": 20,
+     "verses": "7",
+     "verse": 7
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 66,
+     "verses": "23",
+     "verse": 23
+    },
+    {
+     "book": "Matthew",
+     "chapter": 12,
+     "verses": "1–13",
+     "verse": 1
+    }
+   ]
+  },
+  {
+   "n": 66,
+   "q": "What is forbidden in the fourth commandment?",
+   "a": "The fourth commandment forbiddeth the omission or careless performance of the duties required, and the profaning the day by idleness or doing that which is in it self sinful; or by unnecessary thoughts, words, or works about worldly employments or recreations.",
+   "proofs": [
+    {
+     "book": "Ezekiel",
+     "chapter": 22,
+     "verses": "26",
+     "verse": 26
+    },
+    {
+     "book": "Amos",
+     "chapter": 8,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "Malachi",
+     "chapter": 1,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "Acts",
+     "chapter": 20,
+     "verses": "7, 9",
+     "verse": 7
+    },
+    {
+     "book": "Ezekiel",
+     "chapter": 23,
+     "verses": "38",
+     "verse": 38
+    },
+    {
+     "book": "Jeremiah",
+     "chapter": 17,
+     "verses": "24–27",
+     "verse": 24
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 58,
+     "verses": "13",
+     "verse": 13
+    }
+   ]
+  },
+  {
+   "n": 67,
+   "q": "What are the reasons annexed to the fourth commandment?",
+   "a": "The reasons annexed to the fourth commandment, are God's allowing us six days of the week for our own lawful employments, his challenging a special propriety in a seventh, his own example, and his blessing the Sabbath day.",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "11",
+     "verse": 11
+    }
+   ]
+  },
+  {
+   "n": 68,
+   "q": "Which is the fifth commandment?",
+   "a": "The fifth commandment is, [Honour thy father and thy mother; that thy days may be long upon the land which the LORD thy God giveth thee].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "12",
+     "verse": 12
+    }
+   ]
+  },
+  {
+   "n": 69,
+   "q": "What is required in the fifth commandment?",
+   "a": "The fifth commandment requireth the preserving the honour, and performing the duties belonging to every one in their several places and relations, as superiours, inferiours, or equals.",
+   "proofs": [
+    {
+     "book": "Ephesians",
+     "chapter": 5,
+     "verses": "21",
+     "verse": 21
+    },
+    {
+     "book": "1 Peter",
+     "chapter": 2,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "Romans",
+     "chapter": 12,
+     "verses": "10",
+     "verse": 10
+    }
+   ]
+  },
+  {
+   "n": 70,
+   "q": "What is forbidden in the fifth commandment?",
+   "a": "The fifth commandment forbiddeth the neglecting of, or doing any thing against the honour and duty which belongeth to every one in their several places and relations.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 15,
+     "verses": "4–6",
+     "verse": 4
+    },
+    {
+     "book": "Ezekiel",
+     "chapter": 34,
+     "verses": "2–4",
+     "verse": 2
+    },
+    {
+     "book": "Romans",
+     "chapter": 13,
+     "verses": "8",
+     "verse": 8
+    }
+   ]
+  },
+  {
+   "n": 71,
+   "q": "What is the reason annexed to the fifth commandment?",
+   "a": "The reason annexed to the fifth commandment, is a promise of long life and prosperity (as far as it shall serve for God's glory, and their own good) to all such as keep this commandment.",
+   "proofs": [
+    {
+     "book": "Deuteronomy",
+     "chapter": 5,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 6,
+     "verses": "2–3",
+     "verse": 2
+    }
+   ]
+  },
+  {
+   "n": 72,
+   "q": "What is the sixth commandment?",
+   "a": "The sixth commandment is, [Thou shalt not kill].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "13",
+     "verse": 13
+    }
+   ]
+  },
+  {
+   "n": 73,
+   "q": "What is required in the sixth commandment?",
+   "a": "The sixth commandment requireth all lawful endeavours to preserve our own life, and the life of others.",
+   "proofs": [
+    {
+     "book": "Ephesians",
+     "chapter": 5,
+     "verses": "28–29",
+     "verse": 28
+    },
+    {
+     "book": "1 Kings",
+     "chapter": 18,
+     "verses": "4",
+     "verse": 4
+    }
+   ]
+  },
+  {
+   "n": 74,
+   "q": "What is forbidden in the sixth commandment?",
+   "a": "The sixth commandment absolutely forbiddeth the taking away of our own life; or the life of our neighbour unjustly, or whatsoever tendeth thereunto.",
+   "proofs": [
+    {
+     "book": "Acts",
+     "chapter": 16,
+     "verses": "28",
+     "verse": 28
+    },
+    {
+     "book": "Genesis",
+     "chapter": 9,
+     "verses": "6",
+     "verse": 6
+    }
+   ]
+  },
+  {
+   "n": 75,
+   "q": "Which is the seventh commandment?",
+   "a": "The seventh commandment is, [Thou shalt not commit adultery].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "14",
+     "verse": 14
+    }
+   ]
+  },
+  {
+   "n": 76,
+   "q": "What is required in the seventh commandment?",
+   "a": "The seventh commandment requireth the preservation of our own, and our neighbour's chastity, in heart, speech, and behaviour.",
+   "proofs": [
+    {
+     "book": "1 Corinthians",
+     "chapter": 7,
+     "verses": "2–3, 5, 34, 36",
+     "verse": 2
+    },
+    {
+     "book": "Colossians",
+     "chapter": 4,
+     "verses": "6",
+     "verse": 6
+    },
+    {
+     "book": "1 Peter",
+     "chapter": 3,
+     "verses": "2",
+     "verse": 2
+    }
+   ]
+  },
+  {
+   "n": 77,
+   "q": "What is forbidden in the seventh commandment?",
+   "a": "The seventh commandment forbiddeth all unchast thoughts, words and actions.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 15,
+     "verses": "19",
+     "verse": 19
+    },
+    {
+     "book": "Matthew",
+     "chapter": 5,
+     "verses": "28",
+     "verse": 28
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 5,
+     "verses": "3–4",
+     "verse": 3
+    }
+   ]
+  },
+  {
+   "n": 78,
+   "q": "Which is the eighth commandment?",
+   "a": "The eighth commandment is, [Thou shalt not steal].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "15",
+     "verse": 15
+    }
+   ]
+  },
+  {
+   "n": 79,
+   "q": "What is required in the eighth commandment?",
+   "a": "The eighth commandment requireth the lawful procuring, and furthering the wealth and outward estate of our selves, and others.",
+   "proofs": [
+    {
+     "book": "Genesis",
+     "chapter": 30,
+     "verses": "30",
+     "verse": 30
+    },
+    {
+     "book": "1 Timothy",
+     "chapter": 5,
+     "verses": "8",
+     "verse": 8
+    },
+    {
+     "book": "Leviticus",
+     "chapter": 25,
+     "verses": "35",
+     "verse": 35
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 22,
+     "verses": "1–5",
+     "verse": 1
+    },
+    {
+     "book": "Exodus",
+     "chapter": 23,
+     "verses": "4–5",
+     "verse": 4
+    },
+    {
+     "book": "Genesis",
+     "chapter": 47,
+     "verses": "14, 20",
+     "verse": 14
+    }
+   ]
+  },
+  {
+   "n": 80,
+   "q": "What is forbidden in the eighth commandment?",
+   "a": "The eighth commandment forbiddeth whatsoever doth, or may, unjustly hinder our own, or our neighbour's wealth, or outward estate.",
+   "proofs": [
+    {
+     "book": "Proverbs",
+     "chapter": 21,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "Proverbs",
+     "chapter": 23,
+     "verses": "20–21",
+     "verse": 20
+    },
+    {
+     "book": "Proverbs",
+     "chapter": 28,
+     "verses": "19",
+     "verse": 19
+    },
+    {
+     "book": "Ephesians",
+     "chapter": 4,
+     "verses": "28",
+     "verse": 28
+    }
+   ]
+  },
+  {
+   "n": 81,
+   "q": "Which is the ninth commandment?",
+   "a": "The ninth commandment is, [Thou shalt not bear false witness against thy neighbour].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "16",
+     "verse": 16
+    }
+   ]
+  },
+  {
+   "n": 82,
+   "q": "What is required in the ninth commandment?",
+   "a": "The ninth commandment requireth the maintaining and promoting of truth between man and man, and of our own and our neighbour's good name, especially in witness-bearing.",
+   "proofs": [
+    {
+     "book": "Zechariah",
+     "chapter": 8,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Proverbs",
+     "chapter": 14,
+     "verses": "5, 25",
+     "verse": 5
+    }
+   ]
+  },
+  {
+   "n": 83,
+   "q": "What is forbidden in the ninth commandment?",
+   "a": "The ninth commandment forbiddeth whatsoever is prejudicial to truth, or injurious to our own or our neighbour's good name.",
+   "proofs": [
+    {
+     "book": "Leviticus",
+     "chapter": 19,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Psalms",
+     "chapter": 15,
+     "verses": "3",
+     "verse": 3
+    }
+   ]
+  },
+  {
+   "n": 84,
+   "q": "Which is the tenth commandment?",
+   "a": "The tenth commandment is, [Thou shalt not covet thy neighbour's house, thou shalt not covet thy neighbour's wife, nor his man-servant, nor his maid-servant, nor his ox, nor his ass, nor any thing that is thy neighbour's].",
+   "proofs": [
+    {
+     "book": "Exodus",
+     "chapter": 20,
+     "verses": "17",
+     "verse": 17
+    }
+   ]
+  },
+  {
+   "n": 85,
+   "q": "What is required in the tenth commandment?",
+   "a": "The tenth commandment requireth full contentment with our own condition, with a right and charitable frame of spirit toward our neighbour, and all that is his.",
+   "proofs": [
+    {
+     "book": "Hebrews",
+     "chapter": 13,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "1 Timothy",
+     "chapter": 6,
+     "verses": "6",
+     "verse": 6
+    },
+    {
+     "book": "Job",
+     "chapter": 31,
+     "verses": "29",
+     "verse": 29
+    },
+    {
+     "book": "Romans",
+     "chapter": 12,
+     "verses": "15",
+     "verse": 15
+    },
+    {
+     "book": "1 Timothy",
+     "chapter": 1,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 13,
+     "verses": "4–7",
+     "verse": 4
+    }
+   ]
+  },
+  {
+   "n": 86,
+   "q": "What is forbidden in the tenth commandment?",
+   "a": "The tenth commandment forbiddeth all discontentment with our own estate; envying or grieving at the good of our neighbour, and all inordinate motions and affections to any thing that is his.",
+   "proofs": [
+    {
+     "book": "1 Kings",
+     "chapter": 21,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Esther",
+     "chapter": 5,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 10,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "Galatians",
+     "chapter": 5,
+     "verses": "26",
+     "verse": 26
+    },
+    {
+     "book": "James",
+     "chapter": 3,
+     "verses": "14, 16",
+     "verse": 14
+    },
+    {
+     "book": "Romans",
+     "chapter": 7,
+     "verses": "7–8",
+     "verse": 7
+    },
+    {
+     "book": "Romans",
+     "chapter": 13,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "Deuteronomy",
+     "chapter": 5,
+     "verses": "21",
+     "verse": 21
+    }
+   ]
+  },
+  {
+   "n": 87,
+   "q": "Is any man able perfectly to keep the commandments of God?",
+   "a": "No meer man since the fall, is able in this life, perfectly to keep the commandments of God, but doth daily break them, in thought, word, or deed.",
+   "proofs": [
+    {
+     "book": "Ecclesiastes",
+     "chapter": 7,
+     "verses": "20",
+     "verse": 20
+    },
+    {
+     "book": "1 John",
+     "chapter": 1,
+     "verses": "8, 10",
+     "verse": 8
+    },
+    {
+     "book": "Galatians",
+     "chapter": 5,
+     "verses": "17",
+     "verse": 17
+    },
+    {
+     "book": "Genesis",
+     "chapter": 6,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "Genesis",
+     "chapter": 8,
+     "verses": "21",
+     "verse": 21
+    },
+    {
+     "book": "Romans",
+     "chapter": 3,
+     "verses": "9–21",
+     "verse": 9
+    },
+    {
+     "book": "James",
+     "chapter": 3,
+     "verses": "2–13",
+     "verse": 2
+    }
+   ]
+  },
+  {
+   "n": 88,
+   "q": "Are all transgressions of the law equally heinous?",
+   "a": "Some sins in themselves, and by reason of several aggravations, are more heinous in the sight of God than others.",
+   "proofs": [
+    {
+     "book": "Ezekiel",
+     "chapter": 8,
+     "verses": "6, 13, 15",
+     "verse": 6
+    },
+    {
+     "book": "1 John",
+     "chapter": 5,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Psalms",
+     "chapter": 78,
+     "verses": "17, 32, 56",
+     "verse": 17
+    }
+   ]
+  },
+  {
+   "n": 89,
+   "q": "What doth every sin deserve?",
+   "a": "Every sin deserveth God's wrath and curse, both in this life, and that which is to come.",
+   "proofs": [
+    {
+     "book": "Ephesians",
+     "chapter": 5,
+     "verses": "6",
+     "verse": 6
+    },
+    {
+     "book": "Galatians",
+     "chapter": 3,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "Lamentations",
+     "chapter": 3,
+     "verses": "39",
+     "verse": 39
+    },
+    {
+     "book": "Matthew",
+     "chapter": 25,
+     "verses": "41",
+     "verse": 41
+    },
+    {
+     "book": "Romans",
+     "chapter": 6,
+     "verses": "23",
+     "verse": 23
+    }
+   ]
+  },
+  {
+   "n": 90,
+   "q": "What doth God require of us, that we may escape his wrath and curse, due to us for sin?",
+   "a": "To escape the wrath and curse of God due to us for sin, God requireth of us faith in Jesus Christ, repentance unto life, with the diligent use of all the outward means, whereby Christ communicateth to us the benefits of redemption.",
+   "proofs": [
+    {
+     "book": "Acts",
+     "chapter": 20,
+     "verses": "21",
+     "verse": 21
+    },
+    {
+     "book": "Proverbs",
+     "chapter": 2,
+     "verses": "1–6",
+     "verse": 1
+    },
+    {
+     "book": "Proverbs",
+     "chapter": 8,
+     "verses": "33",
+     "verse": 33
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 55,
+     "verses": "2–3",
+     "verse": 2
+    }
+   ]
+  },
+  {
+   "n": 91,
+   "q": "What is faith in Jesus Christ?",
+   "a": "Faith in Jesus Christ is a saving grace, whereby we receive, and rest upon him alone for salvation, as he is offered to us in the gospel.",
+   "proofs": [
+    {
+     "book": "Hebrews",
+     "chapter": 10,
+     "verses": "39",
+     "verse": 39
+    },
+    {
+     "book": "John",
+     "chapter": 1,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 26,
+     "verses": "3–4",
+     "verse": 3
+    },
+    {
+     "book": "Philippians",
+     "chapter": 3,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "Galatians",
+     "chapter": 2,
+     "verses": "16",
+     "verse": 16
+    }
+   ]
+  },
+  {
+   "n": 92,
+   "q": "What is repentance unto life?",
+   "a": "Repentance unto life is a saving grace, whereby a sinner, out of a true sense of his sin, and apprehension of the mercy of God in Christ, doth, with grief and hatred of his sin, turn from it unto God, with full purpose of, and endeavour after, new obedience.",
+   "proofs": [
+    {
+     "book": "Acts",
+     "chapter": 11,
+     "verses": "28",
+     "verse": 28
+    },
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "37–38",
+     "verse": 37
+    },
+    {
+     "book": "Joel",
+     "chapter": 2,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "Jeremiah",
+     "chapter": 3,
+     "verses": "22",
+     "verse": 22
+    },
+    {
+     "book": "Jeremiah",
+     "chapter": 31,
+     "verses": "18–19",
+     "verse": 18
+    },
+    {
+     "book": "Ezekiel",
+     "chapter": 36,
+     "verses": "31",
+     "verse": 31
+    },
+    {
+     "book": "2 Corinthians",
+     "chapter": 7,
+     "verses": "11",
+     "verse": 11
+    },
+    {
+     "book": "Isaiah",
+     "chapter": 1,
+     "verses": "16–17",
+     "verse": 16
+    }
+   ]
+  },
+  {
+   "n": 93,
+   "q": "What are the outward means, whereby Christ communicateth to us the benefits of redemption?",
+   "a": "The outward and ordinary means, whereby Christ communicateth to us the benefits of redemption, are his ordinances, especially the Word, Baptism, the Lord's Supper, and prayer; all which means are made effectual to the elect for salvation.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 28,
+     "verses": "19–20",
+     "verse": 19
+    },
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "42, 46–47",
+     "verse": 42
+    }
+   ]
+  },
+  {
+   "n": 94,
+   "q": "How is the Word made effectual to salvation?",
+   "a": "The Spirit of God maketh the reading, but especially the preaching of the Word, an effectual means of convincing and converting sinners; and of building them up in holiness and comfort through faith unto salvation.",
+   "proofs": [
+    {
+     "book": "Nehemiah",
+     "chapter": 8,
+     "verses": "8",
+     "verse": 8
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 14,
+     "verses": "24–25",
+     "verse": 24
+    },
+    {
+     "book": "Acts",
+     "chapter": 26,
+     "verses": "18",
+     "verse": 18
+    },
+    {
+     "book": "Psalms",
+     "chapter": 19,
+     "verses": "8",
+     "verse": 8
+    },
+    {
+     "book": "Acts",
+     "chapter": 20,
+     "verses": "32",
+     "verse": 32
+    },
+    {
+     "book": "Romans",
+     "chapter": 15,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "2 Timothy",
+     "chapter": 3,
+     "verses": "15–17",
+     "verse": 15
+    },
+    {
+     "book": "Romans",
+     "chapter": 10,
+     "verses": "13–17",
+     "verse": 13
+    },
+    {
+     "book": "Romans",
+     "chapter": 1,
+     "verses": "16",
+     "verse": 16
+    }
+   ]
+  },
+  {
+   "n": 95,
+   "q": "How is the Word to be read and heard, that it may become effectual to salvation?",
+   "a": "That the Word may become effectual to salvation, we must attend thereunto with diligence, preparation, and prayer; receive it with faith and love, lay it up in our hearts, and practise it in our lives.",
+   "proofs": [
+    {
+     "book": "Proverbs",
+     "chapter": 8,
+     "verses": "34",
+     "verse": 34
+    },
+    {
+     "book": "1 Peter",
+     "chapter": 2,
+     "verses": "1–2",
+     "verse": 1
+    },
+    {
+     "book": "Psalms",
+     "chapter": 119,
+     "verses": "18",
+     "verse": 18
+    },
+    {
+     "book": "Hebrews",
+     "chapter": 4,
+     "verses": "2",
+     "verse": 2
+    },
+    {
+     "book": "2 Thessalonians",
+     "chapter": 2,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "Psalms",
+     "chapter": 119,
+     "verses": "11",
+     "verse": 11
+    },
+    {
+     "book": "Luke",
+     "chapter": 8,
+     "verses": "15",
+     "verse": 15
+    },
+    {
+     "book": "James",
+     "chapter": 1,
+     "verses": "25",
+     "verse": 25
+    }
+   ]
+  },
+  {
+   "n": 96,
+   "q": "How do Baptism and the Lord's Supper, become effectual means of salvation?",
+   "a": "Baptism and the Lord's Supper become effectual means of salvation, not for any virtue in them, or in him that doth administer them, but only by the blessing of Christ, and the working of the Spirit in those that by faith receive them.",
+   "proofs": [
+    {
+     "book": "1 Peter",
+     "chapter": 3,
+     "verses": "21",
+     "verse": 21
+    },
+    {
+     "book": "Matthew",
+     "chapter": 3,
+     "verses": "11",
+     "verse": 11
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 3,
+     "verses": "6–7",
+     "verse": 6
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 12,
+     "verses": "13",
+     "verse": 13
+    }
+   ]
+  },
+  {
+   "n": 97,
+   "q": "What is Baptism?",
+   "a": "Baptism is an ordinance of the New Testament instituted by Jesus Christ, to be unto the party baptized, a sign of his fellowship with him, in his death, burial, and resurrection; of his being ingrafted into him; of remission of sins; and of his giving up himself unto God thrô Jesus Christ, to live and walk in newness of life.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 28,
+     "verses": "19",
+     "verse": 19
+    },
+    {
+     "book": "Romans",
+     "chapter": 6,
+     "verses": "3–5",
+     "verse": 3
+    },
+    {
+     "book": "Colossians",
+     "chapter": 2,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "Galatians",
+     "chapter": 3,
+     "verses": "27",
+     "verse": 27
+    },
+    {
+     "book": "Mark",
+     "chapter": 1,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "38",
+     "verse": 38
+    },
+    {
+     "book": "Acts",
+     "chapter": 22,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Romans",
+     "chapter": 6,
+     "verses": "3–4",
+     "verse": 3
+    }
+   ]
+  },
+  {
+   "n": 98,
+   "q": "To whom is Baptism to be administred?",
+   "a": "Baptism is to be administred to all those, who actually profess repentance toward God, faith in, and obedience to our Lord Jesus Christ, and to none other.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 3,
+     "verses": "6",
+     "verse": 6
+    },
+    {
+     "book": "Matthew",
+     "chapter": 28,
+     "verses": "19",
+     "verse": 19
+    },
+    {
+     "book": "Mark",
+     "chapter": 16,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "37–38",
+     "verse": 37
+    },
+    {
+     "book": "Acts",
+     "chapter": 8,
+     "verses": "36–38",
+     "verse": 36
+    }
+   ]
+  },
+  {
+   "n": 99,
+   "q": "Are the infants of such as are professing believers to be baptized?",
+   "a": "The infants of such as are professing believers are not to be baptized, because there is neither command, or example in the Holy Scriptures, or certain consequence from them to baptize such.",
+   "proofs": []
+  },
+  {
+   "n": 100,
+   "q": "How is Baptism rightly administred?",
+   "a": "Baptism is rightly administred, by immersion, or dipping the whole body of the party in water, into the name of the Father, and of the Son, and of the Holy Spirit, according to Christ's institution, and the practice of the apostles; and not by sprinkling or pouring of water, or dipping some part of the body, after the tradition of men.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 3,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "John",
+     "chapter": 3,
+     "verses": "23",
+     "verse": 23
+    },
+    {
+     "book": "Matthew",
+     "chapter": 28,
+     "verses": "19–20",
+     "verse": 19
+    },
+    {
+     "book": "Acts",
+     "chapter": 8,
+     "verses": "38",
+     "verse": 38
+    },
+    {
+     "book": "Acts",
+     "chapter": 10,
+     "verses": "48",
+     "verse": 48
+    },
+    {
+     "book": "Romans",
+     "chapter": 6,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Colossians",
+     "chapter": 2,
+     "verses": "12",
+     "verse": 12
+    }
+   ]
+  },
+  {
+   "n": 101,
+   "q": "What is the duty of such who are rightly baptized?",
+   "a": "It is the duty of such who are rightly baptized, to give up themselves to some particular and orderly church of Jesus Christ, that they may walk in all the commandments and ordinances of the Lord blameless.",
+   "proofs": [
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "41–42",
+     "verse": 41
+    },
+    {
+     "book": "Acts",
+     "chapter": 5,
+     "verses": "13–14",
+     "verse": 13
+    },
+    {
+     "book": "Acts",
+     "chapter": 9,
+     "verses": "26",
+     "verse": 26
+    },
+    {
+     "book": "1 Peter",
+     "chapter": 2,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "Luke",
+     "chapter": 1,
+     "verses": "6",
+     "verse": 6
+    }
+   ]
+  },
+  {
+   "n": 102,
+   "q": "What is the Lord's Supper?",
+   "a": "The Lord's Supper is an ordinance of the New Testament instituted by Jesus Christ; wherein by giving and receiving bread and wine, according to his appointment, his death is shewed forth; and the worthy receivers are, not after a corporal and carnal manner, but by faith, made partakers of his body and blood, with all his benefits, to their spiritual nourishment, and growth in grace.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 26,
+     "verses": "26–28",
+     "verse": 26
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 11,
+     "verses": "23–26",
+     "verse": 23
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 10,
+     "verses": "16",
+     "verse": 16
+    }
+   ]
+  },
+  {
+   "n": 103,
+   "q": "Who are the proper subjects of this ordinance?",
+   "a": "They who have been baptized upon a personal profession of their faith in Jesus Christ, and repentance from dead works.",
+   "proofs": [
+    {
+     "book": "Acts",
+     "chapter": 2,
+     "verses": "41–42",
+     "verse": 41
+    }
+   ]
+  },
+  {
+   "n": 104,
+   "q": "What is required to the worthy receiving of the Lord's Supper?",
+   "a": "It is required of them that would worthily partake of the Lord's Supper, that they examine themselves, of their knowledg to discern the Lord's body, of their faith to feed upon him, of their repentance, love, and new obedience; lest coming unworthily, they eat and drink judgment to themselves.",
+   "proofs": [
+    {
+     "book": "1 Corinthians",
+     "chapter": 11,
+     "verses": "28–29",
+     "verse": 28
+    },
+    {
+     "book": "2 Corinthians",
+     "chapter": 13,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 11,
+     "verses": "31",
+     "verse": 31
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 10,
+     "verses": "16–17",
+     "verse": 16
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 5,
+     "verses": "7–8",
+     "verse": 7
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 11,
+     "verses": "28–29",
+     "verse": 28
+    }
+   ]
+  },
+  {
+   "n": 105,
+   "q": "What is prayer?",
+   "a": "Prayer is an offering up our desires to God, by the assistance of the Holy Spirit, for things agreeable to his will, in the name of Christ believing; with confession of our sins, and thankful acknowledgment of his mercies.",
+   "proofs": [
+    {
+     "book": "Psalms",
+     "chapter": 62,
+     "verses": "8",
+     "verse": 8
+    },
+    {
+     "book": "Romans",
+     "chapter": 8,
+     "verses": "26",
+     "verse": 26
+    },
+    {
+     "book": "1 John",
+     "chapter": 5,
+     "verses": "14",
+     "verse": 14
+    },
+    {
+     "book": "John",
+     "chapter": 16,
+     "verses": "23",
+     "verse": 23
+    },
+    {
+     "book": "Matthew",
+     "chapter": 21,
+     "verses": "22",
+     "verse": 22
+    },
+    {
+     "book": "James",
+     "chapter": 1,
+     "verses": "6",
+     "verse": 6
+    },
+    {
+     "book": "Psalms",
+     "chapter": 32,
+     "verses": "5–6",
+     "verse": 5
+    },
+    {
+     "book": "Daniel",
+     "chapter": 9,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Philippians",
+     "chapter": 4,
+     "verses": "6",
+     "verse": 6
+    }
+   ]
+  },
+  {
+   "n": 106,
+   "q": "What rule hath God given for our direction in prayer?",
+   "a": "The whole Word of God is of use to direct us in prayer; but the special rule of direction is, that prayer which Christ taught his disciples, commonly called, the Lord's Prayer.",
+   "proofs": [
+    {
+     "book": "1 John",
+     "chapter": 5,
+     "verses": "14",
+     "verse": 14
+    },
+    {
+     "book": "Mark",
+     "chapter": 6,
+     "verses": "9–13",
+     "verse": 9
+    },
+    {
+     "book": "Luke",
+     "chapter": 11,
+     "verses": "2–4",
+     "verse": 2
+    }
+   ]
+  },
+  {
+   "n": 107,
+   "q": "What doth the preface of the Lord's Prayer teach us?",
+   "a": "The preface of the Lord's Prayer, which is, [Our Father which art in heaven,] teacheth us to draw near to God with all holy reverence and confidence, as children to a father, able and ready to help us; and that we should pray with and for others.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "Romans",
+     "chapter": 8,
+     "verses": "15",
+     "verse": 15
+    },
+    {
+     "book": "Luke",
+     "chapter": 11,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "Acts",
+     "chapter": 12,
+     "verses": "5",
+     "verse": 5
+    },
+    {
+     "book": "1 Timothy",
+     "chapter": 2,
+     "verses": "1–2",
+     "verse": 1
+    }
+   ]
+  },
+  {
+   "n": 108,
+   "q": "What do we pray for in the first petition?",
+   "a": "In the first petition, which is, [Hallowed be thy name,] we pray, that God would enable us and others, to glorify him in all that, whereby he maketh himself known; and that he would dispose all things to his own glory.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "9",
+     "verse": 9
+    },
+    {
+     "book": "Psalms",
+     "chapter": 67,
+     "verses": "2–3",
+     "verse": 2
+    },
+    {
+     "book": "Psalms",
+     "chapter": 83,
+     "verses": "",
+     "verse": 1
+    }
+   ]
+  },
+  {
+   "n": 109,
+   "q": "What do we pray for in the second petition?",
+   "a": "In the second petition, which is, [Thy kingdom come,] we pray that Satan's kingdom may be destroyed, and that the kingdom of grace may be advanced, our selves and others brought into it and kept in it, and that the kingdom of glory may be hastened.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "Psalms",
+     "chapter": 68,
+     "verses": "1, 18",
+     "verse": 1
+    },
+    {
+     "book": "Revelation",
+     "chapter": 12,
+     "verses": "10–11",
+     "verse": 10
+    },
+    {
+     "book": "2 Thessalonians",
+     "chapter": 3,
+     "verses": "1",
+     "verse": 1
+    },
+    {
+     "book": "Romans",
+     "chapter": 10,
+     "verses": "1",
+     "verse": 1
+    },
+    {
+     "book": "John",
+     "chapter": 17,
+     "verses": "19–20",
+     "verse": 19
+    },
+    {
+     "book": "Revelation",
+     "chapter": 22,
+     "verses": "20",
+     "verse": 20
+    }
+   ]
+  },
+  {
+   "n": 110,
+   "q": "What do we pray for in the third petition?",
+   "a": "In the third petition, which is, [Thy will be done on earth, as it is in heaven,] we pray, that God by his grace would make us able and willing to know, obey, and submit to his will in all things, as the angels do in heaven.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "10",
+     "verse": 10
+    },
+    {
+     "book": "Psalms",
+     "chapter": 67,
+     "verses": "",
+     "verse": 1
+    },
+    {
+     "book": "Psalms",
+     "chapter": 119,
+     "verses": "36",
+     "verse": 36
+    },
+    {
+     "book": "Matthew",
+     "chapter": 26,
+     "verses": "39",
+     "verse": 39
+    },
+    {
+     "book": "2 Samuel",
+     "chapter": 15,
+     "verses": "25",
+     "verse": 25
+    },
+    {
+     "book": "Job",
+     "chapter": 1,
+     "verses": "21",
+     "verse": 21
+    },
+    {
+     "book": "Psalms",
+     "chapter": 103,
+     "verses": "20–21",
+     "verse": 20
+    }
+   ]
+  },
+  {
+   "n": 111,
+   "q": "What do we pray for in the fourth petition?",
+   "a": "In the fourth petition, which is, [Give us this day our daily bread,] we pray, that of God's free gift, we may receive a competent portion of the good things of this life, and enjoy his blessing with them.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "11",
+     "verse": 11
+    },
+    {
+     "book": "Proverbs",
+     "chapter": 30,
+     "verses": "8–9",
+     "verse": 8
+    },
+    {
+     "book": "Genesis",
+     "chapter": 28,
+     "verses": "20",
+     "verse": 20
+    },
+    {
+     "book": "1 Timothy",
+     "chapter": 4,
+     "verses": "4–5",
+     "verse": 4
+    }
+   ]
+  },
+  {
+   "n": 112,
+   "q": "What do we pray for in the fifth petition?",
+   "a": "In the fifth petition, which is, [And forgive us our debts as we forgive our debtors,] we pray, that God for Christ's sake would freely pardon all our sins; which we are the rather encouraged to ask, because by his grace we are enabled from the heart to forgive others.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "12",
+     "verse": 12
+    },
+    {
+     "book": "Psalms",
+     "chapter": 51,
+     "verses": "1–2, 7, 9",
+     "verse": 1
+    },
+    {
+     "book": "Daniel",
+     "chapter": 9,
+     "verses": "17–19",
+     "verse": 17
+    },
+    {
+     "book": "Luke",
+     "chapter": 11,
+     "verses": "4",
+     "verse": 4
+    },
+    {
+     "book": "Matthew",
+     "chapter": 18,
+     "verses": "35",
+     "verse": 35
+    }
+   ]
+  },
+  {
+   "n": 113,
+   "q": "What do we pray for in the sixth petition?",
+   "a": "In the sixth petition, which is, [And lead us not into temptation, but deliver us from evil,] we pray that God would either keep us from being tempted to sin, or support and deliver us when we are tempted.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "Matthew",
+     "chapter": 26,
+     "verses": "41",
+     "verse": 41
+    },
+    {
+     "book": "2 Corinthians",
+     "chapter": 12,
+     "verses": "8",
+     "verse": 8
+    }
+   ]
+  },
+  {
+   "n": 114,
+   "q": "What doth the conclusion of the Lord's Prayer teach?",
+   "a": "The conclusion of the Lord's Prayer, which is, [For thine is the kingdom, and the power, and the glory, for ever, Amen,] teacheth us to take our encouragement in prayer from God only, and in our prayers to praise him, ascribing kingdom, power and glory to him: and in testimony of our desire, and assurance to be heard, we say, Amen.",
+   "proofs": [
+    {
+     "book": "Matthew",
+     "chapter": 6,
+     "verses": "13",
+     "verse": 13
+    },
+    {
+     "book": "Daniel",
+     "chapter": 9,
+     "verses": "4, 7–9, 16–19",
+     "verse": 4
+    },
+    {
+     "book": "1 Chronicles",
+     "chapter": 29,
+     "verses": "10–13",
+     "verse": 10
+    },
+    {
+     "book": "1 Corinthians",
+     "chapter": 14,
+     "verses": "16",
+     "verse": 16
+    },
+    {
+     "book": "Revelation",
+     "chapter": 22,
+     "verses": "20–21",
+     "verse": 20
+    }
+   ]
+  }
+ ]
+}

@@ -162,11 +162,14 @@ _defaults: dict[str, Any] = {
     # narrates near 150 words a minute and silent reading runs faster, so
     # reading along at a fixed 1x means being dragged.
     'reading_rate':       1.0,
-    # Liturgical calendar for the Today page's church-year line: None (the
-    # ecumenical default — silent), 'anglican', 'roman', 'orthodox' (New
-    # Calendar) or 'orthodox_old' (Julian — see church_year.py for what
-    # each means).
+    # The reader's tradition, for the Today page: None (the ecumenical
+    # default — silent), 'baptist' (the Lord's Day and the 1695 catechism,
+    # no church year — see catechism.py), or a liturgical calendar for the
+    # church-year line: 'anglican', 'roman', 'orthodox' (New Calendar) or
+    # 'orthodox_old' (Julian — see church_year.py for what each means).
     'church_calendar':    None,
+    # ISO date the Baptist tradition was chosen: its catechism's first week.
+    'catechism_start':    None,
 }
 _cache: dict[str, Any] | None = None
 _load_failed: bool = False  # Flipped if an existing file failed to parse.

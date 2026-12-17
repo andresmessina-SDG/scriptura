@@ -1080,7 +1080,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 on_choose_plans=self._on_today_choose_plans,
                 on_listen=self._on_today_listen,
                 on_write=self._write_about_today,
-                on_add_daily=self._on_today_add_daily)
+                on_add_daily=self._on_today_add_daily,
+                on_open_ref=self._on_today_ref,
+                on_sermon=self._on_today_sermon)
             # A fade, not a slide. A revealer slides by growing its child
             # (height / progress), and an overlay child fills the window, so
             # the "slide" held its box and stretched the page inside it:
@@ -2243,7 +2245,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # eBible id ("eBible: spabes"); display_name resolves every kind.
         module = settings.get('pane1_module')
         detail = sword_bridge.display_name(module) if module else None
-        self._today_view.populate(last, detail, church_line=church_line)
+        baptist = tradition == 'baptist'
+        self._today_view.populate(last, detail, church_line=church_line,
+                                  baptist=baptist)
         self._refresh_today_appearance()
         # A System-scheme flip (or Night Light toggling dark) re-papers the
         # page while it's up; disconnected again on dismissal. Dropped first
@@ -2261,8 +2265,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         import i18n
         from today_page import fetch_card
         language = i18n.current_language()
+        start = settings.get('catechism_start')
         self._today_fetch('today-card', now,
-                          lambda: fetch_card(collect_key, language),
+                          lambda: fetch_card(collect_key, language,
+                                             tradition, start),
                           self._on_today_card)
 
     def _today_fetch(self, key, now, work, apply):
@@ -2592,6 +2598,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         the line — and the day's collect under it — showing the calendar the
         reader had just changed away from until the next launch.
         """
+        # The catechism starts at its first question in the week the
+        # Baptist tradition is chosen.
+        if tradition == 'baptist' and settings.get('church_calendar') != tradition:
+            settings.put('catechism_start', datetime.date.today().isoformat())
         settings.put('church_calendar', tradition)
         if self._today_view is not None:
             self._populate_today()
@@ -2675,6 +2685,13 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         GLib.timeout_add(16, poll)
 
     def _on_today_begin(self, book, chapter, verse=0):
+        # The Lord's Day's door is the sabbath psalm, not the plan's day.
+        if self._today_view is not None and self._today_view.is_lords_day:
+            self._go_to(book, chapter, verse or None)
+            return
+        self._start_todays_plan(book, chapter, verse)
+
+    def _start_todays_plan(self, book=None, chapter=None, verse=0):
         # Navigation dismisses the page. The target is the plan day's first
         # passage, so the day is read as a session from there.
         plan_id, start_date = reading_plans.get_active()
@@ -2684,9 +2701,21 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 plan_id, start_date, len(days))
             self._start_plan_session(plan_id, idx, 0)
             return
-        self._go_to(book, chapter, verse or None)
+        if book is not None:
+            self._go_to(book, chapter, verse or None)
+
+    def _on_today_ref(self, book, chapter, verse):
+        """A proof under the catechism or the Confession: open the verse."""
+        self._go_to(book, chapter, verse)
+
+    def _on_today_sermon(self):
+        """The Lord's Day's notes door: a fresh sermon page."""
+        self._open_annotations(new_sermon={'anchors': [], 'collect': None})
 
     def _on_today_continue(self, target):
+        if target == 'plan':            # the Lord's Day keeps the plan here
+            self._start_todays_plan()
+            return
         # The panes already restored the saved position at startup. Navigate
         # only if a startup devotional auto-nav moved pane 1 meanwhile: going
         # to the chapter already shown reloaded it and dropped the place —

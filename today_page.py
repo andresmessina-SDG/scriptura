@@ -26,7 +26,7 @@ gi.require_version('Gdk', '4.0')
 gi.require_version('Adw', '1')
 gi.require_version('Graphene', '1.0')
 gi.require_version('Gsk', '4.0')
-from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk, Adw, Pango
+from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk, Adw, Pango, PangoCairo
 
 # Slavonic and Greek carry their accents as COMBINING marks, and a mark is
 # only drawn over its letter when the font gives it zero advance. Georgia —
@@ -59,7 +59,8 @@ import reading_plans
 import scribal_field
 from a11y import set_accessible_label
 from gtk_utils import DelayedPulse
-from i18n import _, book_label, format_date, weekday_name
+from i18n import (_, C_, book_label, format_date, month_name,
+                  weekday_name)
 
 # Longest devotional quote the card sets for a module other than Daily Light
 # — beyond this it is cut at a word boundary. Opening quotes are a verse
@@ -281,6 +282,10 @@ class Card:
     body: list[str] = field(default_factory=list)
     source: str = ''
     offer: bool = False
+    #: Scripture proofs: dicts of book, chapter, verses (as printed), verse
+    proofs: list[dict] = field(default_factory=list)
+    #: a second section under a rule, in the same scrolling sheet
+    then: 'Card | None' = None
 
 
 _DL_SECTION = re.compile(r'<i>\s*(Morning|Evening)\s*</i>\s*:', re.I)
@@ -325,10 +330,14 @@ def parse_daily_light(raw: str, evening: bool = False) -> dict | None:
     return {'lead': paras[0], 'body': paras[1:], 'refs': refs}
 
 
-def fetch_card(collect_key: str | None = None,
-               language: str = 'en') -> Card | None:
+def fetch_card(collect_key: str | None = None, language: str = 'en',
+               tradition: str | None = None,
+               catechism_start: str | None = None,
+               day: datetime.date | None = None) -> Card | None:
     """Today's prayer card, or None when there is nothing to set.
 
+    The Baptist tradition keeps the week's catechism question, and on the
+    Lord's Day the Confession on that day with the new question under it.
     The day's collect wins when a church calendar is chosen: the reader asked
     to be shown their tradition's day. Otherwise Daily Light on the Daily
     Path — Scripture only, so every reader can pray it — and failing that
@@ -336,7 +345,9 @@ def fetch_card(collect_key: str | None = None,
     language Daily Light is written in, is offered it.
     Blocking SWORD work — call from a task worker or before the first frame.
     """
-    import sword_bridge
+    if tradition == 'baptist':
+        return _baptist_card(day or datetime.date.today(), catechism_start,
+                             language)
     if collect_key:
         import collects
         found = collects.collect_for(collect_key, language)
@@ -344,6 +355,32 @@ def fetch_card(collect_key: str | None = None,
             return Card(heading=_('The Collect'),
                         body=[html.escape(found[0], quote=False)],
                         source=found[1])
+    return _devotional_card(language)
+
+
+def _baptist_card(day: datetime.date, start: str | None,
+                  language: str) -> Card:
+    import catechism
+    q = catechism.question_for(day, start)
+    asked = Card(heading=_('For prayer this week'),
+                 lead=html.escape(q['q'], quote=False),
+                 body=[html.escape(q['a'], quote=False)],
+                 source=_('Baptist Catechism, 1695 · Question {n}').format(
+                     n=q['n']),
+                 proofs=q['proofs'])
+    if day.weekday() == 6:
+        asked.heading = _('For the household tonight')
+        return Card(heading=_('From the Confession'),
+                    body=[html.escape(catechism.LORDS_DAY_TEXT,
+                                      quote=False)],
+                    source=_('Second London Confession, 1689 · 22.7'),
+                    proofs=catechism.LORDS_DAY_PROOFS, then=asked)
+    asked.then = _devotional_card(language)
+    return asked
+
+
+def _devotional_card(language: str) -> Card | None:
+    import sword_bridge
     evening = datetime.datetime.now().hour >= EVENING_HOUR
     hour = _('Evening') if evening else _('Morning')
     installed = sword_bridge.installed_devotional_modules()
@@ -372,6 +409,18 @@ def fetch_card(collect_key: str | None = None,
     if language == 'en' and DAILY_LIGHT not in installed:
         return Card(heading='Daily Light', offer=True)
     return None
+
+
+def proof_markup(proofs: list[dict]) -> str:
+    """The proofs as links, `2 Timothy 3:16 · Ephesians 2:20`; each link's
+    target is its index into `proofs`."""
+    links = []
+    for i, p in enumerate(proofs):
+        ref = f'{book_label(p["book"])} {p["chapter"]}'
+        if p['verses']:
+            ref += f':{p["verses"]}'
+        links.append(f'<a href="{i}">{html.escape(ref)}</a>')
+    return '  \u00b7  '.join(links)
 
 
 class _Viewport(Gtk.ScrolledWindow):
@@ -446,12 +495,70 @@ class _Sheet(Gtk.ScrolledWindow):
         snapshot.pop()
 
 
+def _week_line(day: datetime.date) -> str:
+    """Under the week's letters: what the Lord's Day is, on it, and when it
+    comes, on the other six."""
+    if day.weekday() == 6:
+        return _('The first day of the week, on which Christ rose.')
+    if day.weekday() == 5:
+        return _('The Lord’s Day comes tomorrow.')
+    sunday = day + datetime.timedelta(days=6 - day.weekday())
+    return _('The Lord’s Day comes on {day}, {date}.').format(
+        day=weekday_name(6),
+        date=C_('date, day and month', '{day} {month}').format(
+            day=sunday.day, month=month_name(sunday.month)))
+
+
+class _WeekStrip(Gtk.DrawingArea):
+    """The week as seven letters, Lord's Day first: its letter in the
+    rubric, today's in full ink with a point under it, the rest faint."""
+
+    _STEP = 22
+
+    def __init__(self, view):
+        super().__init__()
+        self._view = view
+        self._today = 0              # 0 = the Lord's Day … 6 = Saturday
+        self.set_content_width(self._STEP * 7)
+        self.set_content_height(24)
+        self.set_draw_func(self._draw)
+
+    def set_day(self, day: datetime.date) -> None:
+        self._today = (day.weekday() + 1) % 7
+        self.queue_draw()
+
+    def _draw(self, _area, cr, width, _height):
+        ink = Gdk.RGBA()
+        ink.parse(self._view._ink)
+        red = Gdk.RGBA()
+        red.parse(self._view._rubric)
+        layout = self.create_pango_layout('')
+        font = Pango.FontDescription.from_string('Sans Semi-Bold 10')
+        layout.set_font_description(font)
+        x0 = (width - self._STEP * 7) / 2
+        for i in range(7):
+            # Monday is 0 to weekday_name; the strip starts on Sunday (6).
+            letter = weekday_name((i + 6) % 7)[:1].upper()
+            layout.set_text(letter, -1)
+            lw, lh = layout.get_pixel_size()
+            colour = red if i == 0 else ink
+            alpha = 1.0 if i in (0, self._today) else 0.4
+            cr.set_source_rgba(colour.red, colour.green, colour.blue, alpha)
+            cx = x0 + self._STEP * i + self._STEP / 2
+            cr.move_to(cx - lw / 2, 0)
+            PangoCairo.show_layout(cr, layout)
+            if i == self._today:
+                cr.arc(cx, lh + 5, 1.6, 0, 2 * math.pi)
+                cr.fill()
+
+
 class TodayView(Gtk.Box):
     """The Morning Office surface. The window owns showing/dismissing it;
     this widget owns its content and look."""
 
     def __init__(self, on_begin, on_continue, on_choose_plans,
-                 on_listen=None, on_write=None, on_add_daily=None):
+                 on_listen=None, on_write=None, on_add_daily=None,
+                 on_open_ref=None, on_sermon=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.add_css_class('today-view')
         self._on_begin = on_begin
@@ -460,6 +567,11 @@ class TodayView(Gtk.Box):
         self._on_listen = on_listen
         self._on_write = on_write
         self._on_add_daily = on_add_daily
+        self._on_open_ref = on_open_ref
+        self._on_sermon = on_sermon
+        #: the Baptist tradition's Lord's Day: its own title and doors
+        self.is_lords_day = False
+        self._baptist = False
         # (book, chapter, verse) for the plan day; verse 0 is the chapter's top
         self._begin_target: tuple[str, int, int] | None = None
         self._continue_target = None   # (book, chapter) for last position
@@ -628,6 +740,22 @@ class TodayView(Gtk.Box):
         self._church.set_visible(False)
         v.append(self._church)
 
+        # The Baptist tradition's week: seven letters with the Lord's Day in
+        # the rubric, and a line saying when it comes.
+        self._week = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self._week.set_halign(Gtk.Align.CENTER)
+        self._week.set_margin_top(_GAP_CLOSE)
+        self._week_strip = _WeekStrip(self)
+        self._week_strip.set_halign(Gtk.Align.CENTER)
+        self._week.append(self._week_strip)
+        self._week_line = _line(Gtk.Label())
+        self._week_line.add_css_class('today-week-line')
+        self._week_line.get_style_context().add_provider(
+            self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._week.append(self._week_line)
+        self._week.set_visible(False)
+        v.append(self._week)
+
         self._kicker = _line(Gtk.Label())
         self._kicker.add_css_class('today-kicker')
         self._kicker.set_margin_top(_GAP_BLOCK)
@@ -639,6 +767,15 @@ class TodayView(Gtk.Box):
         self._passage.get_style_context().add_provider(
             self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         v.append(self._passage)
+
+        # The Lord's Day's verse, under its title.
+        self._verse = _centered(Gtk.Label(use_markup=True))
+        self._verse.add_css_class('today-verse')
+        self._verse.set_margin_top(_GAP_CLOSE)
+        self._verse.get_style_context().add_provider(
+            self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._verse.set_visible(False)
+        v.append(self._verse)
 
         # The doors: Begin in ink, Listen and Write beside it as outlines.
         # One row at the default and wide widths; at narrow Begin takes the
@@ -658,12 +795,12 @@ class TodayView(Gtk.Box):
         self._actions.attach(self._listen_btn, 1, 0, 1, 1)
         self._write_btn = self._pill(
             'scriptura-document-edit-symbolic', _('Write'),
-            lambda _b: self._on_write() if self._on_write else None)
+            self._on_write_clicked)
         self._write_btn.set_tooltip_text(_('Write about today'))
         set_accessible_label(self._write_btn, _('Write about today'))
         self._write_btn.set_visible(self._on_write is not None)
         self._actions.attach(self._write_btn, 2, 0, 1, 1)
-        self._actions_narrow = False
+        self._actions_key = (False, True, True)
 
         self._continue_btn = Gtk.Button()
         self._continue_btn.add_css_class('flat')
@@ -870,6 +1007,20 @@ class TodayView(Gtk.Box):
         self._rail_church.add_css_class('today-rail-church')
         self._rail_church.set_margin_top(12)
         rail.append(self._rail_church)
+        self._rail_week = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                                  spacing=6)
+        self._rail_week.set_margin_top(18)
+        self._rail_week_strip = _WeekStrip(self)
+        self._rail_week_strip.set_halign(Gtk.Align.START)
+        self._rail_week.append(self._rail_week_strip)
+        self._rail_week_line = Gtk.Label(xalign=0.0, wrap=True,
+                                         max_width_chars=_RAIL_CHARS)
+        self._rail_week_line.add_css_class('today-week-line')
+        self._rail_week_line.get_style_context().add_provider(
+            self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._rail_week.append(self._rail_week_line)
+        self._rail_week.set_visible(False)
+        rail.append(self._rail_week)
         rail.set_visible(False)
         self._rail = rail
         return rail
@@ -886,6 +1037,7 @@ class TodayView(Gtk.Box):
         self._rail.set_visible(wide)
         self._eyebrow.set_visible(not wide)
         self._church.set_visible(bool(self._church_line) and not wide)
+        self._week.set_visible(self._baptist and not wide)
         self._apply_spacing(0)
         self._place_actions()
         self._queue_fit()
@@ -900,8 +1052,10 @@ class TodayView(Gtk.Box):
         # are hidden; avoid stacking headpiece margin_bottom + kicker margin_top.
         self._headpiece.set_margin_bottom(0 if self._mode == 'wide' else block)
         self._church.set_margin_top(tight)
+        self._week.set_margin_top(close)
         self._kicker.set_margin_top(block)
         self._passage.set_margin_top(close)
+        self._verse.set_margin_top(close)
         self._actions.set_margin_top(block)
         self._continue_btn.set_margin_top(close)
         self._card.set_margin_top(block)
@@ -988,11 +1142,13 @@ class TodayView(Gtk.Box):
         box = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
         icon = Gtk.Image.new_from_icon_name(icon_name)
         box.append(icon)
-        box.append(Gtk.Label(label=text))
+        label = Gtk.Label(label=text)
+        box.append(label)
         btn = Gtk.Button(child=box)
         btn.add_css_class('today-pill')
         btn.connect('clicked', on_clicked)
         btn._icon = icon
+        btn._label = label
         return self._dress(btn)
 
     def _build_listen(self):
@@ -1030,23 +1186,28 @@ class TodayView(Gtk.Box):
     def _place_actions(self):
         """One row of doors, or at narrow Begin above the other two.
 
+        A door alone under Begin takes the whole row, not half of it.
+
         On an idle: a breakpoint applies inside the bin's size-allocate, and
         re-laying out the grid there is not allowed."""
-        narrow = self._mode == 'narrow'
-        if narrow == self._actions_narrow:
+        key = (self._mode == 'narrow', self._listen_btn.get_visible(),
+               self._write_btn.get_visible())
+        if key == self._actions_key:
             return
-        self._actions_narrow = narrow
+        self._actions_key = key
         GLib.idle_add(self._lay_out_actions)
 
     def _lay_out_actions(self):
-        narrow = self._actions_narrow
+        narrow, listen, write = self._actions_key
         grid = self._actions
         for child in (self._begin_btn, self._listen_btn, self._write_btn):
             grid.remove(child)
         if narrow:
             grid.attach(self._begin_btn, 0, 0, 2, 1)
-            grid.attach(self._listen_btn, 0, 1, 1, 1)
-            grid.attach(self._write_btn, 1, 1, 1, 1)
+            both = listen and write
+            grid.attach(self._listen_btn, 0, 1, 1 if both else 2, 1)
+            grid.attach(self._write_btn, 1 if both else 0, 1,
+                        1 if both else 2, 1)
         else:
             grid.attach(self._begin_btn, 0, 0, 1, 1)
             grid.attach(self._listen_btn, 1, 0, 1, 1)
@@ -1079,14 +1240,51 @@ class TodayView(Gtk.Box):
             label.get_style_context().add_provider(
                 self._serif_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             return label
+        def proofs():
+            label = Gtk.Label(xalign=0.0, wrap=True, use_markup=True)
+            label.add_css_class('today-sheet-proofs')
+            label.set_margin_top(2)
+            label.connect('activate-link', self._on_proof_link)
+            return self._dress(label)
+
+        def source():
+            label = Gtk.Label(xalign=0.0, wrap=True)
+            label.add_css_class('today-sheet-source')
+            label.set_margin_top(4)
+            return label
+
         self._card_lead = para('today-sheet-lead')
         text.append(self._card_lead)
         self._card_body = para('today-sheet-body')
         text.append(self._card_body)
-        self._card_source = Gtk.Label(xalign=0.0, wrap=True)
-        self._card_source.add_css_class('today-sheet-source')
-        self._card_source.set_margin_top(4)
+        self._card_proofs = proofs()
+        text.append(self._card_proofs)
+        self._card_source = source()
         text.append(self._card_source)
+
+        # A second section under a short rule: the devotional under the
+        # week's question, or the question under the Lord's Day's Confession.
+        self._card_more = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                                  spacing=6)
+        self._card_more.set_margin_top(18)
+        rule = self._build_ornament(self._draw_section_rule, 28, 9)
+        rule.set_halign(Gtk.Align.CENTER)
+        self._card_rule = rule
+        self._card_more.append(rule)
+        self._more_heading = Gtk.Label()
+        self._more_heading.add_css_class('today-sheet-heading')
+        self._dress(self._more_heading)
+        self._card_more.append(self._more_heading)
+        self._more_lead = para('today-sheet-lead')
+        self._card_more.append(self._more_lead)
+        self._more_body = para('today-sheet-body')
+        self._card_more.append(self._more_body)
+        self._more_proofs = proofs()
+        self._card_more.append(self._more_proofs)
+        self._more_source = source()
+        self._card_more.append(self._more_source)
+        self._card_more.set_visible(False)
+        text.append(self._card_more)
         self._card_add = Gtk.Button(label=_('Add Daily Light'))
         self._card_add.add_css_class('today-pill')
         self._card_add.set_halign(Gtk.Align.CENTER)
@@ -1111,6 +1309,31 @@ class TodayView(Gtk.Box):
         holder.set_child(card)
         holder.set_visible(False)
         return holder
+
+    def _draw_section_rule(self, cr, w, h):
+        rgba = Gdk.RGBA()
+        rgba.parse(self._ink)
+        cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, 0.3)
+        cr.set_line_width(1)
+        cr.move_to(0, h / 2 + 0.5)
+        cr.line_to(w, h / 2 + 0.5)
+        cr.stroke()
+
+    def _on_proof_link(self, label, uri):
+        proofs = getattr(label, '_proofs', [])
+        try:
+            p = proofs[int(uri)]
+        except (ValueError, IndexError):
+            return True
+        if self._on_open_ref is not None:
+            self._on_open_ref(p['book'], p['chapter'], p['verse'])
+        return True
+
+    def _on_write_clicked(self, _btn):
+        if self.is_lords_day and self._on_sermon is not None:
+            self._on_sermon()
+        elif self._on_write is not None:
+            self._on_write()
 
     def _set_card_cap(self, cap: int) -> None:
         if cap != self._card_cap:
@@ -1156,11 +1379,14 @@ class TodayView(Gtk.Box):
 
     def populate(self, last_position: tuple[str, int] | None,
                  continue_detail: str | None,
-                 church_line: str | None = None) -> None:
+                 church_line: str | None = None,
+                 baptist: bool = False) -> None:
         """Fill the page from the plan store and the given last reading
         position. `continue_detail` is the pane's module name (shown after
         the reference), or None to omit it. `church_line` is the liturgical
-        designation from church_year (None hides the line)."""
+        designation from church_year (None hides the line). `baptist` keeps
+        the Baptist tradition's week, and its Lord's Day in place of the
+        plan."""
         today = datetime.date.today()
         # Day name and date, composed with the house '·' separator. Both come
         # from the catalogue rather than strftime — see i18n's Dates section
@@ -1175,11 +1401,32 @@ class TodayView(Gtk.Box):
         self._rail_date.set_text(format_date(today))
         self._rail_church.set_text(church_line or '')
         self._rail_church.set_visible(bool(church_line))
+        self._baptist = baptist
+        self.is_lords_day = lords_day = baptist and today.weekday() == 6
+        if baptist:
+            week_line = _week_line(today)
+            for strip, line in ((self._week_strip, self._week_line),
+                                (self._rail_week_strip, self._rail_week_line)):
+                strip.set_day(today)
+                line.set_text(week_line)
+        self._week.set_visible(baptist and self._mode != 'wide')
+        self._rail_week.set_visible(baptist)
+        self._verse.set_visible(lords_day)
+        self._write_btn._label.set_text(
+            _('Sermon notes') if lords_day else _('Write'))
+        tip = (_('Begin notes on today’s sermon') if lords_day
+               else _('Write about today'))
+        self._write_btn.set_tooltip_text(tip)
+        set_accessible_label(self._write_btn, tip)
+        self._write_btn.set_visible(
+            (self._on_sermon if lords_day else self._on_write) is not None)
+        self._place_actions()
 
         plan_id, start_date = reading_plans.get_active()
         days = reading_plans.get_plan_days(plan_id) if plan_id else []
         total = len(days)
         has_plan = bool(plan_id and start_date and total)
+        anchor, finished = 0, False
         if has_plan:
             assert plan_id is not None and start_date is not None  # has_plan
             # One definition of which day it is, shared with the plan panel:
@@ -1228,7 +1475,9 @@ class TodayView(Gtk.Box):
             self._begin_btn.set_visible(True)
 
         self._continue_target = last_position
-        if last_position:
+        if lords_day:
+            self._set_lords_day(has_plan and not finished, anchor)
+        elif last_position:
             book, chapter = last_position
             ref = f'{book_label(book)} {chapter}'
             # The module name is spoken, not shown. On the page it made this
@@ -1253,27 +1502,72 @@ class TodayView(Gtk.Box):
             self._continue_btn.set_visible(False)
         self._fit_hero()
 
+    def _set_lords_day(self, plan_running: bool, anchor: int) -> None:
+        """The Lord's Day in the plan's place: its title and verse, a door to
+        the sabbath psalm, and the plan kept on the quiet line."""
+        import catechism
+        self._kicker.set_text(_('The Christian Sabbath'))
+        self._kicker.set_visible(True)
+        self._hero_parts = [_('The Lord’s Day')]
+        self._set_hero(_HERO_PX[self._mode])
+        self._passage.set_visible(True)
+        self._verse.set_markup(
+            '<i>\u201c{v}\u201d</i>\n<span size="80%">{ref}</span>'.format(
+                v=html.escape(catechism.LORDS_DAY_VERSE),
+                ref=html.escape(_('Psalm {n}').format(n='118:24'))))
+        book, chapter = catechism.SABBATH_PSALM
+        self._begin_target = (book, chapter, 0)
+        label = _('Prepare for worship · {psalm}').format(
+            psalm=_('Psalm {n}').format(n=chapter))
+        self._begin_btn.set_label(label)
+        set_accessible_label(self._begin_btn, label)
+        self._begin_btn.set_visible(True)
+        if plan_running:
+            self._continue_target = 'plan'
+            keep = _('Or keep your plan — day {n}').format(n=anchor + 1)
+            self._continue_btn.set_label(keep)
+            set_accessible_label(self._continue_btn, keep)
+            self._continue_btn.set_visible(True)
+        else:
+            self._continue_btn.set_visible(False)
+
     def set_card(self, card: 'Card') -> None:
         """Set the prayer card. Whole or not at all: the caller clears it
         when there is nothing to set."""
         self._card_heading.set_text(card.heading)
-        self._card_lead.set_markup(card.lead)
-        self._card_lead.set_visible(bool(card.lead))
-        body = '\n\n'.join(card.body)
-        if body:
-            body = self._initial(body)
-        self._card_body.set_markup(body)
-        self._card_body.set_attributes(_mark_safe_attrs(body))
-        self._card_body.set_visible(bool(body))
-        source = self._trim_source(card.source)
-        self._card_source.set_text(source)
-        self._card_source.set_visible(bool(source))
+        self._fill_section(card, self._card_lead, self._card_body,
+                           self._card_proofs, self._card_source, initial=True)
         self._card_add.set_visible(card.offer)
         self._card_add.set_sensitive(True)
         self._card_add.set_label(_('Add Daily Light'))
+        more = card.then
+        if more is not None:
+            self._more_heading.set_text(more.heading)
+            self._fill_section(more, self._more_lead, self._more_body,
+                               self._more_proofs, self._more_source)
+            if more.offer:
+                self._card_add.set_visible(True)
+        self._card_more.set_visible(more is not None)
         self._card_scroll.get_vadjustment().set_value(0)
         self._card.set_visible(True)
         self._fit_hero()
+
+    def _fill_section(self, card, lead, body_label, proofs, source,
+                      initial=False):
+        lead.set_markup(card.lead)
+        lead.set_visible(bool(card.lead))
+        body = '\n\n'.join(card.body)
+        if body and initial:
+            body = self._initial(body)
+        body_label.set_markup(body)
+        body_label.set_attributes(_mark_safe_attrs(body))
+        body_label.set_visible(bool(body))
+        proofs._proofs = card.proofs
+        proofs.set_markup(proof_markup(card.proofs))
+        proofs.set_visible(bool(card.proofs))
+        text = self._trim_source(card.source)
+        source.set_text(text)
+        source.set_visible(bool(text))
 
     def _initial(self, markup: str) -> str:
         """The body's first letter set larger and in the rubric — a prayer
@@ -1329,6 +1623,7 @@ class TodayView(Gtk.Box):
             label if fetching else (title or None))
         self._listen_shown = True
         self._listen_btn.set_visible(True)
+        self._place_actions()
         self._fit_hero()
         set_accessible_label(self._listen_btn, label)
         if fetching:
@@ -1341,6 +1636,7 @@ class TodayView(Gtk.Box):
         self._listen_wait.stop()
         self._listen_shown = False
         self._listen_btn.set_visible(False)
+        self._place_actions()
         self.set_listen_progress(0.0, showing=False)
         self._fit_hero()
 
@@ -1360,6 +1656,8 @@ class TodayView(Gtk.Box):
         self._card_lead.set_text('')
         self._card_body.set_text('')
         self._card_source.set_text('')
+        self._card_proofs.set_text('')
+        self._card_more.set_visible(False)
         self._fit_hero()
 
     # ── Look ─────────────────────────────────────────────────────────────
@@ -1387,12 +1685,19 @@ class TodayView(Gtk.Box):
             ' background-color: alpha({ink}, 0.06); }}'
             '.today-sheet {{ border-color: alpha({ink}, 0.16); }}'
             '.today-sheet-heading {{ color: {rubric}; }}'
+            'label.today-sheet-proofs > link {{'
+            ' color: alpha({ink}, 0.62); text-decoration: none; }}'
+            'label.today-sheet-proofs > link:hover {{'
+            ' color: {rubric}; text-decoration: underline; }}'
             .format(rubric=self._rubric, **appearance)).encode())
         self._ink = appearance['ink']
         self._surface = appearance['surface']
         self._listen_track.queue_draw()
         self._headpiece.queue_draw()
         self._rail_rule.queue_draw()
+        self._card_rule.queue_draw()
+        self._week_strip.queue_draw()
+        self._rail_week_strip.queue_draw()
         self.queue_draw()          # the sheet is struck from this ink
         self._serif_css.load_from_data((
             'label {{ font-family: {family}; }}'
