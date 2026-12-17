@@ -423,6 +423,14 @@ def proof_markup(proofs: list[dict]) -> str:
     return '  \u00b7  '.join(links)
 
 
+#: Books whose Mass reading is an Epistle; the rest are a Lesson.
+_NEW_TESTAMENT_LETTERS = {
+    'Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians',
+    'Philippians', 'Colossians', '1 Thessalonians', '2 Thessalonians',
+    '1 Timothy', '2 Timothy', 'Titus', 'Philemon', 'Hebrews', 'James',
+    '1 Peter', '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Acts',
+    'Revelation'}
+
 #: The Prayer Book's name for the book the reader's Bible calls Sirach.
 _PRAYER_BOOK_NAMES = {'Sirach': N_('Ecclesiasticus')}
 
@@ -438,7 +446,8 @@ def lessons_markup(lessons: list[dict]) -> str:
             book=_(name) if name else book_label(lesson['book']),
             ref=lesson['ref']).strip()
         text = html.escape(ref)
-        if lesson.get('apocrypha') and not lesson.get('module'):
+        if (lesson.get('apocrypha') or lesson.get('deuterocanon')) \
+                and not lesson.get('module'):
             parts.append(text)
         else:
             parts.append(f'<a href="{i}">{text}</a>')
@@ -482,6 +491,36 @@ def fetch_office(day: datetime.date, hour: int) -> dict:
                 lessons[i] = dict(lesson, module=held[0])
     return {'evening': evening, 'psalms': psalms, 'proper': proper,
             'day': lectionary.psalter_day(day), 'lessons': lessons}
+
+
+DOUAY_RHEIMS = 'DRC'
+
+
+def fetch_mass(day: datetime.date, language: str) -> dict | None:
+    """The day's Mass, as populate() takes it: its Gospel for the title and
+    its Epistle (or Lesson) under it, both opening in the Douay-Rheims when
+    that is installed. Where it is not, a lesson from the books a Protestant
+    Bible leaves out opens in a Bible that holds it, and an English page
+    offers the Douay-Rheims. None on a day with no Mass."""
+    import lectionary
+    import sword_bridge
+    mass = lectionary.mass(day)
+    if mass is None:
+        return None
+    installed = sword_bridge.module_names()
+    drc = DOUAY_RHEIMS in installed
+    out: dict = {'mass': True, 'offer_bible': language == 'en' and not drc}
+    for key in ('epistle', 'gospel'):
+        lesson = dict(mass[key]) if mass[key] else None
+        if lesson and drc:
+            lesson['module'] = DOUAY_RHEIMS
+        elif lesson and lesson.get('deuterocanon'):
+            held = [m for m in installed
+                    if sword_bridge.module_has_book(m, lesson['book'])]
+            if held:
+                lesson['module'] = held[0]
+        out[key] = lesson
+    return out
 
 
 class _Viewport(Gtk.ScrolledWindow):
@@ -619,6 +658,7 @@ class TodayView(Gtk.Box):
 
     def __init__(self, on_begin, on_continue, on_choose_plans,
                  on_listen=None, on_write=None, on_add_daily=None,
+                 on_add_bible=None,
                  on_open_ref=None, on_sermon=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.add_css_class('today-view')
@@ -628,6 +668,7 @@ class TodayView(Gtk.Box):
         self._on_listen = on_listen
         self._on_write = on_write
         self._on_add_daily = on_add_daily
+        self._on_add_bible = on_add_bible
         self._on_open_ref = on_open_ref
         self._on_sermon = on_sermon
         #: the Baptist tradition's Lord's Day: its own title and doors
@@ -1384,6 +1425,10 @@ class TodayView(Gtk.Box):
         cr.stroke()
 
     def _on_proof_link(self, label, uri):
+        if uri == 'add-bible':
+            if self._on_add_bible is not None:
+                self._on_add_bible()
+            return True
         proofs = getattr(label, '_proofs', [])
         try:
             p = proofs[int(uri)]
@@ -1600,6 +1645,9 @@ class TodayView(Gtk.Box):
         """Morning or Evening Prayer in the plan's place: the psalms as the
         title, the lessons as a line of links under it, a door to the first
         psalm, and the plan kept on the quiet line."""
+        if office.get('mass'):
+            self._set_mass(office, plan_running, anchor)
+            return
         import church_year
         evening = office['evening']
         if office['proper']:
@@ -1622,6 +1670,34 @@ class TodayView(Gtk.Box):
                  else _('Begin Morning Prayer'))
         self._begin_btn.set_label(label)
         set_accessible_label(self._begin_btn, label)
+        self._begin_btn.set_visible(True)
+        self._keep_plan(plan_running, anchor)
+
+    def _set_mass(self, mass: dict, plan_running: bool, anchor: int) -> None:
+        """The day's Mass in the plan's place: the Gospel as the title, the
+        Epistle under it, a door to the Gospel."""
+        gospel, epistle = mass['gospel'], mass['epistle']
+        self._kicker.set_text(_('Holy Mass'))
+        self._kicker.set_visible(True)
+        self._hero_parts = ['{book} {ref}'.format(
+            book=book_label(gospel['book']), ref=gospel['ref'])]
+        self._set_hero(_HERO_PX[self._mode])
+        self._passage.set_visible(True)
+        self._verse._proofs = [epistle] if epistle else []
+        parts = []
+        if epistle:
+            label = (_('Epistle') if epistle['book'] in _NEW_TESTAMENT_LETTERS
+                     else _('Lesson'))
+            parts.append('<span size="80%">{}</span>  {}'.format(
+                html.escape(label), lessons_markup([epistle])))
+        if mass['offer_bible']:
+            parts.append('<span size="80%"><a href="add-bible">{}</a></span>'
+                         .format(html.escape(_('Add the Douay-Rheims'))))
+        self._verse.set_markup('\n'.join(parts))
+        self._begin_target = (gospel['book'], gospel['chapter'],
+                              gospel['verse'])
+        self._begin_btn.set_label(_('Read the Gospel'))
+        set_accessible_label(self._begin_btn, _('Read the Gospel'))
         self._begin_btn.set_visible(True)
         self._keep_plan(plan_running, anchor)
 

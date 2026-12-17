@@ -136,6 +136,12 @@ def display():
         pytest.skip('needs a display: TodayView builds real widgets')
 
 
+@pytest.fixture
+def display_page(display):
+    return today_page.TodayView(lambda *a: None, lambda *a: None,
+                                lambda *a: None)
+
+
 class TestTheOfficePage:
     @pytest.fixture
     def page(self, display):
@@ -167,3 +173,85 @@ class TestTheOfficePage:
         office = today_page.fetch_office(day('2026-12-17'), 16)
         assert office['evening']
         assert [p['psalm'] for p in office['psalms']] == [89]
+
+
+def mass(s):
+    m = lectionary.mass(day(s))
+    return m and (f'{m["epistle"]["book"]} {m["epistle"]["ref"]}',
+                  f'{m["gospel"]["book"]} {m["gospel"]["ref"]}')
+
+
+class TestTheMass:
+    def test_a_sunday(self):
+        assert mass('2026-12-13') == ('Philippians 4:4–7',
+                                      'John 1:19–28')
+
+    def test_a_feria_reads_the_sundays_mass(self):
+        assert mass('2026-12-15') == mass('2026-12-13')
+
+    def test_ember_days_have_their_own(self):
+        assert mass('2026-12-16')[1] == 'Luke 1:26–38'      # Advent
+        assert mass('2027-09-22')[1] == 'Mark 9:16–28'      # September
+        assert mass('2027-09-21') != mass('2027-09-22')
+
+    def test_good_friday_and_holy_saturday_have_no_mass(self):
+        assert mass('2027-03-26') is None and mass('2027-03-27') is None
+
+    def test_lent_and_easter_week(self):
+        assert mass('2027-02-10')[1] == 'Matthew 6:16–21'     # Ash Wed.
+        assert mass('2027-03-29')[1] == 'Luke 24:13–35'       # Easter Mon.
+
+    def test_a_feast_takes_a_second_class_sunday(self):
+        # 6 Aug 2028 is a Sunday: the Transfiguration, not Pentecost 10.
+        assert mass('2028-08-06')[1] == 'Matthew 17:1–9'
+
+    def test_a_first_class_sunday_keeps_its_own(self):
+        # 8 Dec 2024 was Advent 2.
+        assert mass('2024-12-08')[1] == 'Matthew 11:2–10'
+
+    def test_extra_sundays_after_pentecost_read_the_epiphany_masses(self):
+        assert mass('2027-11-07')[1] == 'Matthew 13:24–30'    # Epi. 5
+        assert mass('2027-11-21')[1] == 'Matthew 24:15–35'    # the last
+
+    def test_every_day_of_three_years_has_one_or_is_good_friday_eve(self):
+        for i in range(3 * 366):
+            x = day('2026-01-01') + datetime.timedelta(days=i)
+            easter = church_year.easter_gregorian(x.year)
+            if (x - easter).days in (-2, -1):
+                assert lectionary.mass(x) is None
+            else:
+                assert lectionary.mass(x)['gospel']['verse'] >= 1, x
+
+    def test_references_are_clean(self):
+        for m in (lectionary._missal()['tempora'] | lectionary._missal()['sancti']).values():
+            for lesson in (m['epistle'], m['gospel']):
+                if lesson:
+                    assert ': ' not in lesson['ref'] and ';' not in lesson['ref']
+
+    def test_daniel_13_is_deuterocanon(self):
+        m = lectionary._missal()['tempora']['Quad3-6']['epistle']
+        assert m['book'] == 'Daniel' and m['deuterocanon']
+
+
+class TestTheMassPage:
+    def test_title_epistle_and_door(self, display_page):
+        view = display_page
+        view.populate(None, None, office=today_page.fetch_mass(
+            day('2026-12-13'), 'en'))
+        assert view.is_office
+        assert view._kicker.get_text() == 'Holy Mass'
+        assert view._hero_parts == ['John 1:19–28']
+        assert view._begin_target == ('John', 1, 19)
+        assert view._begin_btn.get_label() == 'Read the Gospel'
+        assert 'Philippians 4:4' in view._verse.get_label()
+
+    def test_the_douay_offer_only_in_english_and_only_when_missing(
+            self, display_page, monkeypatch):
+        import sword_bridge
+        monkeypatch.setattr(sword_bridge, 'module_names', lambda: ['KJV'])
+        assert today_page.fetch_mass(day('2026-12-13'), 'en')['offer_bible']
+        assert not today_page.fetch_mass(day('2026-12-13'), 'es')['offer_bible']
+        monkeypatch.setattr(sword_bridge, 'module_names',
+                            lambda: ['KJV', 'DRC'])
+        got = today_page.fetch_mass(day('2026-12-13'), 'en')
+        assert not got['offer_bible'] and got['gospel']['module'] == 'DRC'

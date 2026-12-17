@@ -29,6 +29,8 @@ import church_year
 
 _PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                      'data', 'lectionary', 'bcp1871.json')
+_MISSAL = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                       'data', 'lectionary', 'missal1962.json')
 
 #: The Sundays whose lessons stand even against a holy day.
 _SUNDAYS_FIRST = {'advent1', 'easter', 'whitsun', 'trinity'}
@@ -83,3 +85,108 @@ def psalms(day: datetime.date, evening: bool) -> tuple[list[dict], bool]:
 def psalter_day(day: datetime.date) -> int:
     """The Psalter's day for `day`: the 31st reads the 30th's psalms."""
     return min(day.day, 30)
+
+
+# ── The Roman Mass (the Missal under the rubrics of 1960) ────────────────────
+
+@functools.cache
+def _missal() -> dict:
+    with open(_MISSAL, encoding='utf-8') as fh:
+        data: dict = json.load(fh)
+    return data
+
+
+#: Feasts that take a Sunday of the second class; a Sunday of the first
+#: class (Advent, Lent, Passiontide, Easter, Low Sunday, Pentecost) keeps
+#: its own. The rest give way to every Sunday.
+_BEATS_SUNDAY = {'01-01', '01-06', '02-02', '03-19', '03-25', '06-24',
+                 '06-29', '08-06', '08-15', '09-29', '11-01', '12-25'}
+
+
+def _week(day: datetime.date, easter: datetime.date) -> str:
+    """The Missal's name for the week `day` is in, as Divinum Officium's
+    getweek reckons it: "Adv2", "Epi3", "Quadp1", "Quad4", "Pasc2",
+    "Pent07", and "PentEpi4" for the Sundays after the 23rd after
+    Pentecost that read the Masses the year's short Epiphany season
+    left out."""
+    advent1 = church_year.advent_sunday(day.year)
+    one = datetime.timedelta
+    if day >= advent1:
+        if day.month == 12 and day.day >= 25:
+            return f'Nat{day.day}'
+        return f'Adv{(day - advent1).days // 7 + 1}'
+    jan6 = datetime.date(day.year, 1, 6)
+    ordtime = jan6 + one(days=7 - (jan6.weekday() + 1) % 7)
+    if day < ordtime:
+        return f'Nat{day.day:02d}'
+    if day < easter - one(days=63):
+        return f'Epi{(day - ordtime).days // 7 + 1}'
+    d = (day - easter).days
+    if d < -49:
+        return 'Quadp1' if d < -56 else 'Quadp2'
+    if d < -42:
+        return 'Quadp3'
+    if d < 0:
+        return f'Quad{(d + 42) // 7 + 1}'
+    if d < 56:
+        return f'Pasc{d // 7}'
+    n = (d - 49) // 7
+    if n < 23:
+        return f'Pent{n:02d}'
+    wdist = ((advent1 - day).days + 6) // 7
+    if wdist < 2:
+        return 'Pent24'
+    if n == 23:
+        return 'Pent23'
+    return f'PentEpi{8 - wdist}'
+
+
+def mass(day: datetime.date) -> dict | None:
+    """The Epistle and Gospel of `day`'s Mass: {'epistle', 'gospel'}.
+
+    The proper Masses are kept (the Sundays, Lent and Passiontide, the
+    octaves and Ember days, the principal feasts); any other weekday reads
+    the Mass of the Sunday before it, as the rubrics have it for a feria.
+    Good Friday and Holy Saturday have no Mass, and give None."""
+    data = _missal()
+    sancti: dict[str, dict] = data['sancti']
+    tempora: dict[str, dict] = data['tempora']
+    easter = church_year.easter_gregorian(day.year)
+    d = (day - easter).days
+    if d in (-2, -1):
+        return None
+    sunday = (day.weekday() + 1) % 7 == 0
+    md = f'{day.month:02d}-{day.day:02d}'
+    week = _week(day, easter)
+    firsts = week.startswith(('Adv', 'Quad', 'Pasc0', 'Pasc1', 'Pasc7')) \
+        and not week.startswith('Quadp')
+    feast = sancti.get(md)
+    # Within the two octaves and Holy Week, and on Ash Wednesday, the
+    # season's Mass stands before any feast.
+    held = -8 <= d < 8 or 49 <= d < 56 or d == -46
+    if feast and not held:
+        if not sunday or (md in _BEATS_SUNDAY and not firsts):
+            return feast
+    wd = (day.weekday() + 1) % 7
+    # The September Ember days: the Wednesday, Friday and Saturday after the
+    # third Sunday of September.
+    if day.month == 9 and wd in (3, 5, 6) and (day.day - wd - 1) // 7 == 2:
+        return tempora[f'093-{wd}']
+    if week.startswith('Nat'):
+        if sunday:
+            week = 'Nat1' if day.month == 12 else 'Nat2'
+        elif day.month == 1:
+            # Jan. 7-12: the Epiphany's Mass before the Sunday; the days
+            # from the Circumcision to the Epiphany keep Christmas.
+            return sancti['01-06' if day.day > 6 else '12-25']
+        elif day.day <= 28:
+            return sancti.get(md) or sancti['12-25']
+        else:
+            return tempora[week]
+    keys = [f'{week}-{wd}', f'{week}-0']
+    if keys[0] == 'Quad5-5':
+        keys.insert(0, 'Quad5-5Feria')      # 1960: the feria, not the feast
+    for key in keys:
+        if key in tempora:
+            return tempora[key]
+    return None

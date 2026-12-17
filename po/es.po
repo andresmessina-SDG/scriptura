@@ -12119,3 +12119,23 @@ msgstr "Empezar la oración de la mañana"
 #: today_page.py
 msgid "Begin Evening Prayer"
 msgstr "Empezar la oración de la tarde"
+
+#: today_page.py
+msgid "Holy Mass"
+msgstr "Santa Misa"
+
+#: today_page.py
+msgid "Read the Gospel"
+msgstr "Leer el Evangelio"
+
+#: today_page.py
+msgid "Epistle"
+msgstr "Epístola"
+
+#: today_page.py
+msgid "Lesson"
+msgstr "Lectura"
+
+#: today_page.py
+msgid "Add the Douay-Rheims"
+msgstr "Añadir la Biblia Douay-Rheims"

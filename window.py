@@ -1081,6 +1081,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 on_listen=self._on_today_listen,
                 on_write=self._write_about_today,
                 on_add_daily=self._on_today_add_daily,
+                on_add_bible=self._on_today_add_bible,
                 on_open_ref=self._on_today_ref,
                 on_sermon=self._on_today_sermon)
             # A fade, not a slide. A revealer slides by growing its child
@@ -2251,6 +2252,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             from today_page import fetch_office
             now_ = datetime.datetime.now()
             office = fetch_office(now_.date(), now_.hour)
+        elif tradition == 'roman':
+            import i18n
+            from today_page import fetch_mass
+            office = fetch_mass(datetime.date.today(), i18n.current_language())
         self._today_view.populate(last, detail, church_line=church_line,
                                   baptist=baptist, office=office)
         self._refresh_today_appearance()
@@ -2415,6 +2420,21 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             self._today_view.set_card(card)
         else:
             self._today_view.clear_card()
+
+    def _on_today_add_bible(self):
+        """Install the Douay-Rheims from the Mass's offer, then set the page."""
+        import today_page
+
+        def done(_r=None):
+            self._on_modules_changed()
+            if self._today_view is not None:
+                self._populate_today()
+        tasks.submit(
+            key=f'today-drc:{id(self)}',
+            work=lambda _t: sword_bridge.install_module(
+                today_page.DOUAY_RHEIMS),
+            apply=done,
+            on_error=lambda _e: done())
 
     def _on_today_add_daily(self):
         """Install Daily Light from the card's offer, then set the card."""
@@ -2716,7 +2736,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         office's lessons: open the verse. A lesson from the Apocrypha comes
         with a Bible that holds it, which the first pane takes when no open
         pane can answer for the book."""
-        if module and self._book_module(book) is None:
+        # A Catholic's readings open in the Douay-Rheims; any other lesson
+        # only when no open pane can answer for the book.
+        if module and self.pane1.module != module and (
+                self._book_module(book) is None
+                or settings.get('church_calendar') == 'roman'):
             self.pane1._apply_module_change(module)
         self._go_to(book, chapter, verse)
 
