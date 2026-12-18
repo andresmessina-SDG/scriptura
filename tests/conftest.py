@@ -58,6 +58,11 @@ _journal.JOURNAL_FILE = os.path.join(_SCRATCH, 'journal.json')
 _journal._cache = None
 _bookmarks._FILE = os.path.join(_SCRATCH, 'bookmarks.json')
 _reading_plans._FILE = os.path.join(_SCRATCH, 'reading_plans.json')
+
+# The Today page keeps its drawn ground in the cache dir; a test that strikes
+# a sheet must not leave one in the tester's.
+import scribal_field as _scribal_field  # noqa: E402
+_scribal_field.DISK_DIR = os.path.join(_SCRATCH, 'today-ground')
 _reading_plans._cache = None
 _module_positions._FILE = os.path.join(_SCRATCH, 'module_positions.json')
 _sermons.SERMONS_FILE = os.path.join(_SCRATCH, 'sermons.json')

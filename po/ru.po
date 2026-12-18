@@ -11986,3 +11986,180 @@ msgstr "Народный текст"
 #: hymnal_window.py
 msgid "Words"
 msgstr "Текст"
+
+#: today_page.py
+msgid "Listen"
+msgstr "Слушать"
+
+#: today_page.py
+msgid "The Collect"
+msgstr "Молитва дня"
+
+#: today_page.py
+msgid "Add Daily Light"
+msgstr "Добавить Daily Light"
+
+#: today_page.py
+msgid "Adding Daily Light…"
+msgstr "Добавляется Daily Light…"
+
+#: today_page.py
+msgid "Download Daily Light on the Daily Path, a reading of Scripture for each morning and evening"
+msgstr "Загрузить Daily Light on the Daily Path — чтение Писания на каждое утро и вечер"
+
+#: welcome.py
+msgid "daily readings"
+msgstr "ежедневные чтения"
+
+#: today_page.py
+msgid "For prayer this week"
+msgstr "Для молитвы на этой неделе"
+
+#: today_page.py
+msgid "For the household tonight"
+msgstr "Для семьи сегодня вечером"
+
+#: today_page.py
+msgid "From the Confession"
+msgstr "Из Исповедания"
+
+#: today_page.py
+msgid "Baptist Catechism, 1695 · Question {n}"
+msgstr "Баптистский катехизис, 1695 · Вопрос {n}"
+
+#: today_page.py
+msgid "Second London Confession, 1689 · 22.7"
+msgstr "Второе Лондонское исповедание, 1689 · 22.7"
+
+#: today_page.py
+msgid "The Christian Sabbath"
+msgstr "Христианская суббота"
+
+#: today_page.py
+msgid "The Lord’s Day"
+msgstr "День Господень"
+
+#: today_page.py
+msgid "Prepare for worship · {psalm}"
+msgstr "Приготовьтесь к богослужению · {psalm}"
+
+#: today_page.py
+msgid "Psalm {n}"
+msgstr "Псалом {n}"
+
+#: today_page.py
+msgid "Or keep your plan — day {n}"
+msgstr "Или продолжите план — день {n}"
+
+#: today_page.py
+msgid "Sermon notes"
+msgstr "Заметки к проповеди"
+
+#: today_page.py
+msgid "Begin notes on today’s sermon"
+msgstr "Начать заметки к сегодняшней проповеди"
+
+#: today_page.py
+msgid "The first day of the week, on which Christ rose."
+msgstr "Первый день недели, в который воскрес Христос."
+
+#: today_page.py
+msgid "The Lord’s Day comes tomorrow."
+msgstr "День Господень — завтра."
+
+#: today_page.py
+msgid "The Lord’s Day comes on {day}, {date}."
+msgstr "День Господень — {day}, {date}."
+
+#: today_page.py
+msgctxt "date, day and month"
+msgid "{day} {month}"
+msgstr "{day} {month}"
+
+#: preferences.py
+msgid "Baptist (1689)"
+msgstr "Баптистский (1689)"
+
+#: today_page.py
+msgid "Ecclesiasticus"
+msgstr "Сирах"
+
+#: today_page.py
+msgid "(Apocrypha)"
+msgstr "(неканоническая книга)"
+
+#: today_page.py
+msgid "Psalms {n}"
+msgstr "Псалмы {n}"
+
+#: today_page.py
+msgid "Morning Prayer · Proper Psalms"
+msgstr "Утренняя молитва · Особые псалмы"
+
+#: today_page.py
+msgid "Evening Prayer · Proper Psalms"
+msgstr "Вечерняя молитва · Особые псалмы"
+
+#: today_page.py
+msgid "Morning Prayer · The {ordinal} Day"
+msgstr "Утренняя молитва · {ordinal} число"
+
+#: today_page.py
+msgid "Evening Prayer · The {ordinal} Day"
+msgstr "Вечерняя молитва · {ordinal} число"
+
+#: today_page.py
+msgid "Begin Morning Prayer"
+msgstr "Начать утреннюю молитву"
+
+#: today_page.py
+msgid "Begin Evening Prayer"
+msgstr "Начать вечернюю молитву"
+
+#: today_page.py
+msgid "Holy Mass"
+msgstr "Святая Месса"
+
+#: today_page.py
+msgid "Read the Gospel"
+msgstr "Читать Евангелие"
+
+#: today_page.py
+msgid "Epistle"
+msgstr "Послание"
+
+#: today_page.py
+msgid "Lesson"
+msgstr "Чтение"
+
+#: today_page.py
+msgid "Add the Douay-Rheims"
+msgstr "Добавить Библию Дуэ–Реймс"
+
+#: today_page.py
+msgid "The Divine Liturgy"
+msgstr "Божественная литургия"
+
+#: today_page.py
+msgid "Also"
+msgstr "Также"
+
+#: church_year.py
+msgid "Sunday of the Forefathers"
+msgstr "Неделя святых праотец"
+
+#: church_year.py
+msgid "Sunday before the Nativity"
+msgstr "Неделя перед Рождеством Христовым"
+
+#: church_year.py
+msgid "Sunday after the Nativity"
+msgstr "Неделя по Рождестве Христовом"
+
+#: church_year.py
+msgid "Sunday before Theophany"
+msgstr "Неделя перед Богоявлением"
+
+#: church_year.py
+msgid "Sunday after Theophany"
+msgstr "Неделя по Богоявлении"

@@ -34,9 +34,8 @@ Check 3 needs an MP3 encoder (lamemp3enc, Fedora gstreamer1-plugins-*) to
 synthesise a test tone, because the app's player is MP3-only by design; if
 none is present the playback check is reported "skipped", not failed.
 
-It also MEASURES the listen-disc and epigraph geometry and reports the numbers
-(never gating the exit) — raw material for the still-open "disc overlaps the
-text on a narrow pane" fix.
+It also MEASURES the listen door and the prayer card and reports the numbers
+(never gating the exit).
 
 Usage:  python3 tools/verify-today.py
 
@@ -226,7 +225,7 @@ def run_driver() -> int:
             win = S['win']
             tv = getattr(win, '_today_view', None)
             allocated = tv is not None and tv.get_width() > 0
-            listen = tv is not None and tv._listen_card.get_visible()
+            listen = tv is not None and tv._listen_btn.get_visible()
             S['tries'] += 1
             # Ready when the page is laid out and the listen control has been
             # offered — or give up after the cap and judge what we have.
@@ -252,12 +251,12 @@ def run_driver() -> int:
         if tv is None:
             return
         try:
-            card = tv._listen_card
             REPORT['geometry']['snapshot'] = {
                 'view_w': tv.get_width(),
-                'listen_card_w': card.get_width(),
-                'listen_card_visible': card.get_visible(),
-                'epigraph_visible': tv._epigraph_box.get_visible(),
+                'listen_w': tv._listen_btn.get_width(),
+                'listen_visible': tv._listen_btn.get_visible(),
+                'card_visible': tv._card.get_visible(),
+                'card_h': tv._card.get_height(),
             }
         except Exception as e:
             REPORT['geometry']['error'] = str(e)

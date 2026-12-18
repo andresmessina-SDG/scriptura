@@ -58,14 +58,17 @@ def _general_page(win, dialog):
     # next launch (the current session's page, if any, is already up).
     start.add(_switch(_('Open to Today'), 'open_to_today', lambda _on: None))
 
-    # Church calendar for the Today page's church-year line. Default None —
-    # the ecumenical silence; each option is a tradition's historic calendar.
+    # The reader's tradition, for the Today page. Default None — the
+    # ecumenical silence. Baptist keeps the Lord's Day and a catechism
+    # question a week; the others are their tradition's historic calendar.
     # The dialog has the width the menu lacked, so the editions are spelled
     # out in the row itself.
-    values = [None, 'anglican', 'roman', 'orthodox', 'orthodox_old']
-    editions = [_('None'), _('Anglican (BCP)'), _('Roman (traditional)'),
+    values = [None, 'baptist', 'anglican', 'roman', 'orthodox',
+              'orthodox_old']
+    editions = [_('None'), _('Baptist (1689)'), _('Anglican (BCP)'),
+                _('Roman (traditional)'),
                 _('Orthodox (New Calendar)'), _('Orthodox (Old Calendar)')]
-    church = Adw.ComboRow(title=_('Church calendar'),
+    church = Adw.ComboRow(title=_('Tradition'),
                           model=Gtk.StringList.new(editions))
     cur = settings.get('church_calendar')
     church.set_selected(values.index(cur) if cur in values else 0)

@@ -335,7 +335,18 @@ _PASCHAL_SUNDAYS = [N_('Thomas Sunday'),
                     N_('Sunday of the Blind Man')]
 
 
-def _orthodox_sunday(s: datetime.date) -> Designation:
+#: The Sundays about Nativity and Theophany, named by their date in the fixed
+#: calendar: (month, first day, last day) -> (key, name). A feast that falls
+#: on the Sunday itself (25 December, 1 and 6 January) keeps its week.
+_ORTHODOX_AROUND = {
+    (12, 11, 17): ('forefathers', N_('Sunday of the Forefathers')),
+    (12, 18, 24): ('before_nativity', N_('Sunday before the Nativity')),
+    (12, 25, 31): ('after_nativity', N_('Sunday after the Nativity')),
+    (1, 1, 5): ('before_theophany', N_('Sunday before Theophany')),
+    (1, 6, 13): ('after_theophany', N_('Sunday after Theophany'))}
+
+
+def _orthodox_sunday(s: datetime.date, julian_fixed: bool = False) -> Designation:
     pascha = pascha_gregorian(s.year)
     triodion = pascha - datetime.timedelta(days=70)
     if s < triodion:
@@ -353,6 +364,10 @@ def _orthodox_sunday(s: datetime.date) -> Designation:
     }
     if s in pre:
         return pre[s]
+    fixed = s - _JULIAN_OFFSET if julian_fixed else s
+    for (month, first, last), (key, name) in _ORTHODOX_AROUND.items():
+        if fixed.month == month and first <= fixed.day <= last:
+            return key, _(name)
     if s < pascha:
         n = (s - (pascha - datetime.timedelta(days=42))).days // 7 + 1
         if n == 6:
@@ -424,9 +439,39 @@ def day_designation(date: datetime.date, tradition: str) -> Designation | None:
         return f'{tradition}:feast:{fixed.month}-{fixed.day}', _(feast)
     sunday = date - datetime.timedelta(days=(date.weekday() + 1) % 7)
     if tradition == 'orthodox':
-        key, name = _orthodox_sunday(sunday)
+        key, name = _orthodox_sunday(sunday, julian_fixed)
     else:
         key, name = _western_sunday(sunday, tradition == 'roman')
+    return f'{tradition}:{key}', name
+
+
+_ORTHODOX_COUNT_KEYS = {key for key, _name in _ORTHODOX_AROUND.values()}
+
+
+def collect_key(date: datetime.date, tradition: str) -> str | None:
+    """The key the collects pack answers to for `date`. The Orthodox Sundays
+    about Nativity and Theophany are named for their feasts, but the
+    troparion they sing follows the count of Sundays after Pentecost, so
+    their collect key is that count."""
+    found = day_designation(date, tradition)
+    if found is None:
+        return None
+    if found[0].partition(':')[2] in _ORTHODOX_COUNT_KEYS:
+        sunday = date - datetime.timedelta(days=(date.weekday() + 1) % 7)
+        pascha = pascha_gregorian(sunday.year)
+        if sunday < pascha - datetime.timedelta(days=70):
+            pascha = pascha_gregorian(sunday.year - 1)
+        n = (sunday - (pascha + datetime.timedelta(days=49))).days // 7
+        return f'orthodox:pentecost{n}'
+    return found[0]
+
+
+def sunday_designation(date: datetime.date, tradition: str) -> Designation:
+    """The designation of the Sunday that opens `date`'s week, whatever
+    holy day `date` itself may be: the BCP lessons are kept by the Sunday
+    even when a saint's day falls on it. Western traditions only."""
+    sunday = date - datetime.timedelta(days=(date.weekday() + 1) % 7)
+    key, name = _western_sunday(sunday, tradition == 'roman')
     return f'{tradition}:{key}', name
 
 
@@ -459,5 +504,9 @@ def name_for(key: str) -> str | None:
                                     tradition)
             if found:
                 names.setdefault(found[0], found[1])
+        if tradition == 'orthodox':
+            # A year may hold no Sunday in a four-day window.
+            for around_key, around_name in _ORTHODOX_AROUND.values():
+                names.setdefault(f'orthodox:{around_key}', _(around_name))
         _NAMES[tradition] = names
     return names.get(key)

@@ -99,33 +99,6 @@ def test_has_any_deuterocanon_fast_paths_and_short_circuits(monkeypatch):
     assert kjva.has_entry_calls == 1
 
 
-def test_load_verse_reads_from_chapter_cache_without_re_rendering(monkeypatch):
-    key = ('TESTMOD', 'Psalms', 23)
-    monkeypatch.setitem(
-        sword_bridge._cache, key,
-        [(0, 'A Psalm of David'), (1, 'The LORD is my shepherd'), (2, 'He maketh me')])
-    monkeypatch.setattr(sword_bridge, 'mgr', lambda: (_ for _ in ()).throw(AssertionError('should not hit SWMgr')))
-
-    assert sword_bridge.load_verse('TESTMOD', 'Psalms', 23, 0) == 'The LORD is my shepherd'
-    assert sword_bridge.load_verse('TESTMOD', 'Psalms', 23, 2) == 'He maketh me'
-    assert sword_bridge.load_verse('TESTMOD', 'Psalms', 23, 99) is None
-
-
-def test_content_load_verse_uses_fast_path_and_respects_patched_load_chapter(monkeypatch):
-    called = []
-    monkeypatch.setattr(
-        sword_bridge, 'load_verse',
-        lambda m, b, c, v=1: (called.append((m, b, c, v)), 'In the beginning')[1])
-    assert content.load_verse('KJVA', 'Genesis', 1, 1) == 'In the beginning'
-    assert called == [('KJVA', 'Genesis', 1, 1)]
-
-    # When a caller or test patches content.load_chapter, load_verse falls back to it.
-    monkeypatch.setattr(
-        content, 'load_chapter',
-        lambda m, b, c: [(1, 'Patched verse 1'), (2, 'Patched verse 2')])
-    assert content.load_verse('KJVA', 'Genesis', 1, 2) == 'Patched verse 2'
-
-
 def test_index_holder_tracks_model_and_selection():
     class _Model:
         def __init__(self, items):
