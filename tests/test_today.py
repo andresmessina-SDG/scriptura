@@ -357,6 +357,25 @@ class TestHeroFit:
         assert view._card_cap == today_page._CARD_NATURAL
         assert set_at == [today_page._HERO_PX['']]
 
+    def test_the_lords_day_question_does_not_go(self, view, monkeypatch):
+        view._hero_parts = ['Psalms 83–85']
+        view._passage.set_visible(True)
+        view._more_wanted = view._more_kept = True
+        view._card_more.set_visible(True)
+        monkeypatch.setattr(view._scroller, 'get_width', lambda: 1000)
+        monkeypatch.setattr(view._scroller, 'get_height', lambda: 600)
+        sizes = []
+        real = view._set_hero
+        monkeypatch.setattr(view, '_set_hero',
+                            lambda px: (sizes.append(px), real(px)))
+        monkeypatch.setattr(
+            view._page_box, 'measure',
+            lambda _o, _w: ((580,) * 2 if sizes and sizes[-1] <= 32
+                            else (650,) * 2) + (-1, -1))
+        view._fit_hero()
+        assert view._card_more.get_visible()
+        assert sizes[-1] <= 32
+
     def test_the_card_scrolls_only_when_nothing_else_gives(
             self, view, monkeypatch):
         view._hero_parts = ['Psalms 83–85']
