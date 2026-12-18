@@ -291,6 +291,8 @@ class Card:
     proofs: list[dict] = field(default_factory=list)
     #: a second section under a rule, in the same scrolling sheet
     then: 'Card | None' = None
+    #: the second section is the day's own, and does not give way to room
+    keep_then: bool = False
 
 
 _DL_SECTION = re.compile(r'<i>\s*(Morning|Evening)\s*</i>\s*:', re.I)
@@ -379,7 +381,8 @@ def _baptist_card(day: datetime.date, start: str | None,
                     body=[html.escape(catechism.LORDS_DAY_TEXT,
                                       quote=False)],
                     source=_('Second London Confession, 1689 · 22.7'),
-                    proofs=catechism.LORDS_DAY_PROOFS, then=asked)
+                    proofs=catechism.LORDS_DAY_PROOFS, then=asked,
+                    keep_then=True)
     asked.then = _devotional_card(language)
     return asked
 
@@ -730,6 +733,7 @@ class TodayView(Gtk.Box):
         self._rubric = _RUBRIC_LIGHT
         self._card_cap = _CARD_HEIGHTS[0]
         self._more_wanted = False
+        self._more_kept = False
         self._surface = '#ffffff'
         self._sheet = None          # the ground, struck once and kept
         self._sheet_for = None      # what it was struck for
@@ -1242,7 +1246,7 @@ class TodayView(Gtk.Box):
     def _fit_hero(self) -> None:
         """Fit the page into the viewport without scrolling, the card whole.
         In order: the card's second section goes (Daily Light's evening,
-        under the catechism), the hero steps down (54 → 42 → 32 → 26px), the
+        under the catechism; not the Lord's Day's question), the hero steps down (54 → 42 → 32 → 26px), the
         empty vertical margins tighten, and the headpiece goes. Only a page
         that fits no other way makes the card scroll inside itself
         (196 → 160 → 120px)."""
@@ -1257,7 +1261,7 @@ class TodayView(Gtk.Box):
             self._set_hero(_HERO_PX[self._mode])
         if self._fits_viewport(width, height):
             return
-        if self._more_wanted:
+        if self._more_wanted and not self._more_kept:
             self._card_more.set_visible(False)
             if self._fits_viewport(width, height):
                 return
@@ -1781,6 +1785,7 @@ class TodayView(Gtk.Box):
             if more.offer:
                 self._card_add.set_visible(True)
         self._more_wanted = more is not None
+        self._more_kept = card.keep_then
         self._card_more.set_visible(self._more_wanted)
         self._card_scroll.get_vadjustment().set_value(0)
         self._card.set_visible(True)
