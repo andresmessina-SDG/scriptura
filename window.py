@@ -2256,6 +2256,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             import i18n
             from today_page import fetch_mass
             office = fetch_mass(datetime.date.today(), i18n.current_language())
+        elif tradition in ('orthodox', 'orthodox_old'):
+            from today_page import fetch_liturgy
+            office = fetch_liturgy(datetime.date.today(),
+                                   tradition == 'orthodox_old')
         self._today_view.populate(last, detail, church_line=church_line,
                                   baptist=baptist, office=office)
         self._refresh_today_appearance()

@@ -12139,3 +12139,11 @@ msgstr "Lectura"
 #: today_page.py
 msgid "Add the Douay-Rheims"
 msgstr "Añadir la Biblia Douay-Rheims"
+
+#: today_page.py
+msgid "The Divine Liturgy"
+msgstr "La Divina Liturgia"
+
+#: today_page.py
+msgid "Also"
+msgstr "Además"

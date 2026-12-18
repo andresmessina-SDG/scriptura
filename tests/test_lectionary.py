@@ -255,3 +255,50 @@ class TestTheMassPage:
                             lambda: ['KJV', 'DRC'])
         got = today_page.fetch_mass(day('2026-12-13'), 'en')
         assert not got['offer_bible'] and got['gospel']['module'] == 'DRC'
+
+
+class TestTheLiturgy:
+    def test_the_days_own_reading_comes_first(self):
+        got = lectionary.liturgy(day('2026-12-17'), False)
+        assert got['gospels'][0]['book'] == 'Mark'
+        assert got['epistles'][0]['ref'] == '7:1–6'
+
+    def test_the_old_calendar_reads_another_saint(self):
+        new = lectionary.liturgy(day('2026-12-17'), False)
+        old = lectionary.liturgy(day('2026-12-17'), True)
+        assert new['epistles'][0] == old['epistles'][0]
+        assert new['gospels'] != old['gospels']
+
+    def test_a_feast_adds_a_second_gospel(self):
+        got = lectionary.liturgy(day('2026-12-20'), False)
+        assert [g['ref'] for g in got['gospels']] == ['1:1–25',
+                                                       '9:33–41']
+
+    def test_a_short_letter_has_no_chapter_in_its_reference(self):
+        got = lectionary.liturgy(day('2027-03-11'), False)
+        jude = [e for e in got['epistles'] if e['book'] == 'Jude'][0]
+        assert (jude['chapter'], jude['verse']) == (1, 11)
+
+    def test_a_day_without_the_liturgy_or_outside_the_table_has_none(self):
+        assert lectionary.liturgy(day('2026-03-03'), False) is None
+        assert lectionary.liturgy(day('2099-01-01'), False) is None
+
+    def test_every_reading_parses(self):
+        for table in lectionary._orthodox().values():
+            for items in table.values():
+                for item in items:
+                    lesson = lectionary._liturgy_lesson(item[1:])
+                    assert lesson['verse'] >= 1
+
+
+class TestTheLiturgyPage:
+    def test_title_epistles_and_the_second_gospel(self, display_page):
+        view = display_page
+        view.populate(None, None, office=today_page.fetch_liturgy(
+            day('2026-12-20'), False))
+        assert view._kicker.get_text() == 'The Divine Liturgy'
+        assert view._hero_parts == ['Matthew 1:1–25']
+        assert view._begin_target == ('Matthew', 1, 1)
+        assert [p['ref'] for p in view._verse._proofs] == [
+            '11:9–10, 32–40', '10:32–38', '9:33–41']
+        assert 'Add the Douay' not in view._verse.get_label()

@@ -435,7 +435,7 @@ _NEW_TESTAMENT_LETTERS = {
 _PRAYER_BOOK_NAMES = {'Sirach': N_('Ecclesiasticus')}
 
 
-def lessons_markup(lessons: list[dict]) -> str:
+def lessons_markup(lessons: list[dict], start: int = 0) -> str:
     """The office's lessons, `Isaiah 30:1–26 · John 4`. Each is a link
     whose target is its index into `lessons`; an Apocrypha lesson says so,
     and is plain text when no installed Bible holds it (no 'module')."""
@@ -450,7 +450,7 @@ def lessons_markup(lessons: list[dict]) -> str:
                 and not lesson.get('module'):
             parts.append(text)
         else:
-            parts.append(f'<a href="{i}">{text}</a>')
+            parts.append(f'<a href="{start + i}">{text}</a>')
         if lesson.get('apocrypha'):
             parts[-1] += ' <span size="80%">{}</span>'.format(
                 html.escape(_('(Apocrypha)')))
@@ -521,6 +521,20 @@ def fetch_mass(day: datetime.date, language: str) -> dict | None:
                 lesson['module'] = held[0]
         out[key] = lesson
     return out
+
+
+def fetch_liturgy(day, old_calendar: bool):
+    """The Divine Liturgy's readings, as populate() takes them: the first
+    Gospel for the title, the Epistles under it, any further Gospel after
+    them. None on a day with no Liturgy in the table."""
+    import lectionary
+    found = lectionary.liturgy(day, old_calendar)
+    if found is None:
+        return None
+    return {'mass': True, 'liturgy': True, 'offer_bible': False,
+            'epistle': found['epistles'][0] if found['epistles'] else None,
+            'gospel': found['gospels'][0],
+            'epistles': found['epistles'], 'gospels': found['gospels']}
 
 
 class _Viewport(Gtk.ScrolledWindow):
@@ -1677,19 +1691,26 @@ class TodayView(Gtk.Box):
         """The day's Mass in the plan's place: the Gospel as the title, the
         Epistle under it, a door to the Gospel."""
         gospel, epistle = mass['gospel'], mass['epistle']
-        self._kicker.set_text(_('Holy Mass'))
+        self._kicker.set_text(_('The Divine Liturgy') if mass.get('liturgy')
+                              else _('Holy Mass'))
         self._kicker.set_visible(True)
         self._hero_parts = ['{book} {ref}'.format(
             book=book_label(gospel['book']), ref=gospel['ref'])]
         self._set_hero(_HERO_PX[self._mode])
         self._passage.set_visible(True)
-        self._verse._proofs = [epistle] if epistle else []
+        epistles = mass.get('epistles') or ([epistle] if epistle else [])
+        also = mass.get('gospels', [])[1:]
+        self._verse._proofs = epistles + also
         parts = []
-        if epistle:
-            label = (_('Epistle') if epistle['book'] in _NEW_TESTAMENT_LETTERS
-                     else _('Lesson'))
+        if epistles:
+            label = (_('Epistle') if epistles[0]['book']
+                     in _NEW_TESTAMENT_LETTERS else _('Lesson'))
             parts.append('<span size="80%">{}</span>  {}'.format(
-                html.escape(label), lessons_markup([epistle])))
+                html.escape(label), lessons_markup(epistles)))
+        if also:
+            parts.append('<span size="80%">{}</span>  {}'.format(
+                html.escape(_('Also')),
+                lessons_markup(also, start=len(epistles))))
         if mass['offer_bible']:
             parts.append('<span size="80%"><a href="add-bible">{}</a></span>'
                          .format(html.escape(_('Add the Douay-Rheims'))))

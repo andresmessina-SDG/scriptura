@@ -24,6 +24,7 @@ import datetime
 import functools
 import json
 import os
+import re
 
 import church_year
 
@@ -31,6 +32,8 @@ _PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                      'data', 'lectionary', 'bcp1871.json')
 _MISSAL = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        'data', 'lectionary', 'missal1962.json')
+_ORTHODOX = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         'data', 'lectionary', 'orthodox.json')
 
 #: The Sundays whose lessons stand even against a holy day.
 _SUNDAYS_FIRST = {'advent1', 'easter', 'whitsun', 'trinity'}
@@ -190,3 +193,44 @@ def mass(day: datetime.date) -> dict | None:
         if key in tempora:
             return tempora[key]
     return None
+
+
+@functools.lru_cache(maxsize=1)
+def _orthodox() -> dict:
+    with open(_ORTHODOX, encoding='utf-8') as fh:
+        data: dict = json.load(fh)
+    return data
+
+
+_LESSON_HEAD = re.compile(r'^((?:[123] )?[A-Za-z]+) (\d+)(?:[:](\d+))?')
+
+
+def _liturgy_lesson(text: str) -> dict:
+    """'Hebrews 11:33\u201312:2' as a lesson. A one-chapter book (Jude) has no
+    chapter in its reference, so its first number is a verse."""
+    m = _LESSON_HEAD.match(text)
+    assert m, text
+    book, first, verse = m.groups()
+    ref = text[len(book) + 1:]
+    if verse is None:
+        return {'book': book, 'chapter': 1, 'verse': int(first), 'ref': ref}
+    return {'book': book, 'chapter': int(first), 'verse': int(verse),
+            'ref': ref}
+
+
+def liturgy(day: datetime.date, old_calendar: bool) -> dict | None:
+    """The Epistles and Gospels the Divine Liturgy reads on `day`, from the
+    table tools/build_orthodox.py makes from Orthocal: {'epistles': [...],
+    'gospels': [...]}, the day's own reading first and a saint's or feast's
+    after it. None where the table has none: a day with no Liturgy, or a
+    year it does not cover. `old_calendar` reads the Slavic practice with the
+    date on the Julian calendar, otherwise the Greek on the civil one."""
+    table = _orthodox()['old' if old_calendar else 'new']
+    found = table.get(day.isoformat())
+    if not found:
+        return None
+    out: dict = {'epistles': [], 'gospels': []}
+    for item in found:
+        out['epistles' if item[0] == 'E' else 'gospels'].append(
+            _liturgy_lesson(item[1:]))
+    return out if out['gospels'] else None
