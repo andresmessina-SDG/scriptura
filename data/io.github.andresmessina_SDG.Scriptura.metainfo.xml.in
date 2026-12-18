@@ -154,6 +154,23 @@
          Every note is translated: add each line to po/es.po and po/ru.po,
          or tests/test_translations.py fails, then rebuild the site with
          tools/build-site.py so What's new shows it in all three languages. -->
+    <release version="1.14.0" date="2026-12-17">
+      <description>
+        <p>Today follows your tradition: Baptist, Anglican, Roman Catholic, or Orthodox, with a faster start.</p>
+        <ul>
+          <li>Today is printed like a prayer book, with a card for prayer.</li>
+          <li>A Baptist tradition: the 1695 catechism's question for the week, and the Confession on the Lord's Day.</li>
+          <li>Anglican: Morning and Evening Prayer, with the day's psalms and lessons from the Book of Common Prayer.</li>
+          <li>Roman: the day's Mass, with its Gospel and Epistle from the traditional Missal.</li>
+          <li>Orthodox: the Gospel and Epistles of the Divine Liturgy, on the New or the Old Calendar.</li>
+          <li>Readings from the Apocrypha, and the Douay-Rheims for the Mass, open in a Bible that holds them.</li>
+          <li>The Orthodox year names the Sundays around Nativity and Theophany.</li>
+          <li>The Today card fits the page whole before it scrolls.</li>
+          <li>The window opens about a fifth sooner.</li>
+          <li>Scripture in Stone opens without stalling, and split panes resize in proportion.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.13.0" date="2026-12-09">
       <description>
         <p>A built-in Hymnal with engraved melodies, stronger sermon tools, and faster screens across the app.</p>

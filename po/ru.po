@@ -190,6 +190,50 @@ msgid "Commentary"
 msgstr "Комментарий"
 
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+msgid "Today follows your tradition: Baptist, Anglican, Roman Catholic, or Orthodox, with a faster start."
+msgstr "Страница «Сегодня» следует вашей традиции: баптистской, англиканской, римско-католической или православной, и запуск стал быстрее."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+msgid "Today is printed like a prayer book, with a card for prayer."
+msgstr "Страница «Сегодня» оформлена как молитвенник, с карточкой для молитвы."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+msgid "A Baptist tradition: the 1695 catechism's question for the week, and the Confession on the Lord's Day."
+msgstr "Баптистская традиция: вопрос недели из катехизиса 1695 года и Исповедание в День Господень."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+msgid "Anglican: Morning and Evening Prayer, with the day's psalms and lessons from the Book of Common Prayer."
+msgstr "Англиканская: утренняя и вечерняя молитва с псалмами и чтениями дня из Книги общих молитв."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+msgid "Roman: the day's Mass, with its Gospel and Epistle from the traditional Missal."
+msgstr "Римская: месса дня с Евангелием и Посланием из традиционного миссала."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+msgid "Orthodox: the Gospel and Epistles of the Divine Liturgy, on the New or the Old Calendar."
+msgstr "Православная: Евангелие и Апостол Божественной литургии по новому или старому календарю."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+msgid "Readings from the Apocrypha, and the Douay-Rheims for the Mass, open in a Bible that holds them."
+msgstr "Чтения из апокрифов и Библия Дуэ–Реймс для мессы открываются в Библии, где они есть."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+msgid "The Orthodox year names the Sundays around Nativity and Theophany."
+msgstr "Православный год называет воскресенья около Рождества и Богоявления."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+msgid "The Today card fits the page whole before it scrolls."
+msgstr "Карточка на странице «Сегодня» помещается целиком, прежде чем начнёт прокручиваться."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+msgid "The window opens about a fifth sooner."
+msgstr "Окно открывается примерно на пятую часть быстрее."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+msgid "Scripture in Stone opens without stalling, and split panes resize in proportion."
+msgstr "«Писание в камне» открывается без задержек, а разделённые панели меняют размер пропорционально."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
 msgid "A built-in Hymnal with engraved melodies, stronger sermon tools, and faster screens across the app."
 msgstr "Встроенный Сборник гимнов с нотной записью мелодий, улучшенные инструменты для проповедей и более быстрая работа всех разделов приложения."
 

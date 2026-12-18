@@ -192,6 +192,50 @@ msgid "Commentary"
 msgstr "Comentario"
 
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+msgid "Today follows your tradition: Baptist, Anglican, Roman Catholic, or Orthodox, with a faster start."
+msgstr "Hoy sigue tu tradición: bautista, anglicana, católica romana u ortodoxa, y un arranque más rápido."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+msgid "Today is printed like a prayer book, with a card for prayer."
+msgstr "Hoy se imprime como un libro de oración, con una tarjeta para orar."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+msgid "A Baptist tradition: the 1695 catechism's question for the week, and the Confession on the Lord's Day."
+msgstr "Una tradición bautista: la pregunta de la semana del catecismo de 1695 y la Confesión en el Día del Señor."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+msgid "Anglican: Morning and Evening Prayer, with the day's psalms and lessons from the Book of Common Prayer."
+msgstr "Anglicana: Oración de la mañana y de la tarde, con los salmos y las lecciones del día del Libro de Oración Común."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+msgid "Roman: the day's Mass, with its Gospel and Epistle from the traditional Missal."
+msgstr "Romana: la Misa del día, con su Evangelio y su Epístola del Misal tradicional."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+msgid "Orthodox: the Gospel and Epistles of the Divine Liturgy, on the New or the Old Calendar."
+msgstr "Ortodoxa: el Evangelio y las Epístolas de la Divina Liturgia, en el calendario nuevo o el antiguo."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+msgid "Readings from the Apocrypha, and the Douay-Rheims for the Mass, open in a Bible that holds them."
+msgstr "Las lecturas de los Apócrifos y la Biblia Douay-Rheims para la Misa se abren en una Biblia que las contenga."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+msgid "The Orthodox year names the Sundays around Nativity and Theophany."
+msgstr "El año ortodoxo nombra los domingos en torno a la Natividad y la Teofanía."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+msgid "The Today card fits the page whole before it scrolls."
+msgstr "La tarjeta de Hoy cabe entera en la página antes de desplazarse."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+msgid "The window opens about a fifth sooner."
+msgstr "La ventana se abre aproximadamente una quinta parte antes."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+msgid "Scripture in Stone opens without stalling, and split panes resize in proportion."
+msgstr "La Escritura en piedra se abre sin trabarse y los paneles divididos cambian de tamaño en proporción."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
 msgid "A built-in Hymnal with engraved melodies, stronger sermon tools, and faster screens across the app."
 msgstr "Un Himnario integrado con melodías grabadas, herramientas de sermones mejoradas y vistas más rápidas en toda la aplicación."
 
