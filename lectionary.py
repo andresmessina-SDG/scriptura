@@ -166,9 +166,12 @@ def mass(day: datetime.date) -> dict | None:
     feast = sancti.get(md)
     # Within the two octaves and Holy Week, and on Ash Wednesday, the
     # season's Mass stands before any feast.
-    held = -8 <= d < 8 or 49 <= d < 56 or d == -46
+    # Corpus Christi (60) and the Sacred Heart (68) are feasts of the Lord
+    # that a fixed feast does not displace.
+    held = -7 <= d < 8 or 49 <= d < 56 or d in (-46, 60, 68)
     if feast and not held:
-        if not sunday or (md in _BEATS_SUNDAY and not firsts):
+        if not sunday or (md in _BEATS_SUNDAY and not firsts) \
+                or md == '12-08':          # the Immaculate Conception, in Advent too
             return feast
     wd = (day.weekday() + 1) % 7
     # The September Ember days: the Wednesday, Friday and Saturday after the

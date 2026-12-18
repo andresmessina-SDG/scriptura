@@ -16,6 +16,7 @@ technology, no gamification).
 
 import datetime
 import html
+import unicodedata
 import math
 import re
 from dataclasses import dataclass, field
@@ -485,7 +486,7 @@ def fetch_office(day: datetime.date, hour: int) -> dict:
     lessons = lectionary.lessons(day, evening)
     for i, lesson in enumerate(lessons):
         if lesson.get('apocrypha'):
-            held = [m for m in ('KJVA',) + tuple(sword_bridge.module_names())
+            held = [m for m in _bibles()
                     if sword_bridge.module_has_book(m, lesson['book'])]
             if held:
                 lessons[i] = dict(lesson, module=held[0])
@@ -494,6 +495,18 @@ def fetch_office(day: datetime.date, hour: int) -> dict:
 
 
 DOUAY_RHEIMS = 'DRC'
+
+#: Books whose Vulgate chapters run past the app's numbering: a lesson in
+#: the additions to them is shown as text, as no chapter would open.
+_VULGATE_ADDITIONS = {'Esther', 'Daniel'}
+
+
+def _bibles() -> list[str]:
+    """The installed Bibles, KJVA first: a commentary or a lexicon that
+    holds a book is not a Bible to open a lesson in."""
+    import content
+    names = content.text_bible_names()
+    return sorted(names, key=lambda m: m != 'KJVA')
 
 
 def fetch_mass(day: datetime.date, language: str) -> dict | None:
@@ -507,12 +520,15 @@ def fetch_mass(day: datetime.date, language: str) -> dict | None:
     mass = lectionary.mass(day)
     if mass is None:
         return None
-    installed = sword_bridge.module_names()
+    installed = _bibles()
     drc = DOUAY_RHEIMS in installed
     out: dict = {'mass': True, 'offer_bible': language == 'en' and not drc}
     for key in ('epistle', 'gospel'):
         lesson = dict(mass[key]) if mass[key] else None
-        if lesson and drc:
+        if (lesson and lesson.get('deuterocanon')
+                and lesson['book'] in _VULGATE_ADDITIONS):
+            pass    # Esther 13 and Daniel 13-14 have no place in the app's numbering
+        elif lesson and drc:
             lesson['module'] = DOUAY_RHEIMS
         elif lesson and lesson.get('deuterocanon'):
             held = [m for m in installed
@@ -1659,6 +1675,7 @@ class TodayView(Gtk.Box):
         """Morning or Evening Prayer in the plan's place: the psalms as the
         title, the lessons as a line of links under it, a door to the first
         psalm, and the plan kept on the quiet line."""
+        self._begin_module = None
         if office.get('mass'):
             self._set_mass(office, plan_running, anchor)
             return
@@ -1717,6 +1734,7 @@ class TodayView(Gtk.Box):
         self._verse.set_markup('\n'.join(parts))
         self._begin_target = (gospel['book'], gospel['chapter'],
                               gospel['verse'])
+        self._begin_module = gospel.get('module')
         self._begin_btn.set_label(_('Read the Gospel'))
         set_accessible_label(self._begin_btn, _('Read the Gospel'))
         self._begin_btn.set_visible(True)
@@ -1780,8 +1798,11 @@ class TodayView(Gtk.Box):
             start = markup.index('>', start) + 1
         if start >= len(markup) or not markup[start].isalpha():
             return markup
+        end = start + 1
+        while end < len(markup) and unicodedata.combining(markup[end]):
+            end += 1            # a stress mark stays with its letter
         return (f'{markup[:start]}<span foreground="{self._rubric}" '
-                f'size="165%">{markup[start]}</span>{markup[start + 1:]}')
+                f'size="165%">{markup[start:end]}</span>{markup[end:]}')
 
     def _trim_source(self, source: str) -> str:
         """Drop the day's designation from the foot line when the head of the

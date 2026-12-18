@@ -12106,11 +12106,11 @@ msgstr "Oración de la tarde · Salmos propios"
 
 #: today_page.py
 msgid "Morning Prayer · The {ordinal} Day"
-msgstr "Oración de la mañana · Día {ordinal}"
+msgstr "Oración de la mañana · {ordinal} día"
 
 #: today_page.py
 msgid "Evening Prayer · The {ordinal} Day"
-msgstr "Oración de la tarde · Día {ordinal}"
+msgstr "Oración de la tarde · {ordinal} día"
 
 #: today_page.py
 msgid "Begin Morning Prayer"

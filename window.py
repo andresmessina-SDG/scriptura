@@ -2241,7 +2241,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             desig = church_year.day_designation(
                 datetime.date.today(), tradition)
             if desig:
-                collect_key, church_line = desig
+                collect_key = church_year.collect_key(
+                    datetime.date.today(), tradition)
+                church_line = desig[1]
         # Human-friendly module label — the raw key can be an internal
         # eBible id ("eBible: spabes"); display_name resolves every kind.
         module = settings.get('pane1_module')
@@ -2718,7 +2720,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # first psalm, not the plan's day.
         view = self._today_view
         if view is not None and (view.is_lords_day or view.is_office):
-            self._go_to(book, chapter, verse or None)
+            self._on_today_ref(book, chapter, verse or None,
+                               getattr(view, '_begin_module', None))
             return
         self._start_todays_plan(book, chapter, verse)
 
@@ -3455,8 +3458,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if not tradition:
             return None
         import church_year
-        desig = church_year.day_designation(datetime.date.today(), tradition)
-        return desig[0] if desig else None
+        return church_year.collect_key(datetime.date.today(), tradition)
 
     def _sermon_about_here(self):
         """The keyboard door to a sermon on the passage in view.
@@ -3552,10 +3554,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         tradition = settings.get('church_calendar')
         if tradition:
             import church_year
-            desig = church_year.day_designation(
-                datetime.date.today(), tradition)
-            if desig:
-                collect = desig[0]
+            collect = church_year.collect_key(datetime.date.today(), tradition)
         self._open_annotations({'anchors': anchors, 'plan': plan,
                                 'collect': collect})
 

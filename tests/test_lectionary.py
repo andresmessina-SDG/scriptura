@@ -206,8 +206,8 @@ class TestTheMass:
         assert mass('2028-08-06')[1] == 'Matthew 17:1–9'
 
     def test_a_first_class_sunday_keeps_its_own(self):
-        # 8 Dec 2024 was Advent 2.
-        assert mass('2024-12-08')[1] == 'Matthew 11:2–10'
+        # 19 Mar 2028 is Lent 3 and St Joseph's day.
+        assert mass('2028-03-19')[1] == 'Luke 11:14–28'
 
     def test_extra_sundays_after_pentecost_read_the_epiphany_masses(self):
         assert mass('2027-11-07')[1] == 'Matthew 13:24–30'    # Epi. 5
@@ -247,11 +247,11 @@ class TestTheMassPage:
 
     def test_the_douay_offer_only_in_english_and_only_when_missing(
             self, display_page, monkeypatch):
-        import sword_bridge
-        monkeypatch.setattr(sword_bridge, 'module_names', lambda: ['KJV'])
+        import content
+        monkeypatch.setattr(content, 'text_bible_names', lambda: ['KJV'])
         assert today_page.fetch_mass(day('2026-12-13'), 'en')['offer_bible']
         assert not today_page.fetch_mass(day('2026-12-13'), 'es')['offer_bible']
-        monkeypatch.setattr(sword_bridge, 'module_names',
+        monkeypatch.setattr(content, 'text_bible_names',
                             lambda: ['KJV', 'DRC'])
         got = today_page.fetch_mass(day('2026-12-13'), 'en')
         assert not got['offer_bible'] and got['gospel']['module'] == 'DRC'
@@ -302,3 +302,58 @@ class TestTheLiturgyPage:
         assert [p['ref'] for p in view._verse._proofs] == [
             '11:9–10, 32–40', '10:32–38', '9:33–41']
         assert 'Add the Douay' not in view._verse.get_label()
+
+
+class TestReviewFixes:
+    def test_corpus_christi_and_the_sacred_heart_stand_before_a_fixed_feast(self):
+        assert mass('2038-06-24')[1] == 'John 6:56–59'
+        assert mass('2033-06-24')[1] != 'Luke 1:57–68'
+
+    def test_a_feast_on_passion_saturday_is_kept(self):
+        assert mass('2051-03-25')[1] == 'Luke 1:26–38'
+
+    def test_the_immaculate_conception_stands_before_advent_two(self):
+        assert mass('2024-12-08')[1] == 'Luke 1:26–28'
+
+    def test_collect_key_of_a_nativity_sunday_is_the_count_of_sundays(self):
+        assert church_year.collect_key(day('2026-12-13'), 'orthodox') \
+            == 'orthodox:pentecost28'
+        import collects
+        assert collects.collect_for('orthodox:pentecost28')
+
+    def test_the_orthodox_week_of_a_feast_on_sunday_keeps_its_name(self):
+        for s, want in (('2033-12-27', 'Sunday after the Nativity'),
+                        ('2030-01-08', 'Sunday after Theophany'),
+                        ('2034-01-03', 'Sunday before Theophany')):
+            assert church_year.day_designation(day(s), 'orthodox')[1] == want
+
+    def test_the_triodion_beats_the_sunday_after_theophany(self):
+        assert church_year.day_designation(
+            day('2037-01-25'), 'orthodox_old')[1] \
+            == 'Sunday of the Publican and the Pharisee'
+
+    def test_every_around_name_resolves_from_its_key(self):
+        for key in ('forefathers', 'before_nativity', 'after_nativity',
+                    'before_theophany', 'after_theophany'):
+            assert church_year.name_for(f'orthodox:{key}')
+
+    def test_vulgate_additions_are_text_and_only_bibles_hold_a_lesson(
+            self, monkeypatch):
+        import content
+        import sword_bridge
+        monkeypatch.setattr(content, 'text_bible_names', lambda: ['KJV'])
+        monkeypatch.setattr(sword_bridge, 'module_has_book',
+                            lambda m, b: True)
+        got = today_page.fetch_mass(day('2026-03-04'), 'en')   # Esther 13
+        assert 'module' not in got['epistle']
+        monkeypatch.setattr(content, 'text_bible_names',
+                            lambda: ['KJV', 'DRC'])
+        got = today_page.fetch_mass(day('2026-12-13'), 'en')
+        assert got['gospel']['module'] == 'DRC'
+
+    def test_begin_keeps_the_gospels_module(self, display_page):
+        view = display_page
+        office = today_page.fetch_mass(day('2026-12-13'), 'en')
+        office['gospel'] = dict(office['gospel'], module='DRC')
+        view.populate(None, None, office=office)
+        assert view._begin_module == 'DRC'
