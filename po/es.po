@@ -192,6 +192,14 @@ msgid "Commentary"
 msgstr "Comentario"
 
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+msgid "A small fix for the Today page."
+msgstr "Una pequeña corrección para la página Hoy."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+msgid "The Today page keeps its full-size title when a long card has to scroll."
+msgstr "La página Hoy conserva el título en tamaño completo cuando una tarjeta larga tiene que desplazarse."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
 msgid "Today follows your tradition: Baptist, Anglican, Roman Catholic, or Orthodox, with a faster start."
 msgstr "Hoy sigue tu tradición: bautista, anglicana, católica romana u ortodoxa, y un arranque más rápido."
 

@@ -6,6 +6,11 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+## [1.14.1] — 2026-12-17
+
+### Fixed
+- **Today keeps its title when a long card scrolls**: when the card was too long to fit even without its second section, the title shrank to its smallest size, the margins tightened and the weekday strip hid, and the card scrolled anyway. The title and margins are now given back and the card scrolls inside itself, as before 1.14.0.
+
 ## [1.14.0] — 2026-12-17
 
 ### Changed

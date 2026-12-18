@@ -190,6 +190,14 @@ msgid "Commentary"
 msgstr "Комментарий"
 
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+msgid "A small fix for the Today page."
+msgstr "Небольшое исправление страницы «Сегодня»."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+msgid "The Today page keeps its full-size title when a long card has to scroll."
+msgstr "Страница «Сегодня» сохраняет заголовок полного размера, когда длинная карточка прокручивается."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
 msgid "Today follows your tradition: Baptist, Anglican, Roman Catholic, or Orthodox, with a faster start."
 msgstr "Страница «Сегодня» следует вашей традиции: баптистской, англиканской, римско-католической или православной, и запуск стал быстрее."
 
