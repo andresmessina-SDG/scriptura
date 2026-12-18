@@ -77,6 +77,10 @@ _CARD_MEASURE = 560
 # ceiling costs the reader a scroll, where a smaller title costs the page.
 _CARD_HEIGHTS = (196, 160, 120)
 
+# The card's height when it is let be as tall as its text: the page fits it
+# first, and only a page that cannot fit it makes it scroll.
+_CARD_NATURAL = 4000
+
 # The one colour on the page that is not the reader's ink: the rubric red of
 # a prayer book, for its headings, its ornament and its initial. The same red
 # for every tradition, with a lighter cast on a dark paper.
@@ -725,6 +729,7 @@ class TodayView(Gtk.Box):
         self._ink = '#888888'
         self._rubric = _RUBRIC_LIGHT
         self._card_cap = _CARD_HEIGHTS[0]
+        self._more_wanted = False
         self._surface = '#ffffff'
         self._sheet = None          # the ground, struck once and kept
         self._sheet_for = None      # what it was struck for
@@ -1235,24 +1240,28 @@ class TodayView(Gtk.Box):
         return bool(max(m_min, m_nat) <= height)
 
     def _fit_hero(self) -> None:
-        """Fit the page into the viewport without scrolling. In order: the
-        card gives way first (196 → 160 → 120px; it scrolls inside itself),
-        then the hero steps down (54 → 42 → 32 → 26px), then the empty
-        vertical margins tighten, and last the headpiece goes."""
+        """Fit the page into the viewport without scrolling, the card whole.
+        In order: the card's second section goes (Daily Light's evening,
+        under the catechism), the hero steps down (54 → 42 → 32 → 26px), the
+        empty vertical margins tighten, and the headpiece goes. Only a page
+        that fits no other way makes the card scroll inside itself
+        (196 → 160 → 120px)."""
         width, height = self._scroller.get_width(), self._scroller.get_height()
         if width <= 0 or height <= 0:
             return
         self._apply_spacing(0)
-        self._set_card_cap(_CARD_HEIGHTS[0])
-        if self._hero_parts and self._passage.get_visible():
+        self._set_card_cap(_CARD_NATURAL)
+        self._card_more.set_visible(self._more_wanted)
+        has_hero = bool(self._hero_parts and self._passage.get_visible())
+        if has_hero:
             self._set_hero(_HERO_PX[self._mode])
         if self._fits_viewport(width, height):
             return
-        for cap in _CARD_HEIGHTS[1:]:
-            self._set_card_cap(cap)
+        if self._more_wanted:
+            self._card_more.set_visible(False)
             if self._fits_viewport(width, height):
                 return
-        if self._hero_parts and self._passage.get_visible():
+        if has_hero:
             sizes = {p for p in _HERO_PX.values() if p < _HERO_PX[self._mode]}
             for px in sorted(sizes | {_HERO_LEAST_PX}, reverse=True):
                 self._set_hero(px)
@@ -1260,6 +1269,10 @@ class TodayView(Gtk.Box):
                     return
         for tier in range(1, len(_SPACING_TIERS)):
             self._apply_spacing(tier)
+            if self._fits_viewport(width, height):
+                return
+        for cap in _CARD_HEIGHTS:
+            self._set_card_cap(cap)
             if self._fits_viewport(width, height):
                 return
         # Final fallback for very short windows (e.g. narrow split with a
@@ -1767,7 +1780,8 @@ class TodayView(Gtk.Box):
                                self._more_proofs, self._more_source)
             if more.offer:
                 self._card_add.set_visible(True)
-        self._card_more.set_visible(more is not None)
+        self._more_wanted = more is not None
+        self._card_more.set_visible(self._more_wanted)
         self._card_scroll.get_vadjustment().set_value(0)
         self._card.set_visible(True)
         self._fit_hero()
@@ -1880,6 +1894,7 @@ class TodayView(Gtk.Box):
         self._card_body.set_text('')
         self._card_source.set_text('')
         self._card_proofs.set_text('')
+        self._more_wanted = False
         self._card_more.set_visible(False)
         self._fit_hero()
 

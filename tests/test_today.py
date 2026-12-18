@@ -334,9 +334,31 @@ class TestHeroFit:
         view.clear_card()
         assert len(calls) == 2
 
-    def test_the_card_gives_way_before_the_title(self, view, monkeypatch):
-        # The card scrolls inside itself, so a lower ceiling costs the reader
-        # a scroll; a smaller title costs the page.
+    def test_the_second_section_goes_before_the_title_shrinks(
+            self, view, monkeypatch):
+        # The card is kept whole: its second section gives way first, then
+        # the title, and the card scrolls only when nothing else is left.
+        view._hero_parts = ['Psalms 83–85']
+        view._passage.set_visible(True)
+        view._more_wanted = True
+        view._card_more.set_visible(True)
+        monkeypatch.setattr(view._scroller, 'get_width', lambda: 1000)
+        monkeypatch.setattr(view._scroller, 'get_height', lambda: 600)
+        monkeypatch.setattr(
+            view._page_box, 'measure',
+            lambda _o, _w: ((580,) * 2 if not view._card_more.get_visible()
+                            else (650,) * 2) + (-1, -1))
+        set_at = []
+        real = view._set_hero
+        monkeypatch.setattr(view, '_set_hero',
+                            lambda px: (set_at.append(px), real(px)))
+        view._fit_hero()
+        assert not view._card_more.get_visible()
+        assert view._card_cap == today_page._CARD_NATURAL
+        assert set_at == [today_page._HERO_PX['']]
+
+    def test_the_card_scrolls_only_when_nothing_else_gives(
+            self, view, monkeypatch):
         view._hero_parts = ['Psalms 83–85']
         view._passage.set_visible(True)
         monkeypatch.setattr(view._scroller, 'get_width', lambda: 1000)
@@ -345,13 +367,8 @@ class TestHeroFit:
             view._page_box, 'measure',
             lambda _o, _w: ((580,) * 2 if view._card_cap <= 160
                             else (650,) * 2) + (-1, -1))
-        set_at = []
-        real = view._set_hero
-        monkeypatch.setattr(view, '_set_hero',
-                            lambda px: (set_at.append(px), real(px)))
         view._fit_hero()
         assert view._card_cap == 160
-        assert set_at == [today_page._HERO_PX['']]
 
     def test_vertical_spacing_tightens_when_least_hero_still_overflows(
             self, view, monkeypatch):
@@ -370,13 +387,13 @@ class TestHeroFit:
                 -1, -1))
         view._fit_hero()
         assert view._actions.get_margin_top() == 24
-        assert view._card_cap == today_page._CARD_HEIGHTS[-1]
+        assert view._card_cap == today_page._CARD_NATURAL
         assert view._headpiece.get_visible()
         # Growing the viewport back restores full generous spacing
         monkeypatch.setattr(view._scroller, 'get_height', lambda: 800)
         view._fit_hero()
         assert view._actions.get_margin_top() == today_page._GAP_BLOCK
-        assert view._card_cap == today_page._CARD_HEIGHTS[0]
+        assert view._card_cap == today_page._CARD_NATURAL
 
 
 class TestTheCard:
