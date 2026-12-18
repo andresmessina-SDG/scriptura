@@ -309,7 +309,10 @@ class TestHeroFit:
                   or 900)
         tried.clear()
         view._fit_hero()
-        assert tried == [54, 42, 32, today_page._HERO_LEAST_PX]
+        assert tried[:4] == [54, 42, 32, today_page._HERO_LEAST_PX]
+        # The card is then let scroll, with the title given back, and the
+        # steps are tried again.
+        assert tried[-1] == today_page._HERO_LEAST_PX
         view._set_mode('')
 
     def test_a_line_breaks_between_passages(self, view, monkeypatch):
@@ -386,8 +389,14 @@ class TestHeroFit:
             view._page_box, 'measure',
             lambda _o, _w: ((580,) * 2 if view._card_cap <= 160
                             else (650,) * 2) + (-1, -1))
+        sizes = []
+        real = view._set_hero
+        monkeypatch.setattr(view, '_set_hero',
+                            lambda px: (sizes.append(px), real(px)))
         view._fit_hero()
         assert view._card_cap == 160
+        # The title is given back to full size before the card scrolls.
+        assert sizes[-1] == today_page._HERO_PX['']
 
     def test_vertical_spacing_tightens_when_least_hero_still_overflows(
             self, view, monkeypatch):

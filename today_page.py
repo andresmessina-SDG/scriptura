@@ -1246,10 +1246,11 @@ class TodayView(Gtk.Box):
     def _fit_hero(self) -> None:
         """Fit the page into the viewport without scrolling, the card whole.
         In order: the card's second section goes (Daily Light's evening,
-        under the catechism; not the Lord's Day's question), the hero steps down (54 → 42 → 32 → 26px), the
-        empty vertical margins tighten, and the headpiece goes. Only a page
-        that fits no other way makes the card scroll inside itself
-        (196 → 160 → 120px)."""
+        under the catechism; not the Lord's Day's question), the hero steps
+        down (54 → 42 → 32 → 26px), the empty vertical margins tighten. A
+        card too long for that is let scroll instead (196 → 160 → 120px)
+        with the title and margins given back, and only then does the hero
+        step down again, the margins tighten and the headpiece go."""
         width, height = self._scroller.get_width(), self._scroller.get_height()
         if width <= 0 or height <= 0:
             return
@@ -1265,8 +1266,8 @@ class TodayView(Gtk.Box):
             self._card_more.set_visible(False)
             if self._fits_viewport(width, height):
                 return
+        sizes = {p for p in _HERO_PX.values() if p < _HERO_PX[self._mode]}
         if has_hero:
-            sizes = {p for p in _HERO_PX.values() if p < _HERO_PX[self._mode]}
             for px in sorted(sizes | {_HERO_LEAST_PX}, reverse=True):
                 self._set_hero(px)
                 if self._fits_viewport(width, height):
@@ -1275,8 +1276,23 @@ class TodayView(Gtk.Box):
             self._apply_spacing(tier)
             if self._fits_viewport(width, height):
                 return
+        # The card cannot be kept whole: it scrolls. Then the title and the
+        # margins are given back and the card gives way first (196 → 160 →
+        # 120px), so a long card costs a scroll and not the whole page.
+        self._apply_spacing(0)
+        if has_hero:
+            self._set_hero(_HERO_PX[self._mode])
         for cap in _CARD_HEIGHTS:
             self._set_card_cap(cap)
+            if self._fits_viewport(width, height):
+                return
+        if has_hero:
+            for px in sorted(sizes | {_HERO_LEAST_PX}, reverse=True):
+                self._set_hero(px)
+                if self._fits_viewport(width, height):
+                    return
+        for tier in range(1, len(_SPACING_TIERS)):
+            self._apply_spacing(tier)
             if self._fits_viewport(width, height):
                 return
         # Final fallback for very short windows (e.g. narrow split with a
