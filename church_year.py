@@ -335,7 +335,19 @@ _PASCHAL_SUNDAYS = [N_('Thomas Sunday'),
                     N_('Sunday of the Blind Man')]
 
 
-def _orthodox_sunday(s: datetime.date) -> Designation:
+def _orthodox_sunday(s: datetime.date, julian_fixed: bool = False) -> Designation:
+    # The Sundays about Nativity and Theophany are named by their date in
+    # the fixed calendar, which is thirteen days behind the civil one on the
+    # Old Calendar.
+    fixed = s - _JULIAN_OFFSET if julian_fixed else s
+    around = {(12, 11, 17): ('forefathers', N_('Sunday of the Forefathers')),
+              (12, 18, 24): ('before_nativity', N_('Sunday before the Nativity')),
+              (12, 26, 31): ('after_nativity', N_('Sunday after the Nativity')),
+              (1, 2, 5): ('before_theophany', N_('Sunday before Theophany')),
+              (1, 7, 13): ('after_theophany', N_('Sunday after Theophany'))}
+    for (month, first, last), (key, name) in around.items():
+        if fixed.month == month and first <= fixed.day <= last:
+            return key, _(name)
     pascha = pascha_gregorian(s.year)
     triodion = pascha - datetime.timedelta(days=70)
     if s < triodion:
@@ -424,7 +436,7 @@ def day_designation(date: datetime.date, tradition: str) -> Designation | None:
         return f'{tradition}:feast:{fixed.month}-{fixed.day}', _(feast)
     sunday = date - datetime.timedelta(days=(date.weekday() + 1) % 7)
     if tradition == 'orthodox':
-        key, name = _orthodox_sunday(sunday)
+        key, name = _orthodox_sunday(sunday, julian_fixed)
     else:
         key, name = _western_sunday(sunday, tradition == 'roman')
     return f'{tradition}:{key}', name

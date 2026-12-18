@@ -12143,3 +12143,23 @@ msgstr "Божественная литургия"
 #: today_page.py
 msgid "Also"
 msgstr "Также"
+
+#: church_year.py
+msgid "Sunday of the Forefathers"
+msgstr "Неделя святых праотец"
+
+#: church_year.py
+msgid "Sunday before the Nativity"
+msgstr "Неделя перед Рождеством Христовым"
+
+#: church_year.py
+msgid "Sunday after the Nativity"
+msgstr "Неделя по Рождестве Христовом"
+
+#: church_year.py
+msgid "Sunday before Theophany"
+msgstr "Неделя перед Богоявлением"
+
+#: church_year.py
+msgid "Sunday after Theophany"
+msgstr "Неделя по Богоявлении"

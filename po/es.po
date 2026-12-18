@@ -12147,3 +12147,23 @@ msgstr "La Divina Liturgia"
 #: today_page.py
 msgid "Also"
 msgstr "Además"
+
+#: church_year.py
+msgid "Sunday of the Forefathers"
+msgstr "Domingo de los Santos Antepasados"
+
+#: church_year.py
+msgid "Sunday before the Nativity"
+msgstr "Domingo antes de la Natividad"
+
+#: church_year.py
+msgid "Sunday after the Nativity"
+msgstr "Domingo después de la Natividad"
+
+#: church_year.py
+msgid "Sunday before Theophany"
+msgstr "Domingo antes de la Teofanía"
+
+#: church_year.py
+msgid "Sunday after Theophany"
+msgstr "Domingo después de la Teofanía"

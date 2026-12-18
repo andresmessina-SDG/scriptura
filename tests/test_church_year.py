@@ -132,7 +132,9 @@ class TestOrthodox:
     def test_winter_continues_last_years_count(self):
         # Jan 2027 Sundays precede the 2027 Triodion (Pascha 2 May 2027),
         # so they continue counting from Pentecost 2026 (31 May).
-        assert 'Sunday after Pentecost' in name(D(2027, 1, 10), 'orthodox')
+        assert 'Sunday after Pentecost' in name(D(2027, 1, 17), 'orthodox')
+        # Before then the Sundays are named for Nativity and Theophany.
+        assert name(D(2027, 1, 10), 'orthodox') == 'Sunday after Theophany'
 
     def test_great_feasts(self):
         assert name(D(2026, 8, 6), 'orthodox') == 'The Transfiguration'
@@ -172,12 +174,16 @@ class TestOrthodoxOldCalendar:
             if a != b:
                 differ.append(day)
             day += datetime.timedelta(days=1)
-        # Every difference is a fixed feast on one calendar or the other,
+        # Every difference is a fixed feast on one calendar or the other, or
+        # a Sunday named by its fixed date (about Nativity and Theophany),
         # never a movable one.
+        around = ('forefathers', 'before_nativity', 'after_nativity',
+                  'before_theophany', 'after_theophany')
         for d in differ:
             keys = {cy.day_designation(d, t)[0]
                     for t in ('orthodox', 'orthodox_old')}
-            assert any(':feast:' in k for k in keys), d
+            assert any(':feast:' in k or k.rpartition(':')[2] in around
+                       for k in keys), d
 
     def test_the_designation_key_does_not_fork(self):
         """A Russian and a Greek keep the same Nativity, thirteen days
