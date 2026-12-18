@@ -28,13 +28,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data', 'lectionary', 'missal1962.json')
 
 # The principal fixed feasts church_year names for the Roman calendar; the
-# Mass of Christmas is the third, the Mass of the day.
+# Mass of Christmas is the third, the Mass of the day; Christmas Eve has
+# its own vigil Mass.
 FEASTS = {'01-01': '01-01', '01-06': '01-06', '02-02': '02-02',
           '03-19': '03-19', '03-25': '03-25', '06-24': '06-24',
           '06-29': '06-29', '07-25': '07-25', '08-06': '08-06',
           '08-15': '08-15', '09-29': '09-29', '11-01': '11-01',
           '11-02': '11-02m1', '12-08': '12-08', '12-25': '12-25m3',
-          '12-26': '12-26', '12-27': '12-27', '12-28': '12-28'}
+          '12-24': '12-24', '12-26': '12-26', '12-27': '12-27', '12-28': '12-28'}
 
 # The Vulgate's names, as the app's books.
 BOOKS = {
@@ -157,6 +158,12 @@ def _lesson(lines):
                 parts.append(re.sub(r'\s*,\s*', ', ', part))
             rest = ', '.join(parts).replace('-', '\u2013')
             rest = re.sub(r'\s*\u2013\s*', '\u2013', rest).replace(': ', ':').rstrip('.')
+            # '13:8\u201311, 13:15\u201317' repeats its chapter.
+            while True:
+                again = re.sub(r'\b(\d+):(\d+(?:\u2013\d+)?), \1:', r'\1:\2, ', rest)
+                if again == rest:
+                    break
+                rest = again
             c = re.match(r'(\d+)(?::(\d+))?', rest)
             out = {'book': book, 'chapter': int(c[1]),
                    'verse': int(c[2] or 1), 'ref': rest}
