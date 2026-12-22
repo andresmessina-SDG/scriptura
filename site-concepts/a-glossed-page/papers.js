@@ -91,6 +91,9 @@
   let lettersReady = false;
   let glyphs = [], fieldW = 0, fieldH = 0, inkRGB = [0, 0, 0], goldRGB = [0, 0, 0];
   function layoutField() {
+    glyphs = [];
+    // On a narrow screen there are no margins, and no canvas is kept for them.
+    if (getComputedStyle(field).display === 'none') return;
     const ctx = field.getContext('2d');
     // A pixel budget, as the app's own sheet has: the letters are faint, and a
     // 2x canvas over a large window would hold tens of megabytes for them.
@@ -260,11 +263,13 @@
   try { chosen = (JSON.parse(localStorage.getItem('scriptura-paper')) || {}).name || null; } catch (e) { /* no storage */ }
   // A chosen paper crossfades in, and the phone's bar takes its colour.
   // With room to move, the new paper spreads from the chip like ink.
+  let turn = 0;
   function choosePaper(name, chip) {
     if (!document.startViewTransition) { applyPaper(name); return; }
     const ink = chip && !still.matches;
     root.classList.toggle('ink', !!ink);
-    const t = document.startViewTransition(() => applyPaper(name));
+    const mine = ++turn, t = document.startViewTransition(() => applyPaper(name));
+    t.ready.catch(() => { /* another paper was chosen before this one spread */ });
     if (ink) {
       const b = chip.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
       const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
@@ -272,17 +277,17 @@
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
         { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
     }
-    t.finished.finally(() => root.classList.remove('ink'));
+    t.finished.finally(() => { if (mine === turn) root.classList.remove('ink'); });
   }
   const chips = document.getElementById('papers');
   function applyPaper(name) {
     const p = PAPERS.find(x => x[0] === name);
-    ['--paper', '--ink', '--gold', '--blue', 'color-scheme'].forEach(k => root.style.removeProperty(k));
+    ['--paper', '--ink', '--gold', '--blue', '--shade', 'color-scheme'].forEach(k => root.style.removeProperty(k));
     let vars = null;
     if (p) {
       const dark = isDark(p[1]);
       vars = { '--paper': p[1], '--ink': p[2] || autoInk(p[1]), '--gold': dark ? '#d0ac5c' : '#a5822b',
-               '--blue': dark ? '#81d0ff' : '#0461be', 'color-scheme': dark ? 'dark' : 'light' };
+               '--blue': dark ? '#81d0ff' : '#0461be', '--shade': dark ? '0 0 0' : '43 38 32', 'color-scheme': dark ? 'dark' : 'light' };
       for (const k in vars) root.style.setProperty(k, vars[k]);
     }
     chosen = p ? name : null;
@@ -303,7 +308,7 @@
     const b = document.createElement('button'), t = document.createElement('span');
     b.type = 'button'; b.className = 'chip'; b.dataset.p = name;
     t.textContent = name; b.append(t);
-    if (bg) { b.style.background = bg; b.style.color = ink || autoInk(bg); } else { b.classList.add('auto'); b.title = 'Follow the system'; }
+    if (bg) { b.style.background = bg; b.style.color = ink || autoInk(bg); } else { b.title = 'Follow the system'; }
     b.addEventListener('click', () => choosePaper(name, b));
     chips.append(b);
   }

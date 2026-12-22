@@ -215,21 +215,6 @@ def initial():
     p.save('initial')
 
 
-def corner():
-    p = Piece(84, 84)
-    p.stroke([(83, 5), (60, 5), (42, 5), (28, 7), (17, 17)], 1.0, 2.0)
-    p.stroke([(5, 83), (5, 60), (5, 42), (7, 28), (17, 17)], 1.0, 2.0)
-    p.trefoil(16, 16, pi / 4, 1.7)
-    p.curl(46, 5, .3, 25, 1, 1.2, 2.7)
-    p.curl(5, 46, pi / 2 - .3, 25, -1, 1.2, 2.7)
-    p.lozenge(6.5, 6.5, 3.2)
-    body = ''.join(p.body)
-    for name, t in (('tl', ''), ('tr', 'translate(84) scale(-1 1)'), ('bl', 'translate(0 84) scale(1 -1)'), ('br', 'translate(84 84) scale(-1)')):
-        q = Piece(84, 84)
-        q.body = [f'<g transform="{t}">{body}</g>' if t else body]
-        q.save(f'corner-{name}')
-
-
 def small():
     p = Piece(64, 44)   # the tendril that reaches from the stem to the open tool
     p.stroke([(63.5, 40), (62, 30), (56, 23), (46, 20.5), (36, 21), (28, 22)], 1.2, 1.5)
@@ -242,13 +227,10 @@ def small():
     p.ball(11, 6, 1.4)
     p.ball(29, 6, 1.4)
     p.save('lozenge')
-    p = Piece(20, 20)
-    p.trefoil(1.5, 10, 0, 1.35)
-    p.save('trefoil')
 
 
 if __name__ == '__main__':
     headpiece('headpiece', 1120, [26, 23.5, 21, 18.5, 16, 13.5, 11], 208)
     headpiece('headpiece-narrow', 420, [26, 20, 14.5], 44)
-    for draw in (tailpiece, sprig, bar, initial, corner, small):
+    for draw in (tailpiece, sprig, bar, initial, small):
         draw()
