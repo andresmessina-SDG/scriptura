@@ -50,7 +50,7 @@
       if (!key || !S.lex[key]) { p.append(t); return; }
       const w = el('span', { className: 'w' });
       if (!v && !i) {
-        w.append(el('span', { className: 'cap', textContent: t[0] }), t.slice(1));
+        w.append(el('span', { className: 'cap' }, el('span', { textContent: t[0] })), t.slice(1));
         w.setAttribute('aria-label', t);
       } else w.textContent = t;
       w.setAttribute('role', 'button');

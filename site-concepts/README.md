@@ -6,7 +6,8 @@ Neither is served: the live site is still built from `site/` into `docs/`.
 - `a-glossed-page/`: the site as a glossed Bible page. John 1 in the centre,
   the Greek, the church and the cross-references in the margins. It wears the
   app's seven papers, and the margin alphabets, both from `site/site.js`
-  (`papers.js`).
+  (`papers.js`). Its ornament is drawn by `ornament.py` from the shapes in the
+  illuminated S, as masks that take the gold of the paper.
 - `b-purple-codex/`: gilt capitals on purple, after the sixth-century purple
   Gospel books. One verse taken deeper, then the app.
 

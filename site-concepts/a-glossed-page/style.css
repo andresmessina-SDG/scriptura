@@ -81,7 +81,7 @@ h1 { font-size: var(--xxl); line-height: 1; letter-spacing: -.025em; }
 .opening::before { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -12rem 0 -18rem; background: radial-gradient(ellipse 48% 52% at 50% 46%, color-mix(in srgb, var(--gold) 11%, transparent), transparent); }
 
 /* the glossed page */
-.running { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; border-top: 2px solid var(--edge); border-bottom: 1px solid var(--rule); padding: .5rem 0 .6rem; }
+.running { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; border-block: 1px solid var(--rule); padding: .5rem 0 .6rem; }
 .running h2 { font-size: var(--l); letter-spacing: 0; }
 .running p { color: var(--soft); font-size: var(--s); font-style: italic; }
 .page { display: grid; grid-template-columns: 15.5rem 1fr 17.25rem; }
@@ -95,9 +95,10 @@ h1 { font-size: var(--xxl); line-height: 1; letter-spacing: -.025em; }
 .w.on { color: var(--blue); text-decoration-color: var(--blue); }
 .n { cursor: pointer; color: var(--soft); font-size: .62em; vertical-align: .42em; padding: .5em .45em .5em .1em; line-height: 0; border-radius: 2px; }
 .verse.on .n { color: var(--lit); font-weight: 700; text-decoration: underline 1.5px; text-underline-offset: .25em; }
-.cap { float: left; font-size: 5.1em; line-height: .74; padding: .07em .07em 0 0; margin-bottom: -.05em; color: var(--gold); font-weight: 500; }
+.cap { float: left; position: relative; display: grid; place-items: center; width: 3.95em; height: 3.95em; margin: .16em .42em .02em 0; color: var(--gold); font-weight: 500; background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--gold), inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--edge); }
+.cap span { font-size: 4.15em; line-height: 1; transform: translateY(-.045em); }
 .gloss .g { font-size: 2.5rem; line-height: 1.1; color: var(--blue); }
-.gloss .t { font-style: italic; font-size: var(--m); margin-bottom: .8rem; }
+.gloss .t { font-style: italic; font-size: var(--m); margin-bottom: .75rem; }
 .gloss h3, .voices h3, .refs h3 { font-size: var(--s); font-style: italic; font-weight: 400; color: var(--soft); line-height: 1.38; }
 .gloss h3 { margin-top: .8rem; }
 .voices blockquote { font-size: var(--m); line-height: 1.4; margin-top: .45rem; }
@@ -120,7 +121,7 @@ h1 { font-size: var(--xxl); line-height: 1; letter-spacing: -.025em; }
 .head p { color: var(--soft); }
 .head a { white-space: nowrap; }
 .note { color: var(--soft); font-size: var(--s); margin-top: 1rem; max-width: 46rem; }
-.tabs { display: flex; flex-wrap: wrap; gap: 0 1.75rem; border-top: 2px solid var(--edge); border-bottom: 1px solid var(--rule); }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 1.75rem; border-top: 3px double var(--edge); border-bottom: 1px solid var(--rule); }
 .tabs button { background: none; border: 0; min-height: 2.9rem; padding: .3rem 0; cursor: pointer; color: var(--soft); box-shadow: none; }
 .tabs button[aria-pressed="true"] { color: var(--lit); text-decoration: underline 2px; text-underline-offset: .35em; }
 .row { display: grid; grid-template-columns: 17.5rem 1fr; border-bottom: 1px solid var(--hair); }
@@ -151,7 +152,7 @@ h1 { font-size: var(--xxl); line-height: 1; letter-spacing: -.025em; }
 cite { font-style: italic; color: var(--soft); font-size: var(--s); display: block; margin-top: .5rem; }
 .stone div > p { color: var(--soft); max-width: 34rem; }
 
-.music { border-top: 2px solid var(--edge); border-bottom: 1px solid var(--rule); padding: .9rem 0 1.5rem; }
+.music { border-top: 3px double var(--edge); border-bottom: 1px solid var(--rule); padding: .9rem 0 1.5rem; }
 .music figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; margin-bottom: 1.75rem; font-size: var(--s); color: var(--soft); }
 .music figcaption b { width: 100%; font-weight: 500; font-size: var(--l); color: var(--ink); }
 .music svg { display: block; width: 100%; height: auto; font-family: "Garamond S", serif; overflow: visible; }
@@ -159,7 +160,7 @@ cite { font-style: italic; color: var(--soft); font-size: var(--s); display: blo
 
 .qa p { font-size: var(--xl); line-height: 1.2; letter-spacing: -.01em; }
 
-.toc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 3rem; border-top: 2px solid var(--edge); }
+.toc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 3rem; border-top: 3px double var(--edge); }
 .toc div { padding: .95rem 0 1rem; border-bottom: 1px solid var(--hair); }
 .toc dt { font-size: var(--l); line-height: 1.2; }
 .toc dd { color: var(--soft); font-size: var(--s); line-height: 1.4; margin-top: .15rem; }
@@ -168,7 +169,7 @@ cite { font-style: italic; color: var(--soft); font-size: var(--s); display: blo
 .desk img, .shot { width: 100%; border-radius: 1.2% / 2.24%; filter: drop-shadow(0 1px 1px rgb(var(--shade) / .2)) drop-shadow(0 14px 26px rgb(var(--shade) / .16)); }
 
 /* the tools stand in the margin, and open on the page */
-.tools { display: grid; grid-template-columns: 15.5rem 1fr; grid-template-rows: repeat(6, auto) 1fr; border-block: 1px solid var(--rule); border-top: 2px solid var(--edge); }
+.tools { display: grid; grid-template-columns: 15.5rem 1fr; grid-template-rows: repeat(6, auto) 1fr; border-block: 1px solid var(--rule); border-top: 3px double var(--edge); }
 .tool { grid-column: 1; display: block; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--hair); padding: .85rem 1.5rem .95rem 0; cursor: pointer; }
 .tool:last-of-type { border-bottom: 0; }
 .tool b { display: block; font-weight: 500; font-size: var(--l); line-height: 1.2; }
@@ -191,7 +192,7 @@ cite { font-style: italic; color: var(--soft); font-size: var(--s); display: blo
 .demo dt { font-weight: 600; padding-right: 1.75rem; }
 .margins { display: none; }
 
-.get { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 4rem; border-top: 2px solid var(--edge); padding: 1.5rem 0 2.5rem; }
+.get { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 4rem; border-top: 3px double var(--edge); padding: 1.5rem 0 2.5rem; }
 .get p { color: var(--soft); margin-top: .4rem; }
 .get .btn { margin-top: .75rem; }
 pre { margin-top: .7rem; padding: .9rem 1rem; background: var(--wash); border-radius: 3px; font: .9375rem/1.5 ui-monospace, "Adwaita Mono", Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -206,10 +207,85 @@ code { font: inherit; }
 .foot details p { color: var(--soft); max-width: 54rem; margin-bottom: .75rem; }
 .soli { font-style: italic; margin-top: 1.5rem; font-size: var(--m); }
 
+/* ── ornament ──
+   Everything here is drawn by ornament.py from the illuminated S: its stem,
+   trefoil, curled leaf and ball ends. Each drawing is a mask over the same
+   leaf of gold, lit from above, so it is gilded anew on every paper. */
+:root {
+  --leaf: linear-gradient(168deg, color-mix(in srgb, var(--gold) 82%, #fff) 0%, var(--gold) 42%, color-mix(in srgb, var(--gold) 86%, #000) 100%);
+}
+.headpiece, .cap::before, .text::before, .text::after, .mat::after, .sprig::after, .tool[aria-expanded="true"]::before, .refs::before, .get::before, .soli::before {
+  content: ""; display: block; pointer-events: none; background: var(--leaf); -webkit-mask: var(--m1); mask: var(--m1); }
+
+/* The headpiece opens the page of Scripture. */
+.headpiece { --m1: url(ornament/headpiece.svg) center / contain no-repeat; height: auto; aspect-ratio: 1120 / 84; margin: 0 0 .9rem; }
+
+/* The initial, and the stem that comes down from it beside the text. */
+.cap::before { --m1: url(ornament/initial.svg) center / 92% no-repeat; position: absolute; inset: 0; opacity: .62; }
+.cap span { position: relative; }
+.text { position: relative; border-left-color: transparent; }
+.text::before { --m1: url(ornament/bar.svg) center top / 40px 224px no-repeat round; position: absolute; left: -20.5px; width: 40px; top: 0; bottom: 80px; opacity: .8; }
+.text::after { --m1: url(ornament/foot.svg) center / 40px 80px no-repeat; position: absolute; left: -20.5px; width: 40px; height: 80px; bottom: 0; opacity: .8; }
+
+/* The app's picture is matted and framed, with a leaf at each corner. */
+.mat { position: relative; padding: clamp(.7rem, 2.4vw, 2rem); background: var(--wash); border: 1px solid var(--edge); outline: 1px solid var(--edge); outline-offset: 3px; margin: 4px; }
+.mat::after { position: absolute; inset: clamp(-.1rem, .3vw, .3rem); --c: clamp(2.6rem, 6vw, 4.6rem);
+  --m1: url(ornament/corner-tl.svg) left top / var(--c) no-repeat, url(ornament/corner-tr.svg) right top / var(--c) no-repeat, url(ornament/corner-bl.svg) left bottom / var(--c) no-repeat, url(ornament/corner-br.svg) right bottom / var(--c) no-repeat; }
+
+/* A sprig grows out of the rule at a section's head. */
+.sprig { position: relative; }
+.sprig::after { --m1: url(ornament/sprig.svg) right bottom / contain no-repeat; position: absolute; right: 0; bottom: calc(-1.5rem - 1px); width: 16rem; height: 4.125rem; }
+
+/* The open tool holds a leaf of the stem beside it. */
+.tool { position: relative; }
+.tool[aria-expanded="true"]::before { --m1: url(ornament/tendril.svg) right center / contain no-repeat; position: absolute; right: -1px; top: .4rem; width: 3.4rem; height: 2.34rem; }
+
+/* The app's own lozenge between two points, where one part gives way to another. */
+.refs, .toc, .get { position: relative; }
+.refs::before, .get::before { --m1: url(ornament/lozenge.svg) center / 40px 12px no-repeat; position: absolute; top: -6.5px; left: calc(50% - 30px); width: 60px; height: 12px; }
+.refs::before, .get::before { background: var(--gold); box-shadow: none; }
+.gloss h3:first-of-type::before, .voices h3::after { content: ""; display: block; width: 28px; height: 1px; background: var(--gold); }
+.gloss h3:first-of-type::before { margin-bottom: .7rem; }
+.voices h3::after { margin: .45rem 0 .65rem; }
+
+/* Gilding on the buttons: an incised line, and the light passing over. */
+.btn { position: relative; overflow: hidden; background: linear-gradient(168deg, color-mix(in srgb, var(--gold) 74%, #fff), var(--gold) 90%); box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4px rgb(255 250 235 / .38); }
+.btn.small { background: var(--tint); box-shadow: inset 0 0 0 2px var(--tint), inset 0 0 0 3px color-mix(in srgb, var(--gold) 34%, transparent); }
+.btn.plain { background: none; box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent); }
+.brand i { position: relative; background: var(--leaf); }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .btn::after, .brand i::after { content: ""; position: absolute; inset: 0; transform: translateX(-115%); background: linear-gradient(105deg, transparent 36%, rgb(255 250 235 / .55) 50%, transparent 64%); }
+  .btn:hover::after, .brand:hover i::after { transform: translateX(115%); transition: transform 900ms cubic-bezier(.77, 0, .175, 1); }
+}
+
+/* Smaller things, in the same hand. */
+.toc div { border-bottom: 0; background: linear-gradient(var(--hair), var(--hair)) left bottom / 100% 1px no-repeat; }
+.toc dt::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .6rem; vertical-align: .16em; transform: rotate(45deg) scale(.72); background: var(--gold); }
+.toc dd { padding-left: 1.1rem; }
+.papers { box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--tint), 0 12px 32px -14px rgb(var(--shade) / .4); }
+.stone img { border: 1px solid var(--edge); padding: .5rem; background: var(--wash); outline: 1px solid var(--edge); outline-offset: 3px; }
+.stone blockquote p::first-letter { float: left; font-size: 3.05em; line-height: .78; padding: .05em .08em 0 0; color: var(--gold); font-weight: 500; }
+pre { border: 1px solid var(--hair); box-shadow: inset 0 0 0 3px var(--paper); }
+summary::marker { color: var(--gold); }
+.soli { text-align: center; margin-top: 3rem; font-size: var(--l); }
+.soli::before { --m1: url(ornament/tailpiece.svg) center / contain no-repeat; height: 6.5rem; margin-bottom: 1rem; }
+
+@media (max-width: 34rem) { #tools-h::after { display: none; } }
+
+/* It is drawn as you arrive: outward from the middle, and down the page. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes unfurl { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
+  @keyframes descend { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0 0 0); } }
+  .headpiece { animation: unfurl 1.8s cubic-bezier(.5, 0, .2, 1) .15s backwards; }
+  .text::before { animation: descend 1.8s cubic-bezier(.4, 0, .3, 1) .9s backwards; }
+  .text::after { animation: descend .5s ease-out 2.6s backwards; }
+}
+
 @media (max-width: 77.4rem) { #strip { display: block; } }
 @media (max-width: 66rem) {
   .page { grid-template-columns: 1fr 17rem; }
   .text { grid-column: 1; grid-row: 1; border-left: 0; padding-left: 0; }
+  .text::before, .text::after { display: none; }
   .voices { grid-column: 2; grid-row: 1; }
   .tools { grid-template-columns: 13rem 1fr; }
   .demo { padding-left: 1.5rem; }
@@ -232,7 +308,6 @@ code { font: inherit; }
   .opening { padding: 2rem 0 1.75rem; }
   .running { display: block; }
   .page { display: block; }
-  .cap { font-size: 5em; }
   .text { border: 0; padding: 1rem 0 1.25rem; }
   .voices { border-top: 1px solid var(--rule); padding: 1rem 0 1.25rem; }
   .refs ul { columns: 1; }
@@ -243,6 +318,11 @@ code { font: inherit; }
   .page .voices, .page .refs { border-top: 0; }
   .tools { display: block; }
   .tool { width: 100%; padding-right: 2.25rem; position: relative; }
+  .tool[aria-expanded="true"]::before { display: none; }
+  .headpiece { --m1: url(ornament/headpiece-narrow.svg) center / contain no-repeat; aspect-ratio: 420 / 84; max-width: 30rem; margin: 0 auto .75rem; }
+  .sprig::after { width: 9rem; height: 2.4rem; }
+  .mat { padding: .95rem; }
+  .mat::after { inset: .1rem; --c: 1.75rem; }
   .tool::after { content: ""; position: absolute; right: .4rem; top: 1.7rem; width: .6rem; height: .6rem; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .tool[aria-expanded="true"]::after { transform: rotate(225deg); top: 2rem; }
   .tool[aria-expanded="true"] { border-bottom: 0; }
