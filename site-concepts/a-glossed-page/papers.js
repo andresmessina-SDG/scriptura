@@ -303,6 +303,7 @@
     const dark = isDark(getComputedStyle(root).getPropertyValue('--paper').trim());
     document.querySelectorAll('img[data-app]').forEach(i => { i.src = `shared/img/app-${i.dataset.app}${dark ? '-dark' : ''}.webp`; });
     drawField();
+    document.dispatchEvent(new Event('paper'));
   }
   for (const [name, bg, ink] of [['Auto'], ...PAPERS]) {
     const b = document.createElement('button'), t = document.createElement('span');

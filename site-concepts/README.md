@@ -8,6 +8,9 @@ Neither is served: the live site is still built from `site/` into `docs/`.
   app's seven papers, and the margin alphabets, both from `site/site.js`
   (`papers.js`). Its ornament is drawn by `ornament.py` from the shapes in the
   illuminated S, as masks that take the gold of the paper.
+  `living.js` grows that ornament stroke by stroke from `ornament.js`, lights it
+  as gold leaf with WebGL, and answers a chosen word. Without scripts the masks
+  stand in; with reduced motion everything is simply there.
 - `b-purple-codex/`: gilt capitals on purple, after the sixth-century purple
   Gospel books. One verse taken deeper, then the app.
 

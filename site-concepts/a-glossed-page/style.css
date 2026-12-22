@@ -258,22 +258,65 @@ summary::marker { color: var(--gold); }
 .soli { text-align: center; margin-top: 3rem; font-size: var(--l); }
 .soli::before { --m1: url(ornament/tailpiece.svg) center / contain no-repeat; height: 6.5rem; margin-bottom: 1rem; }
 
-@media (max-width: 34rem) { #tools-h::after { display: none; } }
+@media (max-width: 34rem) { #tools-h::after, #tools-h .gilt { display: none; } }
 
-/* It is drawn as you arrive: outward from the middle, and down the page. */
+/* ── alive ──
+   living.js grows and lights the ornament on canvases that stand exactly
+   where the masks above would; `alive` is set before the page is drawn. */
+.gilt { display: block; pointer-events: none; }
+.gilt.fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gilt.stem { position: absolute; left: -20.5px; top: 0; width: 40px; height: 100%; opacity: .88; }
+.gilt.sprout { position: absolute; right: 0; bottom: calc(-1.5rem - 1px); width: 16rem; height: 4.125rem; }
+.gilt.tail { width: 20rem; max-width: 100%; height: 6.5rem; margin: 0 auto 1rem; }
+.gilt.tendril { position: absolute; width: 3.4rem; height: 2.34rem; }
+.gilt[hidden] { display: none; }
+.headpiece, .tools { position: relative; }
+.alive .headpiece { background: none; -webkit-mask: none; mask: none; }
+.alive :is(.cap, .text, .soli)::before, .alive :is(.text, .sprig)::after, .alive .tool[aria-expanded="true"]::before { display: none; }
+.alive .cap span { color: transparent; }
+.alive .brand i.done { background: none; -webkit-mask: none; mask: none; color: transparent; }
+.alive .brand i.done::after { display: none; }
+
+/* The light on its way from a word to its Greek. */
+.page { position: relative; }
+.thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+.thread path { fill: none; stroke: var(--gold); stroke-linecap: round; }
+
+/* Verse 5: the page goes down to lamplight. */
+@property --reach { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.dusk { position: fixed; inset: 0; z-index: 60; pointer-events: none; visibility: hidden; opacity: 0; mix-blend-mode: multiply; --reach: 4rem;
+  background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #fffaf0 calc(var(--reach) * 0), #fbf5e8 calc(var(--reach) * 0.158), #f3e9d7 calc(var(--reach) * 0.317), #e8dac4 calc(var(--reach) * 0.475), #dbcbb1 calc(var(--reach) * 0.633), #cdbca1 calc(var(--reach) * 0.792), #c0ae94 calc(var(--reach) * 0.95), #b3a28a calc(var(--reach) * 1.11), #a69682 calc(var(--reach) * 1.27), #9b8c7c calc(var(--reach) * 1.42), #928377 calc(var(--reach) * 1.58), #8c7d75 calc(var(--reach) * 1.74), #8a7b74 calc(var(--reach) * 1.9));
+  transition: opacity .9s ease, --reach .9s ease, visibility 0s .9s; }
+.dusk.on { visibility: visible; opacity: 1; --reach: 21rem; transition: opacity 1.1s ease, --reach 1.8s cubic-bezier(.2, .6, .2, 1); }
+
+@property --pen { syntax: "<percentage>"; inherits: false; initial-value: 120%; }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes unfurl { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
-  @keyframes descend { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0 0 0); } }
-  .headpiece { animation: unfurl 1.8s cubic-bezier(.5, 0, .2, 1) .15s backwards; }
-  .text::before { animation: descend 1.8s cubic-bezier(.4, 0, .3, 1) .9s backwards; }
-  .text::after { animation: descend .5s ease-out 2.6s backwards; }
+  /* The Greek is penned, wet gold drying to blue; its meaning follows. */
+  .written .g { -webkit-mask: linear-gradient(100deg, #000 calc(var(--pen) - 18%), transparent var(--pen)); mask: linear-gradient(100deg, #000 calc(var(--pen) - 18%), transparent var(--pen));
+    animation: pen .7s cubic-bezier(.35, 0, .4, 1) var(--wait, 0ms) backwards, dry 1.5s ease-in calc(var(--wait, 0ms) + 150ms) backwards; }
+  @keyframes pen { from { --pen: 0%; } to { --pen: 120%; } }
+  @keyframes dry { from { color: var(--gold); } }
+  .written > :not(.g) { animation: settle .5s ease-out backwards 120ms; }
+  @keyframes settle { from { opacity: 0; } }
+
+  /* A choice in the margins or the tools comes up out of the paper. */
+  .alive .voices > *, .alive .refs > * { animation: settle .45s ease-out backwards; }
+  .alive .voices > :nth-child(2) { animation-delay: 50ms; } .alive .voices > :nth-child(3) { animation-delay: 110ms; } .alive .voices > :nth-child(4) { animation-delay: 160ms; }
+  .alive .demo > * { animation: rise .5s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .alive .demo > :nth-child(2) { animation-delay: 70ms; } .alive .demo > :nth-child(n + 3) { animation-delay: 140ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(7px); } }
+
+  /* The words that differ are underlined one after another, as with a pen. */
+  .alive .row p { animation: settle .35s ease-out backwards; }
+  .alive .row mark { text-decoration: none; background: linear-gradient(var(--gold), var(--gold)) 0 calc(100% - .06em) / 100% 1.5px no-repeat; animation: underline .42s cubic-bezier(.4, 0, .2, 1) calc(180ms + var(--i, 0) * 55ms) backwards; }
+  @keyframes underline { from { background-size: 0 1.5px; } }
 }
 
 @media (max-width: 77.4rem) { #strip { display: block; } #field { display: none; } }
 @media (max-width: 66rem) {
   .page { grid-template-columns: 1fr 17rem; }
   .text { grid-column: 1; grid-row: 1; border-left: 0; padding-left: 0; }
-  .text::before, .text::after { display: none; }
+  .text::before, .text::after, .gilt.stem, .thread { display: none; }
   .voices { grid-column: 2; grid-row: 1; }
   .tools { grid-template-columns: 13rem 1fr; }
   .demo { padding-left: 1.5rem; }
@@ -306,9 +349,9 @@ summary::marker { color: var(--gold); }
   .page .voices, .page .refs { border-top: 0; }
   .tools { display: block; }
   .tool { width: 100%; padding-right: 2.25rem; position: relative; }
-  .tool[aria-expanded="true"]::before { display: none; }
+  .tool[aria-expanded="true"]::before, .gilt.tendril { display: none; }
   .headpiece { --m1: url(ornament/headpiece-narrow.svg) center / contain no-repeat; aspect-ratio: 420 / 84; max-width: 30rem; margin: 0 auto .75rem; }
-  .sprig::after { width: 9rem; height: 2.4rem; }
+  .sprig::after, .gilt.sprout { width: 9rem; height: 2.4rem; }
   .tool::after { content: ""; position: absolute; right: .4rem; top: 1.7rem; width: .6rem; height: .6rem; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .tool[aria-expanded="true"]::after { transform: rotate(225deg); top: 2rem; }
   .tool[aria-expanded="true"] { border-bottom: 0; }
@@ -353,7 +396,7 @@ summary::marker { color: var(--gold); }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
   body { background: none; }
   .top { position: static; }
-  .top nav, .paper, .btn, #field, #strip, .foot nav { display: none; }
+  .top nav, .paper, .btn, #field, #strip, .foot nav, .thread, .dusk, .gilt.tendril { display: none; }
   .band { padding-top: 3rem; }
   .foot { margin-top: 2rem; padding-bottom: 0; break-inside: avoid; }
   .soli { margin-top: 1rem; }

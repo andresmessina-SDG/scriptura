@@ -54,7 +54,10 @@
         w.setAttribute('aria-label', t);
       } else w.textContent = t;
       w.setAttribute('role', 'button');
-      w.addEventListener('click', () => setWord(w, key, v));
+      w.addEventListener('click', () => {
+        setWord(w, key, v);
+        document.dispatchEvent(new CustomEvent('word', { detail: { word: w, key, verse: v } }));
+      });
       w.dataset.key = key;
       p.append(w);
     });
@@ -126,13 +129,14 @@
   const split = t => t.split(/(\s+|—)/).filter(Boolean);
   function hexapla() {
     const from = split(bibles[base].t[ref]).map(norm).filter(Boolean);
+    let n = 0;
     $('hexapla').replaceChildren(...bibles.map((b, i) => {
       const parts = split(b.t[ref]), real = parts.filter(norm), odd = differs(from, real.map(norm));
       const p = el('p');
       let k = 0, run = null;
       parts.forEach(t => {
         const marked = norm(t) ? odd[k++] : null;
-        if (marked) { if (!run) p.append(run = el('mark')); run.append(t); }
+        if (marked) { if (!run) { p.append(run = el('mark')); run.style.setProperty('--i', n++); } run.append(t); }
         else if (marked === null && run && odd[k]) run.append(t);
         else { run = null; p.append(t); }
       });
@@ -164,10 +168,13 @@
 
   /* ── the tools: a margin index on a wide page, a fold-out list on a phone ── */
   const phone = matchMedia('(max-width: 48rem)'), tools = [...document.querySelectorAll('.tool')];
-  const open = t => tools.forEach(x => {
-    x.setAttribute('aria-expanded', x === t);
-    $(x.getAttribute('aria-controls')).hidden = x !== t;
-  });
+  const open = t => {
+    tools.forEach(x => {
+      x.setAttribute('aria-expanded', x === t);
+      $(x.getAttribute('aria-controls')).hidden = x !== t;
+    });
+    document.dispatchEvent(new Event('tool'));
+  };
   tools.forEach(t => t.addEventListener('click', () => {
     const was = t.getBoundingClientRect().top;
     // On a phone a tool folds away again; a wide page always shows one.

@@ -9,7 +9,8 @@
 <link rel="icon" href="shared/img/icon-64.png">
 <link rel="preload" href="shared/fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>try { const v = JSON.parse(localStorage.getItem('scriptura-paper')).vars; for (const k in v) document.documentElement.style.setProperty(k, v[k]); } catch (e) { /* no paper chosen */ }</script>
+<script>if (!matchMedia('(forced-colors: active)').matches) document.documentElement.classList.add('alive');
+try { const v = JSON.parse(localStorage.getItem('scriptura-paper')).vars; for (const k in v) document.documentElement.style.setProperty(k, v[k]); } catch (e) { /* no paper chosen */ }</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
@@ -166,5 +167,7 @@
 <script src="shared/data.js"></script>
 <script src="page.js"></script>
 <script src="papers.js"></script>
+<script src="ornament.js"></script>
+<script src="living.js" onerror="document.documentElement.classList.remove('alive')"></script>
 </body>
 </html>
