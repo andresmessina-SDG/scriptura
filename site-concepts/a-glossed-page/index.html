@@ -9,9 +9,11 @@
 <link rel="icon" href="shared/img/icon-64.png">
 <link rel="preload" href="shared/fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>try { const v = JSON.parse(localStorage.getItem('scriptura-paper')).vars; for (const k in v) document.documentElement.style.setProperty(k, v[k]); } catch (e) { /* no paper chosen */ }</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
+<canvas id="field" aria-hidden="true"></canvas>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#main" aria-label="Scriptura"><i>S</i>criptura</a>
@@ -20,6 +22,7 @@
       <a href="#contents">Also inside</a>
       <a href="https://andresmessina-sdg.github.io/scriptura/whats-new/">What’s new</a>
     </nav>
+    <div class="paper"><button type="button" id="paperbtn" aria-expanded="false" aria-controls="papers"><i aria-hidden="true"></i>Paper</button><div class="papers" id="papers" role="group" aria-label="Paper" hidden></div></div>
     <a class="btn small" href="#install">Download</a>
   </div>
 </header>
@@ -51,7 +54,7 @@
 
 <section class="band wrap desk" aria-labelledby="desk-h">
   <h2 id="desk-h">The same page, on your desktop</h2>
-  <img src="shared/img/app-greek.webp" width="1366" height="733" loading="lazy" alt="Scriptura with John 1 open in the King James Version and the Greek interlinear beside it.">
+  <img data-app="greek" src="shared/img/app-greek.webp" width="1366" height="733" loading="lazy" alt="Scriptura with John 1 open in the King James Version and the Greek interlinear beside it.">
 </section>
 
 <section class="band wrap" id="tools" aria-labelledby="tools-h">
@@ -70,7 +73,7 @@
     </div>
     <button type="button" class="tool" id="t-sermons" aria-controls="p-sermons" aria-expanded="false"><b>Sermons</b><span>Write beside the text, preach from the screen</span></button>
     <div class="demo" id="p-sermons" role="region" aria-labelledby="t-sermons">
-      <img class="shot" src="shared/img/app-sermon.webp" width="1366" height="733" loading="lazy" alt="Scriptura’s sermon editor, with a sermon on John 1:1–5.">
+      <img class="shot" data-app="sermon" src="shared/img/app-sermon.webp" width="1366" height="733" loading="lazy" alt="Scriptura’s sermon editor, with a sermon on John 1:1–5.">
       <p class="note">Quotations come in with their sources. In the pulpit, keep an eye on the clock or a countdown.</p>
     </div>
     <button type="button" class="tool" id="t-hymnal" aria-controls="p-hymnal" aria-expanded="false"><b>Hymnal</b><span>1,416 hymns, 343 with their melodies</span></button>
@@ -142,6 +145,7 @@
 </main>
 
 <footer class="foot wrap">
+  <canvas id="strip" aria-hidden="true"></canvas>
   <nav aria-label="Footer">
     <a href="https://github.com/andresmessina-SDG/scriptura">Source code</a>
     <a href="https://github.com/andresmessina-SDG/scriptura/issues">Report a problem</a>
@@ -153,11 +157,13 @@
   <details>
     <summary>Sources and licences</summary>
     <p>Literal Standard Version (LSV), copyright © 2020 Covenant Press and the Covenant Christian Coalition, lsvbible.com. Used under CC BY-SA 4.0, unchanged. The other texts are in the public domain: the Berean Standard Bible by its CC0 dedication, and the King James Version everywhere but the United Kingdom, where it is under Crown patent.</p>
-    <p>Definitions are abridged from Strong’s Concordance (1890). Hebrew and Greek word data: STEPBible.org, Tyndale House Cambridge, CC BY 4.0. Quotations: Commentaries Database, HistoricalChristianFaith, public domain. Cross-references: OpenBible.info, CC BY. Hymn: Open Hymnal Project. Great Isaiah Scroll: Israel Museum, photo Ardon Bar-Hama, public domain. EB Garamond and Noto Serif Hebrew under the SIL Open Font License; music glyphs from Bravura, under the same licence.</p>
+    <p>The letters in the margins are the Hebrew and Greek alphabets written out in order, as on the app’s Today page, with an older Paleo-Hebrew letter among them now and then.</p>
+    <p>Definitions are abridged from Strong’s Concordance (1890). Hebrew and Greek word data: STEPBible.org, Tyndale House Cambridge, CC BY 4.0. Quotations: Commentaries Database, HistoricalChristianFaith, public domain. Cross-references: OpenBible.info, CC BY. Hymn: Open Hymnal Project. Great Isaiah Scroll: Israel Museum, photo Ardon Bar-Hama, public domain. EB Garamond, Noto Serif and Noto Serif Hebrew under the SIL Open Font License; music glyphs from Bravura, under the same licence.</p>
   </details>
   <p class="soli">Soli Deo gloria</p>
 </footer>
 <script src="shared/data.js"></script>
 <script src="page.js"></script>
+<script src="papers.js"></script>
 </body>
 </html>

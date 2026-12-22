@@ -4,7 +4,9 @@ Two complete directions for the Scriptura site, to compare with the live one.
 Neither is served: the live site is still built from `site/` into `docs/`.
 
 - `a-glossed-page/`: the site as a glossed Bible page. John 1 in the centre,
-  the Greek, the church and the cross-references in the margins.
+  the Greek, the church and the cross-references in the margins. It wears the
+  app's seven papers, and the margin alphabets, both from `site/site.js`
+  (`papers.js`).
 - `b-purple-codex/`: gilt capitals on purple, after the sixth-century purple
   Gospel books. One verse taken deeper, then the app.
 
@@ -18,7 +20,7 @@ app's own engraver (`engraving.py`). Three things are not written by it:
 
 - Commissioner is cut from the npm package `@fontsource-variable/commissioner`
   (the `full` files, with `slnt` and `VOLM` pinned to 0). SIL OFL 1.1.
-- The app pictures come from `data/screenshots/`, the scroll from
+- The app pictures come from `data/screenshots/` and `docs/assets/img/en/`, the scroll from
   `data/archaeology/images/`.
 - `matthew.jpg` is the Commons scan named in `tools/oldmaster_plates.toml`,
   public domain, trimmed at the edges.
