@@ -109,7 +109,8 @@
   setWord(first, 'G3056', 0);
 
   /* ── the translations ── */
-  let ref = 0, base = S.bibles.findIndex(b => b.k === 'KJV');
+  const bibles = ['YLT', 'KJV', 'BSB', 'BBE'].map(k => S.bibles.find(b => b.k === k));
+  let ref = 0, base = 1;
   const norm = w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   /* Which of b's words are not in a, by the longest run of words they share. */
   function differs(a, b) {
@@ -124,8 +125,8 @@
   }
   const split = t => t.split(/(\s+|—)/).filter(Boolean);
   function hexapla() {
-    const from = split(S.bibles[base].t[ref]).map(norm).filter(Boolean);
-    $('hexapla').replaceChildren(...S.bibles.map((b, i) => {
+    const from = split(bibles[base].t[ref]).map(norm).filter(Boolean);
+    $('hexapla').replaceChildren(...bibles.map((b, i) => {
       const parts = split(b.t[ref]), real = parts.filter(norm), odd = differs(from, real.map(norm));
       const p = el('p');
       let k = 0, run = null;
@@ -160,6 +161,29 @@
     rove(box, 'button');
     pick(start);
   }
+
+  /* ── the tools: a margin index on a wide page, a fold-out list on a phone ── */
+  const phone = matchMedia('(max-width: 48rem)'), tools = [...document.querySelectorAll('.tool')];
+  const open = t => tools.forEach(x => {
+    x.setAttribute('aria-expanded', x === t);
+    $(x.getAttribute('aria-controls')).hidden = x !== t;
+  });
+  tools.forEach(t => t.addEventListener('click', () => {
+    const was = t.getBoundingClientRect().top;
+    // On a phone a tool folds away again; a wide page always shows one.
+    open(phone.matches && t.getAttribute('aria-expanded') === 'true' ? null : t);
+    scrollBy({ top: t.getBoundingClientRect().top - was, behavior: 'instant' });
+  }));
+  open(tools[0]);
+  phone.addEventListener('change', () => { if (!tools.some(t => t.getAttribute('aria-expanded') === 'true')) open(tools[0]); });
+
+  /* On a phone the church and the cross-references share one margin. */
+  const page = document.querySelector('.page'), margins = [...document.querySelectorAll('.margins button')];
+  margins.forEach(b => b.addEventListener('click', () => {
+    margins.forEach(x => x.setAttribute('aria-pressed', x === b));
+    page.dataset.margin = b.dataset.m;
+  }));
+  page.dataset.margin = 'voices';
 
   /* ── the hymn, and the command ── */
   document.querySelectorAll('[data-hymn]').forEach(d => { d.innerHTML = S.hymn[d.dataset.hymn]; });

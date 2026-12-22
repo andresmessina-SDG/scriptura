@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Scriptura Site, Concept A: The Glossed Page</title>
-<meta name="claude:search" content="First of two alternative websites for Scriptura, the free Linux Bible study app. The home page is set as a glossed Bible page: John 1 in the centre, with the Greek, the church's voices and the cross-references in the margins, changing with the word or verse you choose. Includes translations compared, Hebrew and Greek, an engraved hymn, the week's catechism and the install steps.">
+<meta name="claude:search" content="First of two alternative websites for Scriptura, the free Linux Bible study app. The home page is set as a glossed Bible page: John 1 in the centre, with the Greek, the church's voices and the cross-references in the margins, changing with the word or verse you choose. Six tools open one at a time beneath it: translations, Greek and Hebrew, sermons, the hymnal, archaeology and the day’s readings. Then the install steps.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Scriptura is a free Bible study app for Linux, with the original languages, the voices of the church and the cross-references set around the verse you are reading.">
 <link rel="icon" href="shared/img/icon-64.png">
@@ -16,9 +16,8 @@
   <div class="wrap">
     <a class="brand" href="#main" aria-label="Scriptura"><i>S</i>criptura</a>
     <nav aria-label="Main">
-      <a href="#translations">Translations</a>
-      <a href="#originals">Greek &amp; Hebrew</a>
-      <a href="#contents">Contents</a>
+      <a href="#tools">Tools</a>
+      <a href="#contents">Also inside</a>
       <a href="https://andresmessina-sdg.github.io/scriptura/whats-new/">What’s new</a>
     </nav>
     <a class="btn small" href="#install">Download</a>
@@ -44,90 +43,77 @@
     <div class="text" id="text">
       <p>In the beginning was the Word, and the Word was with God, and the Word was God. The same was in the beginning with God. All things were made by him; and without him was not any thing made that was made. In him was life; and the life was the light of men. And the light shineth in darkness; and the darkness comprehended it not.</p>
     </div>
+    <div class="margins" role="group" aria-label="Margin to show"><button type="button" aria-pressed="true" data-m="voices">The church</button><button type="button" aria-pressed="false" data-m="refs">Cross-references</button></div>
     <aside class="voices" id="voices" aria-label="Voices of the church"></aside>
     <section class="refs" id="refs" aria-label="Cross-references"></section>
   </div>
 </section>
 
-<section class="band wrap" id="translations">
-  <div class="head">
-    <h2>Eight translations of one verse</h2>
-    <p>Ordered from word for word to thought for thought. Every word that departs from the version you measure against is marked, so the differences are the first thing you see.</p>
-  </div>
-  <div class="tabs" role="group" aria-label="Passage" id="hx-refs"></div>
-  <div class="hexapla" id="hexapla"></div>
-  <p class="note">Choose a translation’s name to measure the others against it. These eight are open texts; Scriptura can also hold the many Bibles you download inside the app.</p>
+<section class="band wrap desk" aria-labelledby="desk-h">
+  <h2 id="desk-h">The same page, on your desktop</h2>
+  <img src="shared/img/app-greek.webp" width="1366" height="733" loading="lazy" alt="Scriptura with John 1 open in the King James Version and the Greek interlinear beside it.">
 </section>
 
-<section class="band wrap" id="originals">
-  <div class="head">
-    <h2>The first words of each Testament</h2>
-    <p>The interlinear view gives every Hebrew and Greek word its meaning and its grammar, in the order Moses and John wrote them.</p>
-  </div>
-  <figure class="line he"><figcaption>Genesis 1:1</figcaption><div class="words" id="ot" dir="rtl"></div><p class="parse" id="ot-p" aria-live="polite"></p></figure>
-  <figure class="line gk"><figcaption>John 1:1</figcaption><div class="words" id="nt"></div><p class="parse" id="nt-p" aria-live="polite"></p></figure>
-</section>
-
-<section class="band wrap stone">
-  <figure><img src="shared/img/isaiah_scroll.jpg" width="960" height="1091" loading="lazy" alt="A column of the Great Isaiah Scroll: brown leather closely written in square Hebrew letters, with small corrections between the lines."></figure>
-  <div>
-    <h2>Isaiah 53, as it was copied before Christ came</h2>
-    <blockquote><p>But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.</p><cite>Isaiah 53:5</cite></blockquote>
-    <p>This is a column of the Great Isaiah Scroll from Qumran, copied about 125&nbsp;BC. It is one of 56 finds in Scripture in Stone, each with its date, its museum and the passages it touches.</p>
-  </div>
-</section>
-
-<section class="band wrap" id="hymn">
-  <div class="head">
-    <h2>A hymn for the same passage</h2>
-    <p>The Hymnal holds 1,416 hymns from the Open Hymnal, Isaac Watts and the Olney Hymns, 343 of them with an engraved melody. This one cites John 1:1–5, and the music here is drawn by the app’s own engraver.</p>
-  </div>
-  <figure class="music">
+<section class="band wrap" id="tools" aria-labelledby="tools-h">
+  <h2 id="tools-h">Take a passage further</h2>
+  <div class="tools">
+    <button type="button" class="tool" id="t-translations" aria-controls="p-translations" aria-expanded="true"><b>Translations</b><span>See where they differ, word by word</span></button>
+    <div class="demo" id="p-translations" role="region" aria-labelledby="t-translations">
+      <div class="tabs" role="group" aria-label="Passage" id="hx-refs"></div>
+      <div class="hexapla" id="hexapla"></div>
+      <p class="note">From word for word to thought for thought. Choose a name to measure the others against it.</p>
+    </div>
+    <button type="button" class="tool" id="t-originals" aria-controls="p-originals" aria-expanded="false"><b>Greek and Hebrew</b><span>Every word’s meaning and grammar</span></button>
+    <div class="demo" id="p-originals" role="region" aria-labelledby="t-originals">
+      <figure class="line he"><figcaption>Genesis 1:1</figcaption><div class="words" id="ot" dir="rtl"></div><p class="parse" id="ot-p" aria-live="polite"></p></figure>
+      <figure class="line gk"><figcaption>John 1:1</figcaption><div class="words" id="nt"></div><p class="parse" id="nt-p" aria-live="polite"></p></figure>
+    </div>
+    <button type="button" class="tool" id="t-sermons" aria-controls="p-sermons" aria-expanded="false"><b>Sermons</b><span>Write beside the text, preach from the screen</span></button>
+    <div class="demo" id="p-sermons" role="region" aria-labelledby="t-sermons">
+      <img class="shot" src="shared/img/app-sermon.webp" width="1366" height="733" loading="lazy" alt="Scriptura’s sermon editor, with a sermon on John 1:1–5.">
+      <p class="note">Quotations come in with their sources. In the pulpit, keep an eye on the clock or a countdown.</p>
+    </div>
+    <button type="button" class="tool" id="t-hymnal" aria-controls="p-hymnal" aria-expanded="false"><b>Hymnal</b><span>1,416 hymns, 343 with their melodies</span></button>
+    <div class="demo" id="p-hymnal" role="region" aria-labelledby="t-hymnal">
+      <figure class="music">
     <figcaption><b>Blessed Jesus, at Thy Word</b><span>Tobias Clausnitzer, 1663, translated by Catherine Winkworth, 1858</span><span>Tune: Liebster Jesu, Johann Rudolph Ahle, 1664</span></figcaption>
     <div class="wide" data-hymn="wide"></div><div class="narrow" data-hymn="narrow"></div>
     <p class="sr">Blessed Jesus, at Thy Word we are gathered all to hear Thee; let our hearts and souls be stirred now to seek and love and fear Thee, by Thy teachings sweet and holy, drawn from earth to love Thee solely.</p>
   </figure>
-</section>
-
-<section class="band wrap week" id="today">
-  <div class="qa">
-    <h2>What is the Word of God?</h2>
-    <p>The Holy Scriptures of the Old and New Testament are the Word of God, and the only certain rule of faith and obedience.</p>
-    <cite>The Baptist Catechism, 1695, question 4</cite>
-  </div>
-  <div>
-    <h3>Today, in your own tradition</h3>
-    <p>The Today page is set like a leaf from a prayer book, in the tradition you choose.</p>
-    <dl>
+      <p class="note">This one cites John 1:1–5. The others come from the Open Hymnal, Isaac Watts and the Olney Hymns.</p>
+    </div>
+    <button type="button" class="tool" id="t-stone" aria-controls="p-stone" aria-expanded="false"><b>Scripture in Stone</b><span>56 finds from the ground, beside their passages</span></button>
+    <div class="demo" id="p-stone" role="region" aria-labelledby="t-stone">
+      <div class="stone"><figure><img src="shared/img/isaiah_scroll.jpg" width="960" height="1091" loading="lazy" alt="A column of the Great Isaiah Scroll: brown leather closely written in square Hebrew letters, with small corrections between the lines."></figure>
+      <div><blockquote><p>But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.</p><cite>Isaiah 53:5</cite></blockquote>
+      <p>The verse as it was copied before Christ came: a column of the Great Isaiah Scroll from Qumran, about 125&nbsp;BC.</p></div></div>
+    </div>
+    <button type="button" class="tool" id="t-today" aria-controls="p-today" aria-expanded="false"><b>Today</b><span>The day’s readings and prayer, in your tradition</span></button>
+    <div class="demo" id="p-today" role="region" aria-labelledby="t-today">
+      <div class="qa"><p class="q">What is the Word of God?</p><p>The Holy Scriptures of the Old and New Testament are the Word of God, and the only certain rule of faith and obedience.</p><cite>The Baptist Catechism, 1695, question 4</cite></div>
+      <dl>
       <dt>Baptist</dt><dd>The 1695 catechism’s question for the week, and the 1689 Confession on the Lord’s Day.</dd>
       <dt>Anglican</dt><dd>Morning and Evening Prayer, with the day’s psalms and lessons from the Book of Common Prayer.</dd>
       <dt>Roman Catholic</dt><dd>The day’s Mass, with its Epistle and Gospel, from the traditional Missal.</dd>
       <dt>Orthodox</dt><dd>The Epistle and Gospel of the Divine Liturgy, on the New or the Old Calendar.</dd>
     </dl>
+    </div>
   </div>
 </section>
 
-<section class="band wrap" id="contents">
-  <div class="head"><h2>Contents</h2><p>What else the app holds.</p></div>
+<section class="band wrap" id="contents" aria-labelledby="also-h">
+  <h2 id="also-h">Also inside</h2>
   <dl class="toc">
-    <div><dt>Voices of the Church</dt><dd>What the church has said on the verse you are reading, from the fathers onward. 87,995 quotations in all.</dd></div>
-    <div><dt>Puritan and Reformed classics</dt><dd>Sixteen books by Owen, Bunyan, Sibbes, Brooks, Watson, Boston, Edwards, Spurgeon and others, with every Scripture reference opening its verse.</dd></div>
-    <div><dt>Creeds and confessions</dt><dd>The Apostles’, Nicene, Chalcedonian and Athanasian creeds, the 1689 Confession and the 1695 catechism.</dd></div>
-    <div><dt>Scripture in art</dt><dd>1,256 works, from Caravaggio and Rembrandt to Tissot, beside the passages they paint.</dd></div>
-    <div><dt>Cross-references</dt><dd>341,284 links between verses, and a map of them all.</dd></div>
-    <div><dt>The family tree of English Bibles</dt><dd>Thirty-seven translations from 1382 to today, and what each was revised from.</dd></div>
-    <div><dt>Sermons</dt><dd>Write beside the open text, bring in quotations with their sources, then preach from the screen with a clock or a countdown.</dd></div>
-    <div><dt>Read aloud</dt><dd>The King James Version and the Berean Standard Bible, spoken chapter by chapter.</dd></div>
-    <div><dt>Quiet reading</dt><dd>Reading mode puts everything away but the text. Seven papers, light and dark.</dd></div>
-    <div><dt>For the class or the pulpit</dt><dd>Press F5 to put a passage on the screen behind you.</dd></div>
+    <div><dt>Voices of the Church</dt><dd>87,995 quotations, from the fathers onward.</dd></div>
+    <div><dt>Puritan and Reformed classics</dt><dd>Sixteen books, by Owen, Bunyan, Sibbes, Watson and others.</dd></div>
+    <div><dt>Creeds and confessions</dt><dd>Four ancient creeds, the 1689 Confession and the 1695 catechism.</dd></div>
+    <div><dt>Scripture in Art</dt><dd>1,256 works beside the passages they paint.</dd></div>
+    <div><dt>Cross-references</dt><dd>341,284 of them, and a map of the whole.</dd></div>
+    <div><dt>Family tree of English Bibles</dt><dd>Thirty-seven translations, from 1382 to today.</dd></div>
+    <div><dt>Read aloud</dt><dd>The King James and the Berean Standard Bible.</dd></div>
+    <div><dt>Quiet reading</dt><dd>Only the text, on any of seven papers.</dd></div>
+    <div><dt>On the big screen</dt><dd>Press F5 to show a passage to the room.</dd></div>
   </dl>
-</section>
-
-<section class="band wrap plates" aria-labelledby="pl">
-  <h2 id="pl">On your desktop</h2>
-  <figure class="full"><img src="shared/img/app-greek.webp" width="1366" height="733" loading="lazy" alt="Scriptura with John 1 open and the Greek interlinear beside it."><figcaption>John 1 with its Greek.</figcaption></figure>
-  <figure><img src="shared/img/app-sermon.webp" width="1366" height="733" loading="lazy" alt="Scriptura’s sermon editor beside the open Bible text."><figcaption>Writing a sermon beside the text.</figcaption></figure>
-  <figure><img src="shared/img/app-family.webp" width="1366" height="733" loading="lazy" alt="The family tree of English Bibles in Scriptura."><figcaption>The family tree of English Bibles.</figcaption></figure>
 </section>
 
 <section class="band wrap" id="install">
@@ -147,17 +133,9 @@
       <p><button class="btn plain" id="copy" type="button">Copy the command</button></p>
     </div>
   </div>
-  <h3>Choose a starting library when it first opens</h3>
-  <table class="lib">
-    <thead><tr><th scope="col">Library</th><th scope="col">What it holds</th><th scope="col">Download</th></tr></thead>
-    <tbody>
-    <tr><th scope="row">Just reading</th><td>One Bible and daily readings</td><td>About 8 MB</td></tr>
-    <tr><th scope="row">Reading and study <em>Recommended</em></th><td>Four Bibles, a commentary, a dictionary, a lexicon, cross-references and daily readings</td><td>About 60 MB</td></tr>
-    <tr><th scope="row">Full library</th><td>Seven Bibles, three commentaries, a dictionary, a lexicon, cross-references and daily readings</td><td>About 75 MB</td></tr>
-    </tbody>
-  </table>
   <div class="terms">
-    <p><b>Your study is your own.</b> No account and no telemetry. Scriptura goes online only to download the texts you choose, to check them for updates when you open the Module Manager, and for spoken readings, which you can turn off.</p>
+    <p><b>Start as small as you like.</b> When it first opens you choose a library, from one Bible with daily readings (about 8&nbsp;MB) to seven Bibles and three commentaries (about 75&nbsp;MB).</p>
+    <p><b>Your study is your own.</b> No account and no telemetry. It goes online only for the texts you choose, their updates, and spoken readings, which you can turn off.</p>
     <p><b>Free, and open to inspection.</b> The code is on <a href="https://github.com/andresmessina-SDG/scriptura">GitHub</a> under the GPL, version 3. If the app serves you, you can <a href="https://ko-fi.com/andresmessina">support the work</a>.</p>
   </div>
 </section>
