@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scriptura Site, Concept B: The Purple Codex</title>
+<meta name="claude:search" content="Second of two alternative websites for Scriptura, the free Linux Bible study app. Gilt capitals on purple, after the sixth-century purple Gospel books. John 1:1 is taken deeper through Greek, the rest of Scripture, the early church and a hymn. Also the app window, a slider through eight translations, the cross-reference map, a Caravaggio, a shelf of sixteen classics and the install steps.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Scriptura is a free Bible study app for Linux that takes every verse deeper: the Greek and Hebrew, the rest of Scripture, the voices of the church and the hymnal.">
+<link rel="icon" href="shared/img/icon-64.png">
+<link rel="preload" href="shared/fonts/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#main" aria-label="Scriptura"><i>S</i>criptura</a>
+    <nav aria-label="Main">
+      <a href="#app">The app</a>
+      <a href="#compare">Translations</a>
+      <a href="#library">Library</a>
+      <a href="https://andresmessina-sdg.github.io/scriptura/whats-new/">What’s new</a>
+    </nav>
+    <a class="btn small" href="#install">Download</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="purple stage">
+  <div class="wrap">
+    <div class="intro">
+      <h1>The free Bible study app for Linux that takes every verse deeper.</h1>
+      <p class="act"><a class="btn" href="#install">Download for Linux</a><span>Open source. No account.</span></p>
+    </div>
+    <p class="gilt" id="gilt"><span>In the beginning</span> <span>was the Word</span></p>
+    <div class="ways" role="tablist" aria-label="Ways into John 1:1" id="ways"></div>
+    <div class="panel" id="panel" role="tabpanel" tabindex="0"><p class="text">In the beginning was the Word, and the Word was with God, and the Word was God.</p></div>
+  </div>
+</section>
+
+<section class="light" id="app">
+  <div class="wrap">
+    <h2>One window for the whole of your study</h2>
+    <div class="views" role="tablist" aria-label="Views of the app" id="views"></div>
+    <div id="view" role="tabpanel" tabindex="0">
+      <p class="say" id="view-say">Read any chapter with its Greek or Hebrew beside it, each word with its meaning and its grammar.</p>
+      <img id="view-img" src="shared/img/app-greek.webp" width="1366" height="733" alt="Scriptura with John 1 open and the Greek interlinear beside it.">
+    </div>
+  </div>
+</section>
+
+<section class="tint" id="compare">
+  <div class="wrap">
+    <div class="split">
+      <h2>Slide from word for word to thought for thought</h2>
+      <div class="pick" role="group" aria-label="Passage" id="cmp-refs"></div>
+    </div>
+    <div class="slide">
+      <p class="verse" id="cmp-text" aria-live="polite"></p>
+      <input type="range" id="cmp" min="0" max="7" step="1" value="6" aria-label="Translation, from word for word to thought for thought">
+      <div class="ends" aria-hidden="true"><span>Word for word</span><span>Thought for thought</span></div>
+      <p class="which" id="cmp-name"></p>
+    </div>
+  </div>
+</section>
+
+<section class="purple map">
+  <div class="wrap split">
+    <h2>Scripture interprets Scripture, 341,284 times over</h2>
+    <p>Every arc joins two chapters that bear on one another; the strongest links among all 1,189 are drawn here. Point at a book to see how far it reaches.</p>
+  </div>
+  <canvas id="map" tabindex="0" role="slider" aria-label="Books of the Bible and their cross-references" aria-valuemin="0" aria-valuemax="65" aria-valuenow="22"></canvas>
+  <p class="read wrap" id="map-read" aria-live="polite"></p>
+</section>
+
+<section class="painting">
+  <img src="shared/img/matthew.jpg" width="1246" height="1169" loading="lazy" alt="Caravaggio, The Calling of Saint Matthew: a shaft of light falls across a dark room as Christ, at the right, points to Matthew among the men counting money at a table.">
+  <div>
+    <blockquote><p>And he saith unto him, Follow me. And he arose, and followed him.</p><cite>Matthew 9:9</cite></blockquote>
+    <h2>See the passage</h2>
+    <p>Scripture in Art sets 1,256 works beside the verses they paint. This is Caravaggio’s <i>The Calling of Saint Matthew</i>, 1599–1600. Scripture in Stone adds 56 finds from the ground, from Hezekiah’s tunnel to the Great Isaiah Scroll.</p>
+  </div>
+</section>
+
+<section class="light" id="library">
+  <div class="wrap">
+    <div class="split">
+      <h2>Sixteen Puritan and Reformed classics on the shelf</h2>
+      <p>Searchable, and tied to your Bible: every Scripture reference in them opens the verse. From Common Weal Press, free to all.</p>
+    </div>
+  </div>
+  <ul class="shelf wrap" id="shelf" aria-label="The sixteen classics"></ul>
+  <div class="wrap">
+    <dl class="also">
+      <div><dt>The Hymnal</dt><dd>1,416 hymns from the Open Hymnal, Isaac Watts and the Olney Hymns. 343 have an engraved melody.</dd></div>
+      <div><dt>Voices of the Church</dt><dd>What the church has said on the verse you are reading, from the fathers onward. 87,995 quotations in all.</dd></div>
+      <div><dt>Creeds and confessions</dt><dd>Four ancient creeds, the 1689 Confession and the Baptist Catechism of 1695.</dd></div>
+      <div><dt>Today</dt><dd>The day’s readings and prayer in the Baptist, Anglican, Roman Catholic or Orthodox tradition.</dd></div>
+      <div><dt>Read aloud</dt><dd>The King James Version and the Berean Standard Bible, spoken.</dd></div>
+      <div><dt>In front of a class</dt><dd>Press F5 and the passage fills the screen behind you.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="purple" id="install">
+  <div class="wrap">
+    <div class="split">
+      <h2>Install Scriptura</h2>
+      <p>Version 1.14.1, for any Linux desktop with Flatpak. Fedora Workstation, Linux Mint, Pop!_OS and Zorin OS include it. For others, <a href="https://flathub.org/setup">set up Flatpak first</a>.</p>
+    </div>
+    <div class="get">
+      <div>
+        <h3>From your software centre</h3>
+        <p>Download the file, then open it. Your software centre does the rest and keeps the app up to date.</p>
+        <a class="btn" href="https://andresmessina-sdg.github.io/scriptura-flatpak/scriptura.flatpakref">Download for Linux</a>
+      </div>
+      <div>
+        <h3>From a terminal</h3>
+        <pre id="cmd"><code>flatpak install https://andresmessina-sdg.github.io/<wbr>scriptura-flatpak/<wbr>scriptura.flatpakref</code></pre>
+        <button class="btn plain" id="copy" type="button">Copy the command</button>
+      </div>
+    </div>
+    <h3>Choose a starting library when it first opens</h3>
+    <dl class="lib">
+      <div><dt>Just reading</dt><dd>One Bible and daily readings.</dd><dd class="mb">About 8 MB</dd></div>
+      <div><dt>Reading and study</dt><dd>Four Bibles, a commentary, a dictionary, a lexicon, cross-references and daily readings.</dd><dd class="mb">About 60 MB, recommended</dd></div>
+      <div><dt>Full library</dt><dd>Seven Bibles, three commentaries, a dictionary, a lexicon, cross-references and daily readings.</dd><dd class="mb">About 75 MB</dd></div>
+    </dl>
+    <p class="terms">Your study is your own: no account and no telemetry. Scriptura goes online only to download the texts you choose, to check them for updates when you open the Module Manager, and for spoken readings, which you can turn off. The code is on <a href="https://github.com/andresmessina-SDG/scriptura">GitHub</a> under the GPL, version 3.</p>
+  </div>
+</section>
+</main>
+
+<footer class="purple foot">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="https://github.com/andresmessina-SDG/scriptura">Source code</a>
+      <a href="https://github.com/andresmessina-SDG/scriptura/issues">Report a problem</a>
+      <a href="https://andresmessina-sdg.github.io/scriptura/whats-new/">What’s new</a>
+      <a href="https://ko-fi.com/andresmessina">Support the work</a>
+      <a href="https://andresmessina-sdg.github.io/scriptura/es/" lang="es" hreflang="es">Español</a>
+      <a href="https://andresmessina-sdg.github.io/scriptura/ru/" lang="ru" hreflang="ru">Русский</a>
+    </nav>
+    <details>
+      <summary>Sources and licences</summary>
+      <p>Literal Standard Version (LSV), copyright © 2020 Covenant Press and the Covenant Christian Coalition, lsvbible.com. Used under CC BY-SA 4.0, unchanged. The other texts are in the public domain: the Berean Standard Bible by its CC0 dedication, and the King James Version everywhere but the United Kingdom, where it is under Crown patent.</p>
+      <p>Greek word data: STEPBible.org, Tyndale House Cambridge, CC BY 4.0. Quotations: Commentaries Database, HistoricalChristianFaith, public domain. Cross-references: OpenBible.info, CC BY. Hymn: Open Hymnal Project. Classics: Common Weal Press, CC0. Painting: public domain. Commissioner, Noto Serif and EB Garamond under the SIL Open Font License; music glyphs from Bravura, under the same licence.</p>
+    </details>
+    <p>Soli Deo gloria</p>
+  </div>
+</footer>
+<script src="shared/data.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
