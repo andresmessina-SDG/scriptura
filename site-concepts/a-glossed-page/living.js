@@ -173,11 +173,11 @@
   const sized = new ResizeObserver(list => list.forEach(e => { e.target.piece.box = null; e.target.piece.shape = true; wake(); }));
 
   // `draw(c, w, h, age, bend)` sets the shape down in CSS pixels; `end` is its full age.
-  function piece(host, cls, end, draw, { secs = 2.4, delay = 0, wait = .3, reader = false, first = false } = {}) {
+  function piece(host, cls, end, draw, { secs = 2.4, delay = 0, wait = .3, reader = false, first = false, deep = 1 } = {}) {
     const el = document.createElement('canvas');
     el.className = `gilt ${cls}`; el.setAttribute('aria-hidden', 'true');
     host[first ? 'prepend' : 'append'](el);
-    const p = { el, end, draw, secs, delay, wait, reader, c: el.getContext('2d'), age: 0, born: null, near: false, shape: true, box: null, tex: null, seed: pieces.length * 7.3 };
+    const p = { deep, el, end, draw, secs, delay, wait, reader, c: el.getContext('2d'), age: 0, born: null, near: false, shape: true, box: null, tex: null, seed: pieces.length * 7.3 };
     if (still.matches) p.age = end(p);
     el.piece = p; pieces.push(p); seen.observe(el); sized.observe(el);
     return p;
@@ -194,6 +194,7 @@
     const [w, h] = p.box, W = Math.round(w * dpr), H = Math.round(h * dpr);
     if (!W || !H || !gl && !p.shape) return;
     if (p.el.width !== W || p.el.height !== H) { p.el.width = W; p.el.height = H; }
+    const rich = night ? 1 : p.deep;
     if (p.shape || !gl) {
       sheet.width = W; sheet.height = H;
       pen.scale(dpr, dpr); pen.fillStyle = '#fff';
@@ -201,7 +202,7 @@
     }
     p.c.clearRect(0, 0, W, H);
     if (!gl) {
-      const g = p.c.createLinearGradient(0, 0, W * .2, H), hex = k => `rgb(${tint.map(v => Math.round(255 * clamp(v * k))).join(' ')})`;
+      const g = p.c.createLinearGradient(0, 0, W * .2, H), hex = k => `rgb(${tint.map(v => Math.round(255 * clamp(v * k * rich))).join(' ')})`;
       g.addColorStop(0, hex(1.14)); g.addColorStop(.45, hex(1)); g.addColorStop(1, hex(.88));
       p.c.globalCompositeOperation = 'source-over'; p.c.drawImage(sheet, 0, 0);
       p.c.globalCompositeOperation = 'source-in'; p.c.fillStyle = g; p.c.fillRect(0, 0, W, H);
@@ -222,7 +223,7 @@
     // Units in the shader are CSS pixels.
     gl.viewport(0, board.height - H, W, H);
     gl.uniform2f(U.size, w, h); gl.uniform2f(U.lamp, lamp.x - at.left, lamp.y - at.top);
-    gl.uniform3f(U.gold, ...tint); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.lit, lamp.on); gl.uniform1f(U.night, night); gl.uniform1f(U.seed, p.seed);
+    gl.uniform3f(U.gold, ...tint.map(v => v * rich)); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.lit, lamp.on); gl.uniform1f(U.night, night); gl.uniform1f(U.seed, p.seed);
     // The band crosses a piece as the piece crosses the window.
     const through = still.matches ? .3 : clamp((innerHeight - at.top) / (innerHeight + h));
     gl.uniform1f(U.sweep, -200 + (w + h + 400) * through);
@@ -278,7 +279,8 @@
   piece($('.headpiece'), 'fill', () => O[phone.matches ? 'headpiece-narrow' : 'headpiece'].end,
     (c, w, h, age) => fit(phone.matches ? 'headpiece-narrow' : 'headpiece', c, w, h, age), { secs: 3.4, delay: 150 });
 
-  // The initial: its two vines, and the letter itself in thicker leaf.
+  // The initial: its two vines, and the letter itself in thicker leaf, a deeper
+  // gold on light papers so that it reads as a letter.
   const cap = $('.cap'), letter = cap.firstElementChild;
   piece(cap, 'fill', () => O.initial.end, (c, w, h, age) => {
     c.save(); c.globalAlpha = .6; c.translate(w * .04, h * .04); fit('initial', c, w * .92, h * .92, age); c.restore();
@@ -286,7 +288,7 @@
     c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; c.textAlign = 'center';
     const m = c.measureText(letter.textContent), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
     c.fillText(letter.textContent, a.left - b.left + a.width / 2, a.top - b.top + (a.height - up - down) / 2 + up);
-  }, { secs: 2.6, delay: 700, first: true });
+  }, { secs: 2.6, delay: 700, first: true, deep: .85 });
 
   // The stem: as many lengths of it as the text is tall, and the foot.
   const FOOT = 80, lengthsOf = h => { const n = Math.max(1, Math.round((h - FOOT) / O.bar.h)); return [n, (h - FOOT) / n / O.bar.h]; };
@@ -345,20 +347,22 @@
 
   /* ── "And the light shineth in darkness" ──
      Choosing either word in verse 5 dims the page to a lamp, which follows the
-     hand. Another choice, Escape, or reading on brings the day back. */
+     hand. Any other choice, a click anywhere, Escape, or reading on brings the
+     day back. */
   const DUSK = ['G5457', 'G4653'];
   dusk.el.className = 'dusk'; dusk.el.setAttribute('aria-hidden', 'true');
   document.body.append(dusk.el);
   function outside(w) { const r = w.getBoundingClientRect(); return r.bottom < 0 || r.top > innerHeight; }
-  function lift() { dusk.on = false; dusk.el.classList.remove('on'); }
+  function lift() { dusk.on = false; dusk.el.classList.remove('on'); root.classList.remove('lamplit'); }
   document.addEventListener('word', ({ detail: { word, key, verse } }) => {
-    if (verse !== 4 || !DUSK.includes(key) || still.matches) return lift();
+    if (verse !== 4 || !DUSK.includes(key) || still.matches) return;
     const r = word.getBoundingClientRect();
     lamp.x = lamp.tx = r.left + r.width / 2; lamp.y = lamp.ty = r.top + r.height / 2; lamp.to = 1;
-    dusk.word = word; dusk.on = true; dusk.el.classList.add('on'); wake();
+    dusk.word = word; dusk.on = true; dusk.el.classList.add('on'); root.classList.add('lamplit'); wake();
   });
   addEventListener('keydown', e => { if (e.key === 'Escape') lift(); });
-  document.addEventListener('tool', lift);
+  // First, before the choice itself is heard, so that the word may light it again.
+  document.addEventListener('click', lift, true);
   still.addEventListener('change', lift);
 
   /* ── the light that runs from a word to its Greek ── */
@@ -373,19 +377,20 @@
     svg.replaceChildren();
     if (wide.matches) {
       const o = page.getBoundingClientRect(), a = e.detail.word.getClientRects()[0], b = g.getBoundingClientRect(), t = $('#text').getBoundingClientRect();
-      const x0 = a.right - o.left, x1 = a.left - o.left, y0 = a.bottom - o.top - 1, xs = t.left - o.left + .5, y1 = b.bottom - o.top + 1, xe = b.left - o.left;
+      const x0 = a.right - o.left, x1 = a.left - o.left, y0 = a.bottom - o.top - 1, xs = t.left - o.left + .5, pad = parseFloat(getComputedStyle(g).paddingBottom), y1 = b.bottom - pad - o.top + 1, xe = b.left + pad - o.left;
       const s = Math.sign(y1 - y0) || 1, r = Math.min(14, Math.abs(y1 - y0) / 2);
       const d = `M${x0} ${y0}H${x1}H${xs + r}Q${xs} ${y0} ${xs} ${y0 + s * r}V${y1 - s * r}Q${xs} ${y1} ${xs - r} ${y1}H${xe}`;
       const far = (x0 - xs) + Math.abs(y1 - y0) + (xs - xe), ms = clamp(far * .62, 320, 760);
       // A spark with a tail: each stroke is thinner, brighter and nearer the head.
-      for (const [len, wide_, seen_] of [[150, 1.2, .3], [70, 5.5, .1], [46, 3.2, .3], [30, 1.8, 1]]) {
+      const spark = [];
+      for (const [len, width, seen] of [[150, 1.2, .3], [70, 5.5, .1], [46, 3.2, .3], [30, 1.8, 1]]) {
         const p = document.createElementNS(NS, 'path');
-        p.setAttribute('d', d); p.style.cssText = `stroke-width:${wide_};stroke-opacity:${seen_};stroke-dasharray:${len} ${far + 400}`;
-        svg.append(p);
+        p.setAttribute('d', d); p.style.cssText = `stroke-width:${width};stroke-opacity:${seen};stroke-dasharray:${len} ${far + 400}`;
+        svg.append(p); spark.push(p);
         p.animate({ strokeDashoffset: [len, len - far] }, { duration: ms, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' });
       }
       wait = ms * .7;
-      setTimeout(() => svg.firstChild?.isConnected && svg.childNodes.forEach(p => p.animate({ opacity: [1, 0] }, { duration: 180, fill: 'forwards' })), ms - 60);
+      setTimeout(() => spark.forEach(p => p.animate({ opacity: [1, 0] }, { duration: 180, fill: 'forwards' })), ms - 60);
     }
     g.style.setProperty('--wait', `${wait}ms`);
     gloss.classList.remove('written'); void gloss.offsetWidth; gloss.classList.add('written');

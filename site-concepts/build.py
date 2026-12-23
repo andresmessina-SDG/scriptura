@@ -74,11 +74,35 @@ USES = {
 }
 
 
+# The margin spells the Greek as the interlinear does, long vowels marked.
+SAID = {'ἀρχή': 'archē', 'χωρίς': 'chōris', 'ζωή': 'zōē', 'φῶς': 'phōs', 'ἄνθρωπος': 'anthrōpos',
+        'φαίνω': 'phainō', 'καταλαμβάνω': 'katalambanō'}
+
+# Calvin on each verse, word for word from William Pringle's translation
+# (ccel.org/ccel/calvin/calcom34), which the app offers as Calvin's
+# Commentaries. "Speech" is his own rendering of Logos.
+CALVIN = [
+    'By these words, therefore, the Evangelist assures us that we do not withdraw from the only and eternal God, when we believe in Christ, and likewise that life is now restored to the dead through the kindness of him who was the source and cause of life, when the nature of man was still uncorrupted. …',
+    'In order to impress more deeply on our minds what had been already said, the Evangelist condenses the two preceding clauses into a brief summary, that the Speech always was, and that he was with God; so that it may be understood that the beginning was before all time.',
+    'Having affirmed that the Speech is God, and having asserted his eternal essence, he now proves his Divinity from his works. And this is the practical knowledge, to which we ought to be chiefly accustomed; for the mere name of God attributed to Christ will affect us little, if our faith do not feel it to be such by experience. …',
+    'As it is not in vain that God imparts his light to their minds, it follows that the purpose for which they were created was, that they might acknowledge Him who is the Author of so excellent a blessing. And since this light, of which the Speech was the source, has been conveyed from him to us, it ought to serve as a mirror, in which we may clearly behold the divine power of the Speech.',
+    'The Evangelist anticipates this question, and first of all lays down this caution, that the light which was originally bestowed on men must not be estimated by their present condition; because in this corrupted and degenerate nature light has been turned into darkness. And yet he affirms that the light of understanding is not wholly extinguished; for, amidst the thick darkness of the human mind, some remaining sparks of the brightness still shine. …',
+]
+# Condemned at Constantinople in 553, on the person of Christ above all.
+LEFT_OUT = {'Theodore of Mopsuestia'}
+
+
+def curly(t):
+    """Printers' quotation marks for typewriters'."""
+    t = re.sub(r'(^|[\s(\[—])"', r'\1“', t).replace('"', '”')
+    return re.sub(r"(^|[\s(\[—“])'", r'\1‘', t).replace("'", '’')
+
+
 def lexicon(entries):
     out = {}
     for key, e in entries.items():
         g, t = LEMMAS.get(key, (e['g'], e['t']))
-        out[key] = {'g': g, 't': t, 'd': DEFINITIONS[key], 'u': USES[key]}
+        out[key] = {'g': g, 't': SAID.get(g, t), 'd': DEFINITIONS[key], 'u': USES[key]}
     return out
 
 
@@ -91,7 +115,7 @@ def voice(q):
     t = q['t']
     for a, b in FOOTNOTE_MARKS.items():
         t = t.replace(a, b)
-    return {'a': q['a'], 'y': q['y'].replace(' AD', ''), 's': q['s'], 't': t}
+    return {'a': q['a'], 'y': q['y'].replace(' AD', ''), 's': q['s'], 't': curly(t)}
 
 
 def words(ws):
@@ -106,7 +130,9 @@ def data():
     diff = demos['diff']
     return {
         'left': en['left'], 'right': en['right'], 'lex': lexicon(en['entries']), 'xrefs': en['xrefs'],
-        'voices': [[voice(q) for q in v] for v in en['voices']],
+        'voices': [[voice(q) for q in v if q['a'] not in LEFT_OUT]
+                   + [{'a': 'John Calvin', 'y': '1553', 's': 'Commentary on John', 't': c}]
+                   for v, c in zip(en['voices'], CALVIN, strict=True)],
         'nt': words(demos['inter']['nt']['words']), 'ot': words(demos['inter']['ot']['words']),
         'refs': diff['refs'],
         'bibles': [{'k': b['abbr'], 'n': b['name'], 'y': b['year'], 'at': b['at'],

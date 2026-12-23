@@ -75,7 +75,8 @@ try { const v = JSON.parse(localStorage.getItem('scriptura-paper')).vars; for (c
     </div>
     <button type="button" class="tool" id="t-sermons" aria-controls="p-sermons" aria-expanded="false"><b>Sermons</b><span>Write beside the text, preach from the screen</span></button>
     <div class="demo" id="p-sermons" role="region" aria-labelledby="t-sermons">
-      <img class="shot" data-app="sermon" src="shared/img/app-sermon.webp" width="1366" height="733" loading="lazy" alt="Scriptura’s sermon editor, with a sermon on John 1:1–5.">
+      <img class="shot" data-app="sermon" data-src="shared/img/app-sermon.webp" width="1366" height="733" alt="Scriptura’s sermon editor, with a sermon on John 1:1–5.">
+      <noscript><img class="shot" src="shared/img/app-sermon.webp" width="1366" height="733" alt="Scriptura’s sermon editor, with a sermon on John 1:1–5."></noscript>
       <p class="note">Quotations come in with their sources. In the pulpit, keep an eye on the clock or a countdown.</p>
     </div>
     <button type="button" class="tool" id="t-hymnal" aria-controls="p-hymnal" aria-expanded="false"><b>Hymnal</b><span>1,416 hymns, 343 with their melodies</span></button>
@@ -89,7 +90,7 @@ try { const v = JSON.parse(localStorage.getItem('scriptura-paper')).vars; for (c
     </div>
     <button type="button" class="tool" id="t-stone" aria-controls="p-stone" aria-expanded="false"><b>Scripture in Stone</b><span>56 finds from the ground, beside their passages</span></button>
     <div class="demo" id="p-stone" role="region" aria-labelledby="t-stone">
-      <div class="stone"><figure><img src="shared/img/isaiah_scroll.jpg" width="960" height="1091" loading="lazy" alt="A column of the Great Isaiah Scroll: brown leather closely written in square Hebrew letters, with small corrections between the lines."></figure>
+      <div class="stone"><figure><img data-src="shared/img/isaiah_scroll.jpg" width="960" height="1091" alt="A column of the Great Isaiah Scroll: brown leather closely written in square Hebrew letters, with small corrections between the lines."><noscript><img src="shared/img/isaiah_scroll.jpg" width="960" height="1091" alt="A column of the Great Isaiah Scroll: brown leather closely written in square Hebrew letters, with small corrections between the lines."></noscript></figure>
       <div><blockquote><p>But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.</p><cite>Isaiah 53:5</cite></blockquote>
       <p>The verse as it was copied before Christ came: a column of the Great Isaiah Scroll from Qumran, about 125&nbsp;BC.</p></div></div>
     </div>
@@ -126,6 +127,11 @@ try { const v = JSON.parse(localStorage.getItem('scriptura-paper')).vars; for (c
     <h2>Install Scriptura</h2>
     <p>Version 1.14.1, for any Linux desktop with Flatpak. Fedora Workstation, Linux Mint, Pop!_OS and Zorin OS include it. For others, <a href="https://flathub.org/setup">set up Flatpak first</a>.</p>
   </div>
+  <div class="later">
+    <h3>Not at your computer?</h3>
+    <p>Scriptura runs on a Linux computer. Take the address with you: <span id="site">andresmessina-sdg.github.io/scriptura</span></p>
+    <p><button class="btn" id="copysite" type="button">Copy the link for your computer</button></p>
+  </div>
   <div class="get">
     <div>
       <h3>From your software centre</h3>
@@ -160,7 +166,7 @@ try { const v = JSON.parse(localStorage.getItem('scriptura-paper')).vars; for (c
     <summary>Sources and licences</summary>
     <p>Literal Standard Version (LSV), copyright © 2020 Covenant Press and the Covenant Christian Coalition, lsvbible.com. Used under CC BY-SA 4.0, unchanged. The other texts are in the public domain: the Berean Standard Bible by its CC0 dedication, and the King James Version everywhere but the United Kingdom, where it is under Crown patent.</p>
     <p>The letters in the margins are the Hebrew and Greek alphabets written out in order, as on the app’s Today page, with an older Paleo-Hebrew letter among them now and then.</p>
-    <p>Definitions are abridged from Strong’s Concordance (1890). Hebrew and Greek word data: STEPBible.org, Tyndale House Cambridge, CC BY 4.0. Quotations: Commentaries Database, HistoricalChristianFaith, public domain. Cross-references: OpenBible.info, CC BY. Hymn: Open Hymnal Project. Great Isaiah Scroll: Israel Museum, photo Ardon Bar-Hama, public domain. EB Garamond, Noto Serif and Noto Serif Hebrew under the SIL Open Font License; music glyphs from Bravura, under the same licence.</p>
+    <p>Definitions are abridged from Strong’s Concordance (1890). Hebrew and Greek word data: STEPBible.org, Tyndale House Cambridge, CC BY 4.0. Quotations: Commentaries Database, HistoricalChristianFaith, public domain; Calvin in William Pringle’s translation, from the Christian Classics Ethereal Library. Cross-references: OpenBible.info, CC BY. Hymn: Open Hymnal Project. Great Isaiah Scroll: Israel Museum, photo Ardon Bar-Hama, public domain. EB Garamond, Noto Serif and Noto Serif Hebrew under the SIL Open Font License; music glyphs from Bravura, under the same licence.</p>
   </details>
   <p class="soli">Soli Deo gloria</p>
 </footer>

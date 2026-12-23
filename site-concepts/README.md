@@ -33,5 +33,9 @@ app's own engraver (`engraving.py`). Three things are not written by it:
 still has: `archēa` for `archē`, the entry for G3778 (οὗτος, which has its
 neighbour οὔτε's text), and the `<the>` and `<obj.>` glosses.
 
+It also differs from the live site in the margins: Calvin (Pringle's
+translation, from ccel.org) speaks on every verse, Theodore of Mopsuestia is
+left out, quotation marks are curled and long Greek vowels marked.
+
 The text is English only. The Spanish and Russian links go to the live pages
 until a direction is chosen.

@@ -93,9 +93,10 @@ h1 { font-size: var(--xxl); line-height: 1; letter-spacing: -.025em; }
 .w.on { color: var(--blue); text-decoration-color: var(--blue); }
 .n { cursor: pointer; color: var(--soft); font-size: .62em; vertical-align: .42em; padding: .5em .45em .5em .1em; line-height: 0; border-radius: 2px; }
 .verse.on .n { color: var(--lit); font-weight: 700; text-decoration: underline 1.5px; text-underline-offset: .25em; }
-.cap { float: left; position: relative; display: grid; place-items: center; width: 3.95em; height: 3.95em; margin: .16em .42em .02em 0; color: var(--gold); font-weight: 500; background: var(--tint); border-radius: 3px; }
+.cap { float: left; position: relative; display: grid; place-items: center; width: 3.95em; height: 3.95em; margin: .16em .42em .02em 0; color: color-mix(in srgb, var(--gold) 85%, #000); font-weight: 500; background: var(--tint); border-radius: 3px; }
 .cap span { font-size: 4.15em; line-height: 1; transform: translateY(-.045em); }
-.gloss .g { font-size: 2.5rem; line-height: 1.1; color: var(--blue); }
+/* The room round it lets the pen's mask clear the accents and the long strokes. */
+.gloss .g { font-size: 2.5rem; line-height: 1.1; color: var(--blue); padding: .3em; margin: -.3em; }
 .gloss .t { font-style: italic; font-size: var(--m); margin-bottom: .75rem; }
 .gloss h3, .voices h3, .refs h3 { font-size: var(--s); font-style: italic; font-weight: 400; color: var(--soft); line-height: 1.38; }
 .gloss h3 { margin-top: .8rem; }
@@ -191,6 +192,15 @@ cite { font-style: italic; color: var(--soft); font-size: var(--s); display: blo
 .demo dt { font-weight: 600; padding-right: 1.75rem; }
 .margins { display: none; }
 
+/* A phone cannot install it, so it is offered the address instead. */
+.later { display: none; border-top: 1px solid var(--edge); padding: 1.5rem 0 2.25rem; }
+.later p { color: var(--soft); margin-top: .4rem; }
+.later .btn { margin-top: .75rem; }
+#site { color: var(--ink); overflow-wrap: anywhere; }
+@media (hover: none) and (pointer: coarse) {
+  .later { display: block; }
+  .get .btn:not(.plain) { background: none; box-shadow: inset 0 0 0 1px var(--rule); }
+}
 .get { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 4rem; border-top: 1px solid var(--edge); padding: 1.5rem 0 2.5rem; }
 .get p { color: var(--soft); margin-top: .4rem; }
 .get .btn { margin-top: .75rem; }
@@ -285,9 +295,14 @@ summary::marker { color: var(--gold); }
 /* Verse 5: the page goes down to lamplight. */
 @property --reach { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .dusk { position: fixed; inset: 0; z-index: 60; pointer-events: none; visibility: hidden; opacity: 0; mix-blend-mode: multiply; --reach: 4rem;
-  background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #fffaf0 calc(var(--reach) * 0), #fbf5e8 calc(var(--reach) * 0.158), #f3e9d7 calc(var(--reach) * 0.317), #e8dac4 calc(var(--reach) * 0.475), #dbcbb1 calc(var(--reach) * 0.633), #cdbca1 calc(var(--reach) * 0.792), #c0ae94 calc(var(--reach) * 0.95), #b3a28a calc(var(--reach) * 1.11), #a69682 calc(var(--reach) * 1.27), #9b8c7c calc(var(--reach) * 1.42), #928377 calc(var(--reach) * 1.58), #8c7d75 calc(var(--reach) * 1.74), #8a7b74 calc(var(--reach) * 1.9));
+  background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #fffaf0 calc(var(--reach) * 0), #fcf5e8 calc(var(--reach) * 0.158), #f5ebd9 calc(var(--reach) * 0.317), #eddfc8 calc(var(--reach) * 0.475), #e3d2b8 calc(var(--reach) * 0.633), #d8c6aa calc(var(--reach) * 0.792), #cebc9f calc(var(--reach) * 0.95), #c5b398 calc(var(--reach) * 1.11), #bcab94 calc(var(--reach) * 1.27), #b4a491 calc(var(--reach) * 1.42), #ae9e90 calc(var(--reach) * 1.58), #aa9a8f calc(var(--reach) * 1.74), #a89990 calc(var(--reach) * 1.9));
   transition: opacity .9s ease, --reach .9s ease, visibility 0s .9s; }
 .dusk.on { visibility: visible; opacity: 1; --reach: 21rem; transition: opacity 1.1s ease, --reach 1.8s cubic-bezier(.2, .6, .2, 1); }
+
+/* In so little light the small print is set in stronger ink. */
+.lamplit { --soft: color-mix(in srgb, var(--ink) 96%, var(--paper)); --lit: color-mix(in srgb, var(--gold) 20%, var(--ink)); }
+.lamplit :is(main a, .refs b) { color: color-mix(in srgb, var(--blue) 30%, var(--ink)); }
+.lamplit .btn { color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }
 
 @property --pen { syntax: "<percentage>"; inherits: false; initial-value: 120%; }
 @media (prefers-reduced-motion: no-preference) {
@@ -371,6 +386,11 @@ summary::marker { color: var(--gold); }
   .music .wide { display: none; }
   .music .narrow { display: block; }
 }
+@media (max-width: 22rem) {
+  .top .wrap { gap: .7rem; padding-inline: 1rem; }
+  .brand { font-size: 1.6rem; }
+  .btn.small { padding-inline: .8rem; }
+}
 
 /* High contrast: the system's colours, with nothing lost. */
 @media (forced-colors: active) {
@@ -382,7 +402,7 @@ summary::marker { color: var(--gold); }
 
 /* Without scripts: the passage and the tools that need none. */
 @media (scripting: none) {
-  .paper, .gloss, .margins, .voices, .refs, .running p, #t-translations, #p-translations, #t-originals, #p-originals, #copy, #strip { display: none; }
+  .paper, .gloss, .margins, .voices, .refs, .running p, #t-translations, #p-translations, #t-originals, #p-originals, #copy, #copysite, #strip, img[data-src] { display: none; }
   .page, .tools { display: block; }
   .text { border: 0; padding-inline: 0; }
   .text::before, .text::after, .tool::before, .tool::after { display: none !important; }

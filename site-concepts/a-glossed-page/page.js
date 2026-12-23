@@ -170,8 +170,11 @@
   const phone = matchMedia('(max-width: 48rem)'), tools = [...document.querySelectorAll('.tool')];
   const open = t => {
     tools.forEach(x => {
+      const panel = $(x.getAttribute('aria-controls'));
       x.setAttribute('aria-expanded', x === t);
-      $(x.getAttribute('aria-controls')).hidden = x !== t;
+      panel.hidden = x !== t;
+      // Its pictures are fetched when it is first opened.
+      if (x === t) panel.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; delete i.dataset.src; });
     });
     document.dispatchEvent(new Event('tool'));
   };
@@ -194,15 +197,19 @@
 
   /* ── the hymn, and the command ── */
   document.querySelectorAll('[data-hymn]').forEach(d => { d.innerHTML = S.hymn[d.dataset.hymn]; });
-  $('copy').addEventListener('click', async e => {
-    const b = e.currentTarget;
-    try {
-      await navigator.clipboard.writeText($('cmd').textContent.trim());
-      b.textContent = 'Copied';
-    } catch {
-      getSelection().selectAllChildren($('cmd'));
-      b.textContent = 'Selected, ready to copy';
-    }
-    setTimeout(() => { b.textContent = 'Copy the command'; }, 2500);
-  });
+  const copies = (id, from, text) => {
+    const b = $(id), says = b.textContent;
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        b.textContent = 'Copied';
+      } catch {
+        getSelection().selectAllChildren($(from));
+        b.textContent = 'Selected, ready to copy';
+      }
+      setTimeout(() => { b.textContent = says; }, 2500);
+    });
+  };
+  copies('copy', 'cmd', $('cmd').textContent.trim());
+  copies('copysite', 'site', `https://${$('site').textContent}/`);
 })();

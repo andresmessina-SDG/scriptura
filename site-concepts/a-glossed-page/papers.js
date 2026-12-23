@@ -301,7 +301,10 @@
   // The pictures of the app and the margins follow whatever paper is showing.
   function follow() {
     const dark = isDark(getComputedStyle(root).getPropertyValue('--paper').trim());
-    document.querySelectorAll('img[data-app]').forEach(i => { i.src = `shared/img/app-${i.dataset.app}${dark ? '-dark' : ''}.webp`; });
+    document.querySelectorAll('img[data-app]').forEach(i => {
+      const src = `shared/img/app-${i.dataset.app}${dark ? '-dark' : ''}.webp`;
+      if (i.dataset.src) i.dataset.src = src; else i.src = src;
+    });
     drawField();
     document.dispatchEvent(new Event('paper'));
   }
