@@ -33,7 +33,7 @@ plain terms (see `plain_terms`) as a post-filter over the matched text.
 import functools
 import re
 import unicodedata
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 # A token is: an optional leading '-', then either a "quoted phrase" or a bare
 # run of non-space characters, with an optional trailing '*' for prefix match.
@@ -52,9 +52,9 @@ def _parse(query):
 
     positives/negatives are lists of (fts_literal, plain_text). connectors[i]
     is the boolean joining positives[i] to positives[i-1] ('AND' or 'OR')."""
-    positives = []
-    negatives = []
-    connectors = []
+    positives: list[tuple[str, str]] = []
+    negatives: list[tuple[str, str]] = []
+    connectors: list[str] = []
     next_conn = 'AND'
     for raw in _TOKEN_RE.findall(query):
         neg = raw.startswith('-')
@@ -125,7 +125,7 @@ def case_groups(query):
     # (an AND group of ['strong:G26', 'Charity'] matches no text) and the
     # pane highlight hunt for the literal string in the chapter.
     positives, _neg, connectors = _parse(split_filters(query)[1])
-    groups = []
+    groups: list[Any] = []
     for i, (_fts, plain) in enumerate(positives):
         words = [w for w in plain.split() if w]
         if not words:
@@ -147,7 +147,8 @@ def _case_tokens(text):
         return []
     if text.isascii():
         return _ASCII_WORD_RE.findall(text)
-    words, word = [], []
+    words: list[str] = []
+    word: list[str] = []
     for char in unicodedata.normalize('NFC', text):
         category = unicodedata.category(char)
         if (category[0] in ('L', 'N') or category == 'Co'
@@ -167,7 +168,7 @@ def _compiled_case_groups(query):
     positives, _neg, connectors = _parse(split_filters(query)[1])
     if not positives:
         return ()
-    groups = []
+    groups: list[Any] = []
     for i, (fts, plain) in enumerate(positives):
         term = (tuple(_case_tokens(plain)), fts.endswith('*'))
         if not groups or connectors[i] == 'OR':
@@ -235,7 +236,7 @@ def plain_terms(query):
     verse, and highlighting `strong:G26` in a chapter finds nothing while
     claiming to."""
     positives, _neg, _conn = _parse(split_filters(query)[1])
-    words = []
+    words: list[str] = []
     for _fts, plain in positives:
         words.extend(w for w in plain.split() if w)
     return words

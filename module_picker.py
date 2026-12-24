@@ -330,7 +330,7 @@ class ModulePicker:
             hb.set_margin_top(4)
             hb.set_margin_bottom(4)
             lbl = Gtk.Label(
-                label=_(self._LANG_NAMES.get(v, v)), xalign=0, hexpand=True)
+                label=_(self._LANG_NAMES.get(v) or v), xalign=0, hexpand=True)
             hb.append(lbl)
             tick = Gtk.Image.new_from_icon_name('scriptura-object-select-symbolic')
             tick.set_visible(v == self._lang)

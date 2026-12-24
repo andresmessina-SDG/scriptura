@@ -1,6 +1,7 @@
 import html as _html_mod
 import re
 from datetime import date as _date, timedelta
+from typing import Any
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -262,7 +263,7 @@ def _extract_segments(html):
     html = str(html)
     if '<w' not in html:
         return [(html, [], None)] if html else []
-    segments = []
+    segments: list[Any] = []
     pos = 0
     for m in _W_TAG_RE.finditer(html):
         if m.start() > pos:
@@ -504,6 +505,24 @@ FOCUS_DIM = 0.55
 
 
 class BiblePane(Gtk.Box):
+    # Named here because code above the line that sets them, or another
+    # module, reads them.
+    _book: str
+    _chapter: int
+    _font_size: int
+    _buffer: Any
+    _view: Any
+    _contents: Any
+    _lex_paned: Any
+    _lex_panel_obj: Any
+    _lex_callbacks: tuple[Any, ...]
+    _harmony_here: Any
+    _click_press_pos: tuple[float, float] | None
+    _poetry_tags: Any
+    _rendered_verses: Any
+    _scroll: ScrollKeeper
+    _style_handlers: tuple[Any, ...]
+
     # The auto-hide-on-scroll chrome band lives in ChromeController
     # (pane_chrome.py) — its reveal state, hysteresis thresholds, and the
     # strip animation that keeps the reading glyphs screen-fixed. This pane
@@ -2085,7 +2104,7 @@ class BiblePane(Gtk.Box):
         # chapter under it is in: a fade that runs through the render drops
         # every frame of it.
         self._render_pending = True
-        task = tasks.submit(
+        task: Any = tasks.submit(
             f'chapter:{id(self)}', fetch,
             lambda res: self._display(res[0], book, chapter, module,
                                       res[1], task, headings=res[2],
@@ -2749,7 +2768,7 @@ class BiblePane(Gtk.Box):
             if rgba.parse(hexcol):
                 wanted.append((name, rgba))
 
-        found = {}
+        found: dict[str, Any] = {}
 
         def _collect(tag, _user_data=None):
             name = tag.get_property('name') or ''
@@ -2915,7 +2934,7 @@ class BiblePane(Gtk.Box):
     def _tag_ranges(self, tag):
         """(start, end) character offsets of every range `tag` covers."""
         buf = self._buffer
-        out = []
+        out: list[tuple[int, int]] = []
         it = buf.get_start_iter()
         if not it.starts_tag(tag) and not it.forward_to_tag_toggle(tag):
             return out
@@ -4519,7 +4538,7 @@ class BiblePane(Gtk.Box):
         marker re-anchors it (see below). Shared by the click handler and the
         keyboard verse cursor, so the two can never disagree about what a
         position means."""
-        targets = {'verse': None, 'strong': None, 'morph': None,
+        targets: dict[str, Any] = {'verse': None, 'strong': None, 'morph': None,
                    'devref': None, 'fnote': None, 'phrase_tag': None,
                    'note': False}
         for tag in it.get_tags():
@@ -4680,10 +4699,10 @@ class BiblePane(Gtk.Box):
         all. The same held for every reader that is not a Bible.
         """
         if self._view.get_mapped():
-            return self._view.grab_focus()
+            return bool(self._view.grab_focus())
         shown = self._content_stack.get_visible_child()
         if shown is None:
-            return self._view.grab_focus()
+            return bool(self._view.grab_focus())
 
         def first_focusable(w):
             if w.get_focusable() and w.get_mapped():

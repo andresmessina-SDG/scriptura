@@ -7,6 +7,8 @@ Family also has an outline, the same tree as an indented list. The app
 remembers the view last used.
 """
 
+from typing import Any
+
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -43,8 +45,8 @@ class FamilyTree:
         self._pane = pane
         self.line = FamilyLine(pane)
         self.read = FamilyRead(pane)
-        self.family = None          # built on first show: 37 widgets
-        self.outline = None
+        self.family: Any = None          # built on first show: 37 widgets
+        self.outline: Any = None
         self._scrolled_for = None
         self._scroll_idle = 0
         self._showing = None        # a Bible the Card asked to show

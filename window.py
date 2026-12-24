@@ -2,6 +2,7 @@ import json
 import logging
 import math
 import threading
+from typing import Any
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -201,6 +202,11 @@ def stored_window_size():
 
 
 class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
+    # Built or set after __init__, so the checker cannot see their types.
+    _today_view: Any
+    _today_player: Any
+    _today_media: Any
+    _today_listen_tick: int | None
 
     def __init__(self, **kwargs):
         # bible: URI ref to navigate to once panes are ready (see main.py).
@@ -242,8 +248,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         else:
             self._current_loc = ('Genesis', 1)
         self._updating_plan = False
-        self._modules_win = None
-        self._annotations_win = None
+        self._modules_win: Any = None
+        self._annotations_win: Any = None
         self._hymnal_win = None
         # Adaptive layout state, driven by Adw.Breakpoints (see
         # _install_breakpoints).
@@ -318,7 +324,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # packs' part is read again, as a new app can expect a newer pack.
         updates.listen(self._show_updates)
         self._show_updates()
-        GLib.idle_add(lambda: (updates.note_packs(), GLib.SOURCE_REMOVE)[1])
+        GLib.idle_add(updates.note_packs)      # returns None: runs once
         # Surface a failed annotation write as a toast — otherwise the
         # in-memory change would quietly disappear on the next launch.
         annotations.set_save_error_handler(
@@ -879,7 +885,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._update_fnote_sensitivity()
 
         # Reading a plan day: the passage lit in pane 1, the pill at its foot.
-        self._plan_session = None
+        self._plan_session: Any = None
         self._plan_pill = PlanPill(on_step=self._on_plan_step,
                                    on_close=self._end_plan_session)
         self.pane1.take_foot_pill(self._plan_pill)
@@ -3739,7 +3745,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     #               held. The key draws as a keycap. A gesture with no key
     #               has no row: Adw.ShortcutsItem draws "No Shortcut" beside
     #               it, so scrolling over the title is told in its tooltip.
-    _SHORTCUT_SECTIONS = [
+    _SHORTCUT_SECTIONS: list[Any] = [
         (N_('Navigation'), [
             (N_('Quick jump to any reference (e.g. John 3:16)'), 'action', 'goto'),
             (N_('Go back'), 'action', 'go-back'),
@@ -4478,7 +4484,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
         # Two doors, both named: an icon alone is what this footer used to
         # be, three glyphs a reader had to hover to decode.
-        self._menu_footer_labels = []
+        self._menu_footer_labels: list[Any] = []
 
         def _labelled(icon, text, track=False):
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)

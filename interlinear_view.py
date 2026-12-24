@@ -19,6 +19,7 @@ move what's already on screen.
 """
 import functools
 import re
+from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -60,7 +61,7 @@ class InterlinearReader:
         self._pane = pane
         self._module = None
         self._rtl = False
-        self._book = None
+        self._book: Any = None
         self._chapter = None
         self._verse_anchors = {}     # verse -> first cell widget (scroll targets)
         self._cells = []             # (cell_box, line_labels dict)

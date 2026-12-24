@@ -11,6 +11,8 @@ labels it builds), so callers elsewhere â€” the keyboard zoom, the theme flip â€
 are unchanged.
 """
 
+from typing import Any
+
 import gi
 gi.require_version('PangoCairo', '1.0')
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
@@ -31,6 +33,13 @@ OPEN_DYSLEXIC = 'OpenDyslexic'
 
 class AppearancePageMixin:
     """The Appearance page's builders and handlers, for BibleWindow."""
+
+    # The window's own, which these methods use.
+    pane1: Any
+    pane2: Any
+    _theme_light: Any
+    _theme_dark: Any
+    _theme_system: Any
 
     def _build_appearance_page(self):
         """The Appearance page of the menu: font, size, spacing, width,

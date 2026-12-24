@@ -15,6 +15,8 @@ changed.
 """
 
 import weakref
+from collections.abc import Callable
+from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -177,6 +179,26 @@ class _WritingView(Gtk.TextView):
 
 class WritingPageMixin:
     """The writing page's look and its handlers, for `_ProseEditor`."""
+
+    # The editor's own, which these methods use. It says what each one is.
+    body: Any
+    _body_hint: Any
+    _dot: tuple[tuple[Any, ...], Any, float] | None
+    _hangs: dict[str, Any]
+    _line_text: Callable[..., str]
+    _on_navigate: Callable[..., Any]
+    _pads: dict[int, Any]
+    _page_key: tuple[str, int] | None
+    _ref_card: Any
+    _rules: dict[int, Any]
+    _saved: Any
+    _saved_fade: Any
+    _saved_source: int
+    _selected_lines: Callable[..., tuple[int, int]]
+    _set_marker: Callable[..., None]
+    _shown: tuple[Any, Any] | None
+    _tool_buttons: Any
+    _writing: bool
 
     def _build_font_menu(self):
         """The face the sheet is set in, named in words at the end of the row.
@@ -366,7 +388,7 @@ class WritingPageMixin:
         """Press the buttons for what the caret is in."""
         buf = self.body.get_buffer()
         tags = getattr(self, '_md_tags', None)
-        table = None if tags else buf.get_tag_table()
+        table: Any = None if tags else buf.get_tag_table()
         bounds = buf.get_selection_bounds()
         caret = buf.get_iter_at_mark(buf.get_insert())
         probe = bounds[0] if bounds else caret
@@ -556,7 +578,7 @@ class WritingPageMixin:
         lines = block.split('\n')
         kinds = (journal_markup.table_kinds(lines) if '|' in block
                  else ('',) * len(lines))
-        table = []
+        table: list[Any] = []
         apply_tag = buf.apply_tag
         apply_by_name = buf.apply_tag_by_name
         tag_marker = tags['md-marker'] if tags else None
@@ -671,7 +693,8 @@ class WritingPageMixin:
         A table wider than the column is left as written, pipes showing:
         lined up, it would only wrap.
         """
-        cells = [journal_markup.table_cells(line) if spans is not None
+        cells: list[Any] = [
+                 journal_markup.table_cells(line) if spans is not None
                  else None for _at, line, spans, _r in rows]
         folded = [self._cell_xs(line, spans, False, c)
                   for (_at, line, spans, _r), c in zip(rows, cells)

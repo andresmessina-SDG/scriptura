@@ -808,11 +808,10 @@ Conventions:
   schemaless across versions; helpers narrow via `isinstance()` once
   inside. Using `cast()` at the I/O boundary is preferred over
   `# type: ignore`.
-- **mypy scope widens module-by-module.** `mypy.ini` enforces
-  `disallow_untyped_defs` only on already-typed modules. Other
-  modules are listed in the `[mypy-…] ignore_errors = True` section
-  at the bottom; when you finish typing a file, move it from the
-  ignore list to the strict list.
+- **mypy checks every function body** (`check_untyped_defs`), tests
+  apart. The modules listed at the bottom of `mypy.ini` must also
+  annotate every function (`disallow_untyped_defs`); when you finish
+  annotating a file, add it to that list.
 
 Run: `mypy .` (uses `mypy.ini`; excludes `build-dir/`).
 

@@ -20,6 +20,7 @@ renders once. A Contents button jumps between chapters.
 
 from collections import OrderedDict, deque
 from concurrent.futures import ThreadPoolExecutor
+import functools
 import logging
 import math
 import re
@@ -1116,9 +1117,11 @@ class ArchaeologyReader:
                     thread_name_prefix='stone-img')
             gen = self._decode_gen
             fut = self._decode_pool.submit(self._decode_texture, path)
-            fut.add_done_callback(
-                lambda f, p=path, g=gen, w=pic, st=state: GLib.idle_add(
-                    self._finish_decode, f, p, g, w, st))
+            fut.add_done_callback(functools.partial(
+                self._on_decoded, path, gen, pic, state))
+
+    def _on_decoded(self, path, gen, pic, state, fut):
+        GLib.idle_add(self._finish_decode, fut, path, gen, pic, state)
 
     @staticmethod
     def _decode_texture(path):

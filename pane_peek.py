@@ -1082,7 +1082,8 @@ class PeekController:
             # A verse-aware link names the article this very word is about,
             # which no spelling can: it goes first, and counts as exact.
             # `where` is app-space, worked out on the UI thread.
-            key = (word_links.key_for(mod_name, *where, strongs)
+            key = (word_links.key_for(mod_name, where[0], where[1], where[2],
+                                      strongs)
                    if where and strongs else None)
             html, exact = ('', False)
             if key:

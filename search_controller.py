@@ -151,7 +151,7 @@ def _texts_for(module, refs, is_current=None):
     Testament module has nothing to say about Genesis.
     """
     out = []
-    by_chapter = {}
+    by_chapter: dict[tuple[str, int], list[int]] = {}
     for book, chapter, verse in refs:
         by_chapter.setdefault((book, chapter), []).append(verse)
     for (book, chapter), verses in by_chapter.items():

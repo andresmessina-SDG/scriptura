@@ -751,8 +751,9 @@ def compare_translations(pane, verse, popover=None):
     if node is not None and hasattr(root, 'show_on_line'):
         see = Gtk.Button(label=_('See on the Line'))
         see.add_css_class('flat')
+        node_id = node['id']
 
-        def on_see(_btn, node_id=node['id']):
+        def on_see(_btn):
             comp.popdown()
             # After the popover has gone, so the keyboard lands on the Line.
             GLib.idle_add(lambda: (

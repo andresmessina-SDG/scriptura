@@ -357,6 +357,7 @@ class ChartArea(Gtk.DrawingArea):
         cr.save()
         cr.translate(self._ox, 0)
         cr.scale(self._scale, self._scale)
+        assert self._plate is not None      # _lay_out has just set it
         for prim in self._plate.prims:
             self._paint(cr, prim, dark)
         if self._hover is not None:
@@ -1040,7 +1041,7 @@ class GenealogyReader:
         does nothing after: this is a document, not a verse-keyed panel."""
         self.ensure_built()
 
-    def apply_font_size(self, pt: int):
+    def apply_font_size(self, pt: int | None):
         """Match the pane's reading size — the prose through CSS, the charts
         through a paint scale.
 

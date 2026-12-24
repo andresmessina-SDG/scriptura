@@ -280,7 +280,8 @@ class PresentController:
         tasks.submit(
             f'present:{id(self)}', work,
             lambda res: self._present_load_finish(
-                book, chapter, *res, land, focus_verse, empty_toast),
+                book, chapter, res[0], res[1], res[2], land, focus_verse,
+                empty_toast),
             on_error=lambda _exc: self._present_load_finish(
                 book, chapter, [], '', None, land, focus_verse, empty_toast))
 

@@ -9,6 +9,7 @@ present_paging (unit-tested headlessly); this view supplies the pixel estimate
 of how much fits and the on-screen rendering.
 """
 import re
+from typing import Any
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -123,7 +124,7 @@ class PresentView(Gtk.Box):
         body.add_overlay(self._parallel_divider)
         self.append(body)
 
-        self._markup_cache = {}
+        self._markup_cache: dict[Any, str] = {}
         self._book = None          # canonical English book, or None (placeholder)
         self._chapter = 0
         self._translation = ''
@@ -140,8 +141,8 @@ class PresentView(Gtk.Box):
         self._titles = {}          # {verse: [title_osis]}: psalm superscriptions
         self._titles_b = {}
         self._app_aliases = {}
-        self._primary_projection = None
-        self._secondary_projection = None
+        self._primary_projection: Any = None
+        self._secondary_projection: Any = None
         self._has_secondary = False  # a second translation is loaded
         self._bilingual = False    # user toggle; effective = has_secondary & this
         self._weights = []         # per-item text length, for pagination
@@ -913,7 +914,7 @@ class PresentView(Gtk.Box):
         return ', '.join(ranges)
 
     def _reference_text(self, refs, include_verses=True):
-        groups = {}
+        groups: dict[tuple[str, int], list[int]] = {}
         for book, chapter, verse in refs:
             groups.setdefault((book, chapter), []).append(verse)
         return '; '.join(

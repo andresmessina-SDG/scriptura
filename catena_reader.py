@@ -10,6 +10,7 @@ owns the voice column rather than the flowing TextView.
 import html
 import logging
 import re
+from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -93,7 +94,7 @@ _TEXT_W = 680
 class CatenaReader:
     def __init__(self, pane=None):
         self._pane = pane
-        self._book = None
+        self._book: Any = None
         self._chapter = None
         self._verse = None
         self._entries = []

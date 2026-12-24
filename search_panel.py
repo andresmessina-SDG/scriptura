@@ -738,7 +738,7 @@ class SearchPanel(Gtk.Box):
         if self._counts_for is self._results:
             return
         sec_counts = {sec: 0 for sec, _ in SECTIONS}
-        book_counts = {}
+        book_counts: dict[str, int] = {}
         for book, *_rest in self._results:
             book_counts[book] = book_counts.get(book, 0) + 1
             sec = _BOOK_TO_SECTION.get(book)

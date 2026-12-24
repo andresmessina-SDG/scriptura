@@ -1,4 +1,5 @@
 import re
+from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -75,7 +76,7 @@ class CrossRefPanel(Gtk.Box):
         ref_row.append(self._set_button)
         self._compact = False
         self._sets = []
-        self._active_set = None
+        self._active_set: Any = None
         self._place = None
         self._article_pop = None
         self._module = None

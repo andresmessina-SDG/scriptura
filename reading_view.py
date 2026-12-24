@@ -17,6 +17,8 @@ mark is an entry in that list rather than another branch inside
 Nothing here imports `pane` — the paint layer is a leaf, which is what
 keeps `pane` free to import it at module level.
 """
+from typing import Any
+
 import gi
 
 gi.require_version('Gtk', '4.0')
@@ -317,7 +319,7 @@ class BibleTextView(Gtk.TextView):
     #: Cursor positions by offset, kept only while one paint is measuring:
     #: the painter walks a line character by character, and each step's
     #: right edge is the next step's left.
-    _cursor_memo = None
+    _cursor_memo: dict[Any, Any] | None = None
 
     def _find_hidden(self):
         table = self.get_buffer().get_tag_table()

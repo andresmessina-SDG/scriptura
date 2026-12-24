@@ -14,6 +14,7 @@ same family as an indented list, for readers who want it without a drawing.
 
 import functools
 import math
+from typing import Any
 
 import cairo
 import gi
@@ -46,6 +47,13 @@ FOLD_SHIFT = ROOT_RULE - FOLDED_RULE
 STUB_FADE = 44
 
 
+def _record(node_id: str) -> dict[str, Any]:
+    """The record of a Bible the drawing holds, so one the data has."""
+    record = bible_family.node(node_id)
+    assert record is not None, node_id
+    return record
+
+
 def _sentence(record, reading, installed):
     """What a screen reader says for a Bible in the Family."""
     line = bible_family.descent(record['id'])
@@ -57,7 +65,7 @@ def _sentence(record, reading, installed):
         came = _('Not a revision of an earlier English Bible.')
     root = record['id'] in bible_family.family_data().get('root', {})
     # Say what the drawing shows: the 1611 KJV wears the 1769 text's mark.
-    shown = bible_family.node(fl.PLACED_AS.get(record['id'], record['id']))
+    shown = _record(fl.PLACED_AS.get(record['id'], record['id']))
     where = (_('Before the Line: its spelling cannot be measured.') if root
              else ' '.join(place_sentences(shown)))
     if shown is not record and not root:
@@ -486,7 +494,7 @@ class FamilyView:
             tip = _('Fold the root')
             self._root_btn.add_css_class('open')
         else:
-            root = sorted((bible_family.node(i) for i in self._root_ids),
+            root = sorted((_record(i) for i in self._root_ids),
                           key=lambda r: r['year'])
             words = _('Before 1611 — the root: {first} to {last}').format(
                 first=f"{short_name(root[0])} {root[0]['year']}",
@@ -773,7 +781,7 @@ class FamilyView:
             target = ups[0].parent if ups else None
         elif keyval == Gdk.KEY_Down:
             downs = [e.child for e in self._edges if e.parent == nid]
-            downs.sort(key=lambda c: bible_family.node(c)['year'])
+            downs.sort(key=lambda c: _record(c)['year'])
             target = downs[0] if downs else None
         elif keyval in (Gdk.KEY_Left, Gdk.KEY_Right):
             sign = 1 if keyval == Gdk.KEY_Right else -1
@@ -1275,14 +1283,14 @@ class FamilyOutline:
         for child, e in main.items():
             kids.setdefault(e.parent, []).append(child)
         roots = sorted((i for i in members if i not in main),
-                       key=lambda i: bible_family.node(i)['year'])
+                       key=lambda i: _record(i)['year'])
         done: set[str] = set()
 
         def add(nid, depth):
             if nid in done:
                 return
             done.add(nid)
-            rec = bible_family.node(nid)
+            rec = _record(nid)
             row = Gtk.ListBoxRow()
             row.record = rec
             text = '{} · {}'.format(rec['name'], rec['year'])
@@ -1298,7 +1306,7 @@ class FamilyOutline:
             row.set_child(lbl)
             self._list.append(row)
             for c in sorted(kids.get(nid, []),
-                            key=lambda i: bible_family.node(i)['year']):
+                            key=lambda i: _record(i)['year']):
                 add(c, depth + 1)
 
         for r in roots:
