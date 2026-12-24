@@ -1,0 +1,155 @@
+"""How a commentary's markup becomes paragraphs (commentary_text.py).
+
+The fixtures are shortened from the installed modules: Catena Aurea, Matthew
+Henry, Calvin, Clarke, Abbott and the Treasury of Scripture Knowledge.
+"""
+
+import pytest
+
+from commentary_text import paint, typeset
+
+INKS = {'_ink_muted': '#808080', '_ink_link': '#5a7fa3',
+        '_ink_redletter': '#aa2222'}
+
+
+def text(source, **kw):
+    return ''.join(run.text for run in typeset(source, **kw).runs)
+
+
+def page(source, label=lambda n: n):
+    return paint(typeset(source).runs, INKS, lambda s: s, label)
+
+
+CATENA = (
+    '<div annotateRef="Mark.14.1" annotateType="commentary" sID="a" '
+    'type="section"/> <div sID="b" type="x-p"/><hi type="bold">Ver.</hi> 1. '
+    'After two days, and put Him to death.2. But they said, "Not on the feast '
+    'day." <div eID="b" type="x-p"/> <div sID="c" type="x-p"/> '
+    '<hi type="bold">Pseudo-Jerome:</hi> Zarah [<reference '
+    'osisRef="Gen.38.30">Gen 38:30</reference>], that we may. '
+    '<div eID="c" type="x-p"/> <div eID="a" type="section"/>')
+
+
+def test_paragraphs_open_flush_with_one_blank_line_between():
+    assert text(CATENA) == (
+        'Ver. 1. After two days, and put Him to death. 2. But they said, '
+        '"Not on the feast day."\n\n'
+        'Pseudo-Jerome: Zarah [Gen 38:30], that we may.')
+
+
+@pytest.mark.parametrize('source, want', [
+    ('from the <hi type="small-caps">Lord</hi> . <hi type="super">2</hi> And',
+     'from the Lord. 2 And'),
+    ('<reference osisRef="Gen.12.6">Gen 12:6</reference> : "And the',
+     'Gen 12:6: "And the'),
+    ('( <i>v.</i> 4 ) ends', '(v. 4) ends'),
+    ('was born . . . behold', 'was born . . . behold'),
+    ('stricken . . .', 'stricken . . .'),
+    ('cost 3 .50 each', 'cost 3 .50 each'),
+])
+def test_a_space_on_the_wrong_side_of_a_mark_is_closed(source, want):
+    assert text(source) == want
+
+
+def test_french_keeps_its_space_before_tall_punctuation():
+    assert text('Il dit : viens , toi !', lang='fr') == 'Il dit : viens, toi !'
+
+
+@pytest.mark.parametrize('source, want', [
+    ('the remission of sins.5. And there', 'the remission of sins. 5. And there'),
+    ('Son is heard.<hi type="bold">Pseudo-Jerome:</hi> Morally',
+     'Son is heard. Pseudo-Jerome: Morally'),
+    ('see v.12 and Ph.D. and 2.5', 'see v.12 and Ph.D. and 2.5'),
+])
+def test_sentences_run_together_are_parted(source, want):
+    assert text(source) == want
+
+
+def test_a_heading_sits_on_the_paragraph_it_titles():
+    source = ('<div sID="a" type="x-p"/> Before. <div eID="a" type="x-p"/> '
+              '<title type="x-s3">The Creation. (<hi type="small-caps">b. c.</hi> '
+              '4004.)</title> <div sID="b" type="x-p"/> In these verses')
+    assert text(source) == ('Before.\n\nThe Creation. (b. c. 4004.)\n'
+                            'In these verses')
+    assert text(source, headings=False) == 'Before.\n\nIn these verses'
+
+
+def test_a_parallel_passage_title_is_not_a_heading():
+    assert text('<title type="parallel">Mt 1</title><p>Body</p>') == 'Body'
+
+
+def test_the_modules_own_verse_heading_is_read_not_printed():
+    note = typeset('<hi type="bold">Verses 1-2</hi> <div sID="a" type="x-p"/> '
+                   'The first verse')
+    assert note.verses == (1, 2)
+    assert note.runs[0].text == 'The first verse'
+    assert typeset('<hi type="bold">Verse 3</hi> Alabaster').verses == (3, 3)
+    assert typeset('<hi type="bold">Ver.</hi> 1. After').verses is None
+
+
+def test_line_breaks_stay_lines_and_doubled_ones_part_paragraphs():
+    assert text('<br />being.<br /><scripRef>Mt 26:6</scripRef><br /><br />'
+                'of ointment.\n <br />more') == (
+        'being.\nMt 26:6\n\nof ointment.\nmore')
+
+
+def test_empty_paragraphs_leave_nothing_behind():
+    assert text('<div sID="a" type="x-p"/>CALLED<div eID="a" type="x-p"/> '
+                '<div sID="b" type="x-p"/>\xa0<div eID="b" type="x-p"/> '
+                '<div sID="c" type="x-p"/>GENESIS') == 'CALLED\n\nGENESIS'
+
+
+def test_table_cells_do_not_run_together():
+    assert text('<table><row><cell>"King of the Jews,"</cell><cell>'
+                '<hi type="italic">Matt.</hi></cell></row> <row><cell>"The King,"'
+                '</cell><cell>Mark</cell></row></table>') == (
+        '"King of the Jews," Matt.\n"The King," Mark')
+
+
+def test_plain_text_keeps_its_own_newlines():
+    assert text('one\ntwo\n\nthree') == 'one\ntwo\n\nthree'
+
+
+def test_links_and_notes_land_on_their_words():
+    got = page('<p> See <reference osisRef="Acts.17.24">Acts xvii. 24 '
+               '</reference> , &amp; on<note n="a" swordFootnote="1"></note> .'
+               '</p><p>End<note swordFootnote="2"/></p>')
+    assert got.text == 'See Acts xvii. 24, & on1.\n\nEnd2'
+    [(start, end, osis)] = got.refs
+    assert (got.text[start:end], osis) == ('Acts xvii. 24', 'Acts.17.24')
+    assert [(got.text[at], n) for at, n, _label in got.notes] == [
+        ('1', '1'), ('2', '2')]
+
+
+def test_a_link_partly_in_italics_is_one_link():
+    got = page('<reference osisRef="Ps.60.1">Ps. <hi type="italic">lx.</hi>, '
+               'title</reference> here')
+    assert ''.join(got.text[a:b] for a, b, _r in got.refs) == 'Ps. lx., title'
+    assert {ref for _a, _b, ref in got.refs} == {'Ps.60.1'}
+
+
+def test_a_note_with_no_body_leaves_no_marker():
+    got = page('on<note swordFootnote="9"/> it', label=lambda n: '')
+    assert (got.text, got.notes) == ('on it', [])
+
+
+def test_a_note_alone_in_its_paragraph_joins_the_one_before():
+    got = page('<p>the earth.</p><p><note swordFootnote="1"/></p><p>Ambrose</p>')
+    assert got.text == 'the earth.1\n\nAmbrose'
+
+
+def test_a_self_closed_link_does_not_swallow_what_follows():
+    # Calvin on Exodus 20: the old pattern ran on to the next closing tag.
+    got = page('<reference osisRef="Deut.4.20"/><p>THE REPETITION</p>'
+               '<reference osisRef="Deut.5.1">Deuteronomy 5:1</reference>')
+    assert [(got.text[a:b], ref) for a, b, ref in got.refs] == [
+        ('Deuteronomy 5:1', 'Deut.5.1')]
+
+
+def test_markup_parses_and_says_what_the_text_says():
+    from gi.repository import Pango
+    got = page('<p>a &lt;b&gt; &amp; <hi type="bold">c <i>d</i></hi> '
+               '<hi type="super">2</hi>\x15 <q who="Jesus">e</q>\udcff</p>'
+               '<title>T</title>')
+    assert Pango.parse_markup(got.markup, -1, '\0')[2] == got.text
+    assert got.text == 'a <b> & c d 2 e\n\nT'

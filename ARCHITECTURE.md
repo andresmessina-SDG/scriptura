@@ -89,6 +89,7 @@ scriptura/
 +-- genbook_reader.py     # GenbookReader — Generic Books (TreeKey) subsystem extracted from pane.py
 +-- book_search.py        # Cancellable literal search across a general book's entries
 +-- book_notes.py         # Common Weal endnotes / legacy inline notes → markers + note bodies
++-- commentary_text.py    # A commentary note's markup → tidied paragraphs, links and note markers (no GTK)
 +-- catena_reader.py      # CatenaReader — verse-synced commentary card view (pane subsystem)
 +-- imagery_reader.py     # ImageryReader — Art/Where tabs, traditions expander, zoom viewer
 +-- archaeology_reader.py # ArchaeologyReader — Scripture in Stone bundled gallery
@@ -183,7 +184,8 @@ If you're grepping for the main application class and expected
   Pango spans. Annotation styling (highlight/underline/note) is **not** baked
   in here — those are named buffer tags applied after insertion (see "in-place
   annotations" below). `strip=False` keeps inter-segment whitespace for the
-  commentary reference-splitting path.
+  general-book link-splitting path. Commentaries have their own converter,
+  `commentary_text.py`.
 
 - `_extract_segments(html)` → `[(text, strong_num, morph)]` for per-word
   Strong's tagging. Captures both `lemma="strong:..."` and `savlm="strong:..."`
@@ -401,10 +403,9 @@ code or window.py pane sizing.
   Pango spans crossing an anchor (red-letter text) stay paired — and
   returns plain-text offsets for `_apply_footnote_tags` to tag
   `fnote:{verse}:{n}` ranges by offset arithmetic (no buffer search).
-  Commentaries run the same substitution **per plain segment** inside
-  `_insert_commentary_body` (insertion there is segmented around
-  `<reference>` links, so offsets are taken against each segment's own
-  start mark). Click → note body in the shared peek popover
+  Commentaries do not go through `_html_to_markup`: `commentary_text.typeset`
+  reads the note into tidied paragraphs and `paint` returns the markup with
+  its link and marker offsets, which `_insert_commentary_body` tags. Click → note body in the shared peek popover
   (`_ensure_peek_popover`, same instance + dismissal paths as the dict
   peek; opens at full opacity — no fetch, and a footnote click
   deliberately doesn't broadcast verse selection, so no cross-pane

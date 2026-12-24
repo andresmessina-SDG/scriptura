@@ -6,6 +6,9 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+### Fixed
+- **Commentaries are set as paragraphs**: the blank gap under each verse heading is gone, paragraphs open flush, and half a line parts them, as in Bibles and books. A section heading sits on the paragraph it titles. Stray spaces before punctuation ("the Lord .") are closed, sentences the module runs together ("to death.2. But") are parted, and table cells no longer join. "Verse 1" above each note now follows the interface language.
+
 ## [1.14.1] — 2026-12-17
 
 ### Fixed

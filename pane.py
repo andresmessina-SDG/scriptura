@@ -17,6 +17,7 @@ import creeds
 import harmony
 import content
 import annotations
+import commentary_text
 import motion
 import settings
 import styles
@@ -371,12 +372,7 @@ def _substitute_footnote_markers(markup, vnotes, dark, start_idx=0):
 
 
 
-
-# Inline <title> kinds that are not section headings, mirroring the rule
-# sword_bridge applies to the attribute-sourced ones: parallel-passage
-# cross references and canonical Psalm superscriptions would both read as
-# headings if rendered as one.
-_SKIP_INLINE_TITLE_TYPES = frozenset({'parallel', 'psalm', 'acrostic', 'sub'})
+_SKIP_INLINE_TITLE_TYPES = commentary_text.SKIP_TITLE_TYPES
 
 
 _RE_RED_Q = re.compile(r'<q [^>]*who="Jesus"[^>]*>(.*?)</q>')
@@ -405,8 +401,18 @@ _RE_TAG_STRIP = re.compile(r'<[^>]+>')
 _RE_HORIZ_WS = re.compile(r'[^\S\n]{2,}')
 _RE_MULTI_NL = re.compile(r'(?:[ \t]*\n){3,}')
 _RE_MARKUP_SPLIT = re.compile(r'(<[^>]+>)')
-_RE_COMMENTARY_VERSE_HDR = re.compile(
-    r'^\s*<hi\s[^>]*type="bold"[^>]*>\s*Verses?\s+\d+(?:[-–]\d+)?\s*</hi>')
+
+
+def _script_fonts(markup):
+    """Force Greek and Hebrew into faces that cover their diacritics."""
+    if markup.isascii():
+        return markup
+    markup = _GREEK_RUN.sub(
+        lambda m: f'<span font_family="{_GREEK_FONT}">{m.group(0)}</span>',
+        markup)
+    return _HEBREW_RUN.sub(
+        lambda m: f'<span font_family="{_HEBREW_FONT}">{m.group(0)}</span>',
+        markup)
 
 
 def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
@@ -515,14 +521,8 @@ def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
     if '\n' in html:
         html = _RE_MULTI_NL.sub('\n\n', html)
 
-    # Force Greek and Hebrew into faces that cover their diacritics.
     if not is_ascii:
-        html = _GREEK_RUN.sub(
-            lambda m: f'<span font_family="{_GREEK_FONT}">{m.group(0)}</span>',
-            html)
-        html = _HEBREW_RUN.sub(
-            lambda m: f'<span font_family="{_HEBREW_FONT}">{m.group(0)}</span>',
-            html)
+        html = _script_fonts(html)
 
     return html.strip() if strip else html
 
@@ -3273,6 +3273,7 @@ class BiblePane(Gtk.Box):
         # the whole verse range to it for click/navigation.
         if is_commentary:
             iterable = self._group_commentary_verses(verses)
+            commentary_lang = sword_bridge.module_language(module)
         else:
             iterable = ((v, v, html) for v, html in verses)
 
@@ -3368,22 +3369,18 @@ class BiblePane(Gtk.Box):
 
             # 1. Verse number — inline for Bibles, bold section header for commentaries
             if is_commentary:
-                # Range label for grouped sections, single number otherwise
-                range_label = (f'Verse {start_v}' if start_v == end_v
-                               else f'Verses {start_v}-{end_v}')
-                # Some modules (Clarke, MHCC) emit their own "Verse N"
-                # or "Verses A-B" header inline via <hi type="bold">.
-                # Skip our injected header in that case so the result
-                # isn't doubled up.
-                if not _RE_COMMENTARY_VERSE_HDR.match(html_str):
-                    header = (f'\n<b>{range_label}</b>\n'
-                              if self._buffer.get_char_count() > 0
-                              else f'<b>{range_label}</b>\n')
-                    self._buffer.insert_markup(self._buffer.get_end_iter(), header, -1)
-                elif self._buffer.get_char_count() > 0:
-                    # Source provides the header — but we still want a
-                    # blank line of separation between commentary sections.
-                    self._buffer.insert(self._buffer.get_end_iter(), '\n')
+                note = commentary_text.typeset(
+                    html_str, commentary_lang, self._show_headings)
+                # Clarke and MHCC print their own "Verses 1-10"; its numbers
+                # win over ours, so the heading is said once and translated.
+                first, last = note.verses or (start_v, end_v)
+                label = (_('Verse {v}').format(v=first) if first == last
+                         else _('Verses {first}–{last}').format(
+                             first=first, last=last))
+                lead = '\n' if self._buffer.get_char_count() > 0 else ''
+                self._buffer.insert_markup(
+                    self._buffer.get_end_iter(),
+                    f'{lead}<b>{GLib.markup_escape_text(label)}</b>\n', -1)
             else:
                 self._buffer.insert_with_tags(
                     self._buffer.get_end_iter(),
@@ -3395,15 +3392,11 @@ class BiblePane(Gtk.Box):
 
             # 2. Verse text
             if is_commentary:
-                src_html = html_str
-                vnotes = {}
-                if notes.get(start_v):
-                    vnotes = {n: (t, b) for n, t, b in notes[start_v]}
-                    src_html = _NOTE_ANCHOR_RE.sub(
-                        lambda m: f'[[FN_{m.group(1)}]]', src_html)
+                vnotes = {n: (t, b) for n, t, b in notes.get(start_v, ())}
                 fn_letter_idx = self._insert_commentary_body(
-                    src_html, dark, start_v, vnotes, fn_letter_idx)
+                    note.runs, dark, start_v, vnotes, fn_letter_idx)
                 self._buffer.insert(self._buffer.get_end_iter(), '\n')
+                self._halve_blank_lines(text_start_mark)
             else:
                 src_html = _poetry_tokens(html_str)
                 vnotes = {}
@@ -3823,65 +3816,34 @@ class BiblePane(Gtk.Box):
                 groups.append((v, v, s))
         return groups
 
-    _REF_PATTERN = re.compile(
-        r'<reference\s[^>]*osisRef="([^"]+)"[^>]*>(.*?)</reference>',
-        re.DOTALL)
-
-    def _insert_commentary_body(self, html, dark, verse, vnotes, fn_idx):
-        """Render a commentary verse, breaking on <reference> tags so
-        each cross-reference becomes a clickable styled link carrying
-        a devref: tag. The plain segments between references go through
-        _html_to_markup so existing emphasis (<hi>, <i>, <q>, etc.)
-        keeps working.
-
-        Footnote [[FN_n]] tokens (pre-substituted by _display) become
-        superscript markers here. Insertion is segmented, so marker
-        offsets are taken against each segment's own start mark — a
-        whole-verse base would drift across the styled reference
-        insertions. Returns the chapter's next marker-letter index."""
-        s = str(html)
-        pos = 0
-
-        def insert_plain(seg):
+    def _insert_commentary_body(self, runs, dark, verse, vnotes, fn_idx):
+        """Insert a typeset note. Each cross-reference carries a devref: tag,
+        which the click handler routes to navigation; each footnote's marker
+        is lettered on from `fn_idx`. Returns the chapter's next letter."""
+        def label(n):
             nonlocal fn_idx
-            # strip=False so a trailing space before the reference
-            # ("Elijah, " + ref) isn't swallowed by .strip(), which
-            # would render as "Elijah,Rom 11:1-5".
-            markup = _html_to_markup(seg, dark, strip=False,
-                                     show_headings=self._show_headings)
-            if not markup:
-                return
-            fn_markers = []
-            if vnotes:
-                markup, fn_markers, fn_idx = _substitute_footnote_markers(
-                    markup, vnotes, dark, fn_idx)
-            seg_mark = self._buffer.create_mark(
-                None, self._buffer.get_end_iter(), True)
-            try:
-                self._buffer.insert_markup(
-                    self._buffer.get_end_iter(), markup, -1)
-            except Exception:
-                self._buffer.insert(
-                    self._buffer.get_end_iter(),
-                    _FN_TOKEN_RE.sub('', re.sub(r'<[^>]+>', '', seg)))
-                fn_markers = []  # fallback text has no marker letters
-            if fn_markers:
-                self._apply_footnote_tags(verse, fn_markers, vnotes, seg_mark)
-            self._buffer.delete_mark(seg_mark)
+            if n not in vnotes:
+                return ''
+            fn_idx += 1
+            return _fn_label(fn_idx - 1)
 
-        for m in self._REF_PATTERN.finditer(s):
-            if m.start() > pos:
-                insert_plain(s[pos:m.start()])
-            osis = m.group(1)
-            # Tokens never belong inside a reference's link text; drop any
-            # that land there so they can't render literally.
-            ref_text = _FN_TOKEN_RE.sub(
-                '', re.sub(r'<[^>]+>', '', m.group(2))).strip()
-            if ref_text:
-                self._insert_ref_segment(ref_text, osis, dark)
-            pos = m.end()
-        if pos < len(s):
-            insert_plain(s[pos:])
+        page = commentary_text.paint(runs, theme_ink(dark), _script_fonts, label)
+        buf = self._buffer
+        mark = buf.create_mark(None, buf.get_end_iter(), True)
+        try:
+            buf.insert_markup(buf.get_end_iter(), page.markup, -1)
+        except Exception:
+            buf.insert(buf.get_end_iter(), page.text)
+        base = buf.get_iter_at_mark(mark).get_offset()
+        table = buf.get_tag_table()
+        for start, end, osis in page.refs:
+            name = f'devref:{osis}'
+            tag = table.lookup(name) or buf.create_tag(name)
+            buf.apply_tag(tag, buf.get_iter_at_offset(base + start),
+                          buf.get_iter_at_offset(base + end))
+        if page.notes:
+            self._apply_footnote_tags(verse, page.notes, vnotes, mark)
+        buf.delete_mark(mark)
         return fn_idx
 
     def _insert_ref_segment(self, text, osis, dark):
