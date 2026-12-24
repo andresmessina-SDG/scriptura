@@ -2501,7 +2501,8 @@ class BiblePane(Gtk.Box):
 
         if self._module_type == 'Commentaries':
             blocks = chapter_page.commentary_page(
-                verses, look, notes, sword_bridge.module_language(module))
+                verses, look, notes, sword_bridge.module_language(module),
+                (book, chapter))
             for b in blocks:
                 b.anno = annos.get(str(b.start_v), {})
             return blocks
