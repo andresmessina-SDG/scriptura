@@ -15,6 +15,7 @@ import re
 from typing import Callable, NamedTuple
 
 import crossref_sources
+import sword_bridge
 
 # Inline <title> kinds that are not section headings, mirroring the rule
 # sword_bridge applies to the attribute-sourced ones: parallel-passage
@@ -209,6 +210,8 @@ def typeset(source: str, lang: str = '', headings: bool = True,
         source = source[own.end():]
     if not _ANY_BREAK.search(source):
         source = _plain_breaks(source)
+    # After the breaks: the codes count in the width a line was wrapped at.
+    source = sword_bridge.codes_to_tags(source)
 
     stray = _STRAY_SPACE_FR if lang.startswith('fr') else _STRAY_SPACE
     runs: list[Run] = []
