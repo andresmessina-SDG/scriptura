@@ -66,6 +66,12 @@ _RUN_ON = re.compile(
     r'[.?!:;,](?:(?<=[a-z].)(?=\d+\. ?[A-Z])|(?<=[a-z]{2}[.?!])(?=[A-Z][a-z]))')
 # Bytes that are not text: SWORD's stand-ins for bad UTF-8, control codes.
 _JUNK = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]')
+# Letters a module never converted from a DOS code page: the Dutch
+# Kanttekeningen write Israël with one. Luther's two come from Windows, a
+# quote mark and a dash; there they never follow a letter, where DOS has ô, ù.
+_OLD_BYTE = re.compile('[\x80-\x9f]')
+# A line of text wrapped at a fixed width, as typed: about 70 characters.
+_WRAP_MIN, _WRAP_MAX = 66, 80
 
 
 class _Line:
@@ -162,12 +168,35 @@ def _style_of(name: str, attrs: dict[str, str]) -> str:
     return ''
 
 
+def _old_byte(m: re.Match[str]) -> str:
+    before = m.string[max(m.start() - 1, 0):m.start()]
+    windows = m.group() in '\x93\x97' and not before.isalpha()
+    return m.group().encode('latin-1').decode('cp1252' if windows else 'cp437')
+
+
+def _plain_breaks(source: str) -> str:
+    """Plain text has no breaks but its newlines. One is a break unless the
+    line was wrapped there: it is full, the next word would not have fitted,
+    and the next line is not indented."""
+    lines = source.split('\n')
+    out = [lines[0]]
+    for line, after in zip(lines, lines[1:]):
+        width = len(_TAG.sub('', line).strip())
+        after_text = _TAG.sub('', after)
+        word = after_text.split(maxsplit=1)[:1]
+        wrapped = (word and not after_text.startswith('  ')
+                   and width <= _WRAP_MAX
+                   and width + 1 + len(word[0]) > _WRAP_MIN)
+        out += (' ' if wrapped else '<br/>', after)
+    return ''.join(out)
+
+
 def typeset(source: str, lang: str = '', headings: bool = True) -> Note:
     """Read one note. Lines are joined by a newline and paragraphs by a blank
     line; the first run starts the text and the last one ends it."""
     source = str(source)
     if not source.isprintable():
-        source = _JUNK.sub('', source)
+        source = _OLD_BYTE.sub(_old_byte, _JUNK.sub('', source))
     verses = None
     own = _OWN_HEADER.match(source)
     if own:
@@ -175,8 +204,7 @@ def typeset(source: str, lang: str = '', headings: bool = True) -> Note:
         verses = (first, int(own.group(2) or first))
         source = source[own.end():]
     if not _ANY_BREAK.search(source):
-        # Plain text: its newlines are the only breaks it has.
-        source = source.replace('\n', '<br/>')
+        source = _plain_breaks(source)
 
     stray = _STRAY_SPACE_FR if lang.startswith('fr') else _STRAY_SPACE
     runs: list[Run] = []
