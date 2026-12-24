@@ -7,6 +7,7 @@ rendering — it hands a search closure to `SearchRunner.run` and renders in
 the `on_done` callback.
 """
 
+import logging
 import re
 
 import module_search
@@ -16,6 +17,8 @@ import content
 import lemma_index
 import search_query
 import tasks
+
+_log = logging.getLogger('scriptura.search')
 
 # Sentinel module key for "search every installed Bible" (the window picker's
 # first row). Chosen so it can't collide with a real module name.
@@ -161,6 +164,7 @@ def _texts_for(module, refs, is_current=None):
             loaded = {v: html for v, html
                       in content.load_chapter(module, book, chapter)}
         except Exception:
+            _log.exception('%s %s %s not loaded', module, book, chapter)
             continue
         for verse in verses:
             # The rendered chapter numbers verses the MODULE's way; the

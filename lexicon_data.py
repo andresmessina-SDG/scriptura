@@ -22,6 +22,7 @@ and a hover-only surface would lose them.
 Fetched from STEPBible's repository at install time (they ask that the
 data not be re-hosted), gzip-negotiated like the interlinear downloads.
 """
+import logging
 import os
 import re
 import sqlite3
@@ -31,6 +32,8 @@ import zlib
 from typing import Callable, Optional
 
 import paths
+
+_log = logging.getLogger('scriptura.lexicon')
 
 _BASE = ('https://raw.githubusercontent.com/STEPBible/STEPBible-Data/'
          'master/Lexicons/')
@@ -124,7 +127,7 @@ def download_and_build(
                         try:
                             on_progress(done_bytes, total_bytes)
                         except Exception:
-                            pass
+                            _log.exception('progress callback failed')
                 row = parse_entry(buf.decode('utf-8', 'replace'))
                 if row is not None:
                     batch.append(row)
@@ -160,6 +163,7 @@ def _content_lengths() -> list[int]:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 sizes.append(int(resp.headers.get('Content-Length') or 0))
         except Exception:
+            _log.info('download size unknown for %s', url, exc_info=True)
             sizes.append(0)
     return sizes
 

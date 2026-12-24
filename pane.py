@@ -1,4 +1,5 @@
 import html as _html_mod
+import logging
 import re
 from datetime import date as _date, timedelta
 from typing import Any
@@ -49,6 +50,8 @@ from verse_cursor import VerseCursor
 import a11y
 from a11y import set_accessible_label
 from i18n import _, book_label, format_date_heading
+
+_log = logging.getLogger('scriptura.pane')
 
 
 # Logical highlight IDs (persisted in annotations.json) → softer rendered tints.
@@ -2594,6 +2597,8 @@ class BiblePane(Gtk.Box):
                 try:
                     buf.insert_markup(end(), b.markup, -1)
                 except Exception:
+                    _log.exception('%s %s %s not set as markup',
+                                   self._module, self._book, self._chapter)
                     buf.insert(end(), b.plain)
                     # The plain text carries no markers, lines or cap.
                     b.fn_markers, b.poetry_lines, b.cap_index = [], {}, None
@@ -2966,6 +2971,8 @@ class BiblePane(Gtk.Box):
         try:
             buf.insert_markup(buf.get_end_iter(), b.markup, -1)
         except Exception:
+            _log.exception('note not set as markup in %s %s %s',
+                           self._module, self._book, self._chapter)
             buf.insert(buf.get_end_iter(), b.plain)
         table = buf.get_tag_table()
         for start, end, osis in b.note.refs:
@@ -2991,6 +2998,7 @@ class BiblePane(Gtk.Box):
             self._buffer.insert_markup(
                 self._buffer.get_end_iter(), markup, -1)
         except Exception:
+            _log.exception('reference not set as markup')
             self._buffer.insert(self._buffer.get_end_iter(), text)
         start = self._buffer.get_iter_at_mark(start_mark)
         end = self._buffer.get_end_iter()

@@ -19,6 +19,7 @@ touches nothing else.
 # `annotations` in this module, and this module imports the app's store of
 # that name. The hints below need no future import on the Python this ships
 # against.
+import logging
 from datetime import date
 from typing import Any, TypedDict
 
@@ -45,6 +46,8 @@ import writing_page
 from writing_page import (_BODY_MARGIN, _LIST_INSET, _LIVE, _SheetScroll,
                           _STYLES, _WritingView, WritingPageMixin,
                           refresh_writing_style)
+
+_log = logging.getLogger('scriptura.annotation_editors')
 
 
 def reference_fault(book, chapter, verse):
@@ -342,6 +345,7 @@ class _Editor(Gtk.Box):
             try:
                 reading = self._reading_module()
             except Exception:
+                _log.exception('no reading module to quote from')
                 reading = None
         for module in dict.fromkeys(m for m in (self._quote_module(), reading)
                                     if m):

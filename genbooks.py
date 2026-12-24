@@ -199,6 +199,8 @@ def list_genbook_entries(module_name, max_entries=4000):
                     try:
                         mod.increment()
                     except Exception:
+                        sword_bridge._sword_log.exception(
+                            'contents of %s cut short', module_name)
                         break
                     try:
                         if sword_bridge._walk_ended(mod.popError()):

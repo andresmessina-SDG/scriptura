@@ -207,7 +207,8 @@ def lookup_dict_entry(module_name, word):
                 if actual.lower() == variant.lower() and text:
                     return text, variant.lower() in exact_keys
             except Exception:
-                pass
+                sword_bridge._sword_log.exception('lookup of %r failed in %s',
+                                                  variant, module_name)
     return '', False
 
 
@@ -262,6 +263,7 @@ def lookup_strong(strong_num):
                 actual = str(mod.getKeyText())
                 text = str(mod.getRawEntry()).strip()
             except Exception:
+                sword_bridge._sword_log.exception('lookup of %r failed', key)
                 continue
             if actual.lstrip('0') == num_bare and text:
                 _cache_strong(strong_num, text)

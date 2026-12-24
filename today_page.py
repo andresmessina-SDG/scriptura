@@ -16,6 +16,7 @@ technology, no gamification).
 
 import datetime
 import html
+import logging
 import unicodedata
 import math
 import re
@@ -28,6 +29,8 @@ gi.require_version('Adw', '1')
 gi.require_version('Graphene', '1.0')
 gi.require_version('Gsk', '4.0')
 from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk, Adw, Pango, PangoCairo
+
+_log = logging.getLogger('scriptura.today')
 
 # Slavonic and Greek carry their accents as COMBINING marks, and a mark is
 # only drawn over its letter when the font gives it zero advance. Georgia —
@@ -694,6 +697,8 @@ class TodayView(Gtk.Box):
     """The Morning Office surface. The window owns showing/dismissing it;
     this widget owns its content and look."""
 
+    _paint_failed = False
+
     def __init__(self, on_begin, on_continue, on_choose_plans,
                  on_listen=None, on_write=None, on_add_daily=None,
                  on_add_bible=None,
@@ -997,7 +1002,9 @@ class TodayView(Gtk.Box):
             # below, so the whole page painted NOTHING — a widget briefly
             # reporting a size cairo will not take cost the reader the words.
             # Nothing under here is ever worth that, so it is caught whole.
-            pass
+            if not self._paint_failed:       # once, not at every frame
+                self._paint_failed = True
+                _log.exception('painting failed')
         Gtk.Box.do_snapshot(self, snapshot)
 
     def _ink_rgb(self):

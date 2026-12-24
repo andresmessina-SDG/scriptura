@@ -340,7 +340,7 @@ def _read(sig):
         if cached[0] == sig:
             return cached
     except Exception:
-        pass
+        _log.exception('unreadable article cache, reading the dictionaries again')
     _stale = (sig, _cache_path(), mtime)
     return None
 

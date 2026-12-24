@@ -68,7 +68,7 @@ def _index_is_valid(idx_path, module_name):
             conn.execute('SELECT 1 FROM verses LIMIT 1')  # table present?
         finally:
             conn.close()
-    except Exception:
+    except sqlite3.Error:
         return False
     # An older index stays valid wherever what the newer ones index is the
     # same: v4 changed only mapped psalters, v5 only the appendix books.
@@ -116,7 +116,7 @@ def _build_module_index(module_name, on_progress=None):
                 try:
                     on_progress(i, total_books, book)
                 except Exception:
-                    pass
+                    _search_log.exception('progress callback failed')
             # App-space iteration bounds: for versification-mapped books
             # chapter_count returns the KJV count and load_chapter
             # translates each chapter, so index rows carry the same
@@ -165,7 +165,7 @@ def _build_module_index(module_name, on_progress=None):
         if conn is not None:
             try:
                 conn.close()
-            except Exception:
+            except sqlite3.Error:
                 pass
         if os.path.exists(tmp_path):
             try:

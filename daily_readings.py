@@ -91,7 +91,8 @@ def get_devotional_raw(module_name, date_obj=None):
                                                          date_obj):
                     return text
             except Exception:
-                pass
+                sword_bridge._sword_log.exception('no reading for key %r in %s',
+                                                  fmt, module_name)
     return ''
 
 
@@ -127,5 +128,6 @@ def load_devotional(module_name, date_obj=None):
                                                          date_obj):
                     return text
             except Exception:
-                pass
+                sword_bridge._sword_log.exception('no reading for key %r in %s',
+                                                  fmt, module_name)
     return ''

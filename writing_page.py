@@ -694,8 +694,8 @@ class WritingPageMixin:
         lined up, it would only wrap.
         """
         cells: list[Any] = [
-                 journal_markup.table_cells(line) if spans is not None
-                 else None for _at, line, spans, _r in rows]
+            journal_markup.table_cells(line) if spans is not None else None
+            for _at, line, spans, _r in rows]
         folded = [self._cell_xs(line, spans, False, c)
                   for (_at, line, spans, _r), c in zip(rows, cells)
                   if spans is not None]

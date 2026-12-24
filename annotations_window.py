@@ -2595,6 +2595,7 @@ class AnnotationsWindow(Adw.Window):
             try:
                 reading = self._reading_module()
             except Exception:
+                _log.exception('no reading module to export with')
                 reading = None
         return quote_module() or reading
 

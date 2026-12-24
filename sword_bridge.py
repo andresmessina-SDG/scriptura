@@ -218,6 +218,7 @@ def module_language(module_name):
                 return ''
             return str(mod.getConfigEntry('Lang') or '').strip().lower()
         except Exception:
+            _sword_log.exception('no language for %s', module_name)
             return ''
 
 
@@ -232,6 +233,7 @@ def module_data_path(module_name):
                 return ''
             return str(mod.getConfigEntry('AbsoluteDataPath') or '')
         except Exception:
+            _sword_log.exception('no data path for %s', module_name)
             return ''
 
 
@@ -303,7 +305,7 @@ def module_info(module_name):
             info['language']    = str(mod.getConfigEntry('Lang') or '').strip().lower()
             info['type']        = str(mod.getType() or '')
         except Exception:
-            pass
+            _sword_log.exception('no details for %s', module_name)
     return info
 
 
@@ -331,6 +333,7 @@ def _verse_key(module_name=None):
                 if v11n:
                     vk.setVersificationSystem(v11n)
             except Exception:
+                _sword_log.exception('versification not set for %s', module_name)
                 pass  # unknown system → fall back to default
     return vk
 
@@ -353,6 +356,7 @@ def chapter_count(book, module_name=None):
     except Exception:
         # Bad book name (typo, deuterocanon outside KJV v11n) — return 1 so
         # callers don't crash. The whole nav/search/index chain depends on this.
+        _sword_log.exception('chapter count of %s failed in %s', book, module_name)
         return 1
 
 
@@ -370,6 +374,8 @@ def verse_count(book, chapter, module_name=None):
             return 1
         return vk.getVerseMax()
     except Exception:
+        _sword_log.exception('verse count of %s %s failed in %s',
+                             book, chapter, module_name)
         return 1
 
 
@@ -486,13 +492,14 @@ def _module_v11n(module_name):
     except Exception:
         # Falling through rather than returning: a broken eBible import
         # must not take the SWORD modules' versification down with it.
-        pass
+        _sword_log.exception('eBible versification failed for %s', module_name)
     with _lock:
         try:
             mod = mgr().getModule(module_name)
             v11n = str(mod.getConfigEntry('Versification') or '') if mod else ''
             return v11n if v11n not in ('', 'KJV', 'KJVA') else None
         except Exception:
+            _sword_log.exception('no versification for %s', module_name)
             return None
 
 
@@ -511,6 +518,7 @@ def _map_ref(book, chapter, verse, to_v11n):
         dst.positionFrom(src)
         return str(dst.getBookName()), dst.getChapter(), dst.getVerse()
     except Exception:
+        _sword_log.exception('%s %s:%s not mapped to %s', book, chapter, verse, to_v11n)
         return None
 
 
@@ -545,6 +553,7 @@ def _chapter_map(module_name, book):
         try:
             _book_maps[key] = _compute_book_map(book, v11n)
         except Exception:
+            _sword_log.exception('no chapter map for %s in %s', book, module_name)
             _book_maps[key] = None
     return _book_maps[key]
 
@@ -621,6 +630,8 @@ def chapter_lines(module_name, book, chapter):
             _line_maps[key] = _compute_chapter_lines(
                 _module_v11n(module_name), book, chapter, mapped)
         except Exception:
+            _sword_log.exception('no line map for %s %s in %s',
+                                 book, chapter, module_name)
             _line_maps[key] = None
     return _line_maps[key]
 
@@ -673,6 +684,7 @@ def _map_ref_reverse(v11n, book, chapter, verse):
         dst.positionFrom(src)
         return str(dst.getBookName()), dst.getChapter(), dst.getVerse()
     except Exception:
+        _sword_log.exception('%s %s:%s not mapped from %s', book, chapter, verse, v11n)
         return None
 
 
@@ -734,6 +746,12 @@ def map_target_verse(module_name, book, chapter, verse):
     return verse
 
 
+def _log_unread(module_name, book, chapter, error):
+    """One line for a chapter, however many of its verses failed."""
+    _sword_log.warning('verses of %s %s unread in %s: %s',
+                       book, chapter, module_name, error)
+
+
 def _load_chapter_for_index(module_name, book, chapter):
     """Render one chapter's verse HTML without collecting entry attributes or
     evicting the reader's chapter cache — used by `_build_module_index`."""
@@ -755,14 +773,17 @@ def _load_chapter_for_index(module_name, book, chapter):
                 try:
                     vk.setVersificationSystem(v11n)
                 except Exception:
-                    pass
+                    _sword_log.exception('unknown versification %r in %s',
+                                         v11n, module_name)
             vk.setText(f'{book} {chapter}:1')
             verse_max = vk.getVerseMax()
         except Exception:
+            _sword_log.exception('%s %s not found in %s', book, chapter, module_name)
             return []
         results = []
         if lines is None:
             lines = [(v, book, chapter, v) for v in range(1, verse_max + 1)]
+        failed = ''
         for v, _m_book, m_ch, m_v in lines:
             try:
                 if m_ch != vk.getChapter():
@@ -770,8 +791,11 @@ def _load_chapter_for_index(module_name, book, chapter):
                 vk.setVerse(m_v)
                 mod.setKey(vk)
                 results.append((v, mod.renderText()))
-            except Exception:
+            except Exception as e:
+                failed = repr(e)       # not e: its traceback holds SWORD objects
                 continue
+        if failed:
+            _log_unread(module_name, book, chapter, failed)
         return results
 
 
@@ -817,6 +841,8 @@ def load_chapter(module_name, book, chapter):
                 try:
                     vk.setVersificationSystem(v11n)
                 except Exception:
+                    _sword_log.exception('unknown versification %r in %s',
+                                         v11n, module_name)
                     pass  # unknown system → fall back to default
             vk.setText(f'{book} {chapter}:1')
             verse_max = vk.getVerseMax()
@@ -830,6 +856,7 @@ def load_chapter(module_name, book, chapter):
         titles = {}
         if lines is None:
             lines = [(v, book, chapter, v) for v in range(1, verse_max + 1)]
+        failed = ''
         for v, _m_book, m_ch, m_v in lines:
             try:
                 if m_ch != vk.getChapter():
@@ -837,7 +864,8 @@ def load_chapter(module_name, book, chapter):
                 vk.setVerse(m_v)
                 mod.setKey(vk)
                 results.append((v, mod.renderText()))
-            except Exception:
+            except Exception as e:
+                failed = repr(e)
                 continue
             v_notes, v_heads, v_titles = _collect_entry_attrs(mod)
             if v_notes:
@@ -847,6 +875,8 @@ def load_chapter(module_name, book, chapter):
             if v_titles:
                 titles[v] = v_titles
 
+        if failed:
+            _log_unread(module_name, book, chapter, failed)
         _cache_chapter(key, results, notes, headings, titles)
         return results
 
@@ -1083,6 +1113,7 @@ def module_marks_sections(module_name):
                 found = True
                 break
         except Exception:
+            _sword_log.exception('heading probe failed for %s', module_name)
             continue
     _marks_sections[module_name] = found
     return found
@@ -1115,6 +1146,7 @@ def module_has_footnotes(module_name):
             return any(str(k) == 'GlobalOptionFilter' and 'Footnotes' in str(v)
                        for k, v in mod.getConfigMap().items())
         except Exception:
+            _sword_log.exception('footnote probe failed for %s', module_name)
             return False
 
 
@@ -1303,18 +1335,24 @@ def chapter_in_index(module_name, book, chapter):
                 try:
                     vk.setVersificationSystem(v11n)
                 except Exception:
-                    pass
+                    _sword_log.exception('unknown versification %r in %s',
+                                         v11n, module_name)
             vk.setText(f'{book} {chapter}:1')
             verse_max = vk.getVerseMax()
         except Exception:
+            _sword_log.exception('%s %s not found in %s', book, chapter, module_name)
             return False
+        failed = ''
         for v in range(1, verse_max + 1):
             try:
                 vk.setVerse(v)
                 if mod.hasEntry(vk):
                     return True
-            except Exception:
+            except Exception as e:
+                failed = repr(e)
                 continue
+        if failed:
+            _log_unread(module_name, book, chapter, failed)
     return False
 
 

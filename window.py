@@ -1407,6 +1407,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                         target_v = sword_bridge.verse_count_in(
                             self._book_module(book), book, ch)
                     except Exception:
+                        _log.exception('verse count of %s %s failed', book, ch)
                         target_v = 1
                 self._go_to(book, ch, target_v, record=False)
                 return True

@@ -20,6 +20,7 @@ Note: display_name routing already lives in module_labels.display_name
 their bridges), so it is intentionally not duplicated here.
 """
 
+import logging
 import re
 from typing import Callable, TypedDict, cast
 
@@ -36,6 +37,8 @@ import harmony
 import bible_family
 import interlinear_data
 from i18n import _
+
+_log = logging.getLogger('scriptura.content')
 
 # Pane-readable SWORD module types (Bibles, commentaries, browsable books).
 # Lexicons / dictionaries / morphology modules are reached through other
@@ -429,6 +432,7 @@ def has_strongs(name: str) -> bool:
                 found = True
                 break
         except Exception:
+            _log.exception('Strong\'s probe failed for %r', name)
             continue
     _marks_strongs[name] = found
     return found

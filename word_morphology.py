@@ -131,6 +131,8 @@ def lookup_morph_for_strong_heb(book, chapter, verse, strong_num):
             mod.setKey(vk)
             raw = str(mod.getRawEntry())
         except Exception:
+            sword_bridge._sword_log.exception('no entry at %s %s:%s in OSHB',
+                                              book, chapter, verse)
             return None
     target = _norm(strong_num)
     for m in re.finditer(r'<w\s([^>]*)>', raw):
@@ -246,6 +248,8 @@ def lookup_morph_for_strong(book, chapter, verse, strong_num):
             mod.setKey(vk)
             raw = str(mod.getRawEntry())
         except Exception:
+            sword_bridge._sword_log.exception('no entry at %s %s:%s in MorphGNT',
+                                              book, chapter, verse)
             return None
     target = strong_num.upper()
     for m in re.finditer(r'<w\s([^>]*)>', raw):

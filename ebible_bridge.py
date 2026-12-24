@@ -207,6 +207,7 @@ def installed_translations():
             'FROM translations ORDER BY title').fetchall()
         return rows
     except Exception:
+        _log.exception('could not list the installed translations')
         return []
 
 def module_names():
@@ -235,6 +236,7 @@ def display_name(module_name):
         ).fetchone()[0]
         return f'{title} ({tid})' if shared > 1 else title
     except Exception:
+        _log.exception('no title for %s', tid)
         return tid
 
 
@@ -248,6 +250,7 @@ def module_language(module_name):
         ).fetchone()
         return (row[0] or '').strip().lower() if row else ''
     except Exception:
+        _log.exception('no language for %s', module_name)
         return ''
 
 
@@ -272,7 +275,7 @@ def module_info(module_name):
             info['copyright']   = row[3] or ''
             info['license']     = row[4] or ''
     except Exception:
-        pass
+        _log.exception('no details for %s', module_name)
     return info
 
 def installed_ids():
@@ -281,6 +284,7 @@ def installed_ids():
         rows = conn.execute('SELECT id FROM translations').fetchall()
         return {r[0] for r in rows}
     except Exception:
+        _log.exception('could not list the installed ids')
         return set()
 
 _RE_ISO_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
@@ -310,6 +314,7 @@ def import_stamps():
         ).fetchall()
         return {r[0]: (r[1] or '', r[2] or 1) for r in rows}
     except Exception:
+        _log.exception('could not read the import stamps')
         return {}
 
 
@@ -398,6 +403,7 @@ def _verse_max_profile(v11n):
                 vk.setChapter(ch)
                 out[(book, ch)] = vk.getVerseMax()
         except Exception:
+            _log.exception('no verse counts for %s in %s', book, v11n)
             continue
     _verse_max_cache[v11n] = out
     return out
@@ -411,6 +417,7 @@ def _chapter_ends(tid):
             'SELECT book, chapter, MAX(verse) FROM verses '
             'WHERE translation=? GROUP BY book, chapter', (tid,))}
     except Exception:
+        _log.exception('no chapter ends for %s', tid)
         return {}
 
 
@@ -517,6 +524,7 @@ def load_chapter(module_name, book, chapter):
                 'WHERE translation=? AND book=? AND chapter=? ORDER BY verse',
                 (tid, b, ch)).fetchall()))
     except Exception:
+        _log.exception('%s %s failed to load from %s', book, chapter, module_name)
         return []
 
 def chapter_footnotes(module_name, book, chapter):
@@ -535,6 +543,7 @@ def chapter_footnotes(module_name, book, chapter):
                 'WHERE translation=? AND book=? AND chapter=? '
                 'ORDER BY verse, n', (tid, b, ch)).fetchall()))
     except Exception:
+        _log.exception('footnotes of %s %s failed in %s', book, chapter, module_name)
         return {}
     out: dict[Any, Any] = {}
     for v, n, t, body in rows:
@@ -551,6 +560,7 @@ def module_has_footnotes(module_name):
             'SELECT 1 FROM notes WHERE translation=? LIMIT 1',
             (_tid(module_name),)).fetchone() is not None
     except Exception:
+        _log.exception('footnote probe failed for %s', module_name)
         return False
 
 
@@ -605,6 +615,7 @@ def catalog_entries():
         with open(_CAT, newline='', encoding='utf-8-sig') as f:
             return list(csv.DictReader(f))
     except Exception:
+        _log.exception('could not read the eBible catalogue')
         return []
 
 class TooFewVerses(RuntimeError):

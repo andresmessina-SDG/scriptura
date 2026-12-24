@@ -1154,6 +1154,7 @@ class LexiconPanel(Gtk.Box):
         try:
             text_lbl.set_markup(markup)
         except Exception:
+            _log.exception('word study verse not set as markup')
             text_lbl.set_text(_TAG_STRIP_RE.sub('', markup))
         card.append(ref_lbl)
         card.append(text_lbl)

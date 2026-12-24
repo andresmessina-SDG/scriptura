@@ -17,6 +17,7 @@ mark is an entry in that list rather than another branch inside
 Nothing here imports `pane` — the paint layer is a leaf, which is what
 keeps `pane` free to import it at module level.
 """
+import logging
 from typing import Any
 
 import gi
@@ -26,6 +27,8 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gdk, GLib, Gsk, Graphene, Pango
 
 from gtk_utils import iter_at_location
+
+_log = logging.getLogger('scriptura.pane')
 
 
 def _visible_lines(view, vr):
@@ -320,6 +323,7 @@ class BibleTextView(Gtk.TextView):
     #: the painter walks a line character by character, and each step's
     #: right edge is the next step's left.
     _cursor_memo: dict[Any, Any] | None = None
+    _paint_failed = False
 
     def _find_hidden(self):
         table = self.get_buffer().get_tag_table()
@@ -359,6 +363,9 @@ class BibleTextView(Gtk.TextView):
             try:
                 self._draw_highlights(snapshot)
             except Exception:
+                if not self._paint_failed:       # once, not at every frame
+                    self._paint_failed = True
+                    _log.exception('painting failed')
                 pass  # never let a paint glitch blank the reading view
             finally:
                 self._cursor_memo = None
@@ -366,7 +373,9 @@ class BibleTextView(Gtk.TextView):
             try:
                 self._draw_above(snapshot)
             except Exception:
-                pass
+                if not self._paint_failed:       # once, not at every frame
+                    self._paint_failed = True
+                    _log.exception('painting failed')
 
     def _draw_above(self, snapshot):
         """The decorations that paint over the text rather than under it."""

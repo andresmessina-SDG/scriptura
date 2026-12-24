@@ -1,5 +1,6 @@
 import csv
 import io
+import logging
 import os
 import pickle
 import threading
@@ -8,6 +9,8 @@ import zipfile
 
 import paths
 from i18n import _
+
+_log = logging.getLogger('scriptura.open_data')
 
 # Resolved at import time; paths.open_data_dir() also handles one-shot
 # migration of individual files from the legacy `data/` subdirectory.
@@ -135,7 +138,7 @@ def _read_parsed_cache(src_path):
         if sig == _file_signature(src_path):
             return data
     except Exception:
-        pass
+        _log.exception('unreadable cache, parsing %s again', src_path)
     return None
 
 
@@ -149,7 +152,7 @@ def _write_parsed_cache(src_path, data):
                         protocol=pickle.HIGHEST_PROTOCOL)
         os.replace(tmp, cache_path)
     except Exception:
-        pass
+        _log.exception('cache not written for %s', src_path)
 
 
 # ── Cross-references ──────────────────────────────────────────────────────────
@@ -464,7 +467,7 @@ def download_source(source_id, on_progress=None):
                 try:
                     on_progress(done, total)
                 except Exception:
-                    pass
+                    _log.exception('progress callback failed')
 
     # Write through a sibling .tmp, then os.replace — a killed download leaves
     # the original (or nothing) instead of a truncated file that has_*() would

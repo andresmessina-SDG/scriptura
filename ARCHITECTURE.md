@@ -787,6 +787,11 @@ informational events like the legacy-file migrations in `paths.py`.
 There are no `_log.debug()` sites yet; they're available when a tricky
 bug needs them.
 
+An `except Exception` that falls back logs what it caught. Where the
+errors are known, name them instead (`OSError`, `sqlite3.Error`). In a
+loop over verses keep the error and log once after it; in a draw, once
+per widget. `tests/test_silent_excepts.py` lists the few that stay quiet.
+
 To debug a user report: `SCRIPTURA_LOG_LEVEL=DEBUG python3 main.py`.
 The Flatpak install writes the same stream to the journal — viewable
 with `journalctl --user -f` while the app runs.

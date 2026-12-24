@@ -18,6 +18,7 @@ action, key-controller, PresentView callback, and OverlayManager hook is
 untouched. Imported lazily in BibleWindow.__init__ for the same BOOKS
 load-order reason as the other controllers.
 """
+import logging
 import re
 import gi
 gi.require_version('Gtk', '4.0')
@@ -29,6 +30,8 @@ import tasks
 from a11y import set_accessible_label
 import window
 from i18n import _, book_label
+
+_log = logging.getLogger('scriptura.present')
 
 _TAG_STRIP_RE = re.compile(r'<[^>]+>')
 
@@ -262,6 +265,8 @@ class PresentController:
             try:
                 verses = self._load_chapter_verses(module, book, chapter)
             except Exception:
+                _log.exception('%s %s %s not loaded for the screen',
+                               module, book, chapter)
                 verses = []
             translation = module_labels.display_name(module)
             secondary = None
@@ -269,6 +274,8 @@ class PresentController:
                 try:
                     verses_b = self._load_chapter_verses(module_b, book, chapter)
                 except Exception:
+                    _log.exception('%s %s %s not loaded for the screen',
+                                   module_b, book, chapter)
                     verses_b = []
                 # Only offer the second column where it actually has this
                 # chapter — otherwise this chapter degrades cleanly to single.
