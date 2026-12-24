@@ -14,6 +14,8 @@ import html as _html
 import re
 from typing import Callable, NamedTuple
 
+import crossref_sources
+
 # Inline <title> kinds that are not section headings, mirroring the rule
 # sword_bridge applies to the attribute-sourced ones: parallel-passage
 # cross references and canonical Psalm superscriptions would both read as
@@ -191,9 +193,11 @@ def _plain_breaks(source: str) -> str:
     return ''.join(out)
 
 
-def typeset(source: str, lang: str = '', headings: bool = True) -> Note:
-    """Read one note. Lines are joined by a newline and paragraphs by a blank
-    line; the first run starts the text and the last one ends it."""
+def typeset(source: str, lang: str = '', headings: bool = True,
+            place: tuple[str, int] | None = None) -> Note:
+    """Read one note, on a verse of `place` (book, chapter). Lines are joined
+    by a newline and paragraphs by a blank line; the first run starts the text
+    and the last one ends it."""
     source = str(source)
     if not source.isprintable():
         source = _OLD_BYTE.sub(_old_byte, _JUNK.sub('', source))
@@ -214,6 +218,7 @@ def typeset(source: str, lang: str = '', headings: bool = True) -> Note:
     gap = 0            # newlines owed before the next line
     title = ''         # the heading element being read
     after_title = False
+    in_refs = False    # inside <scripRef>, which may print several
 
     def end_line(newlines: int) -> None:
         nonlocal line, gap, after_title
@@ -245,7 +250,15 @@ def typeset(source: str, lang: str = '', headings: bool = True) -> Note:
                 if title:
                     styles += ('title',)
                 ref = next((r for _n, _s, r in reversed(open_) if r), '')
-                line.add(Run(_html.unescape(part), styles, ref))
+                text = _html.unescape(part)
+                at = 0
+                if in_refs:
+                    for start, end, osis in crossref_sources.find_refs(
+                            text, place):
+                        line.add(Run(text[at:start], styles))
+                        line.add(Run(text[start:end], styles, osis))
+                        at = end
+                line.add(Run(text[at:], styles, ref))
             continue
         closing, name = bool(m.group(1)), m.group(2).lower()
         attrs = dict(_ATTR.findall(part))
@@ -269,6 +282,8 @@ def typeset(source: str, lang: str = '', headings: bool = True) -> Note:
             line.add(Run(' '))
         elif name == 'note' and not closing and 'swordFootnote' in attrs:
             line.add(Run('', note=attrs['swordFootnote']))
+        elif name == 'scripref':
+            in_refs = not closing and not part.endswith('/>')
         elif name in _STYLED and not part.endswith('/>'):
             if closing:
                 for i in range(len(open_) - 1, -1, -1):

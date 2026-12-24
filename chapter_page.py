@@ -186,8 +186,8 @@ def group_commentary_verses(verses: Verses) -> list[tuple[int, int, str]]:
     return groups
 
 
-def commentary_page(verses: Verses, look: Look, notes: Notes,
-                    lang: str) -> list[Block]:
+def commentary_page(verses: Verses, look: Look, notes: Notes, lang: str,
+                    place: tuple[str, int] | None = None) -> list[Block]:
     blocks: list[Block] = []
     inks = theme_ink(look.dark)
     letter = 0
@@ -204,7 +204,7 @@ def commentary_page(verses: Verses, look: Look, notes: Notes,
             letter += 1
             return str(_fn_label(letter - 1))
 
-        note = commentary_text.typeset(html, lang, look.headings)
+        note = commentary_text.typeset(html, lang, look.headings, place)
         # Clarke and MHCC print their own "Verses 1-10"; its numbers
         # win over ours, so the heading is said once and translated.
         first, last = note.verses or (start_v, end_v)

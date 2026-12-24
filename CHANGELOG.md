@@ -9,6 +9,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 ### Fixed
 - **Commentaries are set as paragraphs**: the blank gap under each verse heading is gone, paragraphs open flush, and half a line parts them, as in Bibles and books. A section heading sits on the paragraph it titles. Stray spaces before punctuation ("the Lord .") are closed, sentences the module runs together ("to death.2. But") are parted, and table cells no longer join. "Verse 1" above each note now follows the interface language.
 - **Letters and line ends in some commentaries**: the Dutch Kanttekeningen, Robertson's Word Pictures, the Treasury of David and Luther show their accented letters, quote marks and dashes ("Israël") where a box stood. The Fourfold Gospel no longer breaks its lines in the middle of a sentence.
+- **References in six more commentaries open the passage**: in Barnes, the Treasury of Scripture Knowledge, the Dutch Kanttekeningen, the People's New Testament, the Geneva notes and the Family Bible Notes a verse reference was plain text. Each is now a link, as in the others.
 
 ## [1.14.1] — 2026-12-17
 

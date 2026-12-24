@@ -1,7 +1,8 @@
 """How a commentary's markup becomes paragraphs (commentary_text.py).
 
 The fixtures are shortened from the installed modules: Catena Aurea, Matthew
-Henry, Calvin, Clarke, Abbott and the Treasury of Scripture Knowledge.
+Henry, Calvin, Clarke, Abbott and the Treasury of Scripture Knowledge, and
+for <scripRef> Barnes and the others that write their references so.
 """
 
 import pytest
@@ -91,6 +92,47 @@ def test_line_breaks_stay_lines_and_doubled_ones_part_paragraphs():
     assert text('<br />being.<br /><scripRef>Mt 26:6</scripRef><br /><br />'
                 'of ointment.\n <br />more') == (
         'being.\nMt 26:6\n\nof ointment.\nmore')
+
+
+def links(source, **kw):
+    return [(run.text, run.ref) for run in typeset(source, **kw).runs if run.ref]
+
+
+def test_each_reference_in_a_scripref_is_its_own_link():
+    # Barnes, the Dutch Kanttekeningen, PNT, Family and Geneva.
+    assert links('See <scripRef passage="Php 2: 8, 9, Heb 2: 9,10">'
+                 'Php 2: 8, 9, Heb 2: 9,10</scripRef>.') == [
+        ('Php 2: 8, 9', 'Phil.2.8'), ('Heb 2: 9,10', 'Heb.2.9')]
+    assert links('<scripRef>Joh 10.28 17.12 1Pe 1.5</scripRef>') == [
+        ('Joh 10.28', 'John.10.28'), ('17.12', 'John.17.12'),
+        ('1Pe 1.5', '1Pet.1.5')]
+    assert links('<scripRef>Lu 22:19-21 1Co 11:23-25</scripRef>') == [
+        ('Lu 22:19-21', 'Luke.22.19'), ('1Co 11:23-25', '1Cor.11.23')]
+    assert links('<scripRef>Ps 33.9 , 3 Heb 4.1</scripRef>') == [
+        ('Ps 33.9, 3', 'Ps.33.9'), ('Heb 4.1', 'Heb.4.1')]
+
+
+def test_a_scripref_keeps_its_words_and_its_odd_forms():
+    source = '<scripRef>Mt 23:7 Son of God; 1Timm 4:14; Jude 14; Rom 1</scripRef>'
+    assert text(source) == 'Mt 23:7 Son of God; 1Timm 4:14; Jude 14; Rom 1'
+    assert links(source) == [
+        ('Mt 23:7', 'Matt.23.7'), ('1Timm 4:14', '1Tim.4.14'),
+        ('Jude 14', 'Jude.1.14'), ('Rom 1', 'Rom.1.1')]
+    # No book to be sure of: plain text, not a guess.
+    assert links('<scripRef>20:18</scripRef>') == []
+    assert links('<scripRef>Xyz 4:5; 6:7</scripRef>') == []
+
+
+def test_a_number_with_no_book_counts_from_the_notes_own_place():
+    # The Treasury of Scripture Knowledge, on Genesis 17.
+    here = {'place': ('Genesis', 17)}
+    assert links('<scripRef>15; 32:28; Nu 13:16; 14:2; 9</scripRef>',
+                 **here) == [
+        ('15', 'Gen.17.15'), ('32:28', 'Gen.32.28'),
+        ('Nu 13:16', 'Num.13.16'), ('14:2', 'Num.14.2')]
+    assert links('<scripRef>11,26-28</scripRef>', **here) == [
+        ('11', 'Gen.17.11'), ('26-28', 'Gen.17.26')]
+    assert links('<scripRef>1 van mijn</scripRef>', **here) == []
 
 
 def test_empty_paragraphs_leave_nothing_behind():

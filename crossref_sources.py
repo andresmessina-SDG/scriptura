@@ -154,6 +154,63 @@ def _parse_cross_ref_text(text: str) -> list[Any]:
     return refs
 
 
+# One printed reference: a book, or none when it carries on in the last book
+# named, then "4", "4:5", "4.5", "4:5-7" or "4:5,6,9". A number that opens a
+# book's name ("5:7,8 1Pe 1:23") is not taken as a chapter or a verse.
+_PRINTED_REF = re.compile(
+    r'(?:((?:[1-3] ?)?[^\W\d_]+)\.?\s*)?(?<![\d:.])(\d+)(?![^\W_])'
+    r'(?:[:.]\s?(\d+)(?:\s*[-–]\s*\d+(?:[:.]\d+)?'
+    r'|\s*,\s*\d+(?![^\W_]|[:.]\d))*'
+    r'|\s*[-–]\s*\d+(?![^\W_]|[:.]\d))?')
+_FULL_NAMES = {book.replace(' ', '').lower(): book
+               for book in sword_bridge._ALL_BOOKS}
+# Short forms that only the commentaries print.
+_COMMENTARY_ABBREVS = {
+    'he': 'Hebrews', 'ti': 'Titus',
+    '1joh': '1 John', '2joh': '2 John', '3joh': '3 John',
+}
+_OSIS_OF = {book: osis for osis, book in sword_bridge._OSIS_BOOKS.items()}
+_ONE_CHAPTER = frozenset({'Obadiah', 'Philemon', '2 John', '3 John', 'Jude'})
+
+
+def _printed_book(name: str) -> str | None:
+    key = name.replace(' ', '').lower()
+    # Barnes doubles the last letter of some: 1Timm, Gall, Romm, Hoss.
+    for k in (key, key[:-1] if key[-1:] == key[-2:-1] else ''):
+        book = (_CROSS_REF_ABBREVS.get(k) or _COMMENTARY_ABBREVS.get(k)
+                or _FULL_NAMES.get(k))
+        if book:
+            return book
+    return None
+
+
+def find_refs(text: str, place: tuple[str, int] | None = None,
+              ) -> list[tuple[int, int, str]]:
+    """Where `text` prints a reference: (start, end, OSIS reference). A range
+    or a list of verses is one reference, to its first verse. `place` is the
+    book and chapter `text` comments on: until it names another, "4:5" is in
+    that book and "7" is a verse of that chapter."""
+    out: list[tuple[int, int, str]] = []
+    book, here = place if place and place[0] in _OSIS_OF else (None, 0)
+    for m in _PRINTED_REF.finditer(text):
+        name, chapter, verse = m.groups()
+        if name:
+            book, here = _printed_book(name), 0
+        elif verse is not None:
+            here = 0
+        elif here and not text[m.end():].lstrip()[:1].isalpha():
+            chapter, verse = str(here), chapter
+        else:
+            continue           # a lone number: nothing says what it counts
+        if book is None:
+            continue
+        if verse is None:
+            chapter, verse = (('1', chapter) if book in _ONE_CHAPTER
+                              else (chapter, '1'))
+        out.append((m.start(), m.end(), f'{_OSIS_OF[book]}.{chapter}.{verse}'))
+    return out
+
+
 # ── Thompson chain references ────────────────────────────────────────────────
 #
 # CrossWire's TCR module holds Thompson's 1934 chain topics: each entry a
