@@ -79,7 +79,7 @@ def test_mixed_blob_keeps_only_the_heading():
 # Enabling SWORD's Headings option for the Bible feature also makes
 # commentaries emit their own titles inline, carrying a type attribute.
 
-from pane import _html_to_markup
+from page_markup import _html_to_markup
 
 
 def test_typed_inline_title_becomes_a_heading():
@@ -135,5 +135,5 @@ def test_attributed_h_tag_counts_as_an_inline_title():
     # The heading toggle asks this before deciding it may restyle the
     # chapter instead of rebuilding it; a heading it cannot see is one the
     # shared tag cannot hide.
-    from pane import _renders_inline_title
+    from page_markup import _renders_inline_title
     assert _renders_inline_title('<h3 style="text-align:center">X</h3>')

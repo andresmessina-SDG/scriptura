@@ -529,7 +529,7 @@ def test_the_title_is_smaller_over_the_melody(win):
 
 
 def test_the_gold_is_the_drop_caps_and_the_inks_in_high_contrast(win, monkeypatch):
-    from pane import DROPCAP_GOLD_DARK, DROPCAP_GOLD_LIGHT
+    from inks import DROPCAP_GOLD_DARK, DROPCAP_GOLD_LIGHT
     def gold(hexed):
         c = Gdk.RGBA()
         c.parse(hexed)

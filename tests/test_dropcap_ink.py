@@ -19,9 +19,11 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk  # noqa: E402
 
 import pane as pane_mod  # noqa: E402
-from pane import (BiblePane, _DROPCAP_SPAN, _dropcap_index,  # noqa: E402
-                  _dropcap_split, _plain_len, _substitute_footnote_markers,
-                  dropcap_color_hex)
+from inks import dropcap_color_hex  # noqa: E402
+from page_markup import (  # noqa: E402
+    _DROPCAP_SPAN, _dropcap_index, _dropcap_split, _plain_len,
+    _substitute_footnote_markers)
+from pane import BiblePane  # noqa: E402
 
 
 class Pane:

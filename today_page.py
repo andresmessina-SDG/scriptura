@@ -34,7 +34,7 @@ from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk, Adw, Pango, PangoCairo
 # a reading face the picker offers, and one people choose — does not: at 19px
 # the acute takes 13px of its own, wider than the letter it belongs to, so
 # «Све́тлую» draws as "Све ́тлую" with the mark stranded after the vowel. The
-# reading pane already guards Greek and Hebrew this way (pane._GREEK_FONT);
+# reading pane already guards Greek and Hebrew this way (page_markup._GREEK_FONT);
 # the Today epigraph takes the reader's chosen family too, and until the
 # Orthodox tradition began carrying Church Slavonic there was nothing
 # accented for it to render.
@@ -1924,7 +1924,7 @@ class TodayView(Gtk.Box):
     def set_appearance(self, appearance: dict) -> None:
         """Mirror the reading pane's paper / ink / serif (already
         evening-blended by the caller — see pane.reading_appearance)."""
-        from pane import is_dark_paper
+        from inks import is_dark_paper
         self._rubric = (_RUBRIC_DARK if is_dark_paper(appearance['surface'])
                         else _RUBRIC_LIGHT)
         self._css.load_from_data((

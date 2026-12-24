@@ -46,7 +46,7 @@ def main() -> int:
     import open_data
     import verse_articles
     import sword_bridge
-    from pane import _html_to_markup
+    from page_markup import _html_to_markup
 
     name = re.search(r'^\[(.+)\]', open(os.path.join(sword, conf),
                                          encoding='utf-8').read(), re.M).group(1)

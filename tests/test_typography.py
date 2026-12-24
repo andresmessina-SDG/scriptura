@@ -3,8 +3,9 @@
 transforms, and the quiet section-heading treatment. All pure string
 work — no widget tree needed."""
 
-from pane import (_html_to_markup, _normalize_divine, _poetry_tokens,
-                  _resolve_poetry_markup, _smallcap_divine_literals)
+from page_markup import (
+    _html_to_markup, _normalize_divine, _poetry_tokens,
+    _resolve_poetry_markup, _smallcap_divine_literals)
 
 
 def _state(open_level=None, at_ls=True):
@@ -231,7 +232,7 @@ def test_dropcap_steps_over_a_leading_footnote_token():
     sits ahead of the first word. Capping the "F" inside it split the token so
     it could never become a marker: the reader saw a literal `[[FN_1]]` and the
     note behind it was unreachable."""
-    from pane import _dropcap_split
+    from page_markup import _dropcap_split
     assert _dropcap_split('[[FN_1]]Al maestro de coro.') == (
         '[[FN_1]]', 'A', 'l maestro de coro.')
 
@@ -240,7 +241,8 @@ def test_a_capped_verse_still_yields_its_marker():
     """The whole round trip: token ahead of the text, drop cap applied, then
     substitution. The cap lands on the verse's own first letter and the token
     still becomes a marker."""
-    from pane import _DROPCAP_SPAN, _dropcap_split, _substitute_footnote_markers
+    from page_markup import (
+        _DROPCAP_SPAN, _dropcap_split, _substitute_footnote_markers)
     before, letter, after = _dropcap_split('[[FN_1]]Al maestro de coro.')
     capped = f'{before}{_DROPCAP_SPAN}{letter}</span>{after}'
     out, markers, nxt = _substitute_footnote_markers(
@@ -252,5 +254,5 @@ def test_a_capped_verse_still_yields_its_marker():
 
 def test_a_token_with_no_closing_brackets_loses_the_cap_quietly():
     """A lost cap is a cosmetic miss; capping into a malformed token is not."""
-    from pane import _dropcap_split
+    from page_markup import _dropcap_split
     assert _dropcap_split('[[FN_1 Al maestro') is None

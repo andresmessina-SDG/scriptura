@@ -23,7 +23,7 @@ have to. Two things about that data decide the shape of this build:
     lemma's own first gloss.
 
 Entries are emitted with <b>, <i> and <br /> only: the peek renders them
-through `pane._html_to_markup`, which keeps the first two, turns <br> into a
+through `page_markup._html_to_markup`, which keeps the first two, turns <br> into a
 newline, and strips every other tag while keeping its content. The break has
 to be a tag rather than a newline because imp2ld joins the lines of an IMP
 entry — a body written with \n arrives as one unbroken wall of text.

@@ -12,6 +12,7 @@ audio_surfaces.py
 bible_family.py
 catena_bridge.py
 catena_reader.py
+chapter_page.py
 church_year.py
 content.py
 creeds.py

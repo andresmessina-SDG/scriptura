@@ -413,7 +413,7 @@ class GenbookReader:
         pane = self._pane
         if module != pane.module or not pane._is_genbook:
             return GLib.SOURCE_REMOVE
-        from pane import theme_ink
+        from inks import theme_ink
         self._displayed_entry = self._displayed_module = None
         dark = Adw.StyleManager.get_default().get_dark()
         inks = theme_ink(dark)

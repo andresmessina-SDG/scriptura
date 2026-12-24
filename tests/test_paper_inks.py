@@ -7,8 +7,9 @@ paper, and high contrast asks 7:1.
 """
 import pytest
 
-from pane import (HIGH_CONTRAST, SMALL_TEXT_CONTRAST, auto_reading_ink,
-                  contrast_ratio, is_dark_paper, paper_inks, theme_ink)
+from inks import (
+    HIGH_CONTRAST, SMALL_TEXT_CONTRAST, auto_reading_ink, contrast_ratio,
+    is_dark_paper, paper_inks, theme_ink)
 
 PAPERS = ['#f7f4ee', '#fbfbfb', '#f8f1e3', '#dce8d0',   # the light presets
           '#1e1e1e', '#2a2622', '#000000',              # the dark presets

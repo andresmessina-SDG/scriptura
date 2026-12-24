@@ -32,7 +32,7 @@ from i18n import _, ngettext
 def _html_to_markup(html, dark):
     # The reading view's converter. Imported at call time: pane.py imports
     # this module, so importing it back at the top would be a cycle.
-    from pane import _html_to_markup as convert
+    from page_markup import _html_to_markup as convert
     return convert(html, dark)
 
 

@@ -89,6 +89,9 @@ scriptura/
 +-- genbook_reader.py     # GenbookReader — Generic Books (TreeKey) subsystem extracted from pane.py
 +-- book_search.py        # Cancellable literal search across a general book's entries
 +-- book_notes.py         # Common Weal endnotes / legacy inline notes → markers + note bodies
++-- chapter_page.py       # A chapter worked out as a list of Blocks before anything is drawn (no widgets)
++-- page_markup.py        # A verse's source markup → Pango markup: tags, footnote letters, poetry, drop cap
++-- inks.py               # Paper and ink colours and their contrast; theme_ink
 +-- commentary_text.py    # A commentary note's markup → tidied paragraphs, links and note markers (no GTK)
 +-- catena_reader.py      # CatenaReader — verse-synced commentary card view (pane subsystem)
 +-- imagery_reader.py     # ImageryReader — Art/Where tabs, traditions expander, zoom viewer
@@ -178,7 +181,13 @@ If you're grepping for the main application class and expected
 
 ### Rendering pipeline
 
-- `_html_to_markup(html, dark, strip=True)` — converts SWORD `renderText()`
+- `_display` runs in steps: `_clear_page`, `_show_unreadable` (empty chapter
+  or wrong cipher key), `_work_out_page`, `_insert_page`, `_land_on_page`,
+  `_finish_page`. `_work_out_page` asks `chapter_page.bible_page` or
+  `commentary_page` for `Block`s and adds what the stores and reference
+  tables know of each verse; only `_insert_page` onward touches the buffer.
+
+- `page_markup._html_to_markup(html, dark, strip=True)` — converts SWORD `renderText()`
   output to Pango markup. Pipeline: map known tags to placeholder tokens →
   strip remaining HTML → `GLib.markup_escape_text()` → swap tokens back to
   Pango spans. Annotation styling (highlight/underline/note) is **not** baked
@@ -395,7 +404,7 @@ code or window.py pane sizing.
   `_on_modules_changed`. Pipeline: both backends leave an empty
   `<note swordFootnote="N"/>` anchor per note (SWORD bodies live in
   entry attributes, eBible bodies in the `notes` table — see each
-  bridge's `chapter_footnotes`); `_display` swaps anchors to `[[FN_n]]`
+  bridge's `chapter_footnotes`); `bible_page` swaps anchors to `[[FN_n]]`
   tokens before `_html_to_markup` (markers-off = the generic strip
   removing them, i.e. the pre-feature rendering), then
   `_substitute_footnote_markers` turns tokens into styled labels on the

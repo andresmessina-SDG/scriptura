@@ -404,7 +404,7 @@ class CrossRefPanel(Gtk.Box):
             tv.set_bottom_margin(14)
             tv.set_pixels_below_lines(3)
             tv.set_pixels_inside_wrap(3)
-            from pane import _html_to_markup
+            from page_markup import _html_to_markup
             from pane_peek import _strip_leading_headword
             html = _strip_leading_headword(raw or '', title)
             buf = tv.get_buffer()

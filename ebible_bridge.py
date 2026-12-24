@@ -806,7 +806,7 @@ def _word_tag(m):
 def _apply_char(text):
     """
     Convert USFM inline character markers to SWORD-compatible HTML understood
-    by pane._html_to_markup():
+    by page_markup._html_to_markup():
       \\wj...\\wj*   → <q who="Jesus">...</q>      (red letter)
       \\add...\\add* → <transChange type="added">   (italic translator addition)
       \\em/\\it      → <i>...</i>
@@ -850,7 +850,7 @@ def _apply_char(text):
 
 def _note_body(inner):
     """One \\f…\\f* note's internals → body HTML in the dialect
-    _apply_char emits (pane._html_to_markup renders it in the peek):
+    _apply_char emits (page_markup._html_to_markup renders it in the peek):
     \\fr origin reference → bold, quoted/keyword text (\\fq \\fqa \\fk
     \\fl) → italic, \\ft and untagged text → plain. Footnote content
     markers are usually unpaired — each runs to the next marker — so
@@ -881,7 +881,7 @@ def _parse_usfm(content):
       {(book, chapter, verse): html_text},
       {(book, chapter, verse): [(n, type, body_html), …]}   (footnotes)
 
-    Output html_text is compatible with pane._html_to_markup():
+    Output html_text is compatible with page_markup._html_to_markup():
       • Red-letter words in <q who="Jesus">…</q>
       • Translator additions in <transChange type="added">…</transChange>
       • Section / psalm headings in <title>…</title> prepended to first verse
