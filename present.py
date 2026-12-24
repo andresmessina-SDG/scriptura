@@ -14,7 +14,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gdk, GLib
 
-from pane import _html_to_markup, scripture_title_markup
+from page_markup import _html_to_markup, scripture_title_markup
 import ebible_bridge
 import present_paging
 import present_align

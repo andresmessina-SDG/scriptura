@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
 import build_classics as bc  # noqa: E402
 
 from genbook_reader import _BIBLE_REF  # noqa: E402
-from pane import _html_to_markup  # noqa: E402
+from page_markup import _html_to_markup  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

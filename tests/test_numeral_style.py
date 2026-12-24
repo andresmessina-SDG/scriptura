@@ -14,7 +14,8 @@ import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from pane import BiblePane, _numeral_features  # noqa: E402
+from page_markup import _numeral_features  # noqa: E402
+from pane import BiblePane  # noqa: E402
 
 
 class Pane:

@@ -11,7 +11,7 @@ that lost its period.
 import re
 
 from genbook_reader import _split_synopsis
-from pane import _HEBREW_RUN, _html_to_markup
+from page_markup import _HEBREW_RUN, _html_to_markup
 
 
 def test_installed_owen_summary_is_separated_without_guessing_other_books():
@@ -38,7 +38,8 @@ def test_summary_links_and_body_alignment_survive_the_page_layout():
     if Gdk.Display.get_default() is None:
         pytest.skip('builds a reading view; no display here')
     from genbook_reader import GenbookReader
-    from pane import BiblePane, theme_ink
+    from inks import theme_ink
+    from pane import BiblePane
     buf = Gtk.TextBuffer()
     view = Gtk.TextView(buffer=buf, justification=Gtk.Justification.FILL)
     pane = types.SimpleNamespace(

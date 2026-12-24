@@ -86,7 +86,7 @@ def test_bad_cipher_ratio_boundary():
 
 # ── footnote marker labels ────────────────────────────────────────────────────
 
-from pane import _fn_label, _substitute_footnote_markers
+from page_markup import _fn_label, _substitute_footnote_markers
 
 
 def test_fn_label_full_alphabet_including_q():

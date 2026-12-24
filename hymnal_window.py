@@ -1832,7 +1832,7 @@ class HymnalWindow(Adw.Window):
         high contrast, where what it marks is the ink's."""
         if not self._look or high_contrast():
             return None
-        from pane import DROPCAP_GOLD_DARK, DROPCAP_GOLD_LIGHT, is_dark_paper
+        from inks import DROPCAP_GOLD_DARK, DROPCAP_GOLD_LIGHT, is_dark_paper
         gold = Gdk.RGBA()
         gold.parse(DROPCAP_GOLD_DARK if is_dark_paper(self._look['surface'])
                    else DROPCAP_GOLD_LIGHT)

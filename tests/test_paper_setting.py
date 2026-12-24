@@ -6,7 +6,7 @@ was being built: the app would not open until the file was fixed.
 """
 import pytest
 
-from pane import auto_reading_ink, valid_paper
+from inks import auto_reading_ink, valid_paper
 
 
 @pytest.mark.parametrize('value', ['#f7f4ee', '#FBFBFB', '#000000'])

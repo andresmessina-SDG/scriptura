@@ -154,7 +154,7 @@ def _extract_segments(html):
 
 
 def _html_to_markup(html, dark):
-    """Pared-down version of pane._html_to_markup for the lexicon
+    """Pared-down version of page_markup._html_to_markup for the lexicon
     definition body. Lexicon entries have <i>/<b>/<sup>-style markup
     but never the SWORD red-letter or verse-highlight markers, so we
     don't need the placeholder-token dance."""

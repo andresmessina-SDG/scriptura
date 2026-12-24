@@ -98,7 +98,7 @@ def nearest_paper(surface: str | None) -> str:
         want = _rgb(surface)
     except (ValueError, IndexError):
         return CARD_PAPERS[0][1]
-    from pane import is_dark_paper          # lazy: pane is heavy
+    from inks import is_dark_paper  # lazy: pane is heavy
     if is_dark_paper(surface):
         return CARD_PAPERS[0][1]
     return min((p for _name, p in CARD_PAPERS),

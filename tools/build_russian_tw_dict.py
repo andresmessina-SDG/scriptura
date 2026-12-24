@@ -10,7 +10,7 @@ Spanish case nothing has to be mined out of Wiktionary: the prose is already
 written and already about the Bible.
 
 Entries carry <b>, <i> and <br /> only. The peek renders them through
-`pane._html_to_markup`, which keeps those and strips every other tag while
+`page_markup._html_to_markup`, which keeps those and strips every other tag while
 keeping its content — a `<reference osisRef=…>` would survive as plain text
 but never become a link, because that only happens on the commentary path.
 The break must be a tag: imp2ld joins an entry's lines, so a body written with

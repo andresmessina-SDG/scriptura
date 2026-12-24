@@ -59,8 +59,9 @@ def card_rows(module, book, chapter, verses, smallcaps=True,
     markup, and literal capitals (BSB, Webster) by the same inscription-aware
     rule. With it off, the card shows the name as the reading view does.
     """
-    from pane import (_DROPCAP_SPAN, _dropcap_split, _normalize_divine,
-                      _smallcap_divine_literals)
+    from page_markup import (
+        _DROPCAP_SPAN, _dropcap_split, _normalize_divine,
+        _smallcap_divine_literals)
     rows = []
     for verse, html in passage_export.passage_rows(module, book, chapter,
                                                    list(verses)):
@@ -330,7 +331,7 @@ class CardSheet:
         self._verses = list(verses)
         # Read once: the preview redraws on every choice, and the card must
         # carry the words the sheet opened on.
-        from pane import dropcap_color_hex
+        from inks import dropcap_color_hex
         self._rows = card_rows(
             self._module, self._book, self._chapter, self._verses,
             getattr(pane, '_smallcaps_divine', True),
@@ -464,7 +465,7 @@ class CardSheet:
             self._module, self._book, self._chapter, verses, localized=True)
 
     def _card_args(self):
-        from pane import auto_reading_ink
+        from inks import auto_reading_ink
         paper = self._paper()
         return dict(
             text=' '.join(text for _v, text in self._shown()).strip(),

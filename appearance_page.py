@@ -19,8 +19,9 @@ import settings  # noqa: E402
 from a11y import set_accessible_label  # noqa: E402
 from gtk_utils import free_when_closed  # noqa: E402
 from i18n import N_, _  # noqa: E402
-from pane import (DROPCAP_GOLD_DARK, DROPCAP_GOLD_LIGHT, auto_reading_ink,  # noqa: E402
-                  dropcap_color_hex, valid_paper)
+from inks import (  # noqa: E402
+    DROPCAP_GOLD_DARK, DROPCAP_GOLD_LIGHT, auto_reading_ink,
+    dropcap_color_hex, valid_paper)
 
 #: The bundled dyslexia-preference face. Its family name is also its Reserved
 #: Font Name under the OFL, so this string is the font, the settings value and

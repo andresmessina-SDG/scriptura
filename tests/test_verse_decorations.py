@@ -22,7 +22,8 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk  # noqa: E402
 
 from pane import (BiblePane, _VERSE_DECORATIONS,  # noqa: E402
-                  _VerseDecoration, _VerseRender)
+                  _VerseDecoration)
+from chapter_page import Block  # noqa: E402
 
 
 class Pane:
@@ -70,7 +71,7 @@ class Pane:
 def _loaded(pane, commentary=False):
     """A verse record with every decoration's condition satisfied."""
     pane._buffer.set_text('In the beginning God created')
-    r = _VerseRender(1, 1, '<w>In</w>', commentary)
+    r = Block(1, 1, '<w>In</w>', commentary)
     r.start_mark = pane._buffer.create_mark(
         None, pane._buffer.get_start_iter(), True)
     r.text_mark = pane._buffer.create_mark(
@@ -79,7 +80,7 @@ def _loaded(pane, commentary=False):
     r.has_artifact = True
     r.has_lineage = True
     r.has_creed = True
-    r.harmony_sid = '72'
+    r.harmony_sids = ('72',)
     r.cap_index = 0
     r.fn_markers = [(4, '1', 'a')]
     r.vnotes = {'1': ('t', 'body')}
@@ -151,11 +152,11 @@ def test_a_commentary_section_wears_only_its_anchor():
 def test_every_entry_but_the_anchor_excludes_commentaries():
     """Stated against the registry rather than a run, so a new entry that
     forgets the gate fails here even if nothing exercises it yet."""
-    r = _VerseRender(1, 1, '', is_commentary=True)
+    r = Block(1, 1, '', is_commentary=True)
     r.has_artifact = True
     r.has_lineage = True
     r.has_creed = True
-    r.harmony_sid = '72'
+    r.harmony_sids = ('72',)
     r.cap_index = 0
     r.fn_markers = [(0, '1', 'a')]
     r.poetry_lines = {0: 1}
@@ -170,7 +171,7 @@ def test_a_grouped_section_answers_to_every_verse_in_its_range():
     it has to land here."""
     p = Pane()
     p._buffer.set_text('The whole section text')
-    r = _VerseRender(3, 7, '', is_commentary=True)
+    r = Block(3, 7, '', is_commentary=True)
     r.start_mark = p._buffer.create_mark(
         None, p._buffer.get_start_iter(), True)
 
@@ -198,4 +199,4 @@ def test_an_unannotated_verse_is_skipped_not_cleared():
 
 def test_a_decoration_with_no_condition_is_always_on():
     d = _VerseDecoration('always', lambda p, r: None)
-    assert d.on(None, _VerseRender(1, 1, '', False)) is True
+    assert d.on(None, Block(1, 1, '', False)) is True

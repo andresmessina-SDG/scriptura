@@ -14,7 +14,8 @@ import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk  # noqa: E402
 
-from pane import BiblePane, _HEADING_TAG, _PARA_END_RE, _PARA_OPEN_RE  # noqa: E402
+from page_markup import _PARA_END_RE, _PARA_OPEN_RE  # noqa: E402
+from pane import BiblePane, _HEADING_TAG  # noqa: E402
 
 # Real rendered verses, trimmed: KJV Matthew 5:13 and 5:14, LEB 5:2,
 # SBLGNT 5:2, RusSynodalLIO 5:2, the KJV2006 eBible 5:13, LEB with a break

@@ -20,7 +20,8 @@ gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gtk  # noqa: E402
 
 import pane as pane_mod  # noqa: E402
-from pane import BiblePane, theme_ink  # noqa: E402
+from inks import theme_ink  # noqa: E402
+from pane import BiblePane  # noqa: E402
 
 
 def _force_theme(monkeypatch, dark):
@@ -48,7 +49,7 @@ class Pane:
 
     def _paper_ink(self, dark):
         # The theme's default paper, where the derived inks are theme_ink's.
-        return pane_mod.theme_ink(dark)
+        return theme_ink(dark)
 
 
 def colour_at(buf, offset):
