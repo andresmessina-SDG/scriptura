@@ -432,6 +432,22 @@ def verse_count_in(module_name: str | None, book: str, chapter: int) -> int:
                        None if book in _ALL_BOOKS else module_name)
 
 
+# The Fourfold Gospel keeps the codes of the program it was typed for: a
+# reference is #Mr 14:3| or \\#Mr 14:3\, a Greek word \~hggike\~.
+_CODED_REF_RE = re.compile(
+    r'\\*# ?((?:[1-3]?[A-Za-z]+ )?\d+:\d[^#|\\<\n]*)(?:[|\\]|(?=<))')
+_CODED_GREEK_RE = re.compile(r'\\~([^~\\\n]+)\\~')
+
+
+def codes_to_tags(html: str) -> str:
+    """The Fourfold Gospel's own codes as the tags other modules use."""
+    if '#' in html:
+        html = _CODED_REF_RE.sub(r'<scripRef>\1</scripRef>', html)
+    if '\\~' in html:
+        html = _CODED_GREEK_RE.sub(r'<i>\1</i>', html)
+    return html
+
+
 def plain_text(html: object) -> str:
     """Rendered verse markup → the words alone.
 
@@ -454,7 +470,8 @@ def plain_text(html: object) -> str:
     """
     # Decode after stripping tags: escaped angle brackets belong to the
     # text and must survive copying, card rendering and plain-text export.
-    text = html_mod.unescape(re.sub(r'<[^>]+>', ' ', str(html or '')))
+    text = html_mod.unescape(
+        re.sub(r'<[^>]+>', ' ', codes_to_tags(str(html or ''))))
     text = re.sub(r'\s+', ' ', text)
     text = re.sub(r'\s+([,.;:!?’”)])', r'\1', text)
     return re.sub(r'([“‘(¿¡])\s+', r'\1', text).strip()

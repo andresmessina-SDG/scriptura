@@ -7,6 +7,7 @@ for <scripRef> Barnes and the others that write their references so.
 
 import pytest
 
+import sword_bridge
 from commentary_text import paint, typeset
 
 INKS = {'_ink_muted': '#808080', '_ink_link': '#5a7fa3',
@@ -218,3 +219,27 @@ def test_markup_parses_and_says_what_the_text_says():
                '<title>T</title>')
     assert Pango.parse_markup(got.markup, -1, '\0')[2] == got.text
     assert got.text == 'a <b> & c d 2 e\n\nT'
+
+
+# The Fourfold Gospel, as installed.
+CODED = (' <FU>#Mr 4:25|<Fu>\n \n    <FB>He that hath.<Fb> Compare\n'
+         ' <FU>#Joh 1:1,14 5:19|<Fu>, "\\~hggike\\~", in \\\\#Lu 15:1,2\\-the\n'
+         ' Pharisees.')
+
+
+def test_the_fourfold_gospels_codes_are_read_not_printed():
+    assert text(CODED) == ('Mr 4:25\n\nHe that hath. Compare\nJoh 1:1,14 5:19, '
+                           '"hggike", in Lu 15:1,2-the\nPharisees.')
+    assert links(CODED) == [
+        ('Mr 4:25', 'Mark.4.25'), ('Joh 1:1,14', 'John.1.1'),
+        ('5:19', 'John.5.19'), ('Lu 15:1,2', 'Luke.15.1')]
+    assert [run.text for run in typeset(CODED).runs if 'i' in run.styles] == [
+        'hggike']
+
+
+def test_copied_text_has_no_codes_and_keeps_other_signs():
+    copied = sword_bridge.plain_text(CODED)
+    assert not set('#|~\\') & set(copied)
+    assert 'Joh 1:1,14 5:19' in copied
+    for own in ('hymn #12| tune', 'the #1<b>x</b>', 'A | B', 'C:\\~x'):
+        assert sword_bridge.codes_to_tags(own) == own
