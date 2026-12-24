@@ -110,6 +110,29 @@ def test_plain_text_keeps_its_own_newlines():
     assert text('one\ntwo\n\nthree') == 'one\ntwo\n\nthree'
 
 
+def test_plain_text_wrapped_at_a_fixed_width_flows():
+    # The Fourfold Gospel: its paragraphs are indented, its wraps are not.
+    assert text('    <FB>And Jacob begat Judah and his brethren.<Fb> Mentioned '
+                'here because they\n were the heads of the tribes for whom '
+                'especially Matthew wrote his\n Gospel.\n \n (TFG 5)') == (
+        'And Jacob begat Judah and his brethren. Mentioned here because they '
+        'were the heads of the tribes for whom especially Matthew wrote his '
+        'Gospel.\n\n(TFG 5)')
+    # The Darby notes: each line is an entry of its own, and indented.
+    entry = "10:12  down (d-10)  Or 'set himself down for good,' as in ch. 1.3,"
+    assert len(entry) > 60
+    assert text(entry + '\n  perpetuity (e-12)  See Note b.').count('\n') == 1
+
+
+def test_letters_from_an_old_code_page_are_read():
+    assert text('Isra\x89l, \x82\x82n, v\x95\x95r, kler\x93n') == (
+        'Israël, één, vòòr, klerôn')
+    assert text('interdi\x97 noctu') == 'interdiù noctu'
+    # Windows bytes, in Luther: never after a letter.
+    assert text('to say: \x93God') == 'to say: “God'
+    assert text('no power,\x97treasures') == 'no power,—treasures'
+
+
 def test_links_and_notes_land_on_their_words():
     got = page('<p> See <reference osisRef="Acts.17.24">Acts xvii. 24 '
                '</reference> , &amp; on<note n="a" swordFootnote="1"></note> .'
