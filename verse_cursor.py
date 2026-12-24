@@ -29,6 +29,8 @@ may need to bring a verse into view, and that must go through the pane's own
 scroll-safe path (`_scroll_to_verse`), never a raw adjustment write.
 """
 
+from typing import Any
+
 import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk, Gdk
@@ -50,7 +52,7 @@ class VerseCursor:
         self._verse = None
         # Word tier: (start_offset, end_offset) of the stepped word, or None
         # when the cursor is at the verse tier.
-        self._word = None
+        self._word: Any = None
         # Memoised _verses() for the current buffer; see on_render.
         self._verses_cache = None
 
@@ -277,7 +279,7 @@ class VerseCursor:
         if not ranges:
             return []
         _vnum_start, start, end = ranges
-        spans = []
+        spans: list[tuple[int, int]] = []
         it = start.copy()
         while it.compare(end) < 0:
             if not it.starts_word() and not it.forward_word_end():

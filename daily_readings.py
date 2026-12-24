@@ -1,6 +1,7 @@
 """The day's entry in a SWORD devotional.
 """
 
+import datetime
 import re
 
 import Sword
@@ -24,7 +25,7 @@ _DEVOTIONAL_KEY_RE = re.compile(
     r'|(\d{1,2})\s+([A-Za-z]{3,9}))\s*$')
 
 
-def _devotional_keys(date_obj):
+def _devotional_keys(date_obj: datetime.date) -> list[str]:
     """The key shapes a devotional module might file `date_obj` under."""
     day = date_obj.day
     mon = _MONTH_ABBR[date_obj.month - 1]
@@ -34,7 +35,7 @@ def _devotional_keys(date_obj):
             f'{date_obj.month}/{day}']         # "9/2"
 
 
-def _devotional_key_is(actual, date_obj):
+def _devotional_key_is(actual: str, date_obj: datetime.date) -> bool:
     """Did SWORD land on the entry for `date_obj`?
 
     `setKeyText` does not fail on a key a module does not use — it snaps to
@@ -63,7 +64,8 @@ def _devotional_key_is(actual, date_obj):
     return (month, day) == (date_obj.month, date_obj.day)
 
 
-def get_devotional_raw(module_name, date_obj=None):
+def get_devotional_raw(module_name: str,
+                       date_obj: datetime.date | None=None) -> str:
     """Return raw OSIS XML for a devotional entry (uses getRawEntry). Returns '' if not found."""
     from datetime import date as _date
     if date_obj is None:
@@ -91,11 +93,12 @@ def get_devotional_raw(module_name, date_obj=None):
                                                          date_obj):
                     return text
             except Exception:
-                pass
+                sword_bridge._sword_log.exception('no reading for key %r in %s',
+                                                  fmt, module_name)
     return ''
 
 
-def parse_devotional_refs(raw_osis):
+def parse_devotional_refs(raw_osis: str) -> tuple[str, int, int] | None:
     """Return (book, chapter, verse) from the first osisRef in raw_osis, or None."""
     m = re.search(r'<reference[^>]+osisRef="([^"]+)"', raw_osis)
     if not m:
@@ -103,7 +106,8 @@ def parse_devotional_refs(raw_osis):
     return sword_bridge.parse_osis_ref(m.group(1))
 
 
-def load_devotional(module_name, date_obj=None):
+def load_devotional(module_name: str,
+                    date_obj: datetime.date | None=None) -> str:
     """Load a devotional entry for date_obj (today if None). Returns HTML string."""
     from datetime import date as _date
     if date_obj is None:
@@ -127,5 +131,6 @@ def load_devotional(module_name, date_obj=None):
                                                          date_obj):
                     return text
             except Exception:
-                pass
+                sword_bridge._sword_log.exception('no reading for key %r in %s',
+                                                  fmt, module_name)
     return ''

@@ -14,6 +14,8 @@ are the inline originals unchanged. The window keeps thin same-named delegates
 navigation, keyboard, button, bookmark, search, and present-mode call site is
 untouched.
 """
+import logging
+
 import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
@@ -25,6 +27,8 @@ import motion
 from a11y import set_accessible_label
 import window
 from i18n import _, book_label
+
+_log = logging.getLogger('scriptura.navigation')
 
 
 def _focus_selected_row(book_list):
@@ -533,6 +537,7 @@ class NavigationController:
                 v_count = sword_bridge.verse_count_in(
                     self._book_module(state['book']), state['book'], ch)
             except Exception:
+                _log.exception('verse count of %s %s failed', state['book'], ch)
                 v_count = 1
             for v in range(1, v_count + 1):
                 vbtn = Gtk.Button(label=str(v))
@@ -553,6 +558,7 @@ class NavigationController:
                 count = sword_bridge.chapter_count_in(
                     self._book_module(state['book']), state['book'])
             except Exception:
+                _log.exception('chapter count of %s failed', state['book'])
                 count = 1
             for ch in range(1, count + 1):
                 btn = Gtk.Button(label=str(ch))

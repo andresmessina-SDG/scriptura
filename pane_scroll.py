@@ -15,6 +15,8 @@ inline originals unchanged. The pane keeps thin delegates (and forwarding
 signal-handler call site is untouched. The scroll-stability matrix
 (tools/verify-scroll-stability.py) guards every path.
 """
+from typing import Any
+
 import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Gdk, GLib, Gtk
@@ -391,7 +393,7 @@ class ScrollKeeper:
         self._view.scroll_to_mark(mark, 0.0, True, 0.0, 0.0)
         seq = self._anchor_seq
         input_t0 = self._last_scroll_input
-        state = {'last_y': None, 'polls': 0}
+        state: dict[str, Any] = {'last_y': None, 'polls': 0}
 
         def stale():
             # Superseded by a newer render, the user grabbed the wheel or
@@ -535,7 +537,7 @@ class ScrollKeeper:
         seq, input_t0 = self._anchor_seq, self._last_scroll_input
         own = self._buffer.create_mark(
             None, self._buffer.get_iter_at_mark(mark), True)
-        state = {}
+        state: dict[str, Any] = {}
 
         def finish():
             self._landing = None

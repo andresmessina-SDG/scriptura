@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import threading
 import gi
@@ -18,6 +19,8 @@ import search_query
 from empty_state import compact_empty_state
 from i18n import _, ngettext, book_label, C_, N_
 
+_log = logging.getLogger('scriptura.search')
+
 _HISTORY_FILE = paths.search_history_path()
 # Searches run on worker threads, so overlapping searches (fast typing) can
 # call _save_history concurrently. Serialize the read-modify-write so they
@@ -36,7 +39,7 @@ def _load_history():
         # Filter out entries missing the required keys.
         return [e for e in data
                 if isinstance(e, dict) and 'query' in e and 'module' in e]
-    except Exception:
+    except (OSError, ValueError):
         return []
 
 
@@ -51,7 +54,8 @@ def _write_history(history):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, _HISTORY_FILE)
-    except Exception:
+    except OSError:
+        _log.exception('search history not saved')
         try:
             if os.path.exists(tmp):
                 os.unlink(tmp)
@@ -738,7 +742,7 @@ class SearchPanel(Gtk.Box):
         if self._counts_for is self._results:
             return
         sec_counts = {sec: 0 for sec, _ in SECTIONS}
-        book_counts = {}
+        book_counts: dict[str, int] = {}
         for book, *_rest in self._results:
             book_counts[book] = book_counts.get(book, 0) + 1
             sec = _BOOK_TO_SECTION.get(book)

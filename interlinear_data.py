@@ -26,6 +26,7 @@ STEPBible asks that the data be fetched from their repository rather
 than re-hosted, so installation streams from raw.githubusercontent.com —
 the same at-install pattern as the OpenBible downloads in open_data.py.
 """
+import logging
 import os
 import re
 import sqlite3
@@ -36,6 +37,8 @@ from typing import Callable, NamedTuple, Optional
 
 import paths
 from i18n import _, C_
+
+_log = logging.getLogger('scriptura.interlinear')
 
 _BASE = ('https://raw.githubusercontent.com/STEPBible/STEPBible-Data/'
          'master/Translators%20Amalgamated%20OT%2BNT/')
@@ -471,7 +474,7 @@ def download_and_build(
                         try:
                             on_progress(done_bytes, total_bytes)
                         except Exception:
-                            pass
+                            _log.exception('progress callback failed')
                 row = parse(buf.decode('utf-8', 'replace'))
                 if row is not None:
                     push(row)
@@ -514,6 +517,7 @@ def _content_lengths(urls: list[str]) -> list[int]:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 sizes.append(int(resp.headers.get('Content-Length') or 0))
         except Exception:
+            _log.info('download size unknown for %s', url, exc_info=True)
             sizes.append(0)
     return sizes
 

@@ -7,6 +7,9 @@ Family also has an outline, the same tree as an indented list. The app
 remembers the view last used.
 """
 
+import logging
+from typing import Any
+
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -19,6 +22,8 @@ from family_line import FamilyLine
 from family_read import FamilyRead
 from family_view import FamilyOutline, FamilyView, key_widget, paint_plate
 from i18n import _
+
+_log = logging.getLogger('scriptura.bible_family')
 
 
 def reading_module(pane):
@@ -43,8 +48,8 @@ class FamilyTree:
         self._pane = pane
         self.line = FamilyLine(pane)
         self.read = FamilyRead(pane)
-        self.family = None          # built on first show: 37 widgets
-        self.outline = None
+        self.family: Any = None          # built on first show: 37 widgets
+        self.outline: Any = None
         self._scrolled_for = None
         self._scroll_idle = 0
         self._showing = None        # a Bible the Card asked to show
@@ -366,6 +371,7 @@ class FamilyTree:
         except Exception:
             # A refused portal, no printers, a cancelled job: none of them
             # is a reason to take the app down.
+            _log.exception('printing the Family failed')
             toast = getattr(self._pane, '_on_toast', None)
             if toast:
                 toast(_('Could not print the Family'))

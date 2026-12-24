@@ -460,7 +460,7 @@ def _disk_path(key: tuple) -> str | None:
     name = hashlib.sha1(repr((_DRAW_VERSION, key)).encode()).hexdigest()
     try:
         return os.path.join(_disk_dir(), f'{name}.raw')
-    except Exception:
+    except OSError:
         return None
 
 

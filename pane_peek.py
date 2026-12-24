@@ -10,6 +10,7 @@ Moved out of pane.py whole. The method bodies read the pane's state through
 the proxies below exactly as they did inline; the pane stays the owner of the
 view, the buffer and the reading position.
 """
+import logging
 import re
 
 import gi
@@ -28,6 +29,8 @@ import word_links
 from a11y import set_accessible_label
 from gtk_utils import clear_children
 from i18n import _, ngettext
+
+_log = logging.getLogger('scriptura.pane')
 
 
 def _html_to_markup(html, dark):
@@ -550,6 +553,7 @@ class PeekController:
         try:
             lbl.set_markup(_html_to_markup(body, dark))
         except Exception:
+            _log.exception('footnote not set as markup')
             lbl.set_text(re.sub(r'<[^>]+>', '', body))
         # The caption stays put and only the note scrolls, so a long note
         # keeps the letter and verse it belongs to in view.
@@ -845,6 +849,7 @@ class PeekController:
             try:
                 buf.insert_markup(buf.get_end_iter(), markup, -1)
             except Exception:
+                _log.exception('peek text not set as markup')
                 buf.set_text(re.sub(r'<[^>]+>', '', html))
             scroll.set_child(tv)
             box.append(scroll)
@@ -1082,7 +1087,8 @@ class PeekController:
             # A verse-aware link names the article this very word is about,
             # which no spelling can: it goes first, and counts as exact.
             # `where` is app-space, worked out on the UI thread.
-            key = (word_links.key_for(mod_name, *where, strongs)
+            key = (word_links.key_for(mod_name, where[0], where[1], where[2],
+                                      strongs)
                    if where and strongs else None)
             html, exact = ('', False)
             if key:

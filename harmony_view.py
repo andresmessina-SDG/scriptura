@@ -24,6 +24,8 @@ follows the two-accent law: references are accent (they go to the Bible).
 
 from __future__ import annotations
 
+from typing import Any
+
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -792,7 +794,7 @@ class HarmonyPage:
         if not motion.should_animate():
             return
         self._band_progress = 0.0
-        area = self._band_area
+        area: Any = self._band_area
 
         def frame(value):
             self._band_progress = value

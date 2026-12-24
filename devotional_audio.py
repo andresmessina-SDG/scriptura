@@ -29,12 +29,15 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import os
 import re
 import threading
 
 import paths
 from _version import USER_AGENT
+
+_log = logging.getLogger('scriptura.devotional_audio')
 
 
 def __getattr__(name: str):
@@ -310,6 +313,7 @@ def refresh_index(force: bool = False, feed: str = FEED_URL):
         with urllib.request.urlopen(req, timeout=30) as resp:
             episodes = parse(resp.read().decode('utf-8', 'replace'))
     except Exception:
+        _log.info('episode list not refreshed', exc_info=True)
         return cached
     if not episodes:
         return cached
@@ -386,6 +390,7 @@ def fetch_episode(url: str, sub: str = 'devotional_audio',
         os.replace(part, dest)
         return dest
     except Exception:
+        _log.info('episode not fetched', exc_info=True)
         try:
             os.unlink(part)
         except OSError:
@@ -458,6 +463,7 @@ class Player:
             try:
                 self._pipeline = self._build(path)
             except Exception:
+                _log.exception('could not play %s', path)
                 self._pipeline = None
                 return False
             self._path = path
@@ -639,6 +645,7 @@ def playback_available() -> bool:
                 _available = all(Gst.ElementFactory.find(name) is not None
                                  for name in _ELEMENTS)
             except Exception:
+                _log.exception('GStreamer not usable')
                 _available = False
         return _available
 

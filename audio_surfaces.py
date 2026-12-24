@@ -22,6 +22,7 @@ every method body is the inline original unchanged (the ScrollKeeper /
 ChromeController pattern, STRUCTURAL_ANALYSIS.md §5.4).
 """
 import datetime
+from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -157,7 +158,7 @@ class DevotionalAudio(_Surface):
         self._devot_progress = Gtk.ProgressBar()
         self._devot_progress.add_css_class('reading-progress')
         self._devot_progress.set_visible(False)
-        self._devot_session = None
+        self._devot_session: Any = None
         self._devot_tick = None
         # The fetch, on the same terms as the chapter reading's: shown on the
         # hairline once the wait outlasts the threshold, never as a pause.

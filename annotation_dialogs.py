@@ -624,6 +624,8 @@ def compare_target(reading, mod, book, chapter, verse):
                           == sword_bridge._module_v11n(reading)):
         return verse
     app = annotations.app_verse(reading, book, chapter, verse)
+    if app is None:
+        return None
     return sword_bridge.map_target_verse(mod, book, chapter, app)
 
 
@@ -751,8 +753,9 @@ def compare_translations(pane, verse, popover=None):
     if node is not None and hasattr(root, 'show_on_line'):
         see = Gtk.Button(label=_('See on the Line'))
         see.add_css_class('flat')
+        node_id = node['id']
 
-        def on_see(_btn, node_id=node['id']):
+        def on_see(_btn):
             comp.popdown()
             # After the popover has gone, so the keyboard lands on the Line.
             GLib.idle_add(lambda: (

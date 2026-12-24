@@ -20,6 +20,7 @@ Note: display_name routing already lives in module_labels.display_name
 their bridges), so it is intentionally not duplicated here.
 """
 
+import logging
 import re
 from typing import Callable, TypedDict, cast
 
@@ -36,6 +37,8 @@ import harmony
 import bible_family
 import interlinear_data
 from i18n import _
+
+_log = logging.getLogger('scriptura.content')
 
 # Pane-readable SWORD module types (Bibles, commentaries, browsable books).
 # Lexicons / dictionaries / morphology modules are reached through other
@@ -57,7 +60,7 @@ def readable_module_names() -> list[str]:
         if sword_bridge.module_type(name) in _SWORD_READABLE_TYPES \
                 or sword_bridge.is_devotional_module(name):
             keep.append(name)
-    return (keep + cast(list[str], ebible_bridge.module_names())
+    return (keep + ebible_bridge.module_names()
             + catena_bridge.module_names() + imagery_bridge.module_names()
             + archaeology_bridge.module_names()
             + genealogy_bridge.module_names()
@@ -260,7 +263,7 @@ _TYPES: list[_ContentType] = [
         'ebible', ebible_bridge.is_ebible_module,
         kind=lambda name: 'bible',
         info=lambda name: cast(dict, ebible_bridge.module_info(name)),
-        language=lambda name: cast(str, ebible_bridge.module_language(name)),
+        language=lambda name: ebible_bridge.module_language(name),
         has_footnotes=lambda name: bool(
             ebible_bridge.module_has_footnotes(name)),
         can_remove=lambda name: True,
@@ -271,10 +274,9 @@ _TYPES: list[_ContentType] = [
         'sword', lambda name: True,          # catch-all — keep last
         kind=_sword_kind,
         info=lambda name: cast(dict, sword_bridge.module_info(name)),
-        language=lambda name: cast(str, sword_bridge.module_language(name)),
+        language=lambda name: sword_bridge.module_language(name),
         has_footnotes=_sword_has_footnotes,
-        can_remove=lambda name: cast(
-            bool, module_store.can_remove_module(name))),
+        can_remove=lambda name: module_store.can_remove_module(name)),
 ]
 
 
@@ -429,6 +431,7 @@ def has_strongs(name: str) -> bool:
                 found = True
                 break
         except Exception:
+            _log.exception('Strong\'s probe failed for %r', name)
             continue
     _marks_strongs[name] = found
     return found

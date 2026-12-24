@@ -14,7 +14,7 @@ INTERNAL_USE_MODULES = frozenset({
 })
 
 
-def is_internal_use(module_name):
+def is_internal_use(module_name: str) -> bool:
     return module_name in INTERNAL_USE_MODULES
 
 
@@ -174,7 +174,7 @@ NATIVE_NAMES = {
 }
 
 
-def native_name(name):
+def native_name(name: str) -> str:
     """The module's own-language title, or '' when it has none for the
     language in effect."""
     entry = NATIVE_NAMES.get(name)
@@ -185,7 +185,7 @@ def native_name(name):
     return native if i18n.current_language() == lang else ''
 
 
-def display_name(name):
+def display_name(name: str) -> str:
     """Return the human-friendly label for any module key. SWORD modules
     map through the curated name table; eBible keys (PREFIX + id) are
     resolved to their title by ebible_bridge. The lazy import keeps this

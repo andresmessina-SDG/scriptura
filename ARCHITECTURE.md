@@ -787,6 +787,11 @@ informational events like the legacy-file migrations in `paths.py`.
 There are no `_log.debug()` sites yet; they're available when a tricky
 bug needs them.
 
+An `except Exception` that falls back logs what it caught. Where the
+errors are known, name them instead (`OSError`, `sqlite3.Error`). In a
+loop over verses keep the error and log once after it; in a draw, once
+per widget. `tests/test_silent_excepts.py` lists the few that stay quiet.
+
 To debug a user report: `SCRIPTURA_LOG_LEVEL=DEBUG python3 main.py`.
 The Flatpak install writes the same stream to the journal — viewable
 with `journalctl --user -f` while the app runs.
@@ -808,11 +813,10 @@ Conventions:
   schemaless across versions; helpers narrow via `isinstance()` once
   inside. Using `cast()` at the I/O boundary is preferred over
   `# type: ignore`.
-- **mypy scope widens module-by-module.** `mypy.ini` enforces
-  `disallow_untyped_defs` only on already-typed modules. Other
-  modules are listed in the `[mypy-…] ignore_errors = True` section
-  at the bottom; when you finish typing a file, move it from the
-  ignore list to the strict list.
+- **mypy checks every function body** (`check_untyped_defs`), tests
+  apart. The modules listed at the bottom of `mypy.ini` must also
+  annotate every function (`disallow_untyped_defs`); when you finish
+  annotating a file, add it to that list.
 
 Run: `mypy .` (uses `mypy.ini`; excludes `build-dir/`).
 

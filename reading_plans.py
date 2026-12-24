@@ -407,7 +407,7 @@ def today_index(start_date_str: str) -> int:
     """0-based day index for today. Negative if plan hasn't started yet."""
     try:
         return (datetime.date.today() - datetime.date.fromisoformat(start_date_str)).days
-    except Exception:
+    except (TypeError, ValueError):
         return 0
 
 

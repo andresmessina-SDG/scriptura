@@ -14,6 +14,9 @@ import tarfile
 import tempfile
 import time
 import zipfile
+from collections.abc import Callable, Iterable, Iterator
+from datetime import datetime
+from typing import Any
 
 import module_search
 import sword_bridge
@@ -25,7 +28,7 @@ import transfer
 _TS_DIR_RE = re.compile(r'^\d{14}$')
 
 
-def _shadow_path():
+def _shadow_path() -> str | None:
     """Find the locally cached CrossWire module list directory.
 
     SWORD stores the remote catalogue in a timestamp-named subdirectory
@@ -54,13 +57,13 @@ def _shadow_path():
 _SWORD_PATH = os.path.expanduser('~/.sword')
 
 
-def _parse_conf_lines(raw_lines):
+def _parse_conf_lines(raw_lines: Iterable[str]) -> dict[str, Any]:
     """Parse SWORD .conf line strings (no file I/O) → dict of fields.
 
     Accepts raw lines from a file or from zip bytes; folds `\\`
     continuations the same way SWORD does.
     """
-    info = {}
+    info: dict[str, Any] = {}
 
     # SWORD .conf permits `\` at end of line for continuation — join them up.
     lines = []
@@ -123,7 +126,7 @@ def _parse_conf_lines(raw_lines):
     return info
 
 
-def _parse_conf(path):
+def _parse_conf(path: str) -> dict[str, Any]:
     """Return dict of name/description/type from a SWORD .conf file."""
     try:
         # utf-8-sig strips a leading BOM that would otherwise break the
@@ -135,7 +138,7 @@ def _parse_conf(path):
     return _parse_conf_lines(raw_lines)
 
 
-def installed_module_metadata(name):
+def installed_module_metadata(name: str) -> dict[str, Any] | None:
     """Catalogue-shaped metadata from the installed module's own conf.
 
     Keep sideloaded books, and books missing from a stale catalogue, visible
@@ -162,7 +165,7 @@ def installed_module_metadata(name):
 _catalog_cache = None
 
 
-def list_available_modules():
+def list_available_modules() -> list[dict[str, Any]]:
     """Read available modules by parsing .conf files from the local shadow
     (cached per shadow dir — see _catalog_cache above)."""
     global _catalog_cache
@@ -249,12 +252,11 @@ def list_available_modules():
     return [{**m, 'installed': m['name'] in installed} for m in result]
 
 
-def catalog_timestamp():
+def catalog_timestamp() -> datetime | None:
     """When the cached CrossWire catalogue was downloaded, or None.
 
     The catalogue lives in a 14-digit timestamp-named shadow dir (see
     `_shadow_path`), so the directory name is the download time."""
-    from datetime import datetime
     path = _shadow_path()
     if not path:
         return None
@@ -338,7 +340,7 @@ class BadModule(ValueError):
     no conf, or a path that would land outside ~/.sword."""
 
 
-def _reachable(host, port, timeout=5):
+def _reachable(host: str, port: int, timeout: float=5) -> bool:
     """Whether a TCP connection to host:port opens within `timeout`.
 
     Separates "the server is down" from "this download is slow", which
@@ -354,7 +356,7 @@ def _reachable(host, port, timeout=5):
         return False
 
 
-def _fetch_mirror(path, timeout):
+def _fetch_mirror(path: str, timeout: float) -> bytes:
     """Download `path` from Scriptura's mirror of the redistributable subset."""
     import urllib.error
     import urllib.request
@@ -374,7 +376,7 @@ def _fetch_mirror(path, timeout):
         raise
 
 
-def _fetch_scriptura(name, timeout):
+def _fetch_scriptura(name: str, timeout: float) -> bytes:
     """Download one file from Scriptura's own module release.
 
     No fallback tier: unlike a CrossWire module there is no second host that
@@ -399,7 +401,7 @@ def _fetch_scriptura(name, timeout):
 _manifest = None
 
 
-def _mirror_manifest(fresh=False):
+def _mirror_manifest(fresh: bool=False) -> dict[str, Any]:
     """{'modules': {name: entry}, 'catalogue': hex}, or {} when it cannot be
     read (then nothing can be checked, and nothing is refused for it).
     `fresh` reads it again: the mirror is rebuilt weekly, and a manifest
@@ -421,16 +423,16 @@ def _mirror_manifest(fresh=False):
     return _manifest
 
 
-def _catalogue_version(name):
+def _catalogue_version(name: str) -> str:
     """The version the cached catalogue gives `name`, or ''."""
     shadow = _shadow_path()
     if not shadow:
         return ''
-    return _parse_conf(os.path.join(shadow, 'mods.d',
-                                    f'{name.lower()}.conf')).get('version', '')
+    conf = os.path.join(shadow, 'mods.d', f'{name.lower()}.conf')
+    return str(_parse_conf(conf).get('version', ''))
 
 
-def _module_zip_ok(name, blob, tier):
+def _module_zip_ok(name: str, blob: bytes, tier: str) -> bool:
     """Whether a module zip that came over `tier` ('ftp' or 'mirror')
     matches the mirror's manifest. The mirror's own copy must. CrossWire's
     FTP copy (plain text, open to change on the way) must when the manifest
@@ -449,7 +451,7 @@ def _module_zip_ok(name, blob, tier):
     return False
 
 
-def _catalogue_ok(blob, tier):
+def _catalogue_ok(blob: bytes, tier: str) -> bool:
     """The mirror's copy of the released catalogue must match its
     manifest; CrossWire's changes whenever any module does, so it cannot be
     held to a weekly manifest."""
@@ -463,7 +465,8 @@ def _catalogue_ok(blob, tier):
     return False
 
 
-def _fetch_crosswire(path, timeout, check=None):
+def _fetch_crosswire(path: str, timeout: float,
+                     check: Callable[..., bool] | None=None) -> bytes:
     """Download `path`; CrossWire over HTTPS, then FTP, then our mirror.
 
     `check(blob, tier)` vets what came over FTP or from the mirror: an FTP
@@ -512,7 +515,7 @@ def _fetch_crosswire(path, timeout, check=None):
     return blob
 
 
-def refresh_source():
+def refresh_source() -> None:
     """Download the CrossWire module catalogues and store in a new shadow dir.
 
     Every source's confs land in one mods.d, because that is what the rest of
@@ -522,7 +525,6 @@ def refresh_source():
     rather than failing it, since losing LBLA is not a reason to lose the
     other four hundred modules.
     """
-    from datetime import datetime
     data = _fetch_crosswire(f'{_RELEASED_SOURCE}/mods.d.tar.gz', 60,
                             check=_catalogue_ok)
 
@@ -570,7 +572,8 @@ def refresh_source():
             shutil.rmtree(os.path.join(base, d), ignore_errors=True)
 
 
-def _extract_catalogue(data, mods_d, skip_existing=False):
+def _extract_catalogue(data: bytes, mods_d: str,
+                       skip_existing: bool=False) -> list[str]:
     """Unpack a repository's mods.d.tar.gz into `mods_d`.
 
     Returns the module names written. `skip_existing` leaves a conf already
@@ -596,7 +599,7 @@ def _extract_catalogue(data, mods_d, skip_existing=False):
     return written
 
 
-def catalogue_has(module_name):
+def catalogue_has(module_name: str) -> bool:
     """Whether the cached module list knows this module at all.
 
     A profile's catalogue is a snapshot, and one taken before a module was
@@ -621,7 +624,7 @@ def catalogue_has(module_name):
         return False
 
 
-def _module_source(module_name):
+def _module_source(module_name: str) -> str | None:
     """Which repository a catalogued module came from, or None for the
     released one (whose modules are the ordinary zip install)."""
     path = _shadow_path()
@@ -629,7 +632,8 @@ def _module_source(module_name):
         return None
     try:
         with open(os.path.join(path, _SOURCES_FILE), encoding='utf-8') as fh:
-            return json.load(fh).get(module_name)
+            source: str | None = json.load(fh).get(module_name)
+            return source
     except (OSError, ValueError):
         # No file, or an unreadable one: every module is from the released
         # repository. That is the state every shadow dir written before this
@@ -637,7 +641,7 @@ def _module_source(module_name):
         return None
 
 
-def install_module(module_name):
+def install_module(module_name: str) -> None:
     """Download a module and install it into ~/.sword/."""
     source = _module_source(module_name)
     if source == _SCRIPTURA_SOURCE:
@@ -651,7 +655,7 @@ def install_module(module_name):
         check=lambda blob, tier: _module_zip_ok(module_name, blob, tier)))
 
 
-def _extract_module_zip(data):
+def _extract_module_zip(data: bytes) -> None:
     """Install every module in a downloaded module zip into ~/.sword/."""
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
         _install_zip(zf)
@@ -663,7 +667,7 @@ _PREFIX_DRIVERS = frozenset(
     {'RawLD', 'RawLD4', 'zLD', 'OldzLD', 'RawGenBook', 'zGenBook'})
 
 
-def _module_files(info):
+def _module_files(info: dict[str, Any]) -> tuple[str, str | None]:
     """(directory, prefix) holding a module's data, relative to ~/.sword.
 
     `prefix` is None for texts and commentaries, whose DataPath is the
@@ -680,12 +684,12 @@ def _module_files(info):
     return rel, None
 
 
-def _owns(dir_rel, path):
+def _owns(dir_rel: str, path: str) -> bool:
     """Whether `path`, relative to ~/.sword, lies in a module's directory."""
     return bool(dir_rel) and path.startswith(dir_rel + '/')
 
 
-def _dir_shared(dir_rel, module_name):
+def _dir_shared(dir_rel: str, module_name: str) -> bool:
     """Whether another installed module keeps its data in `dir_rel` too.
 
     Not something CrossWire does, but nothing forbids two dictionaries one
@@ -708,15 +712,15 @@ def _dir_shared(dir_rel, module_name):
     return False
 
 
-def _zip_path(member):
+def _zip_path(member: zipfile.ZipInfo) -> str:
     """A zip member's name relative to the archive root (no leading `./`)."""
-    name = member.filename
+    name: str = member.filename
     while name.startswith('./'):
         name = name[2:]
     return name
 
 
-def _drop_index(module_name):
+def _drop_index(module_name: str) -> None:
     """Delete a module's search index, so the next search rebuilds it from
     the text now on disk. An index outlives an update otherwise: its schema
     version is all _index_is_valid checks, and it would go on finding the
@@ -730,7 +734,7 @@ def _drop_index(module_name):
                            module_name)
 
 
-def _new_staging():
+def _new_staging() -> str:
     """A fresh staging directory inside ~/.sword, so moving out of it is a
     rename on the same file system.
 
@@ -752,7 +756,8 @@ def _new_staging():
     return tempfile.mkdtemp(prefix='.install-', dir=_SWORD_PATH)
 
 
-def _swap_data(staging, name, dir_rel, prefix):
+def _swap_data(staging: str, name: str, dir_rel: str,
+               prefix: str | None) -> None:
     """Move one module's staged data over its installed data."""
     src = os.path.join(staging, dir_rel)
     dst = os.path.join(_SWORD_PATH, dir_rel)
@@ -781,7 +786,7 @@ def _swap_data(staging, name, dir_rel, prefix):
             os.remove(os.path.join(dst, f))
 
 
-def _commit(staging, modules, loose=False):
+def _commit(staging: str, modules: Any, loose: bool=False) -> None:
     """Move staged modules into ~/.sword: data first, each conf last.
 
     `modules` is [(name, conf_rel, dir_rel, prefix)]. SWORD sees a module
@@ -815,7 +820,8 @@ def _commit(staging, modules, loose=False):
         _drop_index(name)
 
 
-def _install_zip(zf, names=None, cipher_keys=None):
+def _install_zip(zf: zipfile.ZipFile, names: Iterable[str] | None=None,
+                 cipher_keys: dict[str, str] | None=None) -> None:
     """Install modules from an open module zip: whole, or not at all.
 
     Everything is extracted into a staging directory first, so a damaged
@@ -868,7 +874,7 @@ def _install_zip(zf, names=None, cipher_keys=None):
 _HREF_RE = re.compile(r'href="([^"?/][^"]*)"', re.I)
 
 
-def _list_remote_dir(path, timeout=60):
+def _list_remote_dir(path: str, timeout: float=60) -> list[str]:
     """Filenames in one directory of the CrossWire tree.
 
     A repository that publishes no zips has to be read a file at a time, and
@@ -909,7 +915,7 @@ def _list_remote_dir(path, timeout=60):
     return [n for n in entries if '/' not in n]
 
 
-def _install_raw_module(module_name, source):
+def _install_raw_module(module_name: str, source: str) -> None:
     """Install a module from a repository that publishes no zips.
 
     The conf is the one already fetched by the refresh, so the remote name of
@@ -954,7 +960,7 @@ def _install_raw_module(module_name, source):
     sword_bridge._reset()
 
 
-def _module_data_dir(info):
+def _module_data_dir(info: dict[str, Any]) -> str:
     """DataPath from a parsed .conf, relative to ~/.sword, or '' if unset.
 
     Raises ValueError when the path escapes the sword root. `DataPath` is
@@ -974,7 +980,7 @@ def _module_data_dir(info):
     return os.path.relpath(full, root)
 
 
-def remove_module(module_name):
+def remove_module(module_name: str) -> None:
     """Delete module conf and data files from ~/.sword/."""
     conf = os.path.join(_SWORD_PATH, 'mods.d', f'{module_name.lower()}.conf')
     if not os.path.exists(conf):
@@ -1004,7 +1010,7 @@ def remove_module(module_name):
 
 # ── Module sideload (import from local .zip) ───────────────────────────────────
 
-def _category_from_info(info):
+def _category_from_info(info: dict[str, Any]) -> str:
     """Friendly category label for a parsed .conf (preview display)."""
     cat = info.get('category', '')
     if cat:
@@ -1026,7 +1032,7 @@ def _category_from_info(info):
     return 'Generic Books'
 
 
-def _zip_conf_members(infos):
+def _zip_conf_members(infos: Any) -> Iterator[Any]:
     """Yield ZipInfo entries that are SWORD module confs (mods.d/*.conf)."""
     for i in infos:
         if i.is_dir():
@@ -1035,13 +1041,13 @@ def _zip_conf_members(infos):
             yield i
 
 
-def cmp_version(a, b):
+def cmp_version(a: str, b: str) -> int:
     """Compare two SWORD version strings. Returns -1, 0, or 1.
 
     Compares dotted numeric components (1.10 > 1.9); falls back to a
     plain string compare when a component isn't numeric.
     """
-    def parts(v):
+    def parts(v: str) -> list[Any]:
         out = []
         for chunk in str(v).split('.'):
             out.append((0, int(chunk)) if chunk.isdigit() else (1, chunk))
@@ -1052,18 +1058,18 @@ def cmp_version(a, b):
     return -1 if pa < pb else 1
 
 
-def installed_version(module_name):
+def installed_version(module_name: str) -> str:
     """Return the Version= of an installed module, or '' if unknown."""
     conf = os.path.join(_SWORD_PATH, 'mods.d', f'{module_name.lower()}.conf')
     if not os.path.exists(conf):
         return ''
-    return _parse_conf(conf).get('version', '')
+    return str(_parse_conf(conf).get('version', ''))
 
 
-def newest_history(mod):
+def newest_history(mod: Any) -> str:
     """What the catalogue's version of `mod` changed, in its makers' words:
     its own version's History line, else the newest one; '' with none."""
-    history = mod.get('history') or {}
+    history: dict[str, str] = mod.get('history') or {}
     if not history:
         return ''
     version = mod.get('version', '')
@@ -1073,7 +1079,7 @@ def newest_history(mod):
     return history[newest]
 
 
-def available_updates():
+def available_updates() -> list[Any]:
     """Installed modules whose catalogue Version is newer than the
     installed one: [(catalogue_entry, installed_version)]. Empty when no
     catalogue is cached — updates are a catalogue-derived notion."""
@@ -1091,7 +1097,7 @@ def available_updates():
     return out
 
 
-def can_remove_module(module_name):
+def can_remove_module(module_name: str) -> bool:
     """True if the module lives in the user's ~/.sword and can be deleted.
 
     System modules (in /usr/share/sword) are read-only — `remove_module`
@@ -1101,7 +1107,7 @@ def can_remove_module(module_name):
         os.path.join(_SWORD_PATH, 'mods.d', f'{module_name.lower()}.conf'))
 
 
-def is_encrypted_module(module_name):
+def is_encrypted_module(module_name: str) -> bool:
     """True if the installed module's conf declares a CipherKey line.
 
     Used to gate the wrong-cipher-key detection so non-encrypted modules
@@ -1114,7 +1120,7 @@ def is_encrypted_module(module_name):
     return False
 
 
-def inspect_module_zip(zip_bytes):
+def inspect_module_zip(zip_bytes: bytes) -> list[dict[str, Any]]:
     """Inspect a SWORD module .zip held in memory — no disk writes.
 
     Returns one dict per detected module:
@@ -1166,7 +1172,7 @@ def inspect_module_zip(zip_bytes):
     return results
 
 
-def _safe_extract(zf, member, dest):
+def _safe_extract(zf: zipfile.ZipFile, member: zipfile.ZipInfo, dest: str) -> None:
     """Extract one zip member under dest, refusing paths that escape it."""
     target = os.path.realpath(os.path.join(dest, member.filename))
     root = os.path.realpath(dest)
@@ -1177,7 +1183,7 @@ def _safe_extract(zf, member, dest):
         shutil.copyfileobj(src, out)
 
 
-def _write_cipher_key(module_name, key):
+def _write_cipher_key(module_name: str, key: str) -> None:
     """Write/replace the CipherKey= line in an installed module's conf."""
     conf = os.path.join(_SWORD_PATH, 'mods.d', f'{module_name.lower()}.conf')
     if not os.path.exists(conf):
@@ -1207,7 +1213,8 @@ def _write_cipher_key(module_name, key):
         raise
 
 
-def install_module_from_zip(zip_bytes, names, cipher_keys=None):
+def install_module_from_zip(zip_bytes: bytes, names: Iterable[str],
+                            cipher_keys: dict[str, str] | None=None) -> None:
     """Extract the named modules from an in-memory SWORD zip into ~/.sword.
 
     `names` selects which detected modules to install (a multi-module zip
@@ -1220,7 +1227,7 @@ def install_module_from_zip(zip_bytes, names, cipher_keys=None):
         _install_zip(zf, set(names), cipher_keys)
 
 
-def set_cipher_key(module_name, key):
+def set_cipher_key(module_name: str, key: str) -> None:
     """Set/replace the CipherKey of an already-installed module, then reset
     caches so the next chapter load decrypts with the new key."""
     _write_cipher_key(module_name, key)

@@ -1,4 +1,6 @@
+import logging
 import re
+from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -12,6 +14,8 @@ import settings
 import crossref_sources
 import tasks
 from i18n import _, ngettext, book_label, current_language
+
+_log = logging.getLogger('scriptura.crossrefs')
 
 
 def _set_names():
@@ -75,7 +79,7 @@ class CrossRefPanel(Gtk.Box):
         ref_row.append(self._set_button)
         self._compact = False
         self._sets = []
-        self._active_set = None
+        self._active_set: Any = None
         self._place = None
         self._article_pop = None
         self._module = None
@@ -412,6 +416,7 @@ class CrossRefPanel(Gtk.Box):
                 buf.insert_markup(buf.get_end_iter(), _html_to_markup(
                     html, Adw.StyleManager.get_default().get_dark()), -1)
             except Exception:
+                _log.exception('cross-reference text not set as markup')
                 buf.set_text(re.sub(r'<[^>]+>', '', html))
             scroll.set_child(tv)
             body.append(scroll)

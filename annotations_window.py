@@ -2,6 +2,7 @@ import logging
 import os
 import re
 from datetime import date, datetime, timedelta
+from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -153,6 +154,8 @@ def verse_quote(module, book, chapter, verse):
     """
     try:
         target = annotations.module_verse(module, book, chapter, verse)
+        if target is None:
+            return ''
         return passage_export.verse_text(module, book, chapter, [target])
     except Exception:
         _log.exception('verse text for the annotation detail failed')
@@ -722,6 +725,9 @@ class TagManagerWindow(Adw.Window):
 
 
 class AnnotationsWindow(Adw.Window):
+    _filter_revealer: Any
+    _tag_mgr_win: Any
+
     def __init__(self, on_navigate, on_annotation_changed=None,
                  reading_module=None, new_entry=None, new_sermon=None,
                  select=None, **kwargs):
@@ -2589,6 +2595,7 @@ class AnnotationsWindow(Adw.Window):
             try:
                 reading = self._reading_module()
             except Exception:
+                _log.exception('no reading module to export with')
                 reading = None
         return quote_module() or reading
 
@@ -2688,7 +2695,7 @@ class AnnotationsWindow(Adw.Window):
             popover.popdown()
         # Flushed first: the copy is of the sermon as it reads now.
         self._autosave.flush()
-        source = self._current_entry or {}
+        source: Any = self._current_entry or {}
         copy_id = sermons.duplicate(
             source.get('id'),
             _('{title} (copy)').format(

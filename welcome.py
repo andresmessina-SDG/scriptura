@@ -16,6 +16,7 @@ Bible text ends up installed."""
 
 import logging
 import threading
+from typing import Any
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -111,7 +112,7 @@ _TIERS = (
 # the main window to infer a default from an alphabetical list (which opened
 # the same Bible in both panes, and could open a commentary in pane 1).
 # A None pane 2 means single-pane: showing one text twice is not a split.
-_CATALOGUE = {
+_CATALOGUE: dict[str, dict[str, dict[str, Any]]] = {
     'en': {
         'reading': {
             'opens': ('BSB', None),

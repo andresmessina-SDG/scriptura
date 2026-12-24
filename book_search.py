@@ -1,6 +1,7 @@
 """Literal, cancellable general-book search; no GTK calls on the worker."""
 import html
 import re
+from typing import Any
 
 import genbooks
 from book_notes import prepare_notes
@@ -31,7 +32,8 @@ def search_book(module, query, case_sensitive, task, limit=None):
     if len(query) < 2:
         return [], 0, 0
     pattern = re.compile(re.escape(query), 0 if case_sensitive else re.I)
-    hits, sections, total = [], 0, 0
+    hits: list[Any] = []
+    sections, total = 0, 0
     for path, label, depth in genbooks.list_genbook_entries(module):
         if not task.is_current():
             break

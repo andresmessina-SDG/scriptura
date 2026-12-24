@@ -13,6 +13,8 @@ Height-for-width: the line breaking in measure and allocate shares one
 helper so the two can never disagree. (Hebrew's RTL variant mirrors x in
 that one helper when the TAHOT slice lands.)
 """
+from typing import Any
+
 import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk, Gdk, GObject
@@ -95,7 +97,7 @@ class WordFlow(Gtk.Widget):
         line_tops = {}
         x = 0
         y = 0
-        line = []          # [(child, x, w, h)] of the current line
+        line: list[Any] = []          # [(child, x, w, h)] of the current line
         line_h = 0
 
         def flush():

@@ -23,6 +23,7 @@ fetch_and_render — plus step / save_position / entry property.
 from __future__ import annotations
 
 import html as html_mod
+import logging
 import re
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -41,6 +42,8 @@ from i18n import _, ngettext
 
 if TYPE_CHECKING:
     from pane import BiblePane
+
+_log = logging.getLogger('scriptura.books')
 
 # (path, label, depth) — TreeKey listing tuple from sword_bridge.
 Entry = tuple[str, str, int]
@@ -519,6 +522,7 @@ class GenbookReader:
                         pane._buffer.get_end_iter())
                 self._insert_body(html, dark)
             except Exception:
+                _log.exception('%s %r not set as markup', module, entry_path)
                 pane._buffer.insert(
                     pane._buffer.get_end_iter(),
                     re.sub(r'<[^>]+>', '', opening + html))
@@ -643,6 +647,7 @@ class GenbookReader:
             try:
                 pane._buffer.insert_markup(end(), markup, -1)
             except Exception:
+                _log.exception('part of an entry not set as markup')
                 pane._buffer.insert(end(), re.sub(r'<[^>]+>', '', seg))
 
         pos = 0
@@ -736,6 +741,7 @@ class GenbookReader:
             markup = re.sub(r'\n[^\S\n]+', '\n', markup).lstrip()
             pane._buffer.insert_markup(pane._buffer.get_end_iter(), markup, -1)
         except Exception:
+            _log.exception('synopsis not set as markup')
             pane._buffer.insert(pane._buffer.get_end_iter(),
                                 re.sub(r'<[^>]+>', '', synopsis))
         # A blank line closes the block off from the body — otherwise the last
@@ -896,7 +902,7 @@ class GenbookReader:
                         adj.set_value(min(target,
                                           max(0.0, adj.get_upper() - page)))
                     except Exception:
-                        pass
+                        _log.exception('contents list not scrolled to the open entry')
                     return GLib.SOURCE_REMOVE
                 GLib.idle_add(_scroll_to_current)
 

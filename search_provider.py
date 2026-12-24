@@ -18,17 +18,19 @@ running. In that mode the app opens no window and quits once idle.
 import re
 import time
 from urllib.parse import quote
+from typing import Any
 
 from gi.repository import Gio, GLib
 
 from i18n import book_label
 
 
-def _lazy(name):
+def _lazy(name: str) -> Any:
     """Import a heavy dependency on first search call (or test attribute access)
     rather than at app launch, when GNOME Shell has not queried us."""
     if name in globals():
         return globals()[name]
+    mod: Any
     if name == 'content':
         import content as mod
     elif name == 'passage_export':

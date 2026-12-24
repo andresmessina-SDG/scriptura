@@ -33,6 +33,7 @@ import pickle
 import re
 import threading
 from array import array
+from typing import Any
 
 import Sword
 
@@ -211,7 +212,7 @@ def cited_verses(raw):
         refs = crossref_sources._parse_cross_ref_text(text)
         # The parser spells a range out verse by verse; keep it to its start
         # when it runs long, as above.
-        run = []
+        run: list[Any] = []
         for r in refs + [None]:
             if run and (r is None or r[:2] != run[-1][:2] or r[2] != run[-1][2] + 1):
                 for x in run[:1] if len(run) > _RANGE_CAP else run:
@@ -225,7 +226,7 @@ def cited_verses(raw):
 def _walk(name):
     """([((key, nth), cited verses, references made)] for every entry that
     cites a verse, the number of entries walked)."""
-    entries = []
+    entries: list[Any] = []
     with sword_bridge._lock:
         # A manager of its own: a walk run to the end leaves the module's
         # key in an error state that the next lookup would inherit.
@@ -237,7 +238,7 @@ def _walk(name):
         # Keys can repeat — Smith's has two entries under "AB" and two
         # under "ABEL" — so the walk runs to the module's own end, and each
         # entry is named by its key and which of the same-named it is.
-        times = {}
+        times: dict[str, int] = {}
         walked = 0
         while walked < 200_000:
             if sword_bridge._walk_ended(mod.popError()):
@@ -273,7 +274,10 @@ def _build(names):
         {'articles': [(module, key, nth), ...],
          'verses': {verse number: array of article numbers}}
     """
-    articles, number, verses, stats = [], {}, {}, {}
+    articles: list[Any] = []
+    number: dict[Any, int] = {}
+    verses: dict[Any, Any] = {}
+    stats: dict[str, Any] = {}
     for name in names:
         try:
             walked, total = _walk(name)
@@ -336,7 +340,7 @@ def _read(sig):
         if cached[0] == sig:
             return cached
     except Exception:
-        pass
+        _log.exception('unreadable article cache, reading the dictionaries again')
     _stale = (sig, _cache_path(), mtime)
     return None
 

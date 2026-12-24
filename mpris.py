@@ -29,10 +29,13 @@ installed app, and two copies must not fight over one name.
 """
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any, Callable
 
 from gi.repository import Gio, GLib
+
+_log = logging.getLogger('scriptura.mpris')
 
 APP_ID = 'io.github.andresmessina_SDG.Scriptura'
 
@@ -160,11 +163,12 @@ class _Bus:
             self._name_id = Gio.bus_own_name_on_connection(
                 connection, BUS_NAME, Gio.BusNameOwnerFlags.NONE, None, None)
         except Exception:
+            _log.info('no media controls on this desktop', exc_info=True)
             if connection is not None:
                 for reg_id in self._registrations:
                     try:
                         connection.unregister_object(reg_id)
-                    except Exception:
+                    except GLib.Error:
                         pass
             self._registrations.clear()
             return False
@@ -199,7 +203,7 @@ class _Bus:
                 GLib.Variant('(sa{sv}as)',
                              (PLAYER_IFACE, properties, [])))
         except Exception:
-            pass
+            _log.info('media properties not sent', exc_info=True)
 
     def _emit_seeked(self, position_s: float) -> None:
         if self._connection is None:
@@ -209,7 +213,7 @@ class _Bus:
                 None, OBJECT_PATH, PLAYER_IFACE, 'Seeked',
                 GLib.Variant('(x)', (max(0, int(position_s * 1e6)),)))
         except Exception:
-            pass
+            _log.info('seek not announced', exc_info=True)
 
     def changed(self) -> None:
         """Restate what the desktop shows. Everything here is answered from

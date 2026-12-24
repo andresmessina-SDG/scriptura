@@ -17,6 +17,7 @@ Extracted from pane.py as part of the v1.0 polish pass; previously
 """
 
 import re
+from typing import Any
 
 from gi.repository import Gdk, Gtk
 import a11y
@@ -82,7 +83,8 @@ def _buffer_slice_without_markers(buf):
 
 def _book_text_offsets(text):
     """Search through note markers and paragraph breaks, keeping buffer offsets."""
-    chars, offsets = [], []
+    chars: list[str] = []
+    offsets: list[int] = []
     for i, char in enumerate(text):
         if char == '\x00':
             continue
@@ -97,30 +99,30 @@ class PaneSearch:
         self._pane = pane
         # (start, end) buffer offsets of every match in the chapter on
         # screen, and which one the bar is parked on (-1: none yet).
-        self._matches = []
+        self._matches: list[tuple[int, int]] = []
         self._idx = -1
         # Set when the window's search panel is about to navigate the pane;
         # consumed by `apply_highlight` after the chapter re-render lands so
         # the matched words flash amber for the user.
-        self._pending_highlight = None
+        self._pending_highlight: Any = None
         # Widgets — populated by build_button / build_revealer.
-        self._btn = None
-        self._rev = None
-        self._entry = None
-        self._case_btn = None
-        self._status = None
-        self._prev_btn = None
-        self._next_btn = None
-        self._book_controls = None
-        self._book_scope = None
-        self._book_status = None
-        self._book_scroll = None
-        self._book_list = None
-        self._book_hits = []
-        self._book_jump = None
+        self._btn: Any = None
+        self._rev: Any = None
+        self._entry: Any = None
+        self._case_btn: Any = None
+        self._status: Any = None
+        self._prev_btn: Any = None
+        self._next_btn: Any = None
+        self._book_controls: Any = None
+        self._book_scope: Any = None
+        self._book_status: Any = None
+        self._book_scroll: Any = None
+        self._book_list: Any = None
+        self._book_hits: list[Any] = []
+        self._book_jump: Any = None
         self._book_drawn = 0
         self._book_total = 0
-        self._book_more_row = None
+        self._book_more_row: Any = None
 
     # ── Widget construction ───────────────────────────────────────────────
 

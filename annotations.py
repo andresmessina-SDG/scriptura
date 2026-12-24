@@ -85,7 +85,7 @@ def _sword() -> Any:
     try:
         import sword_bridge
         return sword_bridge
-    except Exception:
+    except ImportError:
         return None
 
 
@@ -98,7 +98,7 @@ def _content() -> Any:
     try:
         import content
         return content
-    except Exception:
+    except ImportError:
         return None
 
 
@@ -114,6 +114,7 @@ def _is_mapped(module: str | None, book: str, chapter: int) -> bool:
     try:
         return sb.mapped_chapter(module, book, chapter) is not None
     except Exception:
+        _log.exception('versification of %r unknown', module)
         return False
 
 
@@ -128,6 +129,7 @@ def _to_app(module: str | None, book: str, chapter: int,
     try:
         mapped: int | None = sb.map_verse_to_app(module, book, chapter, verse)
     except Exception:
+        _log.exception('%s %s:%s not mapped from %r', book, chapter, verse, module)
         return verse
     return mapped
 

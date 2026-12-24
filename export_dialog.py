@@ -15,6 +15,7 @@ lands after the reader has moved on is worse than one that costs a frame.
 import logging
 import os
 import re
+from typing import Any
 
 import cairo
 import gi
@@ -62,7 +63,7 @@ def card_rows(module, book, chapter, verses, smallcaps=True,
     from page_markup import (
         _DROPCAP_SPAN, _dropcap_split, _normalize_divine,
         _smallcap_divine_literals)
-    rows = []
+    rows: list[Any] = []
     for verse, html in passage_export.passage_rows(module, book, chapter,
                                                    list(verses)):
         html = str(html)

@@ -19,6 +19,7 @@ touches nothing else.
 # `annotations` in this module, and this module imports the app's store of
 # that name. The hints below need no future import on the Python this ships
 # against.
+import logging
 from datetime import date
 from typing import Any, TypedDict
 
@@ -45,6 +46,8 @@ import writing_page
 from writing_page import (_BODY_MARGIN, _LIST_INSET, _LIVE, _SheetScroll,
                           _STYLES, _WritingView, WritingPageMixin,
                           refresh_writing_style)
+
+_log = logging.getLogger('scriptura.annotation_editors')
 
 
 def reference_fault(book, chapter, verse):
@@ -342,6 +345,7 @@ class _Editor(Gtk.Box):
             try:
                 reading = self._reading_module()
             except Exception:
+                _log.exception('no reading module to quote from')
                 reading = None
         for module in dict.fromkeys(m for m in (self._quote_module(), reading)
                                     if m):
@@ -650,7 +654,7 @@ class MarkEditor(_Editor):
             entry['book'], entry['chapter'], entry['verse']))
 
     def _on_hl_click(self, _btn, color):
-        e = self.row
+        e: Any = self.row       # a mark's row names its verse
         if not e or e.get('is_chapter_note'):
             return
         annotations.save_highlight(
@@ -667,7 +671,7 @@ class MarkEditor(_Editor):
         self._on_store_changed(e['book'], e['chapter'], e['verse'])
 
     def _on_ul_toggled(self, btn):
-        e = self.row
+        e: Any = self.row
         if not e or e.get('is_chapter_note'):
             return
         enabled = btn.get_active()
@@ -1585,8 +1589,7 @@ class _ProseEditor(WritingPageMixin, _Editor):
         if words:
             self._words.set_text(self._length_label(words))
 
-    @staticmethod
-    def _length_label(words):
+    def _length_label(self, words):
         """What the caption says about a body that long."""
         return ngettext('{n} word', '{n} words', words).format(n=words)
 
@@ -1760,7 +1763,7 @@ class _ProseEditor(WritingPageMixin, _Editor):
             return
         self._last_theme_colors = colors
         tags = self._md_tags
-        table = None if tags else buf.get_tag_table()
+        table: Any = None if tags else buf.get_tag_table()
         tag = tags.get('md-marker') if tags else table.lookup('md-marker')
         if tag is not None:
             dim = Gdk.RGBA()
@@ -1786,6 +1789,7 @@ class _ProseEditor(WritingPageMixin, _Editor):
         all. Anchors used to be fixed at whichever door made the entry, with
         no way to add, drop or correct one.
         """
+        assert self.row is not None
         clear_children(self._anchor_box)
         for index, anchor in enumerate(self.row.get('anchors') or []):
             self._anchor_box.append(self._anchor_chip(anchor, index))
@@ -1891,6 +1895,7 @@ class _ProseEditor(WritingPageMixin, _Editor):
         # Down BEFORE the commit: committing rebuilds the chip row, and the
         # button this popover belongs to goes with it.
         self._anchor_popover.popdown()
+        assert self.row is not None
         anchors = list(self.row.get('anchors') or [])
         if not any(a['book'] == anchor['book']
                    and a['chapter'] == anchor['chapter']
@@ -1900,6 +1905,7 @@ class _ProseEditor(WritingPageMixin, _Editor):
             self._commit_anchors(anchors)
 
     def _on_drop_anchor(self, _btn, index):
+        assert self.row is not None
         anchors = list(self.row.get('anchors') or [])
         if 0 <= index < len(anchors):
             del anchors[index]
@@ -1913,6 +1919,7 @@ class _ProseEditor(WritingPageMixin, _Editor):
         list, or the sidebar keeps showing a passage the entry no longer
         claims.
         """
+        assert self.row is not None
         self.row['anchors'] = anchors
         first = anchors[0] if anchors else None
         verses = (first.get('verses') or []) if first else []
@@ -2039,6 +2046,9 @@ class SermonEditor(_ProseEditor):
     body_hint = N_('Write your sermon…')
     tags_example = N_('e.g. grace, kingdom, advent')
     header_fallback = N_('Sermon')
+
+    #: The delivery view that is open, and what it was opened on.
+    _delivery: tuple[Any, Any]
 
     #: Words a minute, read aloud from a manuscript. The unit a preacher
     #: actually asks in is minutes — a manuscript is written against the time
@@ -2492,6 +2502,7 @@ class SermonEditor(_ProseEditor):
         iso = date(picked.get_year(), picked.get_month(),
                    picked.get_day_of_month()).isoformat()
         self._date_popover.popdown()
+        assert self.row is not None
         dates = list(self.row.get('preached') or [])
         if iso in dates:
             return
@@ -2508,6 +2519,7 @@ class SermonEditor(_ProseEditor):
         self._edited()
 
     def _on_drop_date(self, _btn, index):
+        assert self.row is not None
         dates = list(self.row.get('preached') or [])
         if 0 <= index < len(dates):
             del dates[index]
@@ -2659,6 +2671,7 @@ class SermonEditor(_ProseEditor):
         addition = f'\n\n{text}' if existing.strip() else text
         buf.insert(buf.get_end_iter(), addition)
         if anchor is not None:
+            assert self.row is not None
             anchors = list(self.row.get('anchors') or [])
             if not any(a['book'] == anchor['book']
                        and a['chapter'] == anchor['chapter']

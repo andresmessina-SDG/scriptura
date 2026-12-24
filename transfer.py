@@ -12,6 +12,7 @@ import logging
 import os
 import shutil
 import threading
+from typing import Any
 
 _CHUNK = 64 * 1024
 _local = threading.local()
@@ -61,7 +62,7 @@ def _parse_content_length(headers):
         return 0
 
 
-def read(resp):
+def read(resp: Any) -> bytes:
     """The whole body of `resp`, read in chunks so that the bound progress
     callback hears each one (and can cancel between them)."""
     total = _parse_content_length(getattr(resp, 'headers', None))

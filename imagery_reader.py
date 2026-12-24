@@ -20,6 +20,7 @@ Follows the partnered Bible pane and degrades gracefully — never locks down.
 import logging
 import os
 import threading
+from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -684,7 +685,7 @@ class ImageryReader:
                 inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
                 inner.set_margin_top(8)
                 prev = None
-                tgrid = None
+                tgrid: Any = None
                 for it in items:
                     if it['tradition'] != prev:
                         inner.append(self._tradition_divider(it['tradition']))

@@ -20,6 +20,7 @@ knowing about its composer.
 
 import logging
 import re
+from typing import Any
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -85,7 +86,7 @@ def _scan_chapter(module, book, chapter):
     the `<w>` markup the scan and the bolding already understand."""
     if not interlinear_data.is_interlinear_module(module):
         return content.load_chapter(module, book, chapter)
-    verses = {}
+    verses: dict[int, Any] = {}
     for w in interlinear_data.load_chapter(module, book, chapter):
         lemma = ' '.join('strong:' + n
                          for n in (w.strongs_all or w.strongs).split())
@@ -136,7 +137,7 @@ def _extract_segments(html):
     html = str(html)
     if '<w' not in html:
         return [(html, [], None)] if html else []
-    segments = []
+    segments: list[Any] = []
     pos = 0
     for m in _W_TAG_RE.finditer(html):
         if m.start() > pos:
@@ -1153,6 +1154,7 @@ class LexiconPanel(Gtk.Box):
         try:
             text_lbl.set_markup(markup)
         except Exception:
+            _log.exception('word study verse not set as markup')
             text_lbl.set_text(_TAG_STRIP_RE.sub('', markup))
         card.append(ref_lbl)
         card.append(text_lbl)
