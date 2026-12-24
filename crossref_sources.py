@@ -4,6 +4,7 @@ Knowledge, Thompson's chains, and the dictionaries that cite it.
 
 import re
 import threading
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 import Sword
@@ -85,15 +86,16 @@ _CROSS_REF_ABBREVS = {
 }
 
 
-def _parse_cross_ref_text(text):
+def _parse_cross_ref_text(text: str) -> list[Any]:
     """Parse TSK-style text (e.g. 'Ge 1:2; Ps 33:6; 136:5; 1Jn 5:7-8') into
     a list of (book, chapter, verse, label) tuples."""
     refs = []
     current_book = None
-    current_chapter = None
-    current_abbrev = None
+    current_chapter = 0
+    current_abbrev = ''
 
-    def _emit_tail(tail, book, chapter, abbrev, start_v):
+    def _emit_tail(tail: str, book: str, chapter: int, abbrev: str,
+                   start_v: int) -> None:
         """Parse a reference tail for ranges ('-8'/'–8') and comma extras (', 5, 8')."""
         # Hyphen/en-dash range immediately after the main verse: '-8' → emit v+1..8
         range_m = re.match(r'^\s*[-–]\s*(\d+)', tail)
@@ -168,7 +170,7 @@ _SMALL_WORDS = {'of', 'the', 'and', 'in', 'to', 'a', 'an', 'for', 'on',
                 'concerning', 'against', 'about'}
 
 
-def _thompson_topic(key):
+def _thompson_topic(key: str) -> str:
     """'SUFFERINGS OF CHRIST' → 'Sufferings of Christ'. Words already in
     lower case ('REJECTION of God and truth') are left as they are."""
     words = key.strip().split()
@@ -182,7 +184,7 @@ def _thompson_topic(key):
     return ' '.join(out)
 
 
-def _thompson_heading(text):
+def _thompson_heading(text: str) -> str:
     """Bold heading text → a plain heading: '(3) "The Man of Sorrows"' →
     'The Man of Sorrows'. The numbering marks — (3), (a), (Q) — go."""
     text = sword_bridge.plain_text(text)
@@ -193,7 +195,7 @@ def _thompson_heading(text):
     return text
 
 
-def _thompson_chains(key, raw):
+def _thompson_chains(key: str, raw: str) -> list[Any]:
     """[(short, full, [(book, ch, v, label), ...]), ...] for one TCR entry.
 
     Every bold line opens a new chain, its heading the bold text; a bare
@@ -204,7 +206,7 @@ def _thompson_chains(key, raw):
     chains = []
     heading, body, skipping, bare_number = '', '', False, False
 
-    def flush():
+    def flush() -> None:
         refs = _parse_cross_ref_text(
             '; '.join(re.findall(r'<scripRef>(.*?)</scripRef>', body)))
         if len(refs) < 2:
@@ -244,7 +246,7 @@ def _thompson_chains(key, raw):
     return chains
 
 
-def _load_thompson(mod_name):
+def _load_thompson(mod_name: str) -> None:
     global _thompson
     if _thompson is not None:
         return
@@ -286,15 +288,16 @@ def _load_thompson(mod_name):
         _thompson = index
 
 
-def _thompson_module():
+def _thompson_module() -> str | None:
     return next((m for m in sword_bridge.module_names() if m.upper() == 'TCR'), None)
 
 
-def _tsk_module():
+def _tsk_module() -> str | None:
     return next((m for m in sword_bridge.module_names() if m.upper() == 'TSK'), None)
 
 
-def get_thompson_links(book, chapter, verse):
+def get_thompson_links(book: str, chapter: int,
+                       verse: int) -> list[Any] | None:
     """[(book, ch, v, label, chain, chain_full), ...] or None without TCR."""
     mod_name = _thompson_module()
     if not mod_name or book not in sword_bridge._ALL_BOOKS:
@@ -311,7 +314,7 @@ class Article(tuple):
     under the same key; `label` is "Easton's · Abigail"."""
     __slots__ = ()
 
-    def __new__(cls, module, key, nth, label):
+    def __new__(cls, module: str, key: str, nth: int, label: str) -> 'Article':
         return super().__new__(cls, (module, key, nth, label))
 
     module = property(lambda self: self[0])
@@ -324,7 +327,7 @@ _KEY_SMALL_WORDS = _SMALL_WORDS | {'ou', 'de', 'la', 'le', 'les', 'et',
                                    'des', 'du', 'en', 'y', 'el', 'los'}
 
 
-def _article_title(key):
+def _article_title(key: str) -> str:
     """'ABIGAIL' → 'Abigail', 'ABEL, STONE OF' → 'Abel, Stone of'. A key
     already in mixed case is left as it is."""
     if not key.isupper():
@@ -337,13 +340,14 @@ def _article_title(key):
         for i, w in enumerate(words))
 
 
-def dictionary_works(langs):
+def dictionary_works(langs: Iterable[str]) -> Any:
     """The dictionaries the bar's Dictionaries set draws on, best first."""
     import verse_articles
     return verse_articles.works(langs)
 
 
-def dictionary_articles(book, chapter, verse, langs):
+def dictionary_articles(book: str, chapter: int, verse: int,
+                        langs: Iterable[str]) -> list[Any]:
     """[Article, ...] for the entries citing a verse, in the dictionaries
     `dictionary_works(langs)` keeps."""
     import verse_articles
@@ -358,7 +362,7 @@ def dictionary_articles(book, chapter, verse, langs):
 CROSSREF_SETS = ('openbible', 'tsk', 'ubs', 'thompson', 'dictionaries')
 
 
-def crossref_sets(langs=()):
+def crossref_sets(langs: Iterable[str]=()) -> list[str]:
     """The sets this install can show, in CROSSREF_SETS order. `langs`,
     the reader's languages best first, decide whether any dictionary
     counts."""
@@ -373,7 +377,7 @@ def crossref_sets(langs=()):
     return [s for s in CROSSREF_SETS if have[s]]
 
 
-def default_crossref_set(available):
+def default_crossref_set(available: Sequence[str]) -> str | None:
     """OpenBible if downloaded, else TSK — the panel's choice before it
     had one — else the first set there is."""
     for s in ('openbible', 'tsk'):
@@ -382,7 +386,8 @@ def default_crossref_set(available):
     return available[0] if available else None
 
 
-def get_cross_refs_from(set_id, book, chapter, verse, langs=()):
+def get_cross_refs_from(set_id: str, book: str, chapter: int, verse: int,
+                        langs: Iterable[str]=()) -> list[Any] | None:
     """The references one set gives for a verse, or None if it is missing."""
     if book not in sword_bridge._ALL_BOOKS:
         return None
@@ -413,7 +418,9 @@ def get_cross_refs_from(set_id, book, chapter, verse, langs=()):
     return None
 
 
-def get_cross_refs(book, chapter, verse, set_id=None, langs=()):
+def get_cross_refs(book: str, chapter: int, verse: int,
+                   set_id: str | None=None,
+                   langs: Iterable[str]=()) -> list[Any] | None:
     """Return [(book, chapter, verse, label), ...] from `set_id`; with no
     set, or one that is missing, OpenBible if downloaded, else TSK."""
     # Neither source indexes the books outside the 66, and both answer for

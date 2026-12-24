@@ -6,6 +6,8 @@ import logging
 import os
 import sqlite3
 import threading
+from collections.abc import Callable
+from typing import Any
 
 import search_query
 import sword_bridge
@@ -20,7 +22,7 @@ _indexing_threads: dict[str, threading.Thread] = {} # To keep track of indexing 
 _indexing_lock = threading.Lock()
 
 
-def _forget_finished_builders():
+def _forget_finished_builders() -> None:
     """Resetting module caches must not forget builders still using their
     temporary databases, or a new search could start a second writer."""
     with _indexing_lock:
@@ -50,14 +52,14 @@ MAX_SEARCH_RESULTS = 5000  # cap result count so a common word can't flood the U
 _FTS_INDEX_VERSION = 5
 
 
-def _get_index_path(module_name):
+def _get_index_path(module_name: str) -> str:
     # One SQLite/FTS5 file per module. Module names are filename-safe in
     # practice (KJVA, StrongsGreek…); guard against a stray separator anyway.
     safe = module_name.replace(os.sep, '_').replace('/', '_')
     return os.path.join(FTS_INDEX_DIR, safe + '.db')
 
 
-def _index_is_valid(idx_path, module_name):
+def _index_is_valid(idx_path: str, module_name: str) -> bool:
     """True if a built, current-version FTS5 index exists at idx_path."""
     if not os.path.exists(idx_path):
         return False
@@ -79,7 +81,8 @@ def _index_is_valid(idx_path, module_name):
     return ver == 4 or sword_bridge._module_v11n(module_name) is None
 
 
-def _build_module_index(module_name, on_progress=None):
+def _build_module_index(module_name: str,
+                        on_progress: Callable[..., Any] | None=None) -> bool:
     """Build a fresh FTS5 index for module_name into a per-module SQLite file.
 
     `on_progress(book_idx, total_books, book_name)` is invoked on the
@@ -140,7 +143,7 @@ def _build_module_index(module_name, on_progress=None):
                     ref = (book, ch, v_num)
                     line = (sword_bridge._line_ref(module_name, book, ch, v_num)
                             if mapped and v11n else None)
-                    if line is not None:
+                    if line is not None and v11n:
                         rev = sword_bridge._map_ref_reverse(v11n, *line)
                         if rev is not None:
                             ref = rev
@@ -175,9 +178,11 @@ def _build_module_index(module_name, on_progress=None):
         return False
 
 
-def search_module(module_name, query, on_indexing_start=None,
-                  on_indexing_done=None, on_indexing_progress=None,
-                  case_sensitive=False):
+def search_module(module_name: str, query: str,
+                  on_indexing_start: Callable[[], Any] | None=None,
+                  on_indexing_done: Callable[[], Any] | None=None,
+                  on_indexing_progress: Callable[..., Any] | None=None,
+                  case_sensitive: bool=False) -> list[tuple[str, int, int, str]]:
     """Search a module via its FTS5 index, using the shared query grammar
     (phrase / AND / OR / exclude / prefix — see search_query). Builds the
     index on first use (or after a schema-version bump). Returns
@@ -193,7 +198,7 @@ def search_module(module_name, query, on_indexing_start=None,
     if not _index_is_valid(idx_path, module_name):
         # Publish only a started thread. Otherwise another search can see
         # is_alive() == False and launch a second writer on the same .tmp.
-        def build():
+        def build() -> None:
             if on_indexing_start:
                 on_indexing_start()
             _build_module_index(module_name, on_progress=on_indexing_progress)

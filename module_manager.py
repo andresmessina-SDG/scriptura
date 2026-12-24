@@ -2573,7 +2573,7 @@ class ModuleManagerWindow(Adw.Window):
         return True
 
     def _load_zip_path(self, path):
-        state = {}
+        state: dict[str, Any] = {}
 
         def work(_job):
             with open(path, 'rb') as f:

@@ -43,7 +43,7 @@ _HEB_PARTICLE_TYPE = {
 }
 
 
-def _decode_one_heb(morph):
+def _decode_one_heb(morph: str) -> str | None:
     code = morph
     for prefix in ('oshm:', 'WLC:'):
         if morph.startswith(prefix):
@@ -111,16 +111,16 @@ def _decode_one_heb(morph):
     return ' · '.join(t for t in tokens if t) or None
 
 
-def decode_hebrew_morph(morph):
+def decode_hebrew_morph(morph: str) -> str | None:
     if not morph:
         return None
-    parts = [_decode_one_heb(p) for p in morph.split()]
-    parts = [p for p in parts if p]
+    parts = [p for p in map(_decode_one_heb, morph.split()) if p]
     return ' + '.join(parts) or None
 
 
-def lookup_morph_for_strong_heb(book, chapter, verse, strong_num):
-    def _norm(s):
+def lookup_morph_for_strong_heb(book: str, chapter: int, verse: int,
+                                strong_num: str) -> str | None:
+    def _norm(s: str) -> str:
         return s[0].upper() + (s[1:].lstrip('0') or '0')
     with sword_bridge._lock:
         mod = sword_bridge.mgr().getModule('OSHB')
@@ -191,7 +191,7 @@ _ROB_SUFFIX = {'N': 'Negative', 'I': 'Interrogative', 'K': 'Crasis',
                'ARAM': 'Aramaic transliteration'}
 
 
-def decode_robinson(morph):
+def decode_robinson(morph: str) -> str | None:
     """Decode a robinson:XXX morph tag to a readable string, e.g. 'Verb · Aorist · Active · Indicative · 3rd Person · Singular'."""
     if not morph or 'robinson:' not in morph:
         return None
@@ -237,7 +237,8 @@ def decode_robinson(morph):
     return ' · '.join(t for t in tokens if t) or None
 
 
-def lookup_morph_for_strong(book, chapter, verse, strong_num):
+def lookup_morph_for_strong(book: str, chapter: int, verse: int,
+                            strong_num: str) -> str | None:
     """Return the robinson:XXX morph string for a Strong's word in a verse via MorphGNT."""
     with sword_bridge._lock:
         mod = sword_bridge.mgr().getModule('MorphGNT')

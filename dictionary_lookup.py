@@ -14,11 +14,11 @@ import sword_bridge
 # references 30–50 unique Strong's numbers; 500 covers many chapters of
 # recent activity before evicting.
 _STRONGS_CACHE_CAP = 500
-_strongs_cache: OrderedDict[str, Any] = OrderedDict()
+_strongs_cache: OrderedDict[str, str | None] = OrderedDict()
 sword_bridge._session_caches.append(_strongs_cache)
 
 
-def _cache_strong(strong_num, value):
+def _cache_strong(strong_num: str, value: Any) -> None:
     """Insert a Strong's lookup with LRU eviction. Caller holds _lock."""
     _strongs_cache[strong_num] = value
     _strongs_cache.move_to_end(strong_num)
@@ -31,7 +31,7 @@ _DICT_SKIP = frozenset([
 ])
 
 
-def installed_dict_modules():
+def installed_dict_modules() -> list[tuple[str, str]]:
     """Return [(name, description)] for installed dictionary/encyclopedia modules.
 
     Deliberately not filtered by language. This used to keep only `en`/`eng`,
@@ -71,12 +71,12 @@ _ENCLITICS = ('selos', 'selas', 'melos', 'melas', 'noslo', 'nosla',
               'se', 'le', 'la', 'lo', 'me', 'te')
 
 
-def _strip_accents(word):
+def _strip_accents(word: str) -> str:
     return ''.join(c for c in unicodedata.normalize('NFD', word)
                    if unicodedata.category(c) != 'Mn')
 
 
-def _spanish_variants(w):
+def _spanish_variants(w: str) -> list[str]:
     """De-accented and enclitic-stripped forms of a lowercased word.
 
     The `+ 'r'` forms are for infinitives: `amarte` strips to `amar`, but
@@ -98,13 +98,14 @@ def _spanish_variants(w):
     return out
 
 
-def _dict_candidates(word, lang=None):
+def _dict_candidates(word: str, lang: str | None=None) -> list[str]:
     """Return lookup key variants: exact case forms first, then de-inflected singular forms."""
     exact, extra = _dict_candidate_tiers(word, lang)
     return exact + extra
 
 
-def _dict_candidate_tiers(word, lang=None):
+def _dict_candidate_tiers(word: str,
+                          lang: str | None=None) -> tuple[list[str], list[str]]:
     """The same variants, split into (exact, de-inflected).
 
     Callers that rank several dictionaries against each other need to know
@@ -170,12 +171,12 @@ def _dict_candidate_tiers(word, lang=None):
     return exact, extra
 
 
-def lookup_dict_word(module_name, word):
+def lookup_dict_word(module_name: str, word: str) -> str:
     """Look up word in a SWORD dictionary module. Returns raw HTML or '' on miss."""
     return lookup_dict_entry(module_name, word)[0]
 
 
-def lookup_dict_entry(module_name, word):
+def lookup_dict_entry(module_name: str, word: str) -> tuple[str, bool]:
     """As `lookup_dict_word`, but returns (html, exact).
 
     `exact` is True when the module held the word as written (in some case),
@@ -212,7 +213,7 @@ def lookup_dict_entry(module_name, word):
     return '', False
 
 
-def lookup_strong(strong_num):
+def lookup_strong(strong_num: str) -> str | None:
     """Look up a Strong's definition. strong_num is like 'G3056' or 'H1234'."""
     if not strong_num or len(strong_num) < 2:
         return None

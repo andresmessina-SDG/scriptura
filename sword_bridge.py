@@ -5,11 +5,22 @@ import os
 import re
 import threading
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 import Sword
 
 _sword_log = logging.getLogger('scriptura.sword')
+
+#: (book, chapter, verse)
+Ref = tuple[str, int, int]
+#: One drawn line of a merged or split chapter: its key, then its own Ref.
+Line = tuple[int, str, int, int]
+#: A chapter as [(verse, html)].
+Verses = list[tuple[int, str]]
+#: (marker number, OSIS type, body)
+Footnote = tuple[str, str, str]
+#: (module, book, chapter)
+ChapterKey = tuple[str, str, int]
 
 _mgr = None
 # RLock allows reentry: callers like load_chapter hold _lock and then call mgr().
@@ -18,7 +29,7 @@ _lock = threading.RLock()
 _warm_thread = None
 
 
-def start_warm():
+def start_warm() -> None:
     """Retained as a no-op for caller compatibility.
 
     Earlier builds spawned a thread running `Sword.VerseKey().setText(...)`
@@ -31,7 +42,7 @@ def start_warm():
     return
 
 
-def wait_warm():
+def wait_warm() -> None:
     if _warm_thread is not None:
         _warm_thread.join()
 
@@ -41,23 +52,23 @@ def wait_warm():
 # 200 chapters × ~50 KB ≈ 10 MB worst case; comfortably above any normal
 # session's working set.
 _CHAPTER_CACHE_CAP = 200
-_cache: OrderedDict[tuple, Any] = OrderedDict()
+_cache: OrderedDict[ChapterKey, Verses] = OrderedDict()
 # Footnotes for the same chapters: {verse: [(marker_index, type, body)]}.
 # Filled by the same render pass and evicted in lockstep with _cache
 # (every insert goes through _cache_chapter, which writes both).
-_notes_cache: OrderedDict[tuple, Any] = OrderedDict()
+_notes_cache: OrderedDict[ChapterKey, dict[int, list[Footnote]]] = OrderedDict()
 # Section headings for the same chapters: {verse: [heading_html, ...]}.
 # SWORD moves preverse titles out of the rendered text into entry
 # attributes (see _collect_preverse), so they ride the same render pass
 # and evict in lockstep, exactly like the footnotes above.
-_headings_cache: OrderedDict[tuple, Any] = OrderedDict()
+_headings_cache: OrderedDict[ChapterKey, dict[int, list[str]]] = OrderedDict()
 # Psalm superscriptions and acrostic letters for the same chapters:
 # {verse: [title_osis, ...]}. The same preverse blobs as the headings, kept
 # apart because they are Scripture, not editorial divisions.
-_titles_cache: OrderedDict[tuple, Any] = OrderedDict()
+_titles_cache: OrderedDict[ChapterKey, dict[int, list[str]]] = OrderedDict()
 
 
-def _touch_chapter_cache(key):
+def _touch_chapter_cache(key: ChapterKey) -> None:
     """Move `key` to MRU across all four chapter caches in lockstep.
     Caller holds _lock."""
     for store in (_cache, _notes_cache, _headings_cache, _titles_cache):
@@ -65,7 +76,8 @@ def _touch_chapter_cache(key):
             store.move_to_end(key)
 
 
-def _cache_chapter(key, value, notes, headings, titles):
+def _cache_chapter(key: ChapterKey, value: Verses, notes: Any, headings: Any,
+                   titles: Any) -> None:
     """Insert a chapter render + its footnotes, section headings and psalm
     titles with LRU eviction (the caches stay in lockstep). Caller holds
     _lock."""
@@ -89,16 +101,16 @@ _STRIP_TAG_RE = re.compile(r'<[^>]+>')
 class _NullSWMgr:
     """Stand-in when Sword.SWMgr() fails — keeps the app usable so module
     manager and settings still work; all module lookups return empty."""
-    def getModule(self, *_args, **_kwargs):
+    def getModule(self, *_args: Any, **_kwargs: Any) -> None:
         return None
-    def getModules(self):
+    def getModules(self) -> dict[str, Any]:
         return {}
 
 
 _null_mgr = _NullSWMgr()
 
 
-def mgr():
+def mgr() -> Any:
     global _mgr
     # Always acquire the lock — _reset() can null _mgr concurrently.
     # RLock allows callers already holding _lock to reenter safely.
@@ -133,7 +145,7 @@ _session_caches: list[Any] = []
 _after_reset: list[Callable[[], None]] = []
 
 
-def _reset():
+def _reset() -> None:
     global _mgr, _meta_mgr
     with _lock:
         _mgr = None
@@ -161,12 +173,12 @@ def _reset():
 # runtime calls avoid crossing SWIG 160+ times across startup scans.
 _meta_mgr: Any = None
 _module_names_cache: list[str] = []
-_module_type_cache: dict[str, str | None] = {}
+_module_type_cache: dict[str | None, str | None] = {}
 _module_devot_cache: dict[str, bool] = {}
-_module_has_dc: dict[str, bool] = {}
+_module_has_dc: dict[str | None, bool] = {}
 
 
-def _sync_meta_mgr():
+def _sync_meta_mgr() -> Any:
     """Return current mgr() and clear metadata caches if mgr() changed.
     Caller holds _lock."""
     global _meta_mgr
@@ -180,7 +192,7 @@ def _sync_meta_mgr():
     return m
 
 
-def module_names():
+def module_names() -> list[str]:
     with _lock:
         m = _sync_meta_mgr()
         if not _module_names_cache:
@@ -188,7 +200,7 @@ def module_names():
         return list(_module_names_cache)
 
 
-def has_any_module():
+def has_any_module() -> bool:
     """Cheap check: does the user appear to have any SWORD module
     installed? Reads the standard `mods.d/*.conf` locations directly —
     the per-user dir and the system-wide one (distro packages, or
@@ -208,7 +220,7 @@ def has_any_module():
     return False
 
 
-def module_language(module_name):
+def module_language(module_name: str | None) -> str:
     """Return the 2/3-letter language code for a module ('en', 'grc',
     'heb', …) or '' if the module/config can't be read."""
     with _lock:
@@ -222,7 +234,7 @@ def module_language(module_name):
             return ''
 
 
-def module_data_path(module_name):
+def module_data_path(module_name: str) -> str:
     """The folder an installed module's data files sit in, or ''.
 
     Locked, because the dictionary peek asks from its worker thread."""
@@ -237,7 +249,7 @@ def module_data_path(module_name):
             return ''
 
 
-def _conf_text(value):
+def _conf_text(value: Any) -> str:
     """A .conf value as clean text. A conf with no `Encoding=UTF-8` is
     Latin-1, and its high bytes reach Python as lone surrogates ('\\udca9'
     for ©), which GTK refuses outright: the ESV's About text made its info
@@ -269,7 +281,7 @@ _CONF_MULTI_NL = re.compile(r'\n{3,}')
 _CONF_MULTI_SPACE = re.compile(r'[ \t]{2,}')
 
 
-def _conf_plain(text):
+def _conf_plain(text: str) -> str:
     """Conf formatting codes as plain text: paragraphs become newlines."""
     if '\\' not in text and '<' not in text:
         return text
@@ -283,7 +295,7 @@ def _conf_plain(text):
     return _CONF_MULTI_SPACE.sub(' ', text).strip()
 
 
-def module_info(module_name):
+def module_info(module_name: str) -> dict[str, str]:
     """Return a dict of human-readable metadata for the Module Info popover.
     Missing fields come back as ''."""
     info = {'name': module_name, 'description': '', 'version': '',
@@ -309,7 +321,7 @@ def module_info(module_name):
     return info
 
 
-def _verse_key(module_name=None):
+def _verse_key(module_name: str | None=None) -> Any:
     """A VerseKey, switched to module_name's versification when given.
     The default (KJV) key is right for window-level navigation, which is
     pinned to the 66-book Protestant canon; per-module work (indexing)
@@ -338,7 +350,7 @@ def _verse_key(module_name=None):
     return vk
 
 
-def chapter_count(book, module_name=None):
+def chapter_count(book: str, module_name: str | None=None) -> int:
     try:
         # A mapped book is addressed in app-space chapters everywhere
         # (load_chapter translates), so the app-space count governs.
@@ -352,7 +364,7 @@ def chapter_count(book, module_name=None):
         # which has 14. Nothing but the OSIS name catches it.
         if book in _DC_OSIS and str(vk.getOSISRef()).split('.')[0] != _DC_OSIS[book]:
             return 1
-        return vk.getChapterMax()
+        return int(vk.getChapterMax())
     except Exception:
         # Bad book name (typo, deuterocanon outside KJV v11n) — return 1 so
         # callers don't crash. The whole nav/search/index chain depends on this.
@@ -360,7 +372,7 @@ def chapter_count(book, module_name=None):
         return 1
 
 
-def verse_count(book, chapter, module_name=None):
+def verse_count(book: str, chapter: int, module_name: str | None=None) -> int:
     try:
         if module_name:
             mapped = mapped_chapter(module_name, book, chapter)
@@ -372,7 +384,7 @@ def verse_count(book, chapter, module_name=None):
         # grid for Tobit 5 is Revelation 5's, one verse per button.
         if book in _DC_OSIS and str(vk.getOSISRef()).split('.')[0] != _DC_OSIS[book]:
             return 1
-        return vk.getVerseMax()
+        return int(vk.getVerseMax())
     except Exception:
         _sword_log.exception('verse count of %s %s failed in %s',
                              book, chapter, module_name)
@@ -380,7 +392,7 @@ def verse_count(book, chapter, module_name=None):
 
 
 @functools.lru_cache(maxsize=2048)
-def widest_counts(book, chapter):
+def widest_counts(book: str, chapter: int) -> tuple[int, int | None]:
     """(chapters, verses): the most chapters `book` has under any
     versification, and the most verses `chapter` has under any that holds
     it — None when none does.
@@ -392,7 +404,8 @@ def widest_counts(book, chapter):
     vk = Sword.VerseKey()
     vk.setText(f'{book} 1:1')
     osis = str(vk.getOSISRef()).split('.')[0]
-    chapters, verses = 0, None
+    chapters = 0
+    verses: int | None = None
     systems = Sword.VersificationMgr.getSystemVersificationMgr() \
         .getVersificationSystems()
     for system in systems:
@@ -412,7 +425,7 @@ def widest_counts(book, chapter):
     return chapters, verses
 
 
-def verse_count_in(module_name, book, chapter):
+def verse_count_in(module_name: str | None, book: str, chapter: int) -> int:
     """verse_count for a book that may be outside the 66 — see
     chapter_count_in for why the module has to be named."""
     return verse_count(book, chapter,
@@ -471,10 +484,11 @@ def plain_text(html: object) -> str:
 # stay the module's own (a Vulgate psalter shows its printed numbering,
 # including title-verses — KJV Ps 9:1 is Vulgate Ps 9:2).
 
-_book_maps: dict[tuple, Any] = {}  # (module_name, book) → {app_chapter: (m_book, m_chapter)} | None
+#: (module, book) → {app chapter: (module's book, chapter)}, None if the same
+_book_maps: dict[tuple[str, str], dict[int, tuple[str, int]] | None] = {}
 
 
-def _module_v11n(module_name):
+def _module_v11n(module_name: str | None) -> str | None:
     """The module's versification system, or None when it matches the
     app space (KJV, or its KJVA superset — identical for the 66 books).
 
@@ -503,7 +517,7 @@ def _module_v11n(module_name):
             return None
 
 
-def _map_ref(book, chapter, verse, to_v11n):
+def _map_ref(book: str, chapter: int, verse: int, to_v11n: str) -> Ref | None:
     """One app-space (KJV) reference → (book, chapter, verse) in
     `to_v11n`, or None. Guards against VerseKey's silent clamping of
     unparseable input by round-tripping the source key first."""
@@ -522,7 +536,8 @@ def _map_ref(book, chapter, verse, to_v11n):
         return None
 
 
-def _compute_book_map(book, v11n):
+def _compute_book_map(book: str,
+                      v11n: str) -> dict[int, tuple[str, int]] | None:
     """{app_chapter: (module_book, module_chapter)} anchoring every KJV
     chapter of `book` by its first verse, or None when any chapter fails
     to map or the whole map is the identity (no tables → nothing to do)."""
@@ -542,7 +557,8 @@ def _compute_book_map(book, v11n):
     return None if identity else out
 
 
-def _chapter_map(module_name, book):
+def _chapter_map(module_name: str,
+                 book: str) -> dict[int, tuple[str, int]] | None:
     """The (cached) per-book chapter map for a module, or None. Cached
     entries are dropped by _reset() alongside the chapter cache."""
     v11n = _module_v11n(module_name)
@@ -558,7 +574,8 @@ def _chapter_map(module_name, book):
     return _book_maps[key]
 
 
-def mapped_chapter(module_name, book, chapter):
+def mapped_chapter(module_name: str, book: str,
+                   chapter: int) -> tuple[str, int] | None:
     """App-space chapter → the module-v11n (book, chapter) holding that
     text, or None when the module is app-keyed or the book is unmapped."""
     m = _chapter_map(module_name, book)
@@ -579,18 +596,20 @@ def mapped_chapter(module_name, book, chapter):
 # would repeat those numbers (Vulg 115 starts again at 1), so they continue
 # from the last key instead and print their own numeral: see printed_verse.
 
-_line_maps: dict[tuple, Any] = {}  # (module_name, book, chapter) → [(key, m_book, m_ch, m_v)] | None
+#: The lines of a chapter that merges or splits, None if it does neither.
+_line_maps: dict[ChapterKey, list[Line] | None] = {}
 
 
-def _v11n_verse_max(v11n, book, chapter):
+def _v11n_verse_max(v11n: str | None, book: str, chapter: int) -> int:
     vk = Sword.VerseKey()
     if v11n:
         vk.setVersificationSystem(v11n)
     vk.setText(f'{book} {chapter}:1')
-    return vk.getVerseMax()
+    return int(vk.getVerseMax())
 
 
-def _compute_chapter_lines(v11n, book, chapter, anchor):
+def _compute_chapter_lines(v11n: str, book: str, chapter: int,
+                           anchor: tuple[str, int]) -> list[Line] | None:
     """The line table for one mapped chapter, or None when it is exactly the
     anchor chapter, keyed as printed — true of all but a handful."""
     m_book, anchor_ch = anchor
@@ -617,7 +636,8 @@ def _compute_chapter_lines(v11n, book, chapter, anchor):
     return None if lines == whole_anchor or not lines else lines
 
 
-def chapter_lines(module_name, book, chapter):
+def chapter_lines(module_name: str, book: str,
+                  chapter: int) -> list[Line] | None:
     """[(key, module_book, module_chapter, module_verse)] in reading order
     for an app chapter that a merge or split redraws, or None for every
     chapter the anchor already shows whole (all unmapped ones included)."""
@@ -627,8 +647,10 @@ def chapter_lines(module_name, book, chapter):
     key = (module_name, book, chapter)
     if key not in _line_maps:
         try:
+            v11n = _module_v11n(module_name)
+            assert v11n is not None     # a mapped chapter has one
             _line_maps[key] = _compute_chapter_lines(
-                _module_v11n(module_name), book, chapter, mapped)
+                v11n, book, chapter, mapped)
         except Exception:
             _sword_log.exception('no line map for %s %s in %s',
                                  book, chapter, module_name)
@@ -636,7 +658,8 @@ def chapter_lines(module_name, book, chapter):
     return _line_maps[key]
 
 
-def _line_ref(module_name, book, chapter, key):
+def _line_ref(module_name: str, book: str, chapter: int,
+              key: int) -> Ref | None:
     """A rendered line's key → its (book, chapter, verse) in the module's own
     numbering, or None when the chapter is unmapped."""
     lines = chapter_lines(module_name, book, chapter)
@@ -646,14 +669,15 @@ def _line_ref(module_name, book, chapter, key):
     return (*mapped, key) if mapped else None
 
 
-def printed_verse(module_name, book, chapter, key):
+def printed_verse(module_name: str, book: str, chapter: int, key: int) -> int:
     """The numeral the module prints for a rendered line: its key, except on
     the lines a split carries over from the next module chapter."""
     ref = _line_ref(module_name, book, chapter, key)
     return ref[2] if ref is not None else key
 
 
-def rendered_verse_ref(module_name, book, chapter, key):
+def rendered_verse_ref(module_name: str, book: str, chapter: int,
+                       key: int) -> Ref:
     """A rendered line's key → its full reference in the module's numbering.
 
     Split chapters can continue their internal keys across a chapter seam;
@@ -662,7 +686,8 @@ def rendered_verse_ref(module_name, book, chapter, key):
     return _line_ref(module_name, book, chapter, key) or (book, chapter, key)
 
 
-def module_chapter_breaks(module_name, book, chapter):
+def module_chapter_breaks(module_name: str, book: str,
+                          chapter: int) -> dict[int, int]:
     """{key: module chapter} for each line where a second module chapter
     begins mid-page — the pane marks the seam there."""
     lines = chapter_lines(module_name, book, chapter) or []
@@ -670,7 +695,8 @@ def module_chapter_breaks(module_name, book, chapter):
             if i and m_ch != lines[i - 1][2]}
 
 
-def _map_ref_reverse(v11n, book, chapter, verse):
+def _map_ref_reverse(v11n: str, book: str, chapter: int,
+                     verse: int) -> Ref | None:
     """One module-space reference → app-space (KJV), or None. The
     mirror of _map_ref, with the same clamping guard on the source."""
     try:
@@ -688,7 +714,8 @@ def _map_ref_reverse(v11n, book, chapter, verse):
         return None
 
 
-def map_verse_to_app(module_name, book, chapter, verse):
+def map_verse_to_app(module_name: str, book: str, chapter: int,
+                     verse: int) -> int:
     """A verse number as displayed in a mapped module's rendered chapter
     → the app-space (KJV) verse it holds; the inverse of
     map_target_verse. `book`/`chapter` are the pane's app-space
@@ -710,7 +737,8 @@ def map_verse_to_app(module_name, book, chapter, verse):
     return verse
 
 
-def module_ref_to_app(module_name, book, chapter, verse):
+def module_ref_to_app(module_name: str, book: str, chapter: int,
+                      verse: int) -> Ref:
     """A whole module-space reference → app-space (KJV), unchanged when the
     module is app-keyed or the tables cannot place it.
 
@@ -725,7 +753,8 @@ def module_ref_to_app(module_name, book, chapter, verse):
     return ref if ref is not None else (book, chapter, verse)
 
 
-def map_target_verse(module_name, book, chapter, verse):
+def map_target_verse(module_name: str, book: str, chapter: int,
+                     verse: int) -> int:
     """App-space verse → the verse number to target inside the chapter a
     pane rendered for app-space (book, chapter). Falls back to `verse`
     whenever mapping doesn't apply cleanly."""
@@ -746,13 +775,14 @@ def map_target_verse(module_name, book, chapter, verse):
     return verse
 
 
-def _log_unread(module_name, book, chapter, error):
+def _log_unread(module_name: str, book: str, chapter: int, error: str) -> None:
     """One line for a chapter, however many of its verses failed."""
     _sword_log.warning('verses of %s %s unread in %s: %s',
                        book, chapter, module_name, error)
 
 
-def _load_chapter_for_index(module_name, book, chapter):
+def _load_chapter_for_index(module_name: str, book: str,
+                            chapter: int) -> Verses:
     """Render one chapter's verse HTML without collecting entry attributes or
     evicting the reader's chapter cache — used by `_build_module_index`."""
     key = (module_name, book, chapter)
@@ -799,7 +829,7 @@ def _load_chapter_for_index(module_name, book, chapter):
         return results
 
 
-def load_chapter(module_name, book, chapter):
+def load_chapter(module_name: str, book: str, chapter: int) -> Verses:
     key = (module_name, book, chapter)
     # Cache check inside the lock — _reset() can clear _cache concurrently,
     # which would race with a bare `if key in _cache` / `_cache[key]` read.
@@ -884,7 +914,7 @@ def load_chapter(module_name, book, chapter):
 _DEFAULT_LOAD_CHAPTER = load_chapter
 
 
-def _collect_entry_attrs(mod):
+def _collect_entry_attrs(mod: Any) -> tuple[list[Footnote], list[str], list[str]]:
     """Collect footnotes, section headings and scripture titles in a single
     walk of `mod.getEntryAttributesMap()`, avoiding three SWIG map traversals
     per verse."""
@@ -920,7 +950,7 @@ def _collect_entry_attrs(mod):
     return v_notes, v_heads, v_titles
 
 
-def _collect_footnotes(mod):
+def _collect_footnotes(mod: Any) -> list[Footnote]:
     """[(marker_index, type, body_html)] for the verse just rendered.
 
     Must run right after renderText(): the footnote filters move each
@@ -947,7 +977,8 @@ def _collect_footnotes(mod):
     return out
 
 
-def chapter_footnotes(module_name, book, chapter):
+def chapter_footnotes(module_name: str, book: str,
+                      chapter: int) -> dict[int, list[Footnote]]:
     """{verse: [(marker_index, type, body_html), ...]} for a chapter.
 
     Populated by the same render pass as load_chapter — a cache hit here
@@ -977,7 +1008,7 @@ _SKIP_TITLE_TYPES = frozenset({'parallel', 'psalm', 'acrostic', 'sub'})
 _SCRIPTURE_TITLE_TYPES = frozenset({'psalm', 'acrostic'})
 
 
-def _titles_from_raw(raw):
+def _titles_from_raw(raw: str) -> list[str]:
     """Section heading strings from a preverse attribute blob.
 
     Split out from _collect_preverse so the parsing rules — which title
@@ -997,7 +1028,7 @@ def _titles_from_raw(raw):
     return out
 
 
-def _scripture_titles_from_raw(raw):
+def _scripture_titles_from_raw(raw: str) -> list[str]:
     """Psalm superscriptions and acrostic letters from a preverse blob, as
     OSIS markup — the supplied-word and Hebrew tags are kept for the pane.
 
@@ -1017,7 +1048,8 @@ def _scripture_titles_from_raw(raw):
     return out
 
 
-def _collect_preverse(mod, parse):
+def _collect_preverse(mod: Any,
+                      parse: Callable[[str], list[str]]) -> list[str]:
     """What `parse` finds in the preverse titles of the verse just
     rendered, outermost first.
 
@@ -1052,7 +1084,8 @@ def _collect_preverse(mod, parse):
     return out
 
 
-def chapter_titles(module_name, book, chapter):
+def chapter_titles(module_name: str, book: str,
+                   chapter: int) -> dict[int, list[str]]:
     """{verse: [title_osis, ...]} for a chapter — the psalm superscriptions
     and acrostic letters that precede each verse. Same render pass and cache
     behaviour as chapter_headings."""
@@ -1066,7 +1099,8 @@ def chapter_titles(module_name, book, chapter):
         return _titles_cache.get(key, {})
 
 
-def chapter_headings(module_name, book, chapter):
+def chapter_headings(module_name: str, book: str,
+                     chapter: int) -> dict[int, list[str]]:
     """{verse: [heading, ...]} for a chapter — the section titles that
     precede each verse.
 
@@ -1090,7 +1124,7 @@ _SECTION_PROBE = (('Mark', 4), ('John', 3), ('Genesis', 1))
 _marks_sections: dict[str, bool] = {}
 
 
-def module_marks_sections(module_name):
+def module_marks_sections(module_name: str) -> bool:
     """Whether this module supplies section headings anywhere.
 
     Measured, because the module's own declaration is worthless: RusSynodal
@@ -1119,7 +1153,7 @@ def module_marks_sections(module_name):
     return found
 
 
-def module_type(module_name):
+def module_type(module_name: str | None) -> str | None:
     """Return the SWORD type string for a module: 'Biblical Texts', 'Commentaries', etc."""
     with _lock:
         m = _sync_meta_mgr()
@@ -1131,7 +1165,7 @@ def module_type(module_name):
         return val
 
 
-def module_has_footnotes(module_name):
+def module_has_footnotes(module_name: str) -> bool:
     """True if the module's conf declares a footnote filter
     (GlobalOptionFilter=OSISFootnotes / ThMLFootnotes / GBFFootnotes) —
     i.e. its markup can carry translator notes at all. getConfigEntry
@@ -1150,7 +1184,7 @@ def module_has_footnotes(module_name):
             return False
 
 
-def is_devotional_module(module_name):
+def is_devotional_module(module_name: str) -> bool:
     """Return True if the module is a Daily Devotional (checks Category/Feature config)."""
     with _lock:
         m = _sync_meta_mgr()
@@ -1167,12 +1201,12 @@ def is_devotional_module(module_name):
         return val
 
 
-def installed_devotional_modules():
+def installed_devotional_modules() -> list[str]:
     """Return names of installed Daily Devotional modules."""
     return [n for n in module_names() if is_devotional_module(n)]
 
 
-def _walk_ended(err):
+def _walk_ended(err: Any) -> bool:
     """Whether a popError() result says the walk ran off the end.
 
     popError() answers with a character, not a flag: '\x00' is success. Every
@@ -1229,7 +1263,7 @@ _LOCALE_DIRS = (
 _ABBREV_CACHE: dict[str, dict[str, str]] = {}
 
 
-def _locale_files(lang):
+def _locale_files(lang: str) -> Iterator[str]:
     """The locale .conf files that might carry `lang`'s abbreviations.
 
     UTF-8 first: the legacy encodings ship the same table in cp1251 or
@@ -1247,7 +1281,7 @@ def _locale_files(lang):
                 yield path
 
 
-def book_abbreviations(lang):
+def book_abbreviations(lang: str) -> dict[str, str]:
     """{abbreviation: English book name} for `lang`, as SWORD curates it.
 
     Empty when the language has no locale file, which is the honest answer:
@@ -1286,7 +1320,7 @@ def book_abbreviations(lang):
     return found
 
 
-def parse_osis_ref(osis_ref):
+def parse_osis_ref(osis_ref: str) -> Ref | None:
     """Parse 'Bible:Eph.1.3' or 'Eph.1.3' → ('Ephesians', 1, 3), or None
     on failure. Ranges like 'Rom.11.1-Rom.11.5' collapse to the start
     verse, which is enough for cross-pane navigation — the user can
@@ -1312,7 +1346,7 @@ def parse_osis_ref(osis_ref):
         return None
 
 
-def chapter_in_index(module_name, book, chapter):
+def chapter_in_index(module_name: str, book: str, chapter: int) -> bool:
     """True if any verse in the chapter physically exists in the module's
     index, independent of whether it decrypts.
 
@@ -1404,7 +1438,7 @@ _DC_OSIS = {
     '2 Esdras': '2Esd', '4 Maccabees': '4Macc',
 }
 
-_module_dc: dict[str, tuple[str, ...]] = {}  # module_name → (books, ...) of deuterocanon it really holds
+_module_dc: dict[str | None, tuple[str, ...]] = {}  # module_name → (books, ...) of deuterocanon it really holds
 
 
 # Versifications that carry zero deuterocanonical books in SWORD — lets
@@ -1412,7 +1446,7 @@ _module_dc: dict[str, tuple[str, ...]] = {}  # module_name → (books, ...) of d
 _NO_DC_V11N = frozenset({'', 'KJV', 'MT'})
 
 
-def module_books(module_name):
+def module_books(module_name: str | None) -> tuple[str, ...]:
     """The deuterocanonical books `module_name` actually holds text for.
 
     Two separate things have to be true, and neither implies the other.
@@ -1459,7 +1493,7 @@ def module_books(module_name):
         return result
 
 
-def has_any_deuterocanon(module_name):
+def has_any_deuterocanon(module_name: str) -> bool:
     """True when `module_name` holds at least one deuterocanonical book.
 
     Short-circuits on the first hit (1 zText probe instead of 17) so startup's
@@ -1496,7 +1530,7 @@ def has_any_deuterocanon(module_name):
         return False
 
 
-def chapter_count_in(module_name, book):
+def chapter_count_in(module_name: str | None, book: str) -> int:
     """chapter_count for a book that may be outside the 66.
 
     The app-space (KJV) key governs the 66 — that is the space every stored
@@ -1507,7 +1541,7 @@ def chapter_count_in(module_name, book):
     return chapter_count(book, None if book in _ALL_BOOKS else module_name)
 
 
-def module_has_book(module_name, book):
+def module_has_book(module_name: str | None, book: str) -> bool:
     """True when `module_name` can answer for `book`. The 66 are assumed
     present — every Bible module has them, and the reader who finds one
     missing has a broken module, not a canon question."""

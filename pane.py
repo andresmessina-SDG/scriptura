@@ -1487,7 +1487,7 @@ class BiblePane(Gtk.Box):
         self._is_interlinear = tk == 'interlinear'
         is_ebible = tk == 'ebible'
         if self._is_catena:
-            self._module_type = 'Historical Commentaries'
+            self._module_type: str | None = 'Historical Commentaries'
         elif self._is_imagery:
             self._module_type = 'Bible Imagery'
         elif self._is_archaeology:

@@ -22,16 +22,16 @@ import sword_bridge
 # Cached per-module since walking the tree key on every popover open
 # would be wasteful (the structure doesn't change at runtime).
 
-_GENBOOK_TOC_CACHE: dict[str, Any] = {}
+_GENBOOK_TOC_CACHE: dict[str, list[tuple[str, str, int]]] = {}
 sword_bridge._session_caches.append(_GENBOOK_TOC_CACHE)
 
 
-def is_genbook_module(module_name):
+def is_genbook_module(module_name: str) -> bool:
     """True for SWORD type 'Generic Books'."""
     return sword_bridge.module_type(module_name) == 'Generic Books'
 
 
-def _genbook_tree_key(mod):
+def _genbook_tree_key(mod: Any) -> Any:
     """Try to get a TreeKey wrapper for a Generic Book module. The SWIG
     bindings vary across distros — getKey() may return a plain SWKey
     that's missing firstChild/nextSibling/parent. Try several known
@@ -72,7 +72,8 @@ def _genbook_tree_key(mod):
     return None
 
 
-def list_genbook_entries(module_name, max_entries=4000):
+def list_genbook_entries(module_name: str,
+                         max_entries: int=4000) -> list[tuple[str, str, int]]:
     """Walk the Generic Book's TreeKey in document order and return a flat
     list of (path, label, depth) tuples — path is the full TreeKey string
     (e.g. '/Chapter 1/Section 2'), label is the local name to show, depth
@@ -99,7 +100,7 @@ def list_genbook_entries(module_name, max_entries=4000):
         # accessor is spelled `getKeyText` on some bindings and `getText`
         # on others (and short-name might be `getLocalName` or a missing
         # method entirely). Try each and fall back to str(key).
-        def _path_of(k):
+        def _path_of(k: Any) -> str:
             for name in ('getKeyText', 'getText', 'getShortText'):
                 fn = getattr(k, name, None)
                 if fn is None:
@@ -116,7 +117,7 @@ def list_genbook_entries(module_name, max_entries=4000):
             except Exception:
                 return ''
 
-        def _label_of(k, path):
+        def _label_of(k: Any, path: str) -> str:
             fn = getattr(k, 'getLocalName', None)
             if fn:
                 try:
@@ -132,7 +133,7 @@ def list_genbook_entries(module_name, max_entries=4000):
             try:
                 tk.root()
 
-                def _depth():
+                def _depth() -> int:
                     fn = getattr(tk, 'getLevel', None)
                     if fn:
                         try:
@@ -141,7 +142,7 @@ def list_genbook_entries(module_name, max_entries=4000):
                             pass
                     return _path_of(tk).count('/')
 
-                def _record():
+                def _record() -> None:
                     path = _path_of(tk)
                     if not path or path == '/':
                         return
@@ -172,7 +173,7 @@ def list_genbook_entries(module_name, max_entries=4000):
         if not entries:
             # Flat fallback: increment the module forward, collecting
             # paths as we go. Depth derived from '/' count in path.
-            def _mod_path():
+            def _mod_path() -> str:
                 for name in ('getKeyText', 'getKey'):
                     fn = getattr(mod, name, None)
                     if fn is None:
@@ -227,7 +228,7 @@ def list_genbook_entries(module_name, max_entries=4000):
     return entries
 
 
-def load_genbook_entry(module_name, path):
+def load_genbook_entry(module_name: str, path: str) -> str:
     """Render the Generic Book entry at the given TreeKey path. Returns
     the rendered HTML string, or '' on failure. Uses setKeyText (which
     works on the base SWKey regardless of binding variant) instead of
@@ -246,7 +247,7 @@ def load_genbook_entry(module_name, path):
             # entry replaces the map, under the same SWORD lock.
             if '<note' in rendered:
                 notes = {n: body for n, _kind, body in sword_bridge._collect_footnotes(mod)}
-                def restore_note(match):
+                def restore_note(match: re.Match[str]) -> str:
                     if (match.group(2) or '').strip():
                         return match.group(0)
                     key = re.search(r'swordFootnote="([^"]+)"', match.group(1))

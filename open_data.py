@@ -202,7 +202,8 @@ def warm_cross_refs():
     _load_xref()
 
 
-def get_cross_refs(book, chapter, verse):
+def get_cross_refs(book: str, chapter: int,
+                   verse: int) -> list[Any] | None:
     """[(book, chapter, verse, label), ...] or None if not downloaded."""
     _load_xref()
     if not _xref:
@@ -258,7 +259,8 @@ def has_parallels():
     return os.path.exists(_UBS_PATH)
 
 
-def get_parallels(book, chapter, verse):
+def get_parallels(book: str, chapter: int,
+                  verse: int) -> list[Any] | None:
     """[(book, chapter, verse, label), ...] or None if the file is missing."""
     _load_ubs()
     if not _ubs:
@@ -365,12 +367,13 @@ def _load_dodson():
         _dodson = data
 
 
-def lookup_dodson(strong_num):
+def lookup_dodson(strong_num: str) -> str | None:
     """Dodson definition for a Greek Strong's number, or None."""
     _load_dodson()
     if not _dodson:
         return None
-    return _dodson.get(_norm_strongs(strong_num))
+    found: str | None = _dodson.get(_norm_strongs(strong_num))
+    return found
 
 
 def has_dodson():

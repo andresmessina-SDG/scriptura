@@ -10,7 +10,8 @@ import io
 import os
 import sqlite3
 import threading
-from typing import Any
+from collections.abc import Callable
+from typing import Any, TypeGuard
 import zipfile
 
 import paths
@@ -71,7 +72,7 @@ _BOOK = {
 _conn_local = threading.local()
 
 
-def _db():
+def _db() -> sqlite3.Connection:
     """Return a thread-local SQLite connection. Schema initialisation
     runs once per thread on first use; subsequent calls return the cached
     connection.
@@ -83,7 +84,7 @@ def _db():
     GLib loop + a handful of short-lived fetch threads), and SQLite
     connections aren't safe to share across threads without external
     locking — so thread-local storage is the simplest correct shape."""
-    conn = getattr(_conn_local, 'conn', None)
+    conn: sqlite3.Connection | None = getattr(_conn_local, 'conn', None)
     if conn is not None and getattr(_conn_local, 'path', None) == _DB:
         return conn
     if conn is not None:
@@ -190,15 +191,15 @@ def _db():
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def is_ebible_module(name):
+def is_ebible_module(name: object) -> TypeGuard[str]:
     return isinstance(name, str) and name.startswith(PREFIX)
 
-def _tid(module_name):
+def _tid(module_name: str) -> str:
     """Module key → DB translation id. The key embeds the id directly
     (PREFIX + id), so this just strips the prefix."""
     return module_name[len(PREFIX):]
 
-def installed_translations():
+def installed_translations() -> list[Any]:
     """Returns [(id, title, language, lang_code, copyright, license)]."""
     try:
         conn = _db()
@@ -210,7 +211,7 @@ def installed_translations():
         _log.exception('could not list the installed translations')
         return []
 
-def module_names():
+def module_names() -> list[str]:
     """Module keys for the pane dropdown: PREFIX + the stable
     translationId (the DB primary key), not the display title — two
     catalog rows can share a title, but ids are unique. The friendly
@@ -218,7 +219,7 @@ def module_names():
     return [f'{PREFIX}{r[0]}' for r in installed_translations()]
 
 
-def display_name(module_name):
+def display_name(module_name: str) -> str:
     """Friendly title for an eBible module key (PREFIX + id). When another
     installed translation shares the title, the id is appended so the two
     aren't indistinguishable in the dropdown. Falls back to the id if the
@@ -240,7 +241,7 @@ def display_name(module_name):
         return tid
 
 
-def module_language(module_name):
+def module_language(module_name: str) -> str:
     """Return the 2-letter language code for an eBible module, or ''."""
     try:
         tid = module_name[len(PREFIX):]
@@ -254,7 +255,7 @@ def module_language(module_name):
         return ''
 
 
-def module_info(module_name):
+def module_info(module_name: str) -> dict[str, str]:
     """Same shape as sword_bridge.module_info(): description / version /
     copyright / license / about / language / type — eBible only has a
     subset, the rest come back as ''."""
@@ -278,7 +279,7 @@ def module_info(module_name):
         _log.exception('no details for %s', module_name)
     return info
 
-def installed_ids():
+def installed_ids() -> set[str]:
     try:
         conn = _db()
         rows = conn.execute('SELECT id FROM translations').fetchall()
@@ -290,7 +291,7 @@ def installed_ids():
 _RE_ISO_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 
-def source_date(entry):
+def source_date(entry: dict[str, Any]) -> str:
     """The catalogue's publication date for one translation, as an ISO
     string, or ''. UpdateDate is when eBible.org last rebuilt the download;
     sourceDate (when the translators last revised it) stands in when the
@@ -304,7 +305,7 @@ def source_date(entry):
     return ''
 
 
-def import_stamps():
+def import_stamps() -> dict[str, tuple[str, int]]:
     """{tid: (source_date, import_version)} for every installed translation.
     One query, because the Module Manager asks about every row at once."""
     try:
@@ -318,7 +319,8 @@ def import_stamps():
         return {}
 
 
-def update_reason(stamp, entry):
+def update_reason(stamp: tuple[str, int] | None,
+                  entry: dict[str, Any]) -> str | None:
     """Why an installed translation would gain from being downloaded again:
     'parser', 'source', or None when it is current.
 
@@ -375,7 +377,7 @@ _v11n_cache: dict[str, str | None] = {}  # tid → versification name | None
 _verse_max_cache: dict[str, dict[tuple[str, int], int]] = {}  # versification name → {(book, chapter): max verse}
 
 
-def _canonical_books():
+def _canonical_books() -> Any:
     """The canonical book names, in canonical order, without duplicates —
     _BOOK maps several USFM codes onto some of them."""
     seen = []
@@ -385,7 +387,7 @@ def _canonical_books():
     return seen
 
 
-def _verse_max_profile(v11n):
+def _verse_max_profile(v11n: str) -> dict[tuple[str, int], int]:
     """{(book, chapter): last verse number} for one versification system.
     Books the system does not hold are absent rather than guessed at."""
     if v11n in _verse_max_cache:
@@ -409,7 +411,7 @@ def _verse_max_profile(v11n):
     return out
 
 
-def _chapter_ends(tid):
+def _chapter_ends(tid: str) -> dict[tuple[str, int], int]:
     """{(book, chapter): last verse number} as actually imported."""
     try:
         conn = _db()
@@ -421,7 +423,7 @@ def _chapter_ends(tid):
         return {}
 
 
-def _fit(observed, v11n):
+def _fit(observed: dict[tuple[str, int], int], v11n: str) -> float | None:
     """What fraction of this translation's chapters end where `v11n` says
     they should, or None when the two share no chapter."""
     table = _verse_max_profile(v11n)
@@ -431,7 +433,7 @@ def _fit(observed, v11n):
     return sum(1 for k in shared if observed[k] == table[k]) / len(shared)
 
 
-def _detect_v11n(tid):
+def _detect_v11n(tid: str) -> str | None:
     """The versification `tid` was numbered in, or None for app-keyed."""
     observed = _chapter_ends(tid)
     if not observed:
@@ -450,7 +452,7 @@ def _detect_v11n(tid):
     return best
 
 
-def module_v11n(module_name):
+def module_v11n(module_name: str) -> str | None:
     """The versification an eBible module is numbered in, or None when it
     matches the app space. Same contract as sword_bridge._module_v11n,
     which delegates here so that one mapping layer serves both backends."""
@@ -464,7 +466,7 @@ def module_v11n(module_name):
     return _v11n_cache[tid]
 
 
-def _forget_v11n(tid=None):
+def _forget_v11n(tid: str | None=None) -> None:
     """Drop cached detections — one translation's, or all of them. A
     re-import can change the numbering under us."""
     if tid is None:
@@ -473,7 +475,7 @@ def _forget_v11n(tid=None):
         _v11n_cache.pop(tid, None)
 
 
-def _module_ref(module_name, book, chapter):
+def _module_ref(module_name: str, book: str, chapter: int) -> tuple[str, int]:
     """App-space (book, chapter) → the (book, chapter) this module files
     that text under. The lazy import is sword_bridge's own: the mapping
     tables belong to the SWORD engine, and only a mapped module pays for
@@ -485,7 +487,8 @@ def _module_ref(module_name, book, chapter):
         or (book, chapter)
 
 
-def _chapter_rows(module_name, book, chapter, rows_for):
+def _chapter_rows(module_name: str, book: str, chapter: int,
+                  rows_for: Callable[[str, int], list[Any]]) -> list[Any]:
     """Rows for an app chapter, keyed as the pane addresses them.
 
     `rows_for(m_book, m_chapter)` fetches one module chapter's rows, verse
@@ -507,7 +510,8 @@ def _chapter_rows(module_name, book, chapter, rows_for):
             for rest in by_ref.get((m_ch, m_v), ())]
 
 
-def load_chapter(module_name, book, chapter):
+def load_chapter(module_name: str, book: str,
+                 chapter: int) -> list[tuple[int, str]]:
     """Returns [(verse_num, html_text)] — same shape as sword_bridge.load_chapter().
 
     `book`/`chapter` arrive in app space; a Vulgate or Synodal translation
@@ -527,7 +531,8 @@ def load_chapter(module_name, book, chapter):
         _log.exception('%s %s failed to load from %s', book, chapter, module_name)
         return []
 
-def chapter_footnotes(module_name, book, chapter):
+def chapter_footnotes(module_name: str, book: str,
+                      chapter: int) -> dict[int, list[Any]]:
     """{verse: [(marker_index, type, body_html), …]} — same shape as
     sword_bridge.chapter_footnotes. marker_index is the string matching
     the swordFootnote="N" anchor in the stored verse text.
@@ -551,7 +556,7 @@ def chapter_footnotes(module_name, book, chapter):
     return out
 
 
-def module_has_footnotes(module_name):
+def module_has_footnotes(module_name: str) -> bool:
     """True if any stored note exists for this translation. Translations
     imported before notes were kept return False until re-downloaded."""
     try:
@@ -564,7 +569,8 @@ def module_has_footnotes(module_name):
         return False
 
 
-def search_module(module_name, query, case_sensitive=False, **_kwargs):
+def search_module(module_name: str, query: str, case_sensitive: bool=False,
+                  **_kwargs: Any) -> list[tuple[str, int, int, str]]:
     """Full-text verse search via the FTS5 index, using the shared query
     grammar (phrase / AND / OR / exclude / prefix — see search_query).
 
@@ -607,7 +613,7 @@ def search_module(module_name, query, case_sensitive=False, **_kwargs):
         _log.exception('search failed')
         return []
 
-def catalog_entries():
+def catalog_entries() -> list[dict[str, str]]:
     """Return cached eBible catalog as list of dicts, or []."""
     if not os.path.exists(_CAT):
         return []
@@ -622,14 +628,14 @@ class TooFewVerses(RuntimeError):
     """A download parsed to no verses, or to under half of the installed
     copy's. Nothing on disk was changed."""
 
-    def __init__(self, tid, got, had):
+    def __init__(self, tid: str, got: int, had: int) -> None:
         super().__init__(f'{tid}: parsed {got} verses, {had} installed')
         self.tid, self.got, self.had = tid, got, had
 
 
 # These are synchronous — always call from a background thread.
 
-def download_catalog_sync():
+def download_catalog_sync() -> None:
     """Download and cache the eBible catalog CSV. Raises on failure."""
     # Lazy: pulls in http/ssl/email (~40 ms) — only needed for downloads.
     import urllib.request
@@ -643,7 +649,8 @@ def download_catalog_sync():
         f.write(data)
     os.replace(tmp, _CAT)
 
-def download_translation_sync(tid, entry, on_status=None):
+def download_translation_sync(tid: str, entry: dict[str, Any],
+                              on_status: Callable[..., Any] | None=None) -> None:
     """Download, parse, and store one translation. Raises on failure."""
     import urllib.request
     if on_status:
@@ -710,7 +717,7 @@ def download_translation_sync(tid, entry, on_status=None):
              src_date, IMPORT_VERSION))
     _forget_v11n(tid)
 
-def remove_translation(tid):
+def remove_translation(tid: str) -> None:
     conn = _db()
     with conn:
         conn.execute('DELETE FROM verses      WHERE translation=?', (tid,))
@@ -719,7 +726,7 @@ def remove_translation(tid):
     _forget_v11n(tid)
 
 
-def remove_module(module_name):
+def remove_module(module_name: str) -> None:
     """Remove an eBible translation by its pane module key (PREFIX + id)."""
     remove_translation(_tid(module_name))
 
@@ -753,7 +760,7 @@ _RE_SKIP    = re.compile(
 _TAG_RE = re.compile(r'<[^>]+>')
 
 
-def _plain_text(markup):
+def _plain_text(markup: str) -> str:
     """Marked-up verse → the reading text alone, for the search index.
 
     The index is external-content over `verses.text`, so whatever sits in
@@ -764,7 +771,7 @@ def _plain_text(markup):
     return _TAG_RE.sub('', markup).strip()
 
 
-def _verse_rows(tid, verses):
+def _verse_rows(tid: str, verses: Any) -> list[Any]:
     """Parsed verses → the rows stored for one translation.
 
     Which column a verse lands in is the whole point of the split, and it
@@ -786,7 +793,7 @@ _STRONG_ATTR_RE = re.compile(r'strong\s*=\s*"([^"]*)"', re.IGNORECASE)
 _STRONG_NUM_RE = re.compile(r'[GHgh]\d+')
 
 
-def _word_tag(m):
+def _word_tag(m: re.Match[str]) -> str:
     r"""One \w…\w* word → `<w lemma="strong:…">word</w>`, or the bare word.
 
     eBible writes the number zero-padded and comma-joined when one rendered
@@ -814,7 +821,7 @@ def _word_tag(m):
     return f'<w lemma="{lemma}">{word}</w>'
 
 
-def _apply_char(text):
+def _apply_char(text: str) -> str:
     """
     Convert USFM inline character markers to SWORD-compatible HTML understood
     by page_markup._html_to_markup():
@@ -859,7 +866,7 @@ def _apply_char(text):
     return text.strip()
 
 
-def _note_body(inner):
+def _note_body(inner: str) -> str:
     """One \\f…\\f* note's internals → body HTML in the dialect
     _apply_char emits (page_markup._html_to_markup renders it in the peek):
     \\fr origin reference → bold, quoted/keyword text (\\fq \\fqa \\fk
@@ -886,7 +893,7 @@ def _note_body(inner):
     return ' '.join(out)
 
 
-def _parse_usfm(content):
+def _parse_usfm(content: str) -> Any:
     """
     Parse one USFM file into a pair:
       {(book, chapter, verse): html_text},
@@ -908,7 +915,7 @@ def _parse_usfm(content):
         content = pat.sub('', content)
     bodies = []
 
-    def _stash(m):
+    def _stash(m: re.Match[str]) -> str:
         body = _note_body(m.group(1))
         if not body:
             return ''
@@ -926,7 +933,7 @@ def _parse_usfm(content):
     heading = None        # pending section/psalm heading
     pre: list[str] = []       # text after \c but before the first \v
 
-    def flush():
+    def flush() -> None:
         if book and chapter is not None and vnum is not None and parts:
             raw = ' '.join(parts)
             raw = re.sub(r'[ \t]+',       ' ',  raw)   # collapse inline spaces
@@ -934,7 +941,7 @@ def _parse_usfm(content):
             raw = _apply_char(raw)
             vnotes = []
 
-            def _anchor(m):
+            def _anchor(m: re.Match[str]) -> str:
                 vnotes.append((len(vnotes) + 1, '', bodies[int(m.group(1))]))
                 return f'<note swordFootnote="{len(vnotes)}"/>'
 

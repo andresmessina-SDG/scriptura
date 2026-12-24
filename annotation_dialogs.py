@@ -624,6 +624,8 @@ def compare_target(reading, mod, book, chapter, verse):
                           == sword_bridge._module_v11n(reading)):
         return verse
     app = annotations.app_verse(reading, book, chapter, verse)
+    if app is None:
+        return None
     return sword_bridge.map_target_verse(mod, book, chapter, app)
 
 
