@@ -51,6 +51,7 @@ py_sources = files(
   'catechism.py',
   'church_year.py',
   'collects.py',
+  'commentary_text.py',
   'content.py',
   'creeds.py',
   'creeds_view.py',
