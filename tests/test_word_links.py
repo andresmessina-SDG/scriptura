@@ -14,6 +14,7 @@ import gi
 gi.require_version('Gtk', '4.0')
 
 import content  # noqa: E402
+import dictionary_lookup  # noqa: E402
 import sword_bridge  # noqa: E402
 import word_links  # noqa: E402
 from pane_peek import PeekController  # noqa: E402
@@ -70,7 +71,7 @@ def test_the_peek_opens_the_linked_article(monkeypatch, tmp_path):
         return ('<p>спрашивать</p>', True) if word == 'СПРАШИВАТЬ' else (
             '', False)
 
-    monkeypatch.setattr(sword_bridge, 'lookup_dict_entry', lookup)
+    monkeypatch.setattr(dictionary_lookup, 'lookup_dict_entry', lookup)
     monkeypatch.setattr(sword_bridge, 'map_verse_to_app',
                         lambda m, b, c, v: v)
     monkeypatch.setattr(content, 'language_code', lambda m: 'ru')
@@ -83,7 +84,7 @@ def test_the_peek_opens_the_linked_article(monkeypatch, tmp_path):
 def test_without_a_tag_the_peek_spells_as_before(monkeypatch, tmp_path):
     _links(monkeypatch, tmp_path, [('John', 18, 21, 'G2065', 'СПРАШИВАТЬ')])
     looked_up = []
-    monkeypatch.setattr(sword_bridge, 'lookup_dict_entry',
+    monkeypatch.setattr(dictionary_lookup, 'lookup_dict_entry',
                         lambda mod, word: looked_up.append(word) or ('', False))
     monkeypatch.setattr(content, 'language_code', lambda m: 'ru')
     _peek('RusSynodal', 'John', 18, 21).dict_results('спросил', [DICT])

@@ -8,6 +8,8 @@ import zipfile
 
 import pytest
 
+import module_search
+import module_store
 import sword_bridge
 
 
@@ -19,7 +21,7 @@ def sword_home(tmp_path, monkeypatch):
     installed."""
     home = tmp_path / 'sword'
     (home / 'mods.d').mkdir(parents=True)
-    monkeypatch.setattr(sword_bridge, '_SWORD_PATH', str(home))
+    monkeypatch.setattr(module_store, '_SWORD_PATH', str(home))
     monkeypatch.setattr(sword_bridge, 'module_names', lambda: [])
     return home
 
@@ -61,29 +63,29 @@ def _make_zip(modules):
     ('1.0a', '1.0', 1),       # non-numeric component sorts after numeric
 ])
 def test_cmp_version(a, b, expected):
-    assert sword_bridge.cmp_version(a, b) == expected
+    assert module_store.cmp_version(a, b) == expected
 
 
 # ── _parse_conf_lines ──────────────────────────────────────────────────────────
 
 def test_parse_conf_lines_captures_version_and_cipher():
-    info = sword_bridge._parse_conf_lines(_conf('Foo', version='3.1', locked=True).splitlines())
+    info = module_store._parse_conf_lines(_conf('Foo', version='3.1', locked=True).splitlines())
     assert info['name'] == 'Foo'
     assert info['version'] == '3.1'
     assert 'cipherkey' in info and info['cipherkey'] == ''
 
 
 def test_parse_conf_lines_no_cipher_key_absent():
-    info = sword_bridge._parse_conf_lines(_conf('Foo').splitlines())
+    info = module_store._parse_conf_lines(_conf('Foo').splitlines())
     assert 'cipherkey' not in info
 
 
 # ── _category_from_info ────────────────────────────────────────────────────────
 
 def test_category_from_moddrv():
-    assert sword_bridge._category_from_info({'moddrv': 'zText'}) == 'Biblical Texts'
-    assert sword_bridge._category_from_info({'moddrv': 'zCom'}) == 'Commentaries'
-    assert sword_bridge._category_from_info({'moddrv': 'zLD'}) == 'Lexicons / Dictionaries'
+    assert module_store._category_from_info({'moddrv': 'zText'}) == 'Biblical Texts'
+    assert module_store._category_from_info({'moddrv': 'zCom'}) == 'Commentaries'
+    assert module_store._category_from_info({'moddrv': 'zLD'}) == 'Lexicons / Dictionaries'
 
 
 # ── inspect_module_zip ─────────────────────────────────────────────────────────
@@ -91,7 +93,7 @@ def test_category_from_moddrv():
 def test_inspect_single_module(sword_home):
     z = _make_zip([('KJVx', _conf('KJVx', version='2.3'),
                     [('modules/texts/ztext/kjvx/ot.bzs', b'a' * 1000)])])
-    mods = sword_bridge.inspect_module_zip(z)
+    mods = module_store.inspect_module_zip(z)
     assert len(mods) == 1
     m = mods[0]
     assert m['name'] == 'KJVx'
@@ -105,7 +107,7 @@ def test_inspect_single_module(sword_home):
 
 def test_inspect_detects_locked(sword_home):
     z = _make_zip([('Nasbx', _conf('Nasbx', locked=True), [])])
-    mods = sword_bridge.inspect_module_zip(z)
+    mods = module_store.inspect_module_zip(z)
     assert mods[0]['locked'] is True
 
 
@@ -114,7 +116,7 @@ def test_inspect_multi_module(sword_home):
         ('Aaa', _conf('Aaa'), []),
         ('Bbb', _conf('Bbb'), []),
     ])
-    names = {m['name'] for m in sword_bridge.inspect_module_zip(z)}
+    names = {m['name'] for m in module_store.inspect_module_zip(z)}
     assert names == {'Aaa', 'Bbb'}
 
 
@@ -123,7 +125,7 @@ def test_inspect_marks_installed(sword_home, monkeypatch):
     # Lay down an installed conf so installed_version can read it.
     (sword_home / 'mods.d' / 'kjvx.conf').write_text(_conf('KJVx', version='1.0'))
     z = _make_zip([('KJVx', _conf('KJVx', version='2.3'), [])])
-    m = sword_bridge.inspect_module_zip(z)[0]
+    m = module_store.inspect_module_zip(z)[0]
     assert m['installed'] is True
     assert m['installed_version'] == '1.0'
 
@@ -133,12 +135,12 @@ def test_inspect_rejects_non_sword_zip(sword_home):
     with zipfile.ZipFile(buf, 'w') as z:
         z.writestr('readme.txt', 'hello')
     with pytest.raises(ValueError, match='SWORD module'):
-        sword_bridge.inspect_module_zip(buf.getvalue())
+        module_store.inspect_module_zip(buf.getvalue())
 
 
 def test_inspect_rejects_bad_zip(sword_home):
     with pytest.raises(ValueError, match='valid .zip'):
-        sword_bridge.inspect_module_zip(b'definitely not a zip')
+        module_store.inspect_module_zip(b'definitely not a zip')
 
 
 # ── install_module_from_zip ────────────────────────────────────────────────────
@@ -148,7 +150,7 @@ def test_install_extracts_selected_only(sword_home):
         ('Aaa', _conf('Aaa'), [('modules/texts/ztext/aaa/ot.bzs', b'x' * 10)]),
         ('Bbb', _conf('Bbb'), [('modules/texts/ztext/bbb/ot.bzs', b'y' * 10)]),
     ])
-    sword_bridge.install_module_from_zip(z, ['Aaa'])
+    module_store.install_module_from_zip(z, ['Aaa'])
     assert (sword_home / 'mods.d' / 'aaa.conf').exists()
     assert (sword_home / 'modules/texts/ztext/aaa/ot.bzs').exists()
     assert not (sword_home / 'mods.d' / 'bbb.conf').exists()
@@ -157,7 +159,7 @@ def test_install_extracts_selected_only(sword_home):
 
 def test_install_writes_cipher_key(sword_home):
     z = _make_zip([('Nasbx', _conf('Nasbx', locked=True), [])])
-    sword_bridge.install_module_from_zip(z, ['Nasbx'], {'Nasbx': 'SECRET42'})
+    module_store.install_module_from_zip(z, ['Nasbx'], {'Nasbx': 'SECRET42'})
     conf = (sword_home / 'mods.d' / 'nasbx.conf').read_text()
     assert 'CipherKey=SECRET42' in conf
     # The original empty CipherKey line must not survive alongside it.
@@ -171,7 +173,7 @@ def test_install_blocks_path_traversal(sword_home, tmp_path):
         z.writestr('mods.d/evil.conf', _conf('Evil', datapath='./modules/x/'))
         z.writestr('modules/x/../../../../escape/pwn', b'pwn')
     with pytest.raises(ValueError, match='Unsafe path'):
-        sword_bridge.install_module_from_zip(buf.getvalue(), ['Evil'])
+        module_store.install_module_from_zip(buf.getvalue(), ['Evil'])
     assert not (tmp_path.parent / 'escape').exists()
 
 
@@ -182,14 +184,14 @@ def test_update_replaces_the_data_and_drops_the_search_index(
     # text, since its schema version is all that was checked.
     idx_dir = tmp_path / 'fts'
     idx_dir.mkdir()
-    monkeypatch.setattr(sword_bridge, 'FTS_INDEX_DIR', str(idx_dir))
-    sword_bridge.install_module_from_zip(_make_zip([
+    monkeypatch.setattr(module_search, 'FTS_INDEX_DIR', str(idx_dir))
+    module_store.install_module_from_zip(_make_zip([
         ('Aaa', _conf('Aaa', version='1.0'),
          [('modules/texts/ztext/aaa/ot.bzs', b'old'),
           ('modules/texts/ztext/aaa/dropped.bzz', b'old')])]), ['Aaa'])
     (idx_dir / 'Aaa.db').write_bytes(b'index of the old text')
 
-    sword_bridge._extract_module_zip(_make_zip([
+    module_store._extract_module_zip(_make_zip([
         ('Aaa', _conf('Aaa', version='2.0'),
          [('modules/texts/ztext/aaa/ot.bzs', b'new')])]))
 
@@ -205,11 +207,11 @@ def test_failed_update_leaves_the_installed_module_alone(
         sword_home, monkeypatch):
     # A full disk halfway through used to leave half-old, half-new files
     # under a conf that claimed the new version.
-    sword_bridge.install_module_from_zip(_make_zip([
+    module_store.install_module_from_zip(_make_zip([
         ('Aaa', _conf('Aaa', version='1.0'),
          [('modules/texts/ztext/aaa/ot.bzs', b'old'),
           ('modules/texts/ztext/aaa/nt.bzs', b'old')])]), ['Aaa'])
-    real = sword_bridge._safe_extract
+    real = module_store._safe_extract
     calls = []
 
     def disk_fills(zf, member, dest):
@@ -217,10 +219,10 @@ def test_failed_update_leaves_the_installed_module_alone(
         if len(calls) == 2:
             raise OSError(28, 'No space left on device')
         real(zf, member, dest)
-    monkeypatch.setattr(sword_bridge, '_safe_extract', disk_fills)
+    monkeypatch.setattr(module_store, '_safe_extract', disk_fills)
 
     with pytest.raises(OSError):
-        sword_bridge._extract_module_zip(_make_zip([
+        module_store._extract_module_zip(_make_zip([
             ('Aaa', _conf('Aaa', version='2.0'),
              [('modules/texts/ztext/aaa/ot.bzs', b'new'),
               ('modules/texts/ztext/aaa/nt.bzs', b'new')])]))
@@ -242,7 +244,7 @@ def test_install_dictionary_whose_datapath_is_a_file_prefix(sword_home):
         ('modules/lexdict/zld/fredaw/dict.idx', b'i'),
         ('modules/lexdict/zld/fredaw/dict.dat', b'd'),
         ('modules/lexdict/zld/fredaw/images/10.jpg', b'j')])])
-    sword_bridge.install_module_from_zip(z, ['Dict'])
+    module_store.install_module_from_zip(z, ['Dict'])
     data = sword_home / 'modules/lexdict/zld/fredaw'
     assert (data / 'dict.idx').exists()
     assert (data / 'dict.dat').exists()
@@ -252,10 +254,10 @@ def test_install_dictionary_whose_datapath_is_a_file_prefix(sword_home):
 def test_update_keeps_the_readers_unlock_key(sword_home):
     # The catalogue's conf carries an empty CipherKey=. An update replaced
     # the conf the reader had unlocked, and the text came back scrambled.
-    sword_bridge.install_module_from_zip(
+    module_store.install_module_from_zip(
         _make_zip([('Nasbx', _conf('Nasbx', locked=True), [])]), ['Nasbx'],
         {'Nasbx': 'SECRET42'})
-    sword_bridge._extract_module_zip(
+    module_store._extract_module_zip(
         _make_zip([('Nasbx', _conf('Nasbx', version='2.0', locked=True), [])]))
     conf = (sword_home / 'mods.d' / 'nasbx.conf').read_text()
     assert 'Version=2.0' in conf
@@ -265,37 +267,37 @@ def test_update_keeps_the_readers_unlock_key(sword_home):
 
 def test_installed_version_reads_conf(sword_home):
     (sword_home / 'mods.d' / 'foo.conf').write_text(_conf('Foo', version='4.2'))
-    assert sword_bridge.installed_version('Foo') == '4.2'
-    assert sword_bridge.installed_version('Missing') == ''
+    assert module_store.installed_version('Foo') == '4.2'
+    assert module_store.installed_version('Missing') == ''
 
 
 # ── is_encrypted_module ────────────────────────────────────────────────────────
 
 def test_is_encrypted_module_true_for_locked(sword_home):
     (sword_home / 'mods.d' / 'nasbx.conf').write_text(_conf('Nasbx', locked=True))
-    assert sword_bridge.is_encrypted_module('Nasbx') is True
+    assert module_store.is_encrypted_module('Nasbx') is True
 
 
 def test_is_encrypted_module_false_for_plain(sword_home):
     (sword_home / 'mods.d' / 'kjvx.conf').write_text(_conf('KJVx'))
-    assert sword_bridge.is_encrypted_module('KJVx') is False
+    assert module_store.is_encrypted_module('KJVx') is False
 
 
 def test_is_encrypted_module_false_when_missing(sword_home):
-    assert sword_bridge.is_encrypted_module('Nope') is False
+    assert module_store.is_encrypted_module('Nope') is False
 
 
 # ── can_remove_module ──────────────────────────────────────────────────────────
 
 def test_can_remove_user_module(sword_home):
     (sword_home / 'mods.d' / 'kjvx.conf').write_text(_conf('KJVx'))
-    assert sword_bridge.can_remove_module('KJVx') is True
+    assert module_store.can_remove_module('KJVx') is True
 
 
 def test_cannot_remove_absent_module(sword_home):
     # Not in the user's ~/.sword (e.g. a system module or unknown) -> not
     # removable through the in-app control.
-    assert sword_bridge.can_remove_module('SystemOnly') is False
+    assert module_store.can_remove_module('SystemOnly') is False
 
 
 # ── remove_module (DataPath containment) ───────────────────────────────────────
@@ -305,7 +307,7 @@ def test_remove_module_deletes_its_own_data(sword_home):
     data = sword_home / 'modules/texts/ztext/kjvx'
     data.mkdir(parents=True)
     (data / 'ot.bzs').write_bytes(b'x')
-    sword_bridge.remove_module('KJVx')
+    module_store.remove_module('KJVx')
     assert not data.exists()
     assert not (sword_home / 'mods.d' / 'kjvx.conf').exists()
 
@@ -323,7 +325,7 @@ def test_remove_dictionary_deletes_its_directory(sword_home):
     (shared / 'images').mkdir(parents=True)
     for f in ('dict.idx', 'dict.dat', 'strongs.doc', 'images/1.jpg'):
         (shared / f).write_bytes(b'x')
-    sword_bridge.remove_module('Dict')
+    module_store.remove_module('Dict')
     assert not shared.exists()
 
 
@@ -335,7 +337,7 @@ def test_remove_dictionary_spares_a_neighbour_in_its_directory(sword_home):
     shared.mkdir(parents=True)
     for f in ('dict.idx', 'dict.dat', 'other.idx', 'other.dat'):
         (shared / f).write_bytes(b'x')
-    sword_bridge.remove_module('Dict')
+    module_store.remove_module('Dict')
     assert sorted(p.name for p in shared.iterdir()) == ['other.dat',
                                                         'other.idx']
 
@@ -344,7 +346,7 @@ def test_inspect_counts_a_dictionarys_files(sword_home):
     z = _make_zip([('Dict', _dict_conf('Dict', 'dict'), [
         ('modules/lexdict/zld/shared/dict.idx', b'i' * 10),
         ('modules/lexdict/zld/shared/dict.dat', b'd' * 30)])])
-    (mod,) = sword_bridge.inspect_module_zip(z)
+    (mod,) = module_store.inspect_module_zip(z)
     assert mod['size'] == 40
 
 
@@ -357,7 +359,7 @@ def test_remove_module_refuses_datapath_outside_sword(sword_home, tmp_path):
     (sword_home / 'mods.d' / 'evil.conf').write_text(
         _conf('Evil', datapath='./modules/texts/../../../Documents'))
     with pytest.raises(ValueError, match='DataPath'):
-        sword_bridge.remove_module('Evil')
+        module_store.remove_module('Evil')
     assert (victim / 'thesis.odt').exists()
     # The refusal must come before anything is deleted.
     assert (sword_home / 'mods.d' / 'evil.conf').exists()
@@ -366,7 +368,7 @@ def test_remove_module_refuses_datapath_outside_sword(sword_home, tmp_path):
 def test_install_refuses_datapath_outside_sword(sword_home, tmp_path):
     z = _make_zip([('Evil', _conf('Evil', datapath='modules/../../../escape'), [])])
     with pytest.raises(ValueError, match='DataPath'):
-        sword_bridge.install_module_from_zip(z, ['Evil'])
+        module_store.install_module_from_zip(z, ['Evil'])
     assert not (sword_home / 'mods.d' / 'evil.conf').exists()
 
 
@@ -376,7 +378,7 @@ def test_install_refuses_a_name_that_is_a_path(sword_home):
     module removed; ../../x would land outside the library."""
     z = _make_zip([('../../Evil', _conf('../../Evil'), [])])
     with pytest.raises(ValueError, match='Unsafe module name'):
-        sword_bridge.install_module_from_zip(z, ['../../Evil'])
+        module_store.install_module_from_zip(z, ['../../Evil'])
     assert list((sword_home / 'mods.d').iterdir()) == []
 
 # ── _fetch_crosswire (HTTPS → FTP fallback) ────────────────────────────────────
@@ -404,7 +406,7 @@ def fake_urlopen(monkeypatch):
     _Resp = io.BytesIO
 
     def _tier(url):
-        if url.startswith(sword_bridge._MIRROR_BASE):
+        if url.startswith(module_store._MIRROR_BASE):
             return 'mirror'
         return url.split(':')[0]
 
@@ -422,14 +424,14 @@ def fake_urlopen(monkeypatch):
     monkeypatch.setattr(urllib.request, 'urlopen', _fake)
     # The reachability probe opens a real socket; drive it from the script
     # so no test touches the network.
-    monkeypatch.setattr(sword_bridge, '_reachable', _fake_reachable)
+    monkeypatch.setattr(module_store, '_reachable', _fake_reachable)
     return calls, outcomes
 
 
 def test_fetch_prefers_https(fake_urlopen):
     calls, outcomes = fake_urlopen
     outcomes['https'] = b'over-https'
-    assert sword_bridge._fetch_crosswire('raw/mods.d.tar.gz', 60) == b'over-https'
+    assert module_store._fetch_crosswire('raw/mods.d.tar.gz', 60) == b'over-https'
     # FTP is never dialled while the web server answers.
     assert [c[0] for c in calls] == [
         'https://crosswire.org/ftpmirror/pub/sword/raw/mods.d.tar.gz']
@@ -443,7 +445,7 @@ def test_fetch_falls_back_to_ftp_when_https_unreachable(fake_urlopen):
     calls, outcomes = fake_urlopen
     outcomes['https'] = urllib.error.URLError(socket.timeout('timed out'))
     outcomes['ftp'] = b'over-ftp'
-    assert sword_bridge._fetch_crosswire('packages/rawzip/KJV.zip', 120) == b'over-ftp'
+    assert module_store._fetch_crosswire('packages/rawzip/KJV.zip', 120) == b'over-ftp'
     assert [c[0] for c in calls] == [
         'https://crosswire.org/ftpmirror/pub/sword/packages/rawzip/KJV.zip',
         'ftp://ftp.crosswire.org/pub/sword/packages/rawzip/KJV.zip',
@@ -460,7 +462,7 @@ def test_fetch_does_not_retry_ftp_on_http_error(fake_urlopen):
     outcomes['https'] = urllib.error.HTTPError(
         'https://crosswire.org/', 404, 'Not Found', {}, None)
     with pytest.raises(urllib.error.HTTPError):
-        sword_bridge._fetch_crosswire('packages/rawzip/Nope.zip', 120)
+        module_store._fetch_crosswire('packages/rawzip/Nope.zip', 120)
     assert len(calls) == 1
 
 
@@ -469,7 +471,7 @@ def test_fetch_skips_https_when_web_server_is_down(fake_urlopen):
     # The July 2026 shape: httpd gone, FTP still serving from the same box.
     outcomes['reachable:crosswire.org'] = False
     outcomes['ftp'] = b'over-ftp'
-    assert sword_bridge._fetch_crosswire('raw/mods.d.tar.gz', 60) == b'over-ftp'
+    assert module_store._fetch_crosswire('raw/mods.d.tar.gz', 60) == b'over-ftp'
     # No dead-air wait on a port that is not listening: HTTPS is not dialled.
     assert [c[0] for c in calls] == [
         'ftp://ftp.crosswire.org/pub/sword/raw/mods.d.tar.gz']
@@ -480,10 +482,10 @@ def test_fetch_falls_back_to_mirror_when_host_is_gone(fake_urlopen):
     calls, outcomes = fake_urlopen
     outcomes['reachable'] = False
     outcomes['mirror'] = b'from-mirror'
-    got = sword_bridge._fetch_crosswire('packages/rawzip/KJV.zip', 120)
+    got = module_store._fetch_crosswire('packages/rawzip/KJV.zip', 120)
     assert got == b'from-mirror'
     # Straight to the mirror: neither dead port is dialled.
-    assert [c[0] for c in calls] == [f'{sword_bridge._MIRROR_BASE}/KJV.zip']
+    assert [c[0] for c in calls] == [f'{module_store._MIRROR_BASE}/KJV.zip']
 
 
 def test_mirror_flattens_nested_paths(fake_urlopen):
@@ -491,9 +493,9 @@ def test_mirror_flattens_nested_paths(fake_urlopen):
     calls, outcomes = fake_urlopen
     outcomes['reachable'] = False
     outcomes['mirror'] = b'catalogue'
-    sword_bridge._fetch_crosswire('raw/mods.d.tar.gz', 60)
+    module_store._fetch_crosswire('raw/mods.d.tar.gz', 60)
     assert [c[0] for c in calls] == [
-        f'{sword_bridge._MIRROR_BASE}/mods.d.tar.gz']
+        f'{module_store._MIRROR_BASE}/mods.d.tar.gz']
 
 
 def test_fetch_tries_mirror_when_ftp_answers_then_fails(fake_urlopen):
@@ -504,11 +506,11 @@ def test_fetch_tries_mirror_when_ftp_answers_then_fails(fake_urlopen):
     outcomes['reachable:crosswire.org'] = False
     outcomes['ftp'] = urllib.error.URLError('connection reset')
     outcomes['mirror'] = b'from-mirror'
-    got = sword_bridge._fetch_crosswire('packages/rawzip/KJV.zip', 120)
+    got = module_store._fetch_crosswire('packages/rawzip/KJV.zip', 120)
     assert got == b'from-mirror'
     assert [c[0] for c in calls] == [
         'ftp://ftp.crosswire.org/pub/sword/packages/rawzip/KJV.zip',
-        f'{sword_bridge._MIRROR_BASE}/KJV.zip',
+        f'{module_store._MIRROR_BASE}/KJV.zip',
     ]
 
 
@@ -519,6 +521,6 @@ def test_module_absent_from_mirror_explains_the_licence_reason(fake_urlopen):
     calls, outcomes = fake_urlopen
     outcomes['reachable'] = False
     outcomes['mirror'] = urllib.error.HTTPError(
-        sword_bridge._MIRROR_BASE, 404, 'Not Found', {}, None)
+        module_store._MIRROR_BASE, 404, 'Not Found', {}, None)
     with pytest.raises(RuntimeError, match='not in the backup mirror'):
-        sword_bridge._fetch_crosswire('packages/rawzip/NASB.zip', 120)
+        module_store._fetch_crosswire('packages/rawzip/NASB.zip', 120)

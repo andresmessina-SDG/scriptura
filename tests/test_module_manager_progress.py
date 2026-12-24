@@ -193,10 +193,10 @@ def _small_window(monkeypatch):
              'lang': 'en', 'features': set(), 'license': '', 'size': '1000',
              'version': '1', 'locked': False, 'installed': False}
             for n in ('Alpha', 'Beta')]
-    monkeypatch.setattr(mm.sword_bridge, 'list_available_modules',
+    monkeypatch.setattr(mm.module_store, 'list_available_modules',
                         lambda: [dict(m) for m in mods])
-    monkeypatch.setattr(mm.sword_bridge, 'available_updates', lambda: [])
-    monkeypatch.setattr(mm.sword_bridge, 'catalog_timestamp', lambda: None)
+    monkeypatch.setattr(mm.module_store, 'available_updates', lambda: [])
+    monkeypatch.setattr(mm.module_store, 'catalog_timestamp', lambda: None)
     monkeypatch.setattr(mm.ebible_bridge, 'catalog_entries', lambda: [])
     monkeypatch.setattr(mm.ebible_bridge, 'installed_ids', lambda: set())
     monkeypatch.setattr(mm.ebible_bridge, 'import_stamps', lambda: {})
@@ -327,7 +327,7 @@ def test_update_rows_say_their_size_and_what_changed(monkeypatch):
 
 def mm_sword():
     import module_manager
-    return module_manager.sword_bridge
+    return module_manager.module_store
 
 
 @needs_display

@@ -323,6 +323,7 @@ def run_driver() -> int:
             import catena_bridge
             import open_data
             import paths
+            import dictionary_lookup
             import sword_bridge
 
             add('the install completes and hands off', True)
@@ -356,7 +357,7 @@ def run_driver() -> int:
             # until the onboarding audit went looking.
             if 'dictionary' in bundle['summary'].lower() or \
                     'diccionario' in bundle['summary'].lower():
-                dicts = [n for n, _d in sword_bridge.installed_dict_modules()]
+                dicts = [n for n, _d in dictionary_lookup.installed_dict_modules()]
                 add('the summary promises a dictionary and the peek has one',
                     bool(dicts), dictionaries=dicts)
 

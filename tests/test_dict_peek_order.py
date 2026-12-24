@@ -19,7 +19,7 @@ import gi
 gi.require_version('Gtk', '4.0')
 
 import content  # noqa: E402
-import sword_bridge  # noqa: E402
+import dictionary_lookup  # noqa: E402
 import types  # noqa: E402
 
 from pane_peek import PeekController  # noqa: E402
@@ -38,7 +38,7 @@ _DICTS = [('Easton', "Easton's Bible Dictionary"),
 def _stub(monkeypatch, *, hits, languages):
     """`hits` maps a module to (html, exact); anything else answers nothing."""
     monkeypatch.setattr(
-        sword_bridge, 'lookup_dict_entry',
+        dictionary_lookup, 'lookup_dict_entry',
         lambda mod, word: hits.get(mod, ('', False)))
     monkeypatch.setattr(content, 'language_code',
                         lambda mod: languages.get(mod, ''))

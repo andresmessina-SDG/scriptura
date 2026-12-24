@@ -32,7 +32,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 import content
 import harmony
 import settings
-import sword_bridge
+import module_labels
 import tasks
 from a11y import set_accessible_label
 import motion
@@ -1025,7 +1025,7 @@ class HarmonyPage:
             if tagged else
             _('{bible} carries no Strong’s numbers, so the words the passages '
               'share are not underlined.').format(
-                bible=sword_bridge.display_name(module)))
+                bible=module_labels.display_name(module)))
         self._note.set_visible(any(len(c['cells']) > 1 for c in self._cells))
         self._place_cells()
 

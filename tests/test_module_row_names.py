@@ -41,6 +41,7 @@ def test_a_module_with_neither_falls_back_to_its_key():
 
 def test_an_installed_classic_keeps_its_collection_and_credit_offline(monkeypatch):
     import types
+    import module_store
     import sword_bridge
     import pytest
     from gi.repository import Gtk, Gdk
@@ -54,7 +55,7 @@ def test_an_installed_classic_keeps_its_collection_and_credit_offline(monkeypatc
             ('Lang', 'en'), ('Version', '2')]))
     monkeypatch.setattr(sword_bridge, 'mgr',
                         lambda: types.SimpleNamespace(getModule=lambda n: mod))
-    info = sword_bridge.installed_module_metadata('CWPMortification')
+    info = module_store.installed_module_metadata('CWPMortification')
     assert info['installed'] and info['collection'] == 'Classics'
     fake = types.SimpleNamespace(_add_actions=lambda *args: None,
                                  _on_install=lambda *args: None)

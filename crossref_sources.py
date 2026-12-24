@@ -1,0 +1,432 @@
+"""Where a verse's cross-references come from: the Treasury of Scripture
+Knowledge, Thompson's chains, and the dictionaries that cite it.
+"""
+
+import re
+import threading
+from typing import Any
+
+import Sword
+
+import dictionary_lookup
+import sword_bridge
+
+
+_CROSS_REF_ABBREVS = {
+    # OT
+    'ge': 'Genesis', 'gen': 'Genesis',
+    'ex': 'Exodus', 'exo': 'Exodus', 'exod': 'Exodus',
+    'le': 'Leviticus', 'lev': 'Leviticus',
+    'nu': 'Numbers', 'num': 'Numbers',
+    'de': 'Deuteronomy', 'deu': 'Deuteronomy', 'deut': 'Deuteronomy',
+    'jos': 'Joshua', 'josh': 'Joshua',
+    'jud': 'Judges', 'judg': 'Judges', 'jg': 'Judges',
+    'ru': 'Ruth', 'rut': 'Ruth',
+    '1sa': '1 Samuel', '1sam': '1 Samuel',
+    '2sa': '2 Samuel', '2sam': '2 Samuel',
+    '1ki': '1 Kings', '1kin': '1 Kings', '1kgs': '1 Kings',
+    '2ki': '2 Kings', '2kin': '2 Kings', '2kgs': '2 Kings',
+    '1ch': '1 Chronicles', '1chr': '1 Chronicles', '1chron': '1 Chronicles',
+    '2ch': '2 Chronicles', '2chr': '2 Chronicles', '2chron': '2 Chronicles',
+    'ezr': 'Ezra',
+    'ne': 'Nehemiah', 'neh': 'Nehemiah',
+    'es': 'Esther', 'est': 'Esther', 'esth': 'Esther',
+    'job': 'Job',
+    'ps': 'Psalms', 'psa': 'Psalms', 'pss': 'Psalms',
+    'pr': 'Proverbs', 'pro': 'Proverbs', 'prov': 'Proverbs',
+    'ec': 'Ecclesiastes', 'ecc': 'Ecclesiastes', 'eccl': 'Ecclesiastes',
+    'so': 'Song of Solomon', 'sos': 'Song of Solomon', 'sg': 'Song of Solomon',
+    'song': 'Song of Solomon', 'sol': 'Song of Solomon',
+    'isa': 'Isaiah', 'is': 'Isaiah',
+    'jer': 'Jeremiah',
+    'la': 'Lamentations', 'lam': 'Lamentations',
+    'eze': 'Ezekiel', 'ezek': 'Ezekiel',
+    'da': 'Daniel', 'dan': 'Daniel',
+    'ho': 'Hosea', 'hos': 'Hosea',
+    'joe': 'Joel', 'jl': 'Joel',
+    'am': 'Amos', 'amo': 'Amos',
+    'ob': 'Obadiah', 'oba': 'Obadiah',
+    'jon': 'Jonah',
+    'mic': 'Micah',
+    'na': 'Nahum', 'nah': 'Nahum',
+    'hab': 'Habakkuk',
+    'zep': 'Zephaniah', 'zeph': 'Zephaniah',
+    'hag': 'Haggai',
+    'zec': 'Zechariah', 'zech': 'Zechariah',
+    'mal': 'Malachi',
+    # NT
+    'mt': 'Matthew', 'mat': 'Matthew', 'matt': 'Matthew',
+    'mr': 'Mark', 'mar': 'Mark', 'mk': 'Mark',
+    'lu': 'Luke', 'luk': 'Luke', 'lk': 'Luke',
+    'joh': 'John', 'jn': 'John',
+    'ac': 'Acts', 'act': 'Acts',
+    'ro': 'Romans', 'rom': 'Romans',
+    '1co': '1 Corinthians', '1cor': '1 Corinthians',
+    '2co': '2 Corinthians', '2cor': '2 Corinthians',
+    'ga': 'Galatians', 'gal': 'Galatians',
+    'eph': 'Ephesians',
+    'php': 'Philippians', 'phi': 'Philippians', 'phil': 'Philippians',
+    'col': 'Colossians',
+    '1th': '1 Thessalonians', '1the': '1 Thessalonians', '1thes': '1 Thessalonians',
+    '2th': '2 Thessalonians', '2the': '2 Thessalonians', '2thes': '2 Thessalonians',
+    '1ti': '1 Timothy', '1tim': '1 Timothy',
+    '2ti': '2 Timothy', '2tim': '2 Timothy',
+    'tit': 'Titus',
+    'phm': 'Philemon', 'phlm': 'Philemon',
+    'heb': 'Hebrews',
+    'jas': 'James', 'jam': 'James',
+    '1pe': '1 Peter', '1pet': '1 Peter',
+    '2pe': '2 Peter', '2pet': '2 Peter',
+    '1jo': '1 John', '1jn': '1 John',
+    '2jo': '2 John', '2jn': '2 John',
+    '3jo': '3 John', '3jn': '3 John',
+    'jude': 'Jude',
+    're': 'Revelation', 'rev': 'Revelation',
+}
+
+
+def _parse_cross_ref_text(text):
+    """Parse TSK-style text (e.g. 'Ge 1:2; Ps 33:6; 136:5; 1Jn 5:7-8') into
+    a list of (book, chapter, verse, label) tuples."""
+    refs = []
+    current_book = None
+    current_chapter = None
+    current_abbrev = None
+
+    def _emit_tail(tail, book, chapter, abbrev, start_v):
+        """Parse a reference tail for ranges ('-8'/'–8') and comma extras (', 5, 8')."""
+        # Hyphen/en-dash range immediately after the main verse: '-8' → emit v+1..8
+        range_m = re.match(r'^\s*[-–]\s*(\d+)', tail)
+        if range_m:
+            try:
+                end_v = int(range_m.group(1))
+                # Cap to prevent runaway emit on e.g. "Ps 119:1-176"
+                for vv in range(start_v + 1, min(end_v + 1, start_v + 200)):
+                    refs.append((book, chapter, vv, f'{abbrev} {chapter}:{vv}'))
+            except ValueError:
+                pass
+            tail = tail[range_m.end():]
+        # Additional verses: ", 5, 8" (the (?!:) lookahead avoids consuming chapter starts)
+        for extra in re.findall(r',\s*(\d+)(?!:)', tail):
+            refs.append((book, chapter, int(extra), f'{abbrev} {chapter}:{extra}'))
+
+    for seg in re.split(r';', text):
+        seg = seg.strip().strip('.')
+        if not seg:
+            continue
+
+        # Full reference: "Ge 1:1", "1Co 3:16", "Song 1:1"
+        m = re.match(r'^((?:\d\s*)?[A-Za-z]+\.?)\s+(\d+):(\d+)(.*)', seg)
+        if m:
+            raw = m.group(1).rstrip('.')
+            key = raw.replace(' ', '').lower()
+            book_full = _CROSS_REF_ABBREVS.get(key)
+            if book_full:
+                current_book = book_full
+                current_chapter = int(m.group(2))
+                current_abbrev = raw
+                v = int(m.group(3))
+                refs.append((book_full, current_chapter, v,
+                             f'{raw} {current_chapter}:{v}'))
+                _emit_tail(m.group(4), book_full, current_chapter, raw, v)
+            continue
+
+        if not current_book:
+            continue
+
+        # Same-book new chapter: "136:5"
+        m2 = re.match(r'^(\d+):(\d+)(.*)', seg)
+        if m2:
+            current_chapter = int(m2.group(1))
+            v = int(m2.group(2))
+            refs.append((current_book, current_chapter, v,
+                         f'{current_abbrev} {current_chapter}:{v}'))
+            _emit_tail(m2.group(3), current_book, current_chapter, current_abbrev, v)
+            continue
+
+        # Bare verse numbers: same book and chapter
+        for v_str in re.findall(r'\b(\d+)\b', seg):
+            refs.append((current_book, current_chapter, int(v_str),
+                         f'{current_abbrev} {current_chapter}:{v_str}'))
+
+    return refs
+
+
+# ── Thompson chain references ────────────────────────────────────────────────
+#
+# CrossWire's TCR module holds Thompson's 1934 chain topics: each entry a
+# topic, each "(n) heading" inside it one chain, each chain an ordered run
+# of verses. Thompson's Bible prints, beside a verse, the next verse of
+# every chain it sits in; that is what the panel offers. The last verse of
+# a chain points back to the first.
+
+_thompson = None   # {(book, ch, v): [(next book, ch, v, label, short, full)]}
+_thompson_lock = threading.Lock()
+
+_SMALL_WORDS = {'of', 'the', 'and', 'in', 'to', 'a', 'an', 'for', 'on',
+                'by', 'with', 'from', 'or', 'as', 'at', 'his', 'her',
+                'concerning', 'against', 'about'}
+
+
+def _thompson_topic(key):
+    """'SUFFERINGS OF CHRIST' → 'Sufferings of Christ'. Words already in
+    lower case ('REJECTION of God and truth') are left as they are."""
+    words = key.strip().split()
+    out = []
+    for i, w in enumerate(words):
+        if w.isupper():
+            low = w.lower()
+            w = low if (i and low in _SMALL_WORDS) else \
+                '-'.join(p.capitalize() for p in low.split('-'))
+        out.append(w)
+    return ' '.join(out)
+
+
+def _thompson_heading(text):
+    """Bold heading text → a plain heading: '(3) "The Man of Sorrows"' →
+    'The Man of Sorrows'. The numbering marks — (3), (a), (Q) — go."""
+    text = sword_bridge.plain_text(text)
+    text = re.sub(r'^\s*\([0-9A-Za-z]{1,3}\)\s*', '', text)
+    text = text.strip().strip('"“”').strip().rstrip(',.:;').strip()
+    if text.isupper():
+        text = _thompson_topic(text)
+    return text
+
+
+def _thompson_chains(key, raw):
+    """[(short, full, [(book, ch, v, label), ...]), ...] for one TCR entry.
+
+    Every bold line opens a new chain, its heading the bold text; a bare
+    number in bold ('<b>(2)</b> Predicted by Himself') takes its heading
+    from the words after it. A '--SEE' line points to other topics: what
+    follows it, up to the next heading, is not part of any chain."""
+    topic = _thompson_topic(key)
+    chains = []
+    heading, body, skipping, bare_number = '', '', False, False
+
+    def flush():
+        refs = _parse_cross_ref_text(
+            '; '.join(re.findall(r'<scripRef>(.*?)</scripRef>', body)))
+        if len(refs) < 2:
+            return
+        nonlocal heading
+        if not heading and bare_number:
+            # A bare "(n)" in bold: the heading is the words after it.
+            lead = re.split(r'<br|<scripRef', body, maxsplit=1)[0]
+            heading = _thompson_heading(re.split(r'\.\s+See\b', lead)[0])
+        # A fragment — "General References to", "of God", "facts
+        # concerning", "(Select Readings)" — reads as half a sentence on a
+        # chip; the topic stands in, and the tooltip carries both.
+        words = heading.split()
+        fragment = (not words or words[0][0].islower()
+                    or words[0].lower() == 'of'
+                    or words[-1].lower() in _SMALL_WORDS
+                    or heading.startswith('('))
+        short = topic if fragment else heading
+        full = f'{topic} — {heading}' if heading and heading != topic else topic
+        chains.append((short, full, refs))
+
+    for tok in re.split(r'(<b>.*?</b>)', raw):
+        bold = re.fullmatch(r'<b>(.*?)</b>', tok, re.S)
+        if not bold:
+            if not skipping:
+                body += tok
+            continue
+        if re.match(r'^\s*-*\s*SEE\b', sword_bridge.plain_text(bold.group(1))):
+            flush()
+            heading, body, skipping, bare_number = '', '', True, False
+            continue
+        flush()
+        heading, body, skipping = _thompson_heading(bold.group(1)), '', False
+        bare_number = not heading
+    if not skipping:
+        flush()
+    return chains
+
+
+def _load_thompson(mod_name):
+    global _thompson
+    if _thompson is not None:
+        return
+    with _thompson_lock:
+        if _thompson is not None:
+            return
+        entries: list[tuple[str, str]] = []
+        with sword_bridge._lock:
+            mod = sword_bridge.mgr().getModule(mod_name)
+            if mod is None:
+                return
+            mod.setPosition(Sword.SW_POSITION(1))
+            # To the module's own end: a dictionary can file two entries
+            # under one key, so a repeated key is not the end.
+            while len(entries) < 10000:
+                if sword_bridge._walk_ended(mod.popError()):
+                    break
+                entries.append((str(mod.getKeyText()), str(mod.getRawEntry())))
+                mod.increment()
+        index: dict[Any, Any] = {}
+        for key, raw in entries:
+            for short, full, refs in _thompson_chains(key, raw):
+                # A run of adjacent verses ("Mr 15:29,30") is one link.
+                units: list[list[Any]] = []
+                for r in refs:
+                    prev = units[-1][-1] if units else None
+                    if prev and prev[:2] == r[:2] and r[2] == prev[2] + 1:
+                        units[-1].append(r)
+                    else:
+                        units.append([r])
+                if len(units) < 2:
+                    continue
+                for i, unit in enumerate(units):
+                    nb, nc, nv, nlabel = units[(i + 1) % len(units)][0]
+                    for b, c, v, _l in unit:
+                        links = index.setdefault((b, c, v), [])
+                        if not any(l[4] == short and l[:3] == (nb, nc, nv) for l in links):
+                            links.append((nb, nc, nv, nlabel, short, full))
+        _thompson = index
+
+
+def _thompson_module():
+    return next((m for m in sword_bridge.module_names() if m.upper() == 'TCR'), None)
+
+
+def _tsk_module():
+    return next((m for m in sword_bridge.module_names() if m.upper() == 'TSK'), None)
+
+
+def get_thompson_links(book, chapter, verse):
+    """[(book, ch, v, label, chain, chain_full), ...] or None without TCR."""
+    mod_name = _thompson_module()
+    if not mod_name or book not in sword_bridge._ALL_BOOKS:
+        return None
+    _load_thompson(mod_name)
+    if _thompson is None:
+        return None
+    return list(_thompson.get((book, chapter, verse), []))
+
+
+class Article(tuple):
+    """A dictionary article on the cross-reference bar, in place of a
+    verse: (module, key, nth, label). `nth` tells apart entries filed
+    under the same key; `label` is "Easton's · Abigail"."""
+    __slots__ = ()
+
+    def __new__(cls, module, key, nth, label):
+        return super().__new__(cls, (module, key, nth, label))
+
+    module = property(lambda self: self[0])
+    key = property(lambda self: self[1])
+    nth = property(lambda self: self[2])
+    label = property(lambda self: self[3])
+
+
+_KEY_SMALL_WORDS = _SMALL_WORDS | {'ou', 'de', 'la', 'le', 'les', 'et',
+                                   'des', 'du', 'en', 'y', 'el', 'los'}
+
+
+def _article_title(key):
+    """'ABIGAIL' → 'Abigail', 'ABEL, STONE OF' → 'Abel, Stone of'. A key
+    already in mixed case is left as it is."""
+    if not key.isupper():
+        return key
+    words = key.lower().split()
+    return ' '.join(
+        w if (i and w.strip(',.;') in _KEY_SMALL_WORDS)
+        else '-'.join(re.sub(r'[^\W\d_]', lambda m: m.group(0).upper(), p, count=1)
+                      for p in w.split('-'))
+        for i, w in enumerate(words))
+
+
+def dictionary_works(langs):
+    """The dictionaries the bar's Dictionaries set draws on, best first."""
+    import verse_articles
+    return verse_articles.works(langs)
+
+
+def dictionary_articles(book, chapter, verse, langs):
+    """[Article, ...] for the entries citing a verse, in the dictionaries
+    `dictionary_works(langs)` keeps."""
+    import verse_articles
+    from pane_peek import _short_dict_title
+    descs = dict(dictionary_lookup.installed_dict_modules())
+    return [Article(m, k, n, f'{_short_dict_title(m, descs.get(m, m))} · '
+                             f'{_article_title(k)}')
+            for m, k, n in verse_articles.articles_for(book, chapter, verse, langs)]
+
+
+# The sets the cross-reference panel can show, in the chooser's order.
+CROSSREF_SETS = ('openbible', 'tsk', 'ubs', 'thompson', 'dictionaries')
+
+
+def crossref_sets(langs=()):
+    """The sets this install can show, in CROSSREF_SETS order. `langs`,
+    the reader's languages best first, decide whether any dictionary
+    counts."""
+    import open_data
+    have = {
+        'openbible': open_data.has_cross_refs(),
+        'tsk': _tsk_module() is not None,
+        'ubs': open_data.has_parallels(),
+        'thompson': _thompson_module() is not None,
+        'dictionaries': bool(dictionary_works(langs)),
+    }
+    return [s for s in CROSSREF_SETS if have[s]]
+
+
+def default_crossref_set(available):
+    """OpenBible if downloaded, else TSK — the panel's choice before it
+    had one — else the first set there is."""
+    for s in ('openbible', 'tsk'):
+        if s in available:
+            return s
+    return available[0] if available else None
+
+
+def get_cross_refs_from(set_id, book, chapter, verse, langs=()):
+    """The references one set gives for a verse, or None if it is missing."""
+    if book not in sword_bridge._ALL_BOOKS:
+        return None
+    import open_data
+    if set_id == 'openbible':
+        return open_data.get_cross_refs(book, chapter, verse)
+    if set_id == 'ubs':
+        return open_data.get_parallels(book, chapter, verse)
+    if set_id == 'thompson':
+        return get_thompson_links(book, chapter, verse)
+    if set_id == 'dictionaries':
+        if not dictionary_works(langs):
+            return None
+        return dictionary_articles(book, chapter, verse, langs)
+    if set_id == 'tsk':
+        tsk_mod = _tsk_module()
+        if not tsk_mod:
+            return None
+        with sword_bridge._lock:
+            mod = sword_bridge.mgr().getModule(tsk_mod)
+            if mod is None:
+                return None
+            vk = Sword.VerseKey()
+            vk.setText(f'{book} {chapter}:{verse}')
+            mod.setKey(vk)
+            raw = str(mod.renderText())
+        return _parse_cross_ref_text(sword_bridge.plain_text(raw))
+    return None
+
+
+def get_cross_refs(book, chapter, verse, set_id=None, langs=()):
+    """Return [(book, chapter, verse, label), ...] from `set_id`; with no
+    set, or one that is missing, OpenBible if downloaded, else TSK."""
+    # Neither source indexes the books outside the 66, and both answer for
+    # them anyway if asked: OpenBible's numeric verse id raises KeyError,
+    # and TSK's VerseKey clamps Baruch 5:4 to Revelation and hands back
+    # Revelation's cross-references under a Baruch label.
+    if book not in sword_bridge._ALL_BOOKS:
+        return None
+    if set_id:
+        refs = get_cross_refs_from(set_id, book, chapter, verse, langs)
+        if refs is not None:
+            return refs
+    refs = get_cross_refs_from('openbible', book, chapter, verse)
+    if refs is not None:
+        return refs
+    return get_cross_refs_from('tsk', book, chapter, verse)

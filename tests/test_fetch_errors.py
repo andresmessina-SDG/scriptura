@@ -9,7 +9,7 @@ import pytest
 
 import ebible_bridge
 import fetch_errors
-import sword_bridge
+import module_store
 import transfer
 
 
@@ -27,9 +27,9 @@ def _http(code):
     (OSError(errno.ENOSPC, 'No space left on device'), 'disk space'),
     (zipfile.BadZipFile('bad'), 'damaged'),
     (EOFError('Compressed file ended'), 'damaged'),
-    (sword_bridge.NotMirrored('x'), 'only CrossWire'),
-    (sword_bridge.NotInCatalogue('x'), 'saved catalogue'),
-    (sword_bridge.BadModule('x'), 'SWORD module'),
+    (module_store.NotMirrored('x'), 'only CrossWire'),
+    (module_store.NotInCatalogue('x'), 'saved catalogue'),
+    (module_store.BadModule('x'), 'SWORD module'),
     (ebible_bridge.TooFewVerses('eng', 0, 31102), 'copy you have was kept'),
     (LookupError('odd'), 'Something went wrong: odd'),
     (transfer.NoSpace(1_500_000_000, 400_000_000), '1.5\u00a0GB'),
@@ -45,6 +45,6 @@ def test_offline_beats_the_licence_explanation():
         try:
             raise urllib.error.URLError(socket.gaierror(-3, 'x'))
         except urllib.error.URLError as inner:
-            raise sword_bridge.NotMirrored('x') from inner
-    except sword_bridge.NotMirrored as exc:
+            raise module_store.NotMirrored('x') from inner
+    except module_store.NotMirrored as exc:
         assert 'reach the internet' in fetch_errors.describe(exc)

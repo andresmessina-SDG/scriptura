@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import catena_bridge  # noqa: E402
 import ebible_bridge  # noqa: E402
 import open_data  # noqa: E402
-import sword_bridge as sb  # noqa: E402
+import module_store  # noqa: E402
 import welcome  # noqa: E402
 from _version import USER_AGENT  # noqa: E402
 
@@ -43,23 +43,23 @@ def _length(url):
 
 
 def _sword(name):
-    source = sb._module_source(name)
-    if source == sb._SCRIPTURA_SOURCE:
-        return _length(f'{sb._SCRIPTURA_BASE}/{name}.zip')
+    source = module_store._module_source(name)
+    if source == module_store._SCRIPTURA_SOURCE:
+        return _length(f'{module_store._SCRIPTURA_BASE}/{name}.zip')
     if source is None:
         # A catalogue cached before a module moved to Scriptura's release
         # still names no source for it, so ask there when CrossWire has none.
         try:
-            return _length(f'{sb._CROSSWIRE_HTTPS}/packages/rawzip/{name}.zip')
+            return _length(f'{module_store._CROSSWIRE_HTTPS}/packages/rawzip/{name}.zip')
         except urllib.error.HTTPError as err:
             if err.code != 404:
                 raise
-            return _length(f'{sb._SCRIPTURA_BASE}/{name}.zip')
-    conf = os.path.join(sb._shadow_path() or '', 'mods.d',
+            return _length(f'{module_store._SCRIPTURA_BASE}/{name}.zip')
+    conf = os.path.join(module_store._shadow_path() or '', 'mods.d',
                         f'{name.lower()}.conf')
-    data_dir = sb._module_data_dir(sb._parse_conf(conf))
-    return sum(_length(f'{sb._CROSSWIRE_HTTPS}/{source}/{data_dir}/{n}')
-               for n in sb._list_remote_dir(f'{source}/{data_dir}'))
+    data_dir = module_store._module_data_dir(module_store._parse_conf(conf))
+    return sum(_length(f'{module_store._CROSSWIRE_HTTPS}/{source}/{data_dir}/{n}')
+               for n in module_store._list_remote_dir(f'{source}/{data_dir}'))
 
 
 def measure(kind, ident):

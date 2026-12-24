@@ -401,13 +401,14 @@ class TestTheCardsSource:
         assert today_page.fetch_card(None, 'ru') is None
 
     def _devotional(self, monkeypatch, names=('Dev',)):
+        import daily_readings
         import sword_bridge
         raw = ('<p><hi type="italic">The Lord is my shepherd.</hi> '
                '<reference>Ps. 23:1</reference></p>')
         monkeypatch.setattr(
             sword_bridge, 'installed_devotional_modules', lambda: list(names))
         monkeypatch.setattr(
-            sword_bridge, 'get_devotional_raw',
+            daily_readings, 'get_devotional_raw',
             lambda n: (_DAILY_RAW if n == today_page.DAILY_LIGHT else raw))
         monkeypatch.setattr(
             sword_bridge, 'module_info',

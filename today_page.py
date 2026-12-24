@@ -388,13 +388,14 @@ def _baptist_card(day: datetime.date, start: str | None,
 
 
 def _devotional_card(language: str) -> Card | None:
+    import daily_readings
     import sword_bridge
     evening = datetime.datetime.now().hour >= EVENING_HOUR
     hour = _('Evening') if evening else _('Morning')
     installed = sword_bridge.installed_devotional_modules()
     if DAILY_LIGHT in installed:
         portion = parse_daily_light(
-            sword_bridge.get_devotional_raw(DAILY_LIGHT), evening)
+            daily_readings.get_devotional_raw(DAILY_LIGHT), evening)
         if portion:
             return Card(heading=f'Daily Light \u00b7 {hour}',
                         lead=portion['lead'], body=portion['body'],
@@ -402,7 +403,7 @@ def _devotional_card(language: str) -> Card | None:
     for name in installed:
         if name == DAILY_LIGHT:
             continue
-        parsed = parse_epigraph(sword_bridge.get_devotional_raw(name), evening)
+        parsed = parse_epigraph(daily_readings.get_devotional_raw(name), evening)
         if parsed:
             quote, ref = parsed
             desc = sword_bridge.module_info(name)['description'] or name

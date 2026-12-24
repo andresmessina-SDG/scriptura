@@ -388,7 +388,7 @@ def test_an_ordinary_query_still_goes_to_the_text_backend(backend,
 
 def test_the_truncation_sentinel_is_appended_like_every_backend(
         backend, monkeypatch):
-    monkeypatch.setattr(backend.sword_bridge, 'MAX_SEARCH_RESULTS', 1)
+    monkeypatch.setattr(backend.module_search, 'MAX_SEARCH_RESULTS', 1)
     results = backend.search_backend('AnyBible', 'strong:G26', False)
     rows, truncated = backend.split_truncation(results)
     assert truncated and len(rows) == 1

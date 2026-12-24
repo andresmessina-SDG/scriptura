@@ -23,11 +23,11 @@ def _mod(name, installed=False, classic=False):
 
 
 def _window(monkeypatch, mods):
-    monkeypatch.setattr(mm.sword_bridge, 'list_available_modules',
+    monkeypatch.setattr(mm.module_store, 'list_available_modules',
                         lambda: [dict(m) for m in mods])
     monkeypatch.setattr(mm.sword_bridge, 'module_names', lambda: [])
-    monkeypatch.setattr(mm.sword_bridge, 'available_updates', lambda: [])
-    monkeypatch.setattr(mm.sword_bridge, 'catalog_timestamp', lambda: None)
+    monkeypatch.setattr(mm.module_store, 'available_updates', lambda: [])
+    monkeypatch.setattr(mm.module_store, 'catalog_timestamp', lambda: None)
     monkeypatch.setattr(mm.ebible_bridge, 'catalog_entries', lambda: [])
     monkeypatch.setattr(mm.ebible_bridge, 'installed_ids', lambda: set())
     monkeypatch.setattr(mm.ebible_bridge, 'import_stamps', lambda: {})

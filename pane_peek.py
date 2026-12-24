@@ -21,6 +21,7 @@ import a11y
 import content
 import genealogy_bridge
 import motion
+import dictionary_lookup
 import sword_bridge
 import tasks
 import word_links
@@ -1018,7 +1019,7 @@ class PeekController:
         where = self._link_ref() if strongs else None
 
         def fetch(_task):
-            dicts = sword_bridge.installed_dict_modules()
+            dicts = dictionary_lookup.installed_dict_modules()
             if not dicts:
                 return None
             searched[:] = [_short_dict_title(mn, md) for mn, md in dicts]
@@ -1085,10 +1086,10 @@ class PeekController:
                    if where and strongs else None)
             html, exact = ('', False)
             if key:
-                html = sword_bridge.lookup_dict_entry(mod_name, key)[0]
+                html = dictionary_lookup.lookup_dict_entry(mod_name, key)[0]
                 exact = bool(html)
             if not html:
-                html, exact = sword_bridge.lookup_dict_entry(mod_name, word)
+                html, exact = dictionary_lookup.lookup_dict_entry(mod_name, word)
             if html:
                 same = bool(lang) and content.language_code(mod_name) == lang
                 results.append((mod_name, mod_desc, html, exact, same))

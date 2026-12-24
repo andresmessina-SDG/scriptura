@@ -5,7 +5,7 @@ to the main loop and the pane kept the last book's page. It now runs on
 tasks.py, whose on_error names the module and the error.
 """
 import genbook_reader
-import sword_bridge
+import genbooks
 import tasks
 from types import SimpleNamespace
 
@@ -21,7 +21,7 @@ def test_a_raising_book_says_it_failed(monkeypatch):
 
     def boom(_module):
         raise RuntimeError('damaged module')
-    monkeypatch.setattr(sword_bridge, 'list_genbook_entries', boom)
+    monkeypatch.setattr(genbooks, 'list_genbook_entries', boom)
 
     reader = genbook_reader.GenbookReader(_Pane(), lambda *a: '')
     shown = []
@@ -38,9 +38,9 @@ def test_a_raising_book_says_it_failed(monkeypatch):
 def test_a_stale_saved_path_is_not_silently_resolved_to_another_chapter(monkeypatch):
     calls, loaded = {}, []
     monkeypatch.setattr(tasks, 'submit', lambda **kw: calls.update(kw))
-    monkeypatch.setattr(sword_bridge, 'list_genbook_entries',
+    monkeypatch.setattr(genbooks, 'list_genbook_entries',
                         lambda m: [('/Preface', 'Preface', 0)])
-    monkeypatch.setattr(sword_bridge, 'load_genbook_entry',
+    monkeypatch.setattr(genbooks, 'load_genbook_entry',
                         lambda m, p: loaded.append(p) or '<p>The preface.</p>')
     reader = genbook_reader.GenbookReader(_Pane(), lambda *a: '')
     reader._entry_path = '/Removed chapter'
@@ -54,10 +54,10 @@ def test_a_stale_saved_path_is_not_silently_resolved_to_another_chapter(monkeypa
 def test_a_worker_uses_the_entry_requested_with_its_module(monkeypatch):
     calls = {}
     monkeypatch.setattr(tasks, 'submit', lambda **kw: calls.update(kw))
-    monkeypatch.setattr(sword_bridge, 'list_genbook_entries',
+    monkeypatch.setattr(genbooks, 'list_genbook_entries',
                         lambda m: [('/Chapter I', 'Chapter I', 0),
                                    ('/Chapter II', 'Chapter II', 0)])
-    monkeypatch.setattr(sword_bridge, 'load_genbook_entry',
+    monkeypatch.setattr(genbooks, 'load_genbook_entry',
                         lambda m, p: f'<p>{p}</p>')
     reader = genbook_reader.GenbookReader(_Pane(), lambda *a: '')
     reader._entry_path = '/Chapter I'

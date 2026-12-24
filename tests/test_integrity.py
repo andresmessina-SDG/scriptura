@@ -8,7 +8,7 @@ import os
 import pytest
 
 import fetch_errors
-import sword_bridge as sb
+import module_store
 import transfer
 
 
@@ -76,13 +76,13 @@ def test_a_damaged_download_is_said_plainly():
 def _ladder(monkeypatch, https_up, ftp_blob, mirror_blob):
     """CrossWire's HTTPS down or up, FTP answering `ftp_blob`, the mirror
     answering `mirror_blob`; returns what was fetched from where."""
-    monkeypatch.setattr(sb, '_reachable',
+    monkeypatch.setattr(module_store, '_reachable',
                         lambda host, port, timeout=5:
                         https_up if port == 443 else True)
     path = 'packages/rawzip/KJV.zip'
-    files = {f'{sb._CROSSWIRE_FTP}/{path}': ftp_blob,
-             f'{sb._MIRROR_BASE}/KJV.zip': mirror_blob,
-             f'{sb._CROSSWIRE_HTTPS}/{path}': b'from https'}
+    files = {f'{module_store._CROSSWIRE_FTP}/{path}': ftp_blob,
+             f'{module_store._MIRROR_BASE}/KJV.zip': mirror_blob,
+             f'{module_store._CROSSWIRE_HTTPS}/{path}': b'from https'}
     _serve(monkeypatch, files)
     return path
 
@@ -91,47 +91,47 @@ def test_an_ftp_copy_that_fails_the_manifest_is_dropped_for_the_mirror(
         monkeypatch):
     good = b'the real KJV zip'
     path = _ladder(monkeypatch, False, b'changed on the way', good)
-    monkeypatch.setattr(sb, '_mirror_manifest', lambda fresh=False: {
+    monkeypatch.setattr(module_store, '_mirror_manifest', lambda fresh=False: {
         'modules': {'KJV': {'version': '3.1', 'sha256': _hex(good)}}})
-    monkeypatch.setattr(sb, '_catalogue_version', lambda name: '3.1')
-    check = lambda blob, tier: sb._module_zip_ok('KJV', blob, tier)
-    assert sb._fetch_crosswire(path, 10, check=check) == good
+    monkeypatch.setattr(module_store, '_catalogue_version', lambda name: '3.1')
+    check = lambda blob, tier: module_store._module_zip_ok('KJV', blob, tier)
+    assert module_store._fetch_crosswire(path, 10, check=check) == good
 
 
 def test_a_mirror_copy_that_fails_the_manifest_is_refused(monkeypatch):
     path = _ladder(monkeypatch, False, None, b'stale mirror copy')
-    monkeypatch.setattr(sb, '_mirror_manifest', lambda fresh=False: {
+    monkeypatch.setattr(module_store, '_mirror_manifest', lambda fresh=False: {
         'modules': {'KJV': {'version': '3.1', 'sha256': _hex(b'real')}}})
-    monkeypatch.setattr(sb, '_catalogue_version', lambda name: '3.1')
-    monkeypatch.setattr(sb, '_reachable',
+    monkeypatch.setattr(module_store, '_catalogue_version', lambda name: '3.1')
+    monkeypatch.setattr(module_store, '_reachable',
                         lambda host, port, timeout=5: False)
-    check = lambda blob, tier: sb._module_zip_ok('KJV', blob, tier)
+    check = lambda blob, tier: module_store._module_zip_ok('KJV', blob, tier)
     with pytest.raises(transfer.Damaged):
-        sb._fetch_crosswire(path, 10, check=check)
+        module_store._fetch_crosswire(path, 10, check=check)
 
 
 def test_what_cannot_be_compared_is_not_refused(monkeypatch):
     entry = {'version': '3.0', 'sha256': _hex(b'old')}
-    monkeypatch.setattr(sb, '_mirror_manifest',
+    monkeypatch.setattr(module_store, '_mirror_manifest',
                         lambda fresh=False: {'modules': {'KJV': entry}})
-    monkeypatch.setattr(sb, '_catalogue_version', lambda name: '3.1')
+    monkeypatch.setattr(module_store, '_catalogue_version', lambda name: '3.1')
     # A newer version on CrossWire than the weekly mirror has seen.
-    assert sb._module_zip_ok('KJV', b'new', 'ftp')
+    assert module_store._module_zip_ok('KJV', b'new', 'ftp')
     # A module the mirror may not hold (licensed to CrossWire alone).
-    assert sb._module_zip_ok('ESV2011', b'x', 'mirror')
+    assert module_store._module_zip_ok('ESV2011', b'x', 'mirror')
     # No manifest at all.
-    monkeypatch.setattr(sb, '_mirror_manifest', lambda fresh=False: {})
-    assert sb._module_zip_ok('KJV', b'x', 'mirror')
+    monkeypatch.setattr(module_store, '_mirror_manifest', lambda fresh=False: {})
+    assert module_store._module_zip_ok('KJV', b'x', 'mirror')
 
 
 def test_https_is_not_second_guessed(monkeypatch):
     path = _ladder(monkeypatch, True, None, None)
-    assert sb._fetch_crosswire(
+    assert module_store._fetch_crosswire(
         path, 10, check=lambda blob, tier: False) == b'from https'
 
 
 def test_a_killed_install_leaves_no_staging_behind(monkeypatch, tmp_path):
-    monkeypatch.setattr(sb, '_SWORD_PATH', str(tmp_path))
+    monkeypatch.setattr(module_store, '_SWORD_PATH', str(tmp_path))
     import time
     old = tmp_path / '.install-dead'
     (old / 'modules').mkdir(parents=True)
@@ -142,7 +142,7 @@ def test_a_killed_install_leaves_no_staging_behind(monkeypatch, tmp_path):
     live = tmp_path / '.install-live'
     live.mkdir()
     (tmp_path / 'mods.d').mkdir()
-    new = sb._new_staging()
+    new = module_store._new_staging()
     assert not old.exists()
     assert live.exists()
     assert os.path.isdir(new) and (tmp_path / 'mods.d').exists()
@@ -180,7 +180,7 @@ def test_a_manifest_from_before_the_weekly_rebuild_is_read_again(
     def manifest(fresh=False):
         asked.append(fresh)
         return manifests[fresh]
-    monkeypatch.setattr(sb, '_mirror_manifest', manifest)
-    assert sb._module_zip_ok('KJV', new, 'mirror')
+    monkeypatch.setattr(module_store, '_mirror_manifest', manifest)
+    assert module_store._module_zip_ok('KJV', new, 'mirror')
     assert asked == [False, True]
-    assert not sb._module_zip_ok('KJV', b'bad', 'mirror')   # still refused
+    assert not module_store._module_zip_ok('KJV', b'bad', 'mirror')   # still refused

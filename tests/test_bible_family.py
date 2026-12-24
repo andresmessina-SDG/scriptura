@@ -338,11 +338,11 @@ def test_era_boundaries():
 
 def test_the_family_module_is_known_to_the_app():
     import content
-    import sword_bridge
+    import module_labels
     assert bf.module_names() == [bf.MODULE_KEY]
     assert content.type_key(bf.MODULE_KEY) == 'family'
     assert bf.MODULE_KEY in content.readable_module_names()
-    assert sword_bridge.display_name(bf.MODULE_KEY) == 'The Bible Family Tree'
+    assert module_labels.display_name(bf.MODULE_KEY) == 'The Bible Family Tree'
     assert content.feature_card(bf.MODULE_KEY)['icon'] == \
         'scriptura-bible-family-symbolic'
 

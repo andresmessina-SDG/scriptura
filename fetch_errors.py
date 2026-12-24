@@ -18,7 +18,7 @@ import zlib
 from gi.repository import GLib
 
 import ebible_bridge
-import sword_bridge
+import module_store
 import transfer
 from i18n import _
 
@@ -52,13 +52,13 @@ def describe(exc):
     if _offline(exc):
         return _('Scriptura can’t reach the internet. Check your connection '
                  'and try again.')
-    if isinstance(exc, sword_bridge.NotMirrored):
+    if isinstance(exc, module_store.NotMirrored):
         return _('CrossWire is unreachable, and only CrossWire may hand out '
                  'this module. Try again when it is back.')
-    if isinstance(exc, sword_bridge.NotInCatalogue):
+    if isinstance(exc, module_store.NotInCatalogue):
         return _('This module isn’t in the saved catalogue. Refresh the '
                  'catalogue and try again.')
-    if isinstance(exc, sword_bridge.BadModule):
+    if isinstance(exc, module_store.BadModule):
         return _('This file isn’t a SWORD module Scriptura can install. '
                  'Nothing was changed.')
     if isinstance(exc, ebible_bridge.TooFewVerses):

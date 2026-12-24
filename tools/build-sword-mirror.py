@@ -105,7 +105,7 @@ KNOWN_EXCLUDED = {
 def fetch(path, timeout=120):
     """Download `path` from CrossWire, HTTPS first then FTP.
 
-    Mirrors the ladder in sword_bridge._fetch_crosswire so that building
+    Mirrors the ladder in module_store._fetch_crosswire so that building
     the mirror works on exactly the days the mirror exists for.
     """
     try:

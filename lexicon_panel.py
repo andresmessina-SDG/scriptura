@@ -33,7 +33,10 @@ import interlinear_data
 import lemma_index
 import renderings
 import search_query
+import dictionary_lookup
+import module_labels
 import sword_bridge
+import word_morphology
 import tasks
 from i18n import _, ngettext, book_label
 
@@ -649,9 +652,9 @@ class LexiconPanel(Gtk.Box):
         if self._current_morph:
             m = self._current_morph
             if 'robinson:' in m:
-                decoded = sword_bridge.decode_robinson(m) or ''
+                decoded = word_morphology.decode_robinson(m) or ''
             else:
-                decoded = sword_bridge.decode_hebrew_morph(m) or ''
+                decoded = word_morphology.decode_hebrew_morph(m) or ''
         self._morph_lbl.set_text(decoded)
 
         # Scholar's-pack entries (Abbott-Smith / LSJ) are scholarly prose
@@ -1198,7 +1201,7 @@ class LexiconPanel(Gtk.Box):
         box.set_size_request(280, -1)
         cap_text = f'{book_label(book)} {chapter}:{verse}'
         if module:
-            cap_text += f' · {sword_bridge.display_name(module)}'
+            cap_text += f' · {module_labels.display_name(module)}'
         head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         cap = Gtk.Label(label=cap_text, xalign=0, hexpand=True)
         cap.add_css_class('caption')
@@ -1294,7 +1297,7 @@ class LexiconPanel(Gtk.Box):
             self._load_word_study(strong_num)
 
         tasks.submit(self._lex_key,
-                     lambda _task: sword_bridge.lookup_strong(strong_num),
+                     lambda _task: dictionary_lookup.lookup_strong(strong_num),
                      apply, on_error=lambda _exc: apply(None))
 
     def _on_def_click(self, gesture, n_press, x, y):

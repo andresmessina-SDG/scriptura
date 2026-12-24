@@ -6,14 +6,14 @@ makes.
 """
 import content
 import harmony
-import sword_bridge
+import module_labels
 
 
 def test_the_module_is_listed_and_named():
     assert harmony.MODULE_KEY in harmony.module_names()
     assert harmony.MODULE_KEY in content.readable_module_names()
     assert content.type_key(harmony.MODULE_KEY) == 'harmony'
-    assert sword_bridge.display_name(harmony.MODULE_KEY) == \
+    assert module_labels.display_name(harmony.MODULE_KEY) == \
         'The Harmony of the Gospels'
 
 

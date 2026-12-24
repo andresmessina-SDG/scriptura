@@ -32,6 +32,7 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, GLib, Pango
 
 import module_positions
+import genbooks
 import sword_bridge
 import tasks
 from book_notes import NOTE_MARKER, prepare_notes
@@ -167,7 +168,7 @@ def _contents_of(module: str, entries: list[Entry], path: str) -> Contents:
         if not held:
             leaf = p.rsplit('/', 1)[-1].replace('_', ' ')
             body = _strip_restated_title(
-                sword_bridge.load_genbook_entry(module, p), leaf)
+                genbooks.load_genbook_entry(module, p), leaf)
             first, _rest = _split_opening_summary(body, module, p)
             summary = ' '.join(html_mod.unescape(
                 _TAG_STRIP_RE.sub('', first)).split())
@@ -334,14 +335,14 @@ class GenbookReader:
 
         def fetch(_task: tasks.Task) -> tuple[list[Entry], str | None, str,
                                               Contents | None]:
-            entries: list[Entry] = sword_bridge.list_genbook_entries(module)
+            entries: list[Entry] = genbooks.list_genbook_entries(module)
             entry_path = requested_path
             html = ''
             if entry_path not in {p for p, _label, _depth in entries}:
                 entry_path = None
 
             if entry_path:
-                html = sword_bridge.load_genbook_entry(module, entry_path)
+                html = genbooks.load_genbook_entry(module, entry_path)
                 # Saved path may be stale (module reinstalled with
                 # different TreeKey shape). Detect by checking if it
                 # strips to empty; if so, fall through to first-non-empty.
@@ -356,7 +357,7 @@ class GenbookReader:
             if entry_path is None and entries:
                 # Walk the first few entries until one has real content.
                 for path, _label, _depth in entries[:8]:
-                    candidate = sword_bridge.load_genbook_entry(module, path)
+                    candidate = genbooks.load_genbook_entry(module, path)
                     if candidate and re.sub(r'<[^>]+>', '', candidate).strip():
                         entry_path = path
                         html = candidate
@@ -365,7 +366,7 @@ class GenbookReader:
                     # All scanned entries were empty — land on the first
                     # one anyway so the section-heading hint can render.
                     entry_path = entries[0][0]
-                    html = sword_bridge.load_genbook_entry(module, entry_path)
+                    html = genbooks.load_genbook_entry(module, entry_path)
 
             contents: Contents | None = None
             if entry_path and not re.sub(r'<[^>]+>', '', html).strip() \
@@ -768,7 +769,7 @@ class GenbookReader:
         document order."""
         if not self._pane._is_genbook:
             return
-        entries: list[Entry] = sword_bridge.list_genbook_entries(self._pane.module)
+        entries: list[Entry] = genbooks.list_genbook_entries(self._pane.module)
         if not entries:
             return
         paths = [p for p, _l, _d in entries]
@@ -806,7 +807,7 @@ class GenbookReader:
         Built lazily on each show because the active module can change."""
         assert self._toc_pop is not None
         pop = pop if pop is not None else self._toc_pop
-        entries: list[Entry] = sword_bridge.list_genbook_entries(self._pane.module)
+        entries: list[Entry] = genbooks.list_genbook_entries(self._pane.module)
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)

@@ -224,8 +224,8 @@ def test_small_caps_render_as_small_caps():
 # ── The Module Manager ──────────────────────────────────────────────────────
 
 def test_a_classic_is_known_by_its_conf():
-    import sword_bridge
-    info = sword_bridge._parse_conf_lines(
+    import module_store
+    info = module_store._parse_conf_lines(
         ['[CWPPilgrim]', 'Description=The Pilgrim’s Progress (John Bunyan)',
          'ModDrv=RawGenBook', 'Collection=Classics'])
     assert info['collection'] == 'Classics'
@@ -235,6 +235,6 @@ def test_a_classic_is_known_by_its_conf():
 
 
 def test_every_classic_has_a_name_in_the_picker():
-    import sword_bridge
+    import module_labels
     for module in bc.CLASSICS.values():
-        assert sword_bridge.display_name(module) != module
+        assert module_labels.display_name(module) != module

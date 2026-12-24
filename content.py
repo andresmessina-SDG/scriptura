@@ -15,7 +15,7 @@ one entry rather than an edit to seven functions in lockstep. (This is
 Step 0 of STRUCTURAL_ANALYSIS.md's T3 — the keystone the pane's future
 content-strategy will resolve against the same table.)
 
-Note: display_name routing already lives in sword_bridge.display_name
+Note: display_name routing already lives in module_labels.display_name
 (which delegates eBible keys and the catena / imagery feature packs to
 their bridges), so it is intentionally not duplicated here.
 """
@@ -23,6 +23,8 @@ their bridges), so it is intentionally not duplicated here.
 import re
 from typing import Callable, TypedDict, cast
 
+import module_labels
+import module_store
 import sword_bridge
 import ebible_bridge
 import catena_bridge
@@ -50,7 +52,7 @@ def readable_module_names() -> list[str]:
     sources."""
     keep: list[str] = []
     for name in sword_bridge.module_names():
-        if sword_bridge.is_internal_use(name):
+        if module_labels.is_internal_use(name):
             continue
         if sword_bridge.module_type(name) in _SWORD_READABLE_TYPES \
                 or sword_bridge.is_devotional_module(name):
@@ -169,11 +171,11 @@ class _ContentType:
         self.language = language
         self.has_footnotes = has_footnotes
         self.can_remove = can_remove
-        # Default resolves sword_bridge.remove_module at call time (not by
+        # Default resolves module_store.remove_module at call time (not by
         # reference now), so it tracks a monkeypatch and stays the ladder's
         # old `else` path for the packless types.
         self.remove: Callable[[str], None] = (
-            remove or (lambda name: sword_bridge.remove_module(name)))
+            remove or (lambda name: module_store.remove_module(name)))
         # Same late resolution as `remove`, and the same default: every
         # verse-keyed source that is not eBible reads through SWORD, and a
         # source that carries no verse text answers [] there anyway.
@@ -272,7 +274,7 @@ _TYPES: list[_ContentType] = [
         language=lambda name: cast(str, sword_bridge.module_language(name)),
         has_footnotes=_sword_has_footnotes,
         can_remove=lambda name: cast(
-            bool, sword_bridge.can_remove_module(name))),
+            bool, module_store.can_remove_module(name))),
 ]
 
 

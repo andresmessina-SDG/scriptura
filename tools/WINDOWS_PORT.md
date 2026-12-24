@@ -39,9 +39,10 @@ native. Chase coherent.
 ## The recommended path
 
 ### Step 0 — the only real *code* blocker (do this first, it's cheap)
-`sword_bridge.py` hardcodes Linux SWORD locations:
-- `_SWORD_PATH = os.path.expanduser('~/.sword')`  (line ~951)
-- `/usr/share/sword`  (lines ~1110, ~1191, ~1204)
+These files hardcode Linux SWORD locations:
+- `~/.sword`: `_SWORD_PATH` in `module_store.py`, and literals there, in
+  `module_search.py` and in `sword_bridge.py`
+- `/usr/share/sword`: `sword_bridge.py`, `module_store.py`
 
 SWORD on Windows lives at `%APPDATA%\Sword`. Abstract these behind an OS-aware
 resolver (a few lines). Everything else in the app already uses

@@ -27,7 +27,7 @@ from gi.repository import Adw, Gtk, GLib
 
 import interlinear_data
 import settings
-import sword_bridge
+import word_morphology
 import tasks
 from a11y import set_accessible_label
 from interlinear_flow import WordFlow
@@ -394,7 +394,7 @@ class InterlinearReader:
         """'V-AAI-3S' (or compound 'P-1NS CONJ') → readable decode(s)."""
         parts = []
         for code in morph.split():
-            d = sword_bridge.decode_robinson(f'robinson:{code}')
+            d = word_morphology.decode_robinson(f'robinson:{code}')
             if d:
                 parts.append(d)
         return '  +  '.join(parts)
@@ -410,7 +410,7 @@ class InterlinearReader:
         for i, seg in enumerate(segs):
             if i > 0 and not seg.startswith('H'):
                 seg = 'H' + seg
-            d = sword_bridge.decode_hebrew_morph(f'oshm:{seg}')
+            d = word_morphology.decode_hebrew_morph(f'oshm:{seg}')
             if d:
                 parts.append(d)
         return '  +  '.join(parts)

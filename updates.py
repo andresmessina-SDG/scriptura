@@ -101,8 +101,8 @@ def check_due(with_ebible: bool) -> bool:
     """Whether the catalogues are missing or more than a week old. The
     eBible catalogue counts only for a reader with an eBible text."""
     import paths
-    import sword_bridge
-    when = sword_bridge.catalog_timestamp()
+    import module_store
+    when = module_store.catalog_timestamp()
     ages = [_age_days(when.timestamp() if when else None)]
     if with_ebible:
         path = paths.ebible_catalog_path()

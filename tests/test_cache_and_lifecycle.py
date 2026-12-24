@@ -27,6 +27,7 @@ import plan_session
 import search_panel
 import search_query
 import sermons
+import module_search
 import sword_bridge
 import transfer
 import word_links
@@ -91,8 +92,8 @@ def test_build_module_index_handles_unwritable_index_dir(tmp_path, monkeypatch):
     raising out of the background thread."""
     blocker = tmp_path / 'not_a_dir'
     blocker.write_text('x', encoding='utf-8')
-    monkeypatch.setattr(sword_bridge, 'FTS_INDEX_DIR', str(blocker / 'sub'))
-    assert sword_bridge._build_module_index('KJV') is False
+    monkeypatch.setattr(module_search, 'FTS_INDEX_DIR', str(blocker / 'sub'))
+    assert module_search._build_module_index('KJV') is False
 
 
 def test_lemma_index_skips_irrelevant_testament(monkeypatch):
@@ -317,7 +318,7 @@ def test_genbook_contents_of_counts_direct_children(monkeypatch):
         ('/Book/Part_2', 'Part_2', 1),
     ]
     monkeypatch.setattr(
-        genbook_reader.sword_bridge, 'load_genbook_entry',
+        genbook_reader.genbooks, 'load_genbook_entry',
         lambda _m, _p: '<p type="x-summary">Brief summary.</p><p>Body.</p>')
     rows = genbook_reader._contents_of('TestBook', entries, '/Book')
     assert rows == [

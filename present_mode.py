@@ -22,6 +22,7 @@ import re
 import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk, GLib
+import module_labels
 import sword_bridge
 import motion
 import tasks
@@ -262,7 +263,7 @@ class PresentController:
                 verses = self._load_chapter_verses(module, book, chapter)
             except Exception:
                 verses = []
-            translation = sword_bridge.display_name(module)
+            translation = module_labels.display_name(module)
             secondary = None
             if module_b:
                 try:
@@ -273,7 +274,7 @@ class PresentController:
                 # chapter — otherwise this chapter degrades cleanly to single.
                 if any(_TAG_STRIP_RE.sub('', str(h)).strip()
                        for _v, h in verses_b):
-                    secondary = (sword_bridge.display_name(module_b), verses_b)
+                    secondary = (module_labels.display_name(module_b), verses_b)
             return verses, translation, secondary
 
         tasks.submit(

@@ -8,6 +8,7 @@ would mark wrong is a defect, and none of it is visible in the app.
 import pytest
 import annotations as annotations_store
 import passage_export
+import module_labels
 import sword_bridge
 from passage_export import (EN_DASH, abbreviate, build, format_chapter_span,
                             format_reference, join_references,
@@ -409,7 +410,7 @@ def test_an_ebible_key_cites_the_translation_not_the_id(monkeypatch):
     reader on the worksheet, the printed sheet and the share card."""
     import ebible_bridge
     key = ebible_bridge.PREFIX + 'russyn'
-    monkeypatch.setattr(sword_bridge, 'display_name',
+    monkeypatch.setattr(module_labels, 'display_name',
                         lambda n: 'Russian Synodal Bible')
     assert passage_export.version_label(key) == 'Russian Synodal Bible'
     assert passage_export.attribution(key) == \

@@ -535,15 +535,15 @@ def test_no_chart_cites_a_book_it_is_not_drawn_from():
 
 
 def test_the_display_name_router_knows_this_module():
-    """`sword_bridge.display_name` is a chain of `is_x_module` branches, and a
+    """`module_labels.display_name` is a chain of `is_x_module` branches, and a
     feature that forgets to add one shows its raw key in the pane header —
     which is what "BookOfGenerations" was doing above a document titled The
     Book of Generations."""
-    import sword_bridge
+    import module_labels
 
     for name in gb.module_names():
-        assert sword_bridge.display_name(name) == gb.display_name()
-        assert sword_bridge.display_name(name) != name
+        assert module_labels.display_name(name) == gb.display_name()
+        assert module_labels.display_name(name) != name
 
 
 # ── What is drawn on top of what ────────────────────────────────────────────

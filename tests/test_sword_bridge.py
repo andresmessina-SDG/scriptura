@@ -8,7 +8,13 @@ import types
 
 import pytest
 
+import crossref_sources
+import dictionary_lookup
+import genbooks
+import module_search
+import module_store
 import sword_bridge
+import word_morphology
 
 
 # ── parse_osis_ref ───────────────────────────────────────────────────────────
@@ -51,7 +57,7 @@ def test_osis_books_table_covers_canon():
 # ── _parse_cross_ref_text — TSK-style parsing ────────────────────────────────
 
 def test_parse_cross_ref_text_simple_list():
-    refs = sword_bridge._parse_cross_ref_text('Ge 1:2; Ps 33:6')
+    refs = crossref_sources._parse_cross_ref_text('Ge 1:2; Ps 33:6')
     # (book, chapter, verse, label)
     books_chapters_verses = [(r[0], r[1], r[2]) for r in refs]
     assert ('Genesis', 1, 2) in books_chapters_verses
@@ -60,57 +66,57 @@ def test_parse_cross_ref_text_simple_list():
 
 def test_parse_cross_ref_text_same_book_chapter_continuation():
     # "Ps 33:6; 136:5" — second ref shares the book from the first.
-    refs = sword_bridge._parse_cross_ref_text('Ps 33:6; 136:5')
+    refs = crossref_sources._parse_cross_ref_text('Ps 33:6; 136:5')
     assert ('Psalms', 33, 6) in [(r[0], r[1], r[2]) for r in refs]
     assert ('Psalms', 136, 5) in [(r[0], r[1], r[2]) for r in refs]
 
 
 def test_parse_cross_ref_text_hyphen_range_emits_each_verse():
     # "1Jn 5:7-8" → both v7 and v8 appear.
-    refs = sword_bridge._parse_cross_ref_text('1Jn 5:7-8')
+    refs = crossref_sources._parse_cross_ref_text('1Jn 5:7-8')
     verses = sorted({r[2] for r in refs if r[0] == '1 John' and r[1] == 5})
     assert verses == [7, 8]
 
 
 def test_parse_cross_ref_text_en_dash_range_also_supported():
-    refs = sword_bridge._parse_cross_ref_text('Ge 1:1–3')
+    refs = crossref_sources._parse_cross_ref_text('Ge 1:1–3')
     verses = sorted({r[2] for r in refs if r[0] == 'Genesis' and r[1] == 1})
     assert verses == [1, 2, 3]
 
 
 def test_parse_cross_ref_text_range_capped_to_prevent_runaway():
     # 1-500 would otherwise emit 500 refs. Implementation caps at 200.
-    refs = sword_bridge._parse_cross_ref_text('Ps 119:1-500')
+    refs = crossref_sources._parse_cross_ref_text('Ps 119:1-500')
     psalm119 = [r for r in refs if r[0] == 'Psalms' and r[1] == 119]
     assert len(psalm119) <= 200
 
 
 def test_parse_cross_ref_text_comma_extras():
-    refs = sword_bridge._parse_cross_ref_text('Ge 1:1, 3, 5')
+    refs = crossref_sources._parse_cross_ref_text('Ge 1:1, 3, 5')
     verses = sorted({r[2] for r in refs if r[0] == 'Genesis' and r[1] == 1})
     assert verses == [1, 3, 5]
 
 
 def test_parse_cross_ref_text_bare_verses_continue_in_same_chapter():
     # After "Ge 1:1", a bare "3" should be Ge 1:3.
-    refs = sword_bridge._parse_cross_ref_text('Ge 1:1; 3')
+    refs = crossref_sources._parse_cross_ref_text('Ge 1:1; 3')
     assert ('Genesis', 1, 1) in [(r[0], r[1], r[2]) for r in refs]
     assert ('Genesis', 1, 3) in [(r[0], r[1], r[2]) for r in refs]
 
 
 def test_parse_cross_ref_text_unknown_abbrev_skipped():
-    refs = sword_bridge._parse_cross_ref_text('Zzz 1:1; Ge 1:1')
+    refs = crossref_sources._parse_cross_ref_text('Zzz 1:1; Ge 1:1')
     # Zzz silently dropped; Ge is found.
     assert ('Genesis', 1, 1) in [(r[0], r[1], r[2]) for r in refs]
 
 
 def test_parse_cross_ref_text_empty_string():
-    assert sword_bridge._parse_cross_ref_text('') == []
+    assert crossref_sources._parse_cross_ref_text('') == []
 
 
 def test_parse_cross_ref_text_compact_abbrev():
     # "1Co 3:16" — no space between digit prefix and abbrev.
-    refs = sword_bridge._parse_cross_ref_text('1Co 3:16')
+    refs = crossref_sources._parse_cross_ref_text('1Co 3:16')
     assert ('1 Corinthians', 3, 16) in [(r[0], r[1], r[2]) for r in refs]
 
 
@@ -119,23 +125,23 @@ def test_cross_ref_abbrevs_table_covers_common_books():
     expected = {'ge': 'Genesis', 'ps': 'Psalms', '1co': '1 Corinthians',
                 '1jn': '1 John', 'rev': 'Revelation'}
     for k, v in expected.items():
-        assert sword_bridge._CROSS_REF_ABBREVS.get(k) == v
+        assert crossref_sources._CROSS_REF_ABBREVS.get(k) == v
 
 
 # ── decode_robinson — Greek morphology ───────────────────────────────────────
 
 def test_decode_robinson_none_input():
-    assert sword_bridge.decode_robinson(None) is None
-    assert sword_bridge.decode_robinson('') is None
+    assert word_morphology.decode_robinson(None) is None
+    assert word_morphology.decode_robinson('') is None
 
 
 def test_decode_robinson_no_prefix_returns_none():
-    assert sword_bridge.decode_robinson('V-PAI-3S') is None
+    assert word_morphology.decode_robinson('V-PAI-3S') is None
 
 
 def test_decode_robinson_verb_present_active_indicative():
     # V-PAI-3S = Verb · Present · Active · Indicative · 3rd Person · Singular
-    result = sword_bridge.decode_robinson('robinson:V-PAI-3S')
+    result = word_morphology.decode_robinson('robinson:V-PAI-3S')
     assert result is not None
     assert 'Verb' in result
     assert 'Present' in result
@@ -145,14 +151,14 @@ def test_decode_robinson_verb_present_active_indicative():
 
 def test_decode_robinson_verb_second_aorist_prefix():
     # 2A prefix: 2nd Aorist
-    result = sword_bridge.decode_robinson('robinson:V-2AAI-3S')
+    result = word_morphology.decode_robinson('robinson:V-2AAI-3S')
     assert result is not None
     assert '2' in result and 'Aorist' in result
 
 
 def test_decode_robinson_participle_with_case_number_gender():
     # V-PAP-NSM = Verb · Present · Active · Participle · Nom · Sg · Masc
-    result = sword_bridge.decode_robinson('robinson:V-PAP-NSM')
+    result = word_morphology.decode_robinson('robinson:V-PAP-NSM')
     assert 'Participle' in result
     assert 'Nominative' in result
     assert 'Singular' in result
@@ -161,7 +167,7 @@ def test_decode_robinson_participle_with_case_number_gender():
 
 def test_decode_robinson_noun_case_number_gender():
     # N-GSM = Noun · Genitive · Singular · Masculine
-    result = sword_bridge.decode_robinson('robinson:N-GSM')
+    result = word_morphology.decode_robinson('robinson:N-GSM')
     assert 'Noun' in result
     assert 'Genitive' in result
     assert 'Singular' in result
@@ -172,41 +178,41 @@ def test_decode_robinson_negative_particle_is_not_nominative():
     # PRT-N = negative particle (μή, οὐ). The -N suffix on a caseless part
     # of speech is a qualifier, not a case — this used to decode as
     # 'Particle · Nominative'.
-    result = sword_bridge.decode_robinson('robinson:PRT-N')
+    result = word_morphology.decode_robinson('robinson:PRT-N')
     assert result == 'Particle · Negative'
 
 
 def test_decode_robinson_indeclinable_suffixes():
-    assert sword_bridge.decode_robinson(
+    assert word_morphology.decode_robinson(
         'robinson:ADV-N') == 'Adverb · Negative'
-    assert sword_bridge.decode_robinson(
+    assert word_morphology.decode_robinson(
         'robinson:ADV-I') == 'Adverb · Interrogative'
-    assert sword_bridge.decode_robinson(
+    assert word_morphology.decode_robinson(
         'robinson:ADV-S') == 'Adverb · Superlative'
-    assert sword_bridge.decode_robinson(
+    assert word_morphology.decode_robinson(
         'robinson:CONJ-N') == 'Conjunction · Negative'
-    assert sword_bridge.decode_robinson(
+    assert word_morphology.decode_robinson(
         'robinson:COND-K') == 'Conditional · Crasis'
 
 
 def test_decode_robinson_declinables_unaffected_by_suffix_fix():
     # The CNG path must still handle real cases — N starts a CNG triple
     # only on declinable parts of speech.
-    result = sword_bridge.decode_robinson('robinson:N-NSF')
+    result = word_morphology.decode_robinson('robinson:N-NSF')
     assert 'Nominative' in result and 'Feminine' in result
 
 
 # ── decode_hebrew_morph — Hebrew morphology ──────────────────────────────────
 
 def test_decode_hebrew_morph_none_input():
-    assert sword_bridge.decode_hebrew_morph(None) is None
-    assert sword_bridge.decode_hebrew_morph('') is None
+    assert word_morphology.decode_hebrew_morph(None) is None
+    assert word_morphology.decode_hebrew_morph('') is None
 
 
 def test_decode_hebrew_morph_basic_noun():
     # HNcms — Hebrew prefix + Noun (common, masculine, singular).
     # POS letters in OSHB are uppercase (N, V, A, P, R, S, T, etc.).
-    result = sword_bridge.decode_hebrew_morph('HNcms')
+    result = word_morphology.decode_hebrew_morph('HNcms')
     assert result is not None
     assert 'Noun' in result
     assert 'Masculine' in result
@@ -215,14 +221,14 @@ def test_decode_hebrew_morph_basic_noun():
 
 def test_decode_hebrew_morph_with_prefix():
     # OSHM prefix variant should be handled.
-    result = sword_bridge.decode_hebrew_morph('oshm:HNcms')
+    result = word_morphology.decode_hebrew_morph('oshm:HNcms')
     assert result is not None
     assert 'Noun' in result
 
 
 def test_decode_hebrew_morph_multi_word():
     # Two morphs separated by space — joined with ' + '.
-    result = sword_bridge.decode_hebrew_morph('HNcms HNcfp')
+    result = word_morphology.decode_hebrew_morph('HNcms HNcfp')
     assert result is not None
     assert '+' in result
     # Both should be decoded as Noun.
@@ -231,7 +237,7 @@ def test_decode_hebrew_morph_multi_word():
 
 def test_decode_hebrew_morph_verb():
     # HVqp3ms — Hebrew + Verb (qal, perfect, 3rd person, masculine, singular).
-    result = sword_bridge.decode_hebrew_morph('HVqp3ms')
+    result = word_morphology.decode_hebrew_morph('HVqp3ms')
     assert result is not None
     assert 'Verb' in result
     assert 'Qal' in result
@@ -248,7 +254,7 @@ def test_parse_conf_basic(tmp_path):
         'Lang=en\n',
         encoding='utf-8',
     )
-    info = sword_bridge._parse_conf(str(p))
+    info = module_store._parse_conf(str(p))
     assert info['name'] == 'KJV'
     assert info['description'] == 'King James Version'
     assert info['category'] == 'Biblical Texts'
@@ -259,7 +265,7 @@ def test_parse_conf_strips_bom(tmp_path):
     p = tmp_path / 'mod.conf'
     p.write_bytes(
         '﻿[KJV]\nDescription=King James Version\n'.encode('utf-8'))
-    info = sword_bridge._parse_conf(str(p))
+    info = module_store._parse_conf(str(p))
     # Without BOM stripping, name would be e.g. "﻿KJV".
     assert info['name'] == 'KJV'
 
@@ -273,7 +279,7 @@ def test_parse_conf_line_continuation(tmp_path):
         'and part two together\n',
         encoding='utf-8',
     )
-    info = sword_bridge._parse_conf(str(p))
+    info = module_store._parse_conf(str(p))
     assert info['description'] == 'Part one and part two together'
 
 
@@ -285,12 +291,12 @@ def test_parse_conf_collects_features(tmp_path):
         'Feature=Morphology\n',
         encoding='utf-8',
     )
-    info = sword_bridge._parse_conf(str(p))
+    info = module_store._parse_conf(str(p))
     assert info['features'] == {'StrongsNumbers', 'Morphology'}
 
 
 def test_parse_conf_missing_file_returns_empty(tmp_path):
-    info = sword_bridge._parse_conf(str(tmp_path / 'does_not_exist.conf'))
+    info = module_store._parse_conf(str(tmp_path / 'does_not_exist.conf'))
     assert info == {}
 
 
@@ -303,7 +309,7 @@ def test_parse_conf_ignores_unknown_keys(tmp_path):
         'UnknownKey=ignored\n',
         encoding='utf-8',
     )
-    info = sword_bridge._parse_conf(str(p))
+    info = module_store._parse_conf(str(p))
     assert 'description' in info
     # Unknown keys silently dropped.
     assert 'globaloptionfilter' not in info
@@ -453,18 +459,18 @@ def test_available_updates_compares_catalogue_to_installed(monkeypatch):
         {'name': 'WEB', 'installed': False, 'version': '9.9'},  # not installed
         {'name': 'Old', 'installed': True, 'version': ''},      # no version
     ]
-    monkeypatch.setattr(sword_bridge, 'list_available_modules', lambda: cat)
-    monkeypatch.setattr(sword_bridge, 'installed_version',
+    monkeypatch.setattr(module_store, 'list_available_modules', lambda: cat)
+    monkeypatch.setattr(module_store, 'installed_version',
                         lambda n: {'KJV': '3.0', 'ASV': '1.0'}.get(n, ''))
-    ups = sword_bridge.available_updates()
+    ups = module_store.available_updates()
     assert [(m['name'], old) for m, old in ups] == [('KJV', '3.0')]
 
 
 def test_available_updates_without_catalogue_is_empty(monkeypatch):
     def no_catalogue():
         raise FileNotFoundError('no shadow dir')
-    monkeypatch.setattr(sword_bridge, 'list_available_modules', no_catalogue)
-    assert sword_bridge.available_updates() == []
+    monkeypatch.setattr(module_store, 'list_available_modules', no_catalogue)
+    assert module_store.available_updates() == []
 
 
 def test_map_verse_to_app_inverse_of_target(v11n_mods):
@@ -558,8 +564,8 @@ def test_a_v3_index_stays_valid_unless_the_module_is_mapped(
     conn.execute('PRAGMA user_version = 3')
     conn.commit()
     conn.close()
-    assert sword_bridge._index_is_valid(str(path), 'FakeKJV')
-    assert not sword_bridge._index_is_valid(str(path), 'FakeVulg')
+    assert module_search._index_is_valid(str(path), 'FakeKJV')
+    assert not module_search._index_is_valid(str(path), 'FakeVulg')
 
 
 # ── installed_dict_modules: no language filter ───────────────────────────────
@@ -591,7 +597,7 @@ def test_installed_dict_modules_keeps_every_language(monkeypatch):
     _patch_mgr(monkeypatch, mods)
     monkeypatch.setattr(sword_bridge, 'module_names', lambda: list(mods))
     monkeypatch.setattr(sword_bridge, 'is_devotional_module', lambda n: False)
-    assert sorted(n for n, _d in sword_bridge.installed_dict_modules()) == \
+    assert sorted(n for n, _d in dictionary_lookup.installed_dict_modules()) == \
         ['Easton', 'EsWik', 'FreDAW']
 
 
@@ -602,7 +608,7 @@ def test_installed_dict_modules_still_rejects_non_dictionaries(monkeypatch):
     _patch_mgr(monkeypatch, mods)
     monkeypatch.setattr(sword_bridge, 'module_names', lambda: list(mods))
     monkeypatch.setattr(sword_bridge, 'is_devotional_module', lambda n: False)
-    assert [n for n, _d in sword_bridge.installed_dict_modules()] == ['Easton']
+    assert [n for n, _d in dictionary_lookup.installed_dict_modules()] == ['Easton']
 
 
 # ── Exact vs de-inflected hits ──────────────────────────────────────────────
@@ -614,7 +620,7 @@ def test_installed_dict_modules_still_rejects_non_dictionaries(monkeypatch):
 
 
 def test_candidate_tiers_keep_the_guesses_out_of_the_exact_list():
-    exact, extra = sword_bridge._dict_candidate_tiers('pues')
+    exact, extra = dictionary_lookup._dict_candidate_tiers('pues')
     assert 'pues' in exact and 'Pues' in exact
     assert 'pue' not in exact          # the English plural strip is a guess
     assert 'pue' in extra
@@ -622,8 +628,8 @@ def test_candidate_tiers_keep_the_guesses_out_of_the_exact_list():
 
 def test_candidate_tiers_still_compose_the_old_flat_list():
     for word in ('pues', 'Abraham', 'alegróse', 'prophecies'):
-        exact, extra = sword_bridge._dict_candidate_tiers(word)
-        assert sword_bridge._dict_candidates(word) == exact + extra
+        exact, extra = dictionary_lookup._dict_candidate_tiers(word)
+        assert dictionary_lookup._dict_candidates(word) == exact + extra
 
 
 class _FakeLexicon:
@@ -652,30 +658,30 @@ def _patch_lexicon(monkeypatch, keys):
 
 def test_lookup_reports_an_exact_hit(monkeypatch):
     _patch_lexicon(monkeypatch, ['pues'])
-    assert sword_bridge.lookup_dict_entry('EsWik', 'pues') == ('entry', True)
+    assert dictionary_lookup.lookup_dict_entry('EsWik', 'pues') == ('entry', True)
 
 
 def test_lookup_reports_a_de_inflected_hit_as_inexact(monkeypatch):
     """Webster's holds `Pue`, not `pues`; the English plural strip found it."""
     _patch_lexicon(monkeypatch, ['Pue'])
-    html, exact = sword_bridge.lookup_dict_entry('Webster1913', 'pues')
+    html, exact = dictionary_lookup.lookup_dict_entry('Webster1913', 'pues')
     assert html == 'entry' and exact is False
 
 
 def test_lookup_reports_a_de_accented_hit_as_inexact(monkeypatch):
     """`destituídos` reaches `destituidos` only by dropping an accent."""
     _patch_lexicon(monkeypatch, ['destituidos'])
-    assert sword_bridge.lookup_dict_entry('EsWik', 'destituídos')[1] is False
+    assert dictionary_lookup.lookup_dict_entry('EsWik', 'destituídos')[1] is False
 
 
 def test_lookup_on_a_miss_is_empty_and_inexact(monkeypatch):
     _patch_lexicon(monkeypatch, [])
-    assert sword_bridge.lookup_dict_entry('EsWik', 'zzz') == ('', False)
+    assert dictionary_lookup.lookup_dict_entry('EsWik', 'zzz') == ('', False)
 
 
 def test_lookup_dict_word_still_returns_bare_html(monkeypatch):
     _patch_lexicon(monkeypatch, ['pues'])
-    assert sword_bridge.lookup_dict_word('EsWik', 'pues') == 'entry'
+    assert dictionary_lookup.lookup_dict_word('EsWik', 'pues') == 'entry'
 
 
 # ── De-inflection is language-bound ─────────────────────────────────────────
@@ -685,51 +691,51 @@ def test_the_english_plural_strip_stays_out_of_a_spanish_lexicon():
     """Dropping the `s` from `pues` lands on `pue`, a real but unrelated
     Spanish word — so the reader got a confident entry for something they
     did not click, this time from inside the Spanish dictionary itself."""
-    assert 'pue' not in sword_bridge._dict_candidates('pues', 'es')
-    assert 'pue' in sword_bridge._dict_candidates('pues', 'en')
+    assert 'pue' not in dictionary_lookup._dict_candidates('pues', 'es')
+    assert 'pue' in dictionary_lookup._dict_candidates('pues', 'en')
 
 
 def test_spanish_repairs_stay_out_of_an_english_lexicon():
-    assert 'alegro' not in sword_bridge._dict_candidates('alegróse', 'en')
-    assert 'alegro' in sword_bridge._dict_candidates('alegróse', 'es')
+    assert 'alegro' not in dictionary_lookup._dict_candidates('alegróse', 'en')
+    assert 'alegro' in dictionary_lookup._dict_candidates('alegróse', 'es')
 
 
 def test_an_unknown_language_still_tries_everything():
     """A module with no Lang set should lose no reach it had before."""
-    both = sword_bridge._dict_candidates('alegróse', None)
+    both = dictionary_lookup._dict_candidates('alegróse', None)
     assert 'alegro' in both
 
 
 def test_english_de_inflection_is_untouched_for_english():
     for word, stem in (('sins', 'sin'), ('prophecies', 'prophecy'),
                        ('loaves', 'loaf'), ('praying', 'pray')):
-        assert stem in sword_bridge._dict_candidates(word, 'en'), word
+        assert stem in dictionary_lookup._dict_candidates(word, 'en'), word
 
 
 def test_exact_forms_survive_in_every_language():
     for lang in ('es', 'en', None):
-        assert 'Pues' in sword_bridge._dict_candidates('pues', lang)
+        assert 'Pues' in dictionary_lookup._dict_candidates('pues', lang)
 
 
 def test_a_catalogue_snapshot_knows_only_what_it_held(tmp_path, monkeypatch):
     """`catalogue_has` is what tells a stale module list from a current one:
     the cached list is a snapshot, and one taken before a module was
     published has no conf for it."""
-    import sword_bridge
+    import module_store
     shadow = tmp_path / '20260817100347'
     (shadow / 'mods.d').mkdir(parents=True)
     (shadow / 'mods.d' / 'nbla.conf').write_text('[NBLA]\n')
-    monkeypatch.setattr(sword_bridge, '_shadow_path', lambda: str(shadow))
+    monkeypatch.setattr(module_store, '_shadow_path', lambda: str(shadow))
 
-    assert sword_bridge.catalogue_has('NBLA')
-    assert sword_bridge.catalogue_has('nbla'), 'the lookup is case-insensitive'
-    assert not sword_bridge.catalogue_has('Wikcionario')
+    assert module_store.catalogue_has('NBLA')
+    assert module_store.catalogue_has('nbla'), 'the lookup is case-insensitive'
+    assert not module_store.catalogue_has('Wikcionario')
 
 
 def test_no_cached_catalogue_knows_nothing(monkeypatch):
-    import sword_bridge
-    monkeypatch.setattr(sword_bridge, '_shadow_path', lambda: None)
-    assert not sword_bridge.catalogue_has('NBLA')
+    import module_store
+    monkeypatch.setattr(module_store, '_shadow_path', lambda: None)
+    assert not module_store.catalogue_has('NBLA')
 
 
 def test_a_module_is_named_in_its_own_language_only_to_that_reader(monkeypatch):
@@ -739,34 +745,34 @@ def test_a_module_is_named_in_its_own_language_only_to_that_reader(monkeypatch):
     Russian split headed "Russian Open Bible | Russian Synodal Bible" named
     two Russian Bibles in the one language the reader had not chosen."""
     import i18n
-    import sword_bridge
+    import module_labels
 
     monkeypatch.setattr(i18n, 'current_language', lambda: 'ru')
-    assert sword_bridge.display_name('RusOpenBible') == 'Русский открытый перевод'
-    assert sword_bridge.display_name('RusSynodal') == 'Синодальный перевод'
+    assert module_labels.display_name('RusOpenBible') == 'Русский открытый перевод'
+    assert module_labels.display_name('RusSynodal') == 'Синодальный перевод'
 
     monkeypatch.setattr(i18n, 'current_language', lambda: 'en')
-    assert sword_bridge.display_name('RusOpenBible') == 'Russian Open Bible'
-    assert sword_bridge.display_name('RusSynodal') == 'Russian Synodal Bible'
+    assert module_labels.display_name('RusOpenBible') == 'Russian Open Bible'
+    assert module_labels.display_name('RusSynodal') == 'Russian Synodal Bible'
 
 
 def test_a_native_name_never_swallows_a_module_it_does_not_name(monkeypatch):
     """The fallback chain still ends where it did: an unlisted module keeps
     its curated English name, and one in neither table keeps its own key."""
     import i18n
-    import sword_bridge
+    import module_labels
 
     monkeypatch.setattr(i18n, 'current_language', lambda: 'ru')
-    assert sword_bridge.display_name('BSB') == 'Berean Standard Bible'
-    assert sword_bridge.display_name('NoSuchModule') == 'NoSuchModule'
+    assert module_labels.display_name('BSB') == 'Berean Standard Bible'
+    assert module_labels.display_name('NoSuchModule') == 'NoSuchModule'
 
 
 def test_every_native_name_declares_a_language(monkeypatch):
     """The language is declared in the table rather than read from the
     module's `Lang`, because display_name runs for every pane header and
     every module-manager row. A malformed entry would silently never fire."""
-    import sword_bridge
-    for key, entry in sword_bridge.NATIVE_NAMES.items():
+    import module_labels
+    for key, entry in module_labels.NATIVE_NAMES.items():
         assert isinstance(entry, tuple) and len(entry) == 2, key
         lang, native = entry
         assert lang and lang.isalpha() and lang == lang.lower(), key
@@ -782,11 +788,11 @@ def test_devotional_keys_name_the_month_in_english_whatever_the_locale():
     import datetime
     import locale
 
-    import sword_bridge
+    import daily_readings
 
     day = datetime.date(2026, 9, 2)
     expected = ['09.02', 'Sep 2', 'Sep. 2', '09/02', '9/2']
-    assert sword_bridge._devotional_keys(day) == expected
+    assert daily_readings._devotional_keys(day) == expected
     # setlocale is process-global and outlives the test, so put back what was
     # there rather than a plausible-looking 'C'. Restoring to 'C' left
     # locale.getpreferredencoding at ASCII for every later test, and
@@ -799,7 +805,7 @@ def test_devotional_keys_name_the_month_in_english_whatever_the_locale():
         pytest.skip('es_ES.UTF-8 not built on this machine')
     try:
         assert day.strftime('%b') != 'Sep'      # the locale really did change
-        assert sword_bridge._devotional_keys(day) == expected
+        assert daily_readings._devotional_keys(day) == expected
     finally:
         locale.setlocale(locale.LC_ALL, was)
 
@@ -810,19 +816,19 @@ def test_a_key_the_module_does_not_hold_is_not_this_day_s_entry():
     it answers with December 31."""
     import datetime
 
-    import sword_bridge
+    import daily_readings
 
     day = datetime.date(2026, 9, 2)
-    assert sword_bridge._devotional_key_is('09.02', day)
-    assert sword_bridge._devotional_key_is('Sep 2', day)
-    assert sword_bridge._devotional_key_is('Sep. 2', day)
-    assert sword_bridge._devotional_key_is('September 2', day)
-    assert sword_bridge._devotional_key_is('2 Sep', day)
-    assert sword_bridge._devotional_key_is('9/2', day)
-    assert not sword_bridge._devotional_key_is('12.31', day)
-    assert not sword_bridge._devotional_key_is('09.30', day)
-    assert not sword_bridge._devotional_key_is('01.01', day)
-    assert not sword_bridge._devotional_key_is('Sep 3', day)
+    assert daily_readings._devotional_key_is('09.02', day)
+    assert daily_readings._devotional_key_is('Sep 2', day)
+    assert daily_readings._devotional_key_is('Sep. 2', day)
+    assert daily_readings._devotional_key_is('September 2', day)
+    assert daily_readings._devotional_key_is('2 Sep', day)
+    assert daily_readings._devotional_key_is('9/2', day)
+    assert not daily_readings._devotional_key_is('12.31', day)
+    assert not daily_readings._devotional_key_is('09.30', day)
+    assert not daily_readings._devotional_key_is('01.01', day)
+    assert not daily_readings._devotional_key_is('Sep 3', day)
 
 
 def test_a_key_shape_this_cannot_read_is_given_the_benefit_of_the_doubt():
@@ -830,12 +836,12 @@ def test_a_key_shape_this_cannot_read_is_given_the_benefit_of_the_doubt():
     silence a module that works."""
     import datetime
 
-    import sword_bridge
+    import daily_readings
 
     day = datetime.date(2026, 9, 2)
-    assert sword_bridge._devotional_key_is('', day)
-    assert sword_bridge._devotional_key_is('Week 36', day)
-    assert sword_bridge._devotional_key_is('Nonesuch 2', day)
+    assert daily_readings._devotional_key_is('', day)
+    assert daily_readings._devotional_key_is('Week 36', day)
+    assert daily_readings._devotional_key_is('Nonesuch 2', day)
 
 
 # ── plain_text ──────────────────────────────────────────────────────────────
@@ -925,29 +931,30 @@ def test_flat_fallback_collects_every_entry(monkeypatch):
     mod = _FlatModule(['/Preface', '/Book I', '/Book I/Chapter 1'])
     monkeypatch.setattr(sword_bridge, 'mgr',
                         lambda: types.SimpleNamespace(getModule=lambda n: mod))
-    monkeypatch.setattr(sword_bridge, '_genbook_tree_key', lambda m: None)
-    sword_bridge._GENBOOK_TOC_CACHE.pop('Flat', None)
+    monkeypatch.setattr(genbooks, '_genbook_tree_key', lambda m: None)
+    genbooks._GENBOOK_TOC_CACHE.pop('Flat', None)
 
-    entries = sword_bridge.list_genbook_entries('Flat')
+    entries = genbooks.list_genbook_entries('Flat')
 
     assert entries == [('/Preface', 'Preface', 0),
                        ('/Book I', 'Book I', 0),
                        ('/Book I/Chapter 1', 'Chapter 1', 1)]
-    sword_bridge._GENBOOK_TOC_CACHE.pop('Flat', None)
+    genbooks._GENBOOK_TOC_CACHE.pop('Flat', None)
 
 
 def test_install_or_update_reset_forgets_a_previous_books_contents(monkeypatch):
     monkeypatch.setattr(sword_bridge, '_mgr', None)
-    monkeypatch.setattr(sword_bridge, '_GENBOOK_TOC_CACHE', {})
+    genbooks._GENBOOK_TOC_CACHE.pop('UpdatedBook', None)
     current = [_FlatModule(['/Old chapter'])]
     monkeypatch.setattr(sword_bridge, 'mgr',
                         lambda: types.SimpleNamespace(getModule=lambda n: current[0]))
-    monkeypatch.setattr(sword_bridge, '_genbook_tree_key', lambda m: None)
-    assert sword_bridge.list_genbook_entries('UpdatedBook')[0][0] == '/Old chapter'
+    monkeypatch.setattr(genbooks, '_genbook_tree_key', lambda m: None)
+    assert genbooks.list_genbook_entries('UpdatedBook')[0][0] == '/Old chapter'
     current[0] = _FlatModule(['/New chapter', '/Another chapter'])
     sword_bridge._reset()
-    assert [p for p, label, depth in sword_bridge.list_genbook_entries('UpdatedBook')] \
+    assert [p for p, label, depth in genbooks.list_genbook_entries('UpdatedBook')] \
         == ['/New chapter', '/Another chapter']
+    genbooks._GENBOOK_TOC_CACHE.pop('UpdatedBook', None)
 
 
 def test_a_tag_after_an_opening_quote_leaves_no_gap():

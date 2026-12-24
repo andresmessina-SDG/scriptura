@@ -15,7 +15,7 @@ or a Tips edit has to keep them agreed.
 import pytest
 
 import onboarding
-import sword_bridge
+import dictionary_lookup
 import welcome
 
 
@@ -63,7 +63,7 @@ def test_every_language_puts_a_dictionary_in_its_study_tiers():
             if bundle_id not in offered:
                 continue
             sword = _idents(_bundle(bundle_id, language), 'sword')
-            assert any(m.lower() not in sword_bridge._DICT_SKIP
+            assert any(m.lower() not in dictionary_lookup._DICT_SKIP
                        and m.lower() in _KNOWN_DICTIONARIES
                        for m in sword), f'{language}/{bundle_id}'
 
@@ -72,7 +72,7 @@ def test_the_strongs_lexicons_do_not_count_as_a_dictionary():
     """The reason the gap was invisible: every bundle already carried two
     lexicons, so 'it has a dictionary' looked true from the item list."""
     for name in ('StrongsHebrew', 'StrongsGreek'):
-        assert name.lower() in sword_bridge._DICT_SKIP
+        assert name.lower() in dictionary_lookup._DICT_SKIP
 
 
 # Dictionary/encyclopedia modules the peek accepts, by CrossWire module name.
@@ -236,11 +236,11 @@ def test_a_bundle_with_sword_modules_fetches_the_catalogue_first(monkeypatch):
     install caught it; this is the cheap guard.
     """
     calls = []
-    monkeypatch.setattr(welcome.sword_bridge, 'catalog_timestamp',
+    monkeypatch.setattr(welcome.module_store, 'catalog_timestamp',
                         lambda: None)
-    monkeypatch.setattr(welcome.sword_bridge, 'refresh_source',
+    monkeypatch.setattr(welcome.module_store, 'refresh_source',
                         lambda: calls.append('refresh'))
-    monkeypatch.setattr(welcome.sword_bridge, 'install_module',
+    monkeypatch.setattr(welcome.module_store, 'install_module',
                         lambda ident: calls.append(ident))
     monkeypatch.setattr(welcome.ebible_bridge, 'catalog_entries', lambda: [])
     monkeypatch.setattr(welcome.open_data, 'download_source',
@@ -266,13 +266,13 @@ def test_the_catalogue_is_not_refetched_when_one_is_cached(monkeypatch):
     from datetime import datetime
 
     calls = []
-    monkeypatch.setattr(welcome.sword_bridge, 'catalog_timestamp',
+    monkeypatch.setattr(welcome.module_store, 'catalog_timestamp',
                         lambda: datetime(2026, 8, 16))
-    monkeypatch.setattr(welcome.sword_bridge, 'catalogue_has',
+    monkeypatch.setattr(welcome.module_store, 'catalogue_has',
                         lambda _name: True)
-    monkeypatch.setattr(welcome.sword_bridge, 'refresh_source',
+    monkeypatch.setattr(welcome.module_store, 'refresh_source',
                         lambda: calls.append('refresh'))
-    monkeypatch.setattr(welcome.sword_bridge, 'install_module',
+    monkeypatch.setattr(welcome.module_store, 'install_module',
                         lambda ident: calls.append(ident))
     monkeypatch.setattr(welcome.ebible_bridge, 'catalog_entries', lambda: [])
     monkeypatch.setattr(welcome.open_data, 'download_source',
@@ -301,13 +301,13 @@ def test_a_catalogue_older_than_the_module_is_refetched(monkeypatch):
     from datetime import datetime
 
     calls = []
-    monkeypatch.setattr(welcome.sword_bridge, 'catalog_timestamp',
+    monkeypatch.setattr(welcome.module_store, 'catalog_timestamp',
                         lambda: datetime(2026, 8, 17))
-    monkeypatch.setattr(welcome.sword_bridge, 'catalogue_has',
+    monkeypatch.setattr(welcome.module_store, 'catalogue_has',
                         lambda name: name != 'Wikcionario')
-    monkeypatch.setattr(welcome.sword_bridge, 'refresh_source',
+    monkeypatch.setattr(welcome.module_store, 'refresh_source',
                         lambda: calls.append('refresh'))
-    monkeypatch.setattr(welcome.sword_bridge, 'install_module',
+    monkeypatch.setattr(welcome.module_store, 'install_module',
                         lambda ident: calls.append(ident))
     monkeypatch.setattr(welcome.ebible_bridge, 'catalog_entries', lambda: [])
     monkeypatch.setattr(welcome.open_data, 'download_source',

@@ -6,6 +6,7 @@ import re
 import pytest
 
 import catechism
+import genbooks
 import sword_bridge
 import today_page
 
@@ -44,7 +45,7 @@ class TestTheText:
 
     def test_the_confession_is_quoted_as_the_module_has_it(self):
         try:
-            raw = sword_bridge.load_genbook_entry('BaptistConfession1689',
+            raw = genbooks.load_genbook_entry('BaptistConfession1689',
                                                   '/Chapter 22')
         except Exception:
             raw = None

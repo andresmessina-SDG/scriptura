@@ -1,7 +1,7 @@
 """A part with no text of its own reads as its contents page: each
 sub-entry's title, with what it holds or the summary the book prints."""
 import genbook_reader as gr
-import sword_bridge
+import genbooks
 
 ENTRIES = [
     ('/Book III', 'Book III', 0),
@@ -20,7 +20,7 @@ def test_owens_chapters_carry_the_summary_he_printed(monkeypatch):
         '/Book III/Chapter I': '<p>Arguments against the universality of '
                                'redemption &mdash; the two first.</p><p>Body.</p>',
         '/Book III/Chapter II': '<p>Containing three other arguments.</p><p>Body.</p>'}
-    monkeypatch.setattr(sword_bridge, 'load_genbook_entry', lambda m, p: bodies[p])
+    monkeypatch.setattr(genbooks, 'load_genbook_entry', lambda m, p: bodies[p])
     contents = gr._contents_of('CWPDeathOfDeath', ENTRIES, '/Book III')
     assert contents == [
         ('/Book III/Chapter I', 'Chapter I', 0,
@@ -30,7 +30,7 @@ def test_owens_chapters_carry_the_summary_he_printed(monkeypatch):
 
 
 def test_other_books_get_no_invented_summary_and_parts_say_what_they_hold(monkeypatch):
-    monkeypatch.setattr(sword_bridge, 'load_genbook_entry',
+    monkeypatch.setattr(genbooks, 'load_genbook_entry',
                         lambda m, p: '<p>The first paragraph of prose.</p>')
     contents = gr._contents_of('CWPDomesticalDuties', ENTRIES, '/Volume_2')
     assert contents == [

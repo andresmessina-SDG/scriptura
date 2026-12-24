@@ -7,6 +7,8 @@ from gi.repository import Gtk, GLib, Pango
 import a11y
 from a11y import set_accessible_label
 from gtk_utils import clear_children, DelayedSpinner
+import module_labels
+import module_search
 import sword_bridge
 import ebible_bridge
 import lemma_index
@@ -121,7 +123,7 @@ def _searchable_modules():
     lexicon panel instead)."""
     keep = []
     for name in sword_bridge.module_names():
-        if sword_bridge.is_internal_use(name):
+        if module_labels.is_internal_use(name):
             continue
         t = sword_bridge.module_type(name)
         if t in ('Biblical Texts', 'Commentaries'):
@@ -359,7 +361,7 @@ class SearchPanel(Gtk.Box):
         """Return (keys, labels) in a single scan of searchable modules."""
         mods = _searchable_modules()
         keys = [search_controller.ALL_BIBLES] + mods
-        labels = [_('All Bibles')] + [sword_bridge.display_name(n) for n in mods]
+        labels = [_('All Bibles')] + [module_labels.display_name(n) for n in mods]
         return keys, labels
 
     def _module_keys(self):
@@ -368,7 +370,7 @@ class SearchPanel(Gtk.Box):
         return [search_controller.ALL_BIBLES] + _searchable_modules()
 
     def _module_labels(self):
-        return [_('All Bibles')] + [sword_bridge.display_name(n)
+        return [_('All Bibles')] + [module_labels.display_name(n)
                                     for n in _searchable_modules()]
 
     def set_module(self, module_name):
@@ -515,7 +517,7 @@ class SearchPanel(Gtk.Box):
             a11y.status(
                 self._count_label,
                 _('Showing first {n} results — try a more specific search.')
-                .format(n=sword_bridge.MAX_SEARCH_RESULTS))
+                .format(n=module_search.MAX_SEARCH_RESULTS))
         else:
             a11y.status(self._count_label, ngettext(
                 '{n} verse found', '{n} verses found', total).format(n=total))
@@ -691,7 +693,7 @@ class SearchPanel(Gtk.Box):
             query_lbl.add_css_class('result-ref')
             mod_name = (_('All Bibles')
                         if entry['module'] == search_controller.ALL_BIBLES
-                        else sword_bridge.display_name(entry['module']))
+                        else module_labels.display_name(entry['module']))
             mod_lbl = Gtk.Label(label=mod_name, xalign=0)
             mod_lbl.add_css_class('dim-label')
             text_box.append(query_lbl)
