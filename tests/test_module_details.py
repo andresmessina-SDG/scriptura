@@ -4,6 +4,8 @@ import types
 
 import pytest
 
+import module_labels
+import module_store
 import sword_bridge
 
 
@@ -14,7 +16,7 @@ def _display():
 
 
 def test_the_catalogue_keeps_about_copyright_and_source_as_plain_text():
-    info = sword_bridge._parse_conf_lines([
+    info = module_store._parse_conf_lines([
         '[Institutes]', 'About=By John Calvin\\par Published by CCEL \\',
         'Grand Rapids', 'Copyright=Public domain', 'TextSource=CCEL'])
     assert info['about'] == 'By John Calvin\nPublished by CCEL Grand Rapids'
@@ -28,10 +30,10 @@ def test_catalogue_rows_carry_the_publishers_description(monkeypatch, tmp_path):
     (mods / 'kjv.conf').write_text(
         '[KJV]\nModDrv=zText\nDescription=King James Version\n'
         'About=The KJV.\\par Strong\'s numbers\nTextSource=https://x.org/kjv\n')
-    monkeypatch.setattr(sword_bridge, '_catalog_cache', None)
-    monkeypatch.setattr(sword_bridge, '_shadow_path', lambda: str(tmp_path))
+    monkeypatch.setattr(module_store, '_catalog_cache', None)
+    monkeypatch.setattr(module_store, '_shadow_path', lambda: str(tmp_path))
     monkeypatch.setattr(sword_bridge, 'module_names', lambda: [])
-    found = [m for m in sword_bridge.list_available_modules() if m['name'] == 'KJV']
+    found = [m for m in module_store.list_available_modules() if m['name'] == 'KJV']
     assert found and found[0]['about'] == "The KJV.\nStrong's numbers"
     assert found[0]['textsource'] == 'https://x.org/kjv'
 
@@ -132,7 +134,7 @@ def _picker_info(monkeypatch, name, info, kind='sword', display=None):
     import module_picker
     monkeypatch.setattr(content, 'info', lambda n: dict(info))
     monkeypatch.setattr(content, 'type_key', lambda n: kind)
-    monkeypatch.setattr(sword_bridge, 'display_name', lambda n: display or n)
+    monkeypatch.setattr(module_labels, 'display_name', lambda n: display or n)
     picker = module_picker.ModulePicker.__new__(module_picker.ModulePicker)
     picker._pane = types.SimpleNamespace()
     picker._popover = picker._build_popover()
@@ -283,7 +285,7 @@ def test_picker_tabs_and_lang_switch_in_place_and_normalises_iso3(monkeypatch):
     monkeypatch.setattr(content, 'language',
                         lambda n: 'rus' if n == 'ModRu' else 'eng')
     monkeypatch.setattr(content, 'feature_card', lambda n: None)
-    monkeypatch.setattr(sword_bridge, 'display_name', lambda n: n)
+    monkeypatch.setattr(module_labels, 'display_name', lambda n: n)
     module_picker.ModulePicker.invalidate_lang_cache()
     picker = module_picker.ModulePicker(pane)
     picker._refresh()

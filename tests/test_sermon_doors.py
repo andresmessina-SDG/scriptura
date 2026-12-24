@@ -66,7 +66,7 @@ def test_a_commentary_note_is_quoted_as_the_commentators(
     as the verse's."""
     monkeypatch.setattr(annotation_dialogs.sword_bridge, 'module_type',
                         lambda module: 'Commentaries')
-    monkeypatch.setattr(annotation_dialogs.sword_bridge, 'display_name',
+    monkeypatch.setattr(annotation_dialogs.module_labels, 'display_name',
                         lambda module: 'Matthew Henry (Concise)')
     text, anchor = annotation_dialogs.collected_quote(_Pane('MHCC'), [3])
     assert text == ('> Behold, a sower went forth to sow; '
@@ -200,7 +200,7 @@ def test_a_note_filed_under_many_verses_is_quoted_once_and_cited_whole(
                             (5, '')])
     monkeypatch.setattr(annotation_dialogs.sword_bridge, 'module_type',
                         lambda module: 'Commentaries')
-    monkeypatch.setattr(annotation_dialogs.sword_bridge, 'display_name',
+    monkeypatch.setattr(annotation_dialogs.module_labels, 'display_name',
                         lambda module: 'Matthew Henry (Concise)')
     pane = _Pane('MHCC', 'John', 3)
     for chosen in ([1, 2, 3], [2]):

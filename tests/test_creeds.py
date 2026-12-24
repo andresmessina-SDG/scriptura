@@ -6,7 +6,7 @@ check the two lookups the reading view's mark depends on.
 """
 import content
 import creeds
-import sword_bridge
+import module_labels
 
 
 def test_three_creeds_ship_in_tab_order():
@@ -18,7 +18,7 @@ def test_the_module_is_listed_and_named():
     assert creeds.MODULE_KEY in creeds.module_names()
     assert creeds.MODULE_KEY in content.readable_module_names()
     assert content.type_key(creeds.MODULE_KEY) == 'creeds'
-    assert sword_bridge.display_name(creeds.MODULE_KEY) == 'The Creeds'
+    assert module_labels.display_name(creeds.MODULE_KEY) == 'The Creeds'
 
 
 def test_every_link_is_shaped_for_the_page():

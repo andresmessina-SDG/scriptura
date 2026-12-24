@@ -9,6 +9,7 @@ the `on_done` callback.
 
 import re
 
+import module_search
 import sword_bridge
 import ebible_bridge
 import content
@@ -53,7 +54,7 @@ def _text_backend(module, query, case_sensitive,
     if ebible_bridge.is_ebible_module(module):
         return ebible_bridge.search_module(
             module, query, case_sensitive=case_sensitive)
-    return sword_bridge.search_module(
+    return module_search.search_module(
         module, query,
         on_indexing_start=on_indexing_start,
         on_indexing_progress=on_indexing_progress,
@@ -84,9 +85,9 @@ def search_original(module, filters, rest, case_sensitive, is_current=None):
         refs, rest, lambda q: _text_backend(module, q, case_sensitive))
     if is_current and not is_current():
         return []
-    truncated = truncated or len(refs) > sword_bridge.MAX_SEARCH_RESULTS
-    if len(refs) > sword_bridge.MAX_SEARCH_RESULTS:
-        refs = refs[:sword_bridge.MAX_SEARCH_RESULTS]
+    truncated = truncated or len(refs) > module_search.MAX_SEARCH_RESULTS
+    if len(refs) > module_search.MAX_SEARCH_RESULTS:
+        refs = refs[:module_search.MAX_SEARCH_RESULTS]
     out = _texts_for(module, refs, is_current=is_current)
     if truncated:
         out.append(('', 0, 0, ''))
@@ -221,8 +222,8 @@ def search_all_bibles(query, case_sensitive, on_indexing_start=None,
                 seen.add(key)
                 out.append((book, ch, v, text))
     out.sort(key=lambda r: (_BOOK_ORDER.get(r[0], 999), r[1], r[2]))
-    if len(out) > sword_bridge.MAX_SEARCH_RESULTS:
-        out = out[:sword_bridge.MAX_SEARCH_RESULTS]
+    if len(out) > module_search.MAX_SEARCH_RESULTS:
+        out = out[:module_search.MAX_SEARCH_RESULTS]
         truncated = True
     if truncated:
         out.append(('', 0, 0, ''))
@@ -287,9 +288,9 @@ def _all_bibles_original(filters, rest, case_sensitive, is_current=None):
     refs, truncated = _narrow(refs, rest, across_all)
     if is_current and not is_current():
         return []
-    truncated = truncated or len(refs) > sword_bridge.MAX_SEARCH_RESULTS
-    if len(refs) > sword_bridge.MAX_SEARCH_RESULTS:
-        refs = refs[:sword_bridge.MAX_SEARCH_RESULTS]
+    truncated = truncated or len(refs) > module_search.MAX_SEARCH_RESULTS
+    if len(refs) > module_search.MAX_SEARCH_RESULTS:
+        refs = refs[:module_search.MAX_SEARCH_RESULTS]
     found = {}
     for module in bible_modules():
         if is_current and not is_current():

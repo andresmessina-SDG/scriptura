@@ -11,7 +11,7 @@ import annotation_dialogs
 import content
 import ebible_bridge
 import pane
-import sword_bridge
+import module_labels
 
 KEY = ebible_bridge.PREFIX + 'engwebp'
 
@@ -36,7 +36,7 @@ class _View:
 
 def _name_it(monkeypatch):
     monkeypatch.setattr(content, 'type_key', lambda m: 'ebible')
-    monkeypatch.setattr(sword_bridge, 'display_name',
+    monkeypatch.setattr(module_labels, 'display_name',
                         lambda m: 'World English Bible')
 
 

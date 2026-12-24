@@ -3,15 +3,16 @@ from types import SimpleNamespace
 
 import book_notes
 import book_search
+import genbooks
 import sword_bridge
 
 
 def test_search_finds_phrases_case_and_multiple_sections(monkeypatch):
-    monkeypatch.setattr(sword_bridge, 'list_genbook_entries', lambda m: [
+    monkeypatch.setattr(genbooks, 'list_genbook_entries', lambda m: [
         ('/One', 'One', 0), ('/Two', 'Two', 0), ('/Three', 'Three', 0)])
     bodies = {'/One': '<p>Grace &amp; peace. Grace &amp; peace.</p>',
               '/Two': '<p>grace &amp; peace.</p>', '/Three': '<p>A different text.</p>'}
-    monkeypatch.setattr(sword_bridge, 'load_genbook_entry', lambda m,p: bodies[p])
+    monkeypatch.setattr(genbooks, 'load_genbook_entry', lambda m,p: bodies[p])
     task = SimpleNamespace(is_current=lambda: True)
     hits, sections, total = book_search.search_book('Book', 'grace & peace', False, task)
     assert [h[0] for h in hits] == ['/One', '/Two']
@@ -20,10 +21,10 @@ def test_search_finds_phrases_case_and_multiple_sections(monkeypatch):
 
 
 def test_search_limit_preserves_total_and_cancellation_stops_loading(monkeypatch):
-    monkeypatch.setattr(sword_bridge, 'list_genbook_entries', lambda m: [
+    monkeypatch.setattr(genbooks, 'list_genbook_entries', lambda m: [
         ('/One','One',0), ('/Two','Two',0)])
     loaded = []
-    monkeypatch.setattr(sword_bridge, 'load_genbook_entry',
+    monkeypatch.setattr(genbooks, 'load_genbook_entry',
                         lambda m,p: loaded.append(p) or '<p>mercy</p>')
     hits, sections, total = book_search.search_book('Book','mercy',False,
                                                   SimpleNamespace(is_current=lambda: True),limit=1)
@@ -87,7 +88,7 @@ def test_sword_attribute_notes_are_read_before_loading_another_entry(monkeypatch
                           renderText=lambda: '<p>Text<note swordFootnote="1"></note>.</p>')
     monkeypatch.setattr(sword_bridge, 'mgr', lambda: SimpleNamespace(getModule=lambda n: mod))
     monkeypatch.setattr(sword_bridge, '_collect_footnotes', lambda m: [('1','explanation','The note body.')])
-    raw = sword_bridge.load_genbook_entry('Book','/Chapter')
+    raw = genbooks.load_genbook_entry('Book','/Chapter')
     assert '<note swordFootnote="1">The note body.</note>' in raw
 
 
@@ -97,7 +98,7 @@ def test_a_self_closing_sword_note_does_not_reach_a_later_note(monkeypatch):
                                              '<note n="2">Printed.</note> c</p>')
     monkeypatch.setattr(sword_bridge, 'mgr', lambda: SimpleNamespace(getModule=lambda n: mod))
     monkeypatch.setattr(sword_bridge, '_collect_footnotes', lambda m: [('1','explanation','The note body.')])
-    raw = sword_bridge.load_genbook_entry('Book','/Chapter')
+    raw = genbooks.load_genbook_entry('Book','/Chapter')
     assert raw == ('<p>A<note swordFootnote="1">The note body.</note> b '
                    '<note n="2">Printed.</note> c</p>')
 
@@ -108,7 +109,7 @@ def test_restored_sword_notes_drop_escaped_verse_list_dots(monkeypatch):
     monkeypatch.setattr(sword_bridge, 'mgr', lambda: SimpleNamespace(getModule=lambda n: mod))
     monkeypatch.setattr(sword_bridge, '_collect_footnotes',
                         lambda m: [('1', 'explanation', 'Luke 16,29\\.31')])
-    raw = sword_bridge.load_genbook_entry('Book', '/Chapter')
+    raw = genbooks.load_genbook_entry('Book', '/Chapter')
     assert '<note swordFootnote="1">Luke 16,29.31</note>' in raw
 
 

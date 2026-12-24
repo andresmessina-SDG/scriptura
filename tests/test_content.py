@@ -5,6 +5,8 @@ shape. Bridge calls are monkeypatched so no SWORD/SQLite is touched."""
 import content
 import catena_bridge
 import ebible_bridge
+import module_labels
+import module_store
 import sword_bridge
 import imagery_bridge
 import archaeology_bridge
@@ -74,7 +76,7 @@ def test_every_router_is_total_over_the_registry(monkeypatch):
     monkeypatch.setattr(sword_bridge, 'module_type', lambda n: 'Biblical Texts')
     monkeypatch.setattr(sword_bridge, 'is_devotional_module', lambda n: False)
     monkeypatch.setattr(sword_bridge, 'module_has_footnotes', lambda n: False)
-    monkeypatch.setattr(sword_bridge, 'can_remove_module', lambda n: True)
+    monkeypatch.setattr(module_store, 'can_remove_module', lambda n: True)
     monkeypatch.setattr(catena_bridge, 'pack_info', lambda: {})
     monkeypatch.setattr(imagery_bridge, 'pack_info', lambda: {})
     monkeypatch.setattr(archaeology_bridge, 'info', lambda: {})
@@ -106,7 +108,7 @@ def test_remove_routes_to_owning_bridge(monkeypatch):
     calls = []
     monkeypatch.setattr(catena_bridge, 'remove_pack', lambda: calls.append('catena'))
     monkeypatch.setattr(ebible_bridge, 'remove_module', lambda n: calls.append(('ebible', n)))
-    monkeypatch.setattr(sword_bridge, 'remove_module', lambda n: calls.append(('sword', n)))
+    monkeypatch.setattr(module_store, 'remove_module', lambda n: calls.append(('sword', n)))
 
     content.remove(catena_bridge.MODULE_KEY)
     content.remove(ebible_bridge.PREFIX + 'eng-web')
@@ -221,7 +223,9 @@ def test_no_module_loads_a_chapter_straight_off_a_bridge():
     root = pathlib.Path(__file__).resolve().parent.parent
     offenders = []
     for path in sorted(root.glob('*.py')):
-        if path.name in ('content.py', 'ebible_bridge.py', 'sword_bridge.py'):
+        # module_search indexes SWORD modules alone; eBible has its own index.
+        if path.name in ('content.py', 'ebible_bridge.py', 'sword_bridge.py',
+                         'module_search.py'):
             continue
         text = path.read_text(encoding='utf-8')
         for bridge in ('sword_bridge.load_chapter', 'ebible_bridge.load_chapter'):
@@ -270,7 +274,7 @@ def test_a_dictionary_is_not_a_bible(monkeypatch):
     composed and neither may be used alone."""
     monkeypatch.setattr(sword_bridge, 'module_names',
                         lambda: ['KJV', 'Easton'])
-    monkeypatch.setattr(sword_bridge, 'is_internal_use', lambda n: False)
+    monkeypatch.setattr(module_labels, 'is_internal_use', lambda n: False)
     monkeypatch.setattr(sword_bridge, 'is_devotional_module', lambda n: False)
     monkeypatch.setattr(sword_bridge, 'module_type',
                         lambda n: ('Lexicons / Dictionaries' if n == 'Easton'

@@ -18,7 +18,7 @@ from gtk_utils import clear_children
 import bible_family
 import i18n
 import re
-import sword_bridge
+import module_labels
 import content
 import motion
 import updates
@@ -53,7 +53,7 @@ class ModulePicker:
         return self._button
 
     def set_current_label(self, name):
-        self._label.set_label(sword_bridge.display_name(name))
+        self._label.set_label(module_labels.display_name(name))
 
     @classmethod
     def invalidate_lang_cache(cls):
@@ -68,7 +68,7 @@ class ModulePicker:
         self._button.add_css_class('flat')
         self._button.add_css_class('pane-module-button')
         self._label = Gtk.Label(
-            label=sword_bridge.display_name(self._pane.module), xalign=0)
+            label=module_labels.display_name(self._pane.module), xalign=0)
         self._label.set_ellipsize(Pango.EllipsizeMode.END)
         self._label.set_max_width_chars(32)
         self._label.add_css_class('pane-module-title')
@@ -378,7 +378,7 @@ class ModulePicker:
                 continue
             if self._lang != 'All' and self._lang_of(name) != self._lang:
                 continue
-            disp = sword_bridge.display_name(name)
+            disp = module_labels.display_name(name)
             if q and q not in name.lower() and q not in disp.lower():
                 continue
             buckets.setdefault(k, []).append(
@@ -445,7 +445,7 @@ class ModulePicker:
         if card is False:
             card = content.feature_card(name)
         if disp is None:
-            disp = sword_bridge.display_name(name)
+            disp = module_labels.display_name(name)
         if card:
             return self._make_feature_row(name, card, disp=disp)
         row = Gtk.ListBoxRow()
@@ -507,7 +507,7 @@ class ModulePicker:
         text = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL, spacing=1, hexpand=True)
         title = Gtk.Label(
-            label=disp if disp is not None else sword_bridge.display_name(name),
+            label=disp if disp is not None else module_labels.display_name(name),
             xalign=0)
         title.set_ellipsize(Pango.EllipsizeMode.END)
         title.add_css_class('module-feature-title')
@@ -553,7 +553,7 @@ class ModulePicker:
             source = 'CrossWire'
         self._info_kicker.set_label(source)
 
-        title, author = sword_bridge.display_name(name), ''
+        title, author = module_labels.display_name(name), ''
         if source == 'Common Weal Press':
             # The press's Description carries the author; a curated
             # display name may not.
@@ -641,7 +641,7 @@ class ModulePicker:
         self._confirm_remove(name)
 
     def _confirm_remove(self, name):
-        disp = sword_bridge.display_name(name)
+        disp = module_labels.display_name(name)
         dialog = Adw.AlertDialog(
             heading=_('Remove {name}?').format(name=disp),
             body=_('This deletes the module from your library. You can '
@@ -657,7 +657,7 @@ class ModulePicker:
         dialog.present(self._pane)
 
     def _do_remove(self, name):
-        disp = sword_bridge.display_name(name)
+        disp = module_labels.display_name(name)
         try:
             content.remove(name)
         except Exception as e:

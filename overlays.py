@@ -21,6 +21,7 @@ this module imports window for BOOKS (avoids a load-order cycle).
 import re
 from gi.repository import GLib
 import content
+import crossref_sources
 import sword_bridge
 import window
 from i18n import _, book_label
@@ -401,7 +402,7 @@ def match_book(query, books):
     for b, _eng, loc in candidates:
         if loc and query in loc:
             return b
-    full = sword_bridge._CROSS_REF_ABBREVS.get(query)
+    full = crossref_sources._CROSS_REF_ABBREVS.get(query)
     if full and full in books:
         return full
     return None

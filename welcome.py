@@ -21,6 +21,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, GLib, Pango
 
+import module_store
 import sword_bridge
 import open_data
 import catena_bridge
@@ -44,7 +45,7 @@ def N_(message):
 
 
 # Each step is (kind, ident, label, facet):
-#   'sword'    → sword_bridge.install_module(ident)
+#   'sword'    → module_store.install_module(ident)
 #   'opendata' → open_data.download_source(ident)
 #   'catena'   → catena_bridge.download_and_install()   (ident unused)
 #   'ebible'   → ebible_bridge.download_translation_sync(ident, entry)
@@ -984,10 +985,10 @@ class WelcomeWindow(Adw.ApplicationWindow):
                 # download 404s for something that exists — which is how the
                 # Spanish dictionary failed to arrive on every profile that
                 # had ever opened the Module Manager.
-                if (sword_bridge.catalog_timestamp() is None
-                        or not all(sword_bridge.catalogue_has(m)
+                if (module_store.catalog_timestamp() is None
+                        or not all(module_store.catalogue_has(m)
                                    for m in wanted)):
-                    sword_bridge.refresh_source()
+                    module_store.refresh_source()
             except Exception as e:
                 # Not fatal: every module in the released repository still
                 # installs by zip without it.
@@ -1002,7 +1003,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
             GLib.idle_add(self._set_status, base)
             try:
                 if kind == 'sword':
-                    sword_bridge.install_module(ident)
+                    module_store.install_module(ident)
                 elif kind == 'opendata':
                     open_data.download_source(
                         ident, on_progress=self._mk_progress(base))

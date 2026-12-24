@@ -13,6 +13,7 @@ nothing here depends on which modules are installed.
 
 
 import settings
+import crossref_sources
 import sword_bridge
 import window
 
@@ -369,8 +370,8 @@ def test_cross_refs_are_refused_outside_the_66():
     verse id built from the 66, so Baruch raised KeyError; and the TSK
     fallback's VerseKey clamped Baruch 5:4 to Revelation and returned
     Revelation's cross-references under a Baruch label."""
-    assert sword_bridge.get_cross_refs('Baruch', 5, 4) is None
-    assert sword_bridge.get_cross_refs('Tobit', 1, 1) is None
+    assert crossref_sources.get_cross_refs('Baruch', 5, 4) is None
+    assert crossref_sources.get_cross_refs('Tobit', 1, 1) is None
 
 
 def test_open_data_does_not_raise_on_a_book_it_cannot_number():

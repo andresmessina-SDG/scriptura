@@ -6,6 +6,8 @@ import pytest
 gi.require_version('Gtk', '4.0')
 
 import settings  # noqa: E402
+import crossref_sources  # noqa: E402
+import dictionary_lookup  # noqa: E402
 import sword_bridge  # noqa: E402
 import verse_articles as va  # noqa: E402
 
@@ -158,7 +160,7 @@ def test_a_changed_dictionary_rebuilds(fake_index, monkeypatch):
 # ── On the bar ───────────────────────────────────────────────────────────────
 
 def test_titles_read_as_names():
-    t = sword_bridge._article_title
+    t = crossref_sources._article_title
     assert t('ABIGAIL') == 'Abigail'
     assert t('ABEL, STONE OF') == 'Abel, Stone of'
     assert t('ABIGAÏL OU ABIGAL') == 'Abigaïl ou Abigal'
@@ -167,20 +169,20 @@ def test_titles_read_as_names():
 
 
 def test_the_set_offers_articles(monkeypatch, fake_index):
-    monkeypatch.setattr(sword_bridge, 'installed_dict_modules',
+    monkeypatch.setattr(dictionary_lookup, 'installed_dict_modules',
                         lambda: [('Easton', "Easton's Bible Dictionary"),
                                  ('Smith', "Smith's Bible Dictionary")])
-    arts = sword_bridge.get_cross_refs_from('dictionaries', '1 Samuel', 25, 3, EN)
+    arts = crossref_sources.get_cross_refs_from('dictionaries', '1 Samuel', 25, 3, EN)
     assert [a.label for a in arts] == [
         "Easton's · Abigail", "Easton's · Churl", "Easton's · David"]
     assert (arts[0].module, arts[0].key, arts[0].nth) == ('Easton', 'ABIGAIL', 0)
 
 
 def test_no_dictionary_no_set(monkeypatch):
-    monkeypatch.setattr(sword_bridge, 'dictionary_works', lambda langs: [])
+    monkeypatch.setattr(crossref_sources, 'dictionary_works', lambda langs: [])
     monkeypatch.setattr(sword_bridge, 'module_names', lambda: [])
-    assert 'dictionaries' not in sword_bridge.crossref_sets()
-    assert sword_bridge.get_cross_refs_from('dictionaries', 'John', 3, 16) is None
+    assert 'dictionaries' not in crossref_sources.crossref_sets()
+    assert crossref_sources.get_cross_refs_from('dictionaries', 'John', 3, 16) is None
 
 
 @pytest.fixture
@@ -197,7 +199,7 @@ def panel(monkeypatch):
 
 
 def test_an_article_chip_names_its_dictionary(panel):
-    art = sword_bridge.Article('Easton', 'ABIGAIL', 0, "Easton's · Abigail")
+    art = crossref_sources.Article('Easton', 'ABIGAIL', 0, "Easton's · Abigail")
     panel._show_lookup((['tsk', 'dictionaries'], 'dictionaries', [art]))
     chip = panel._ref_box.get_first_child()
     assert chip.get_label() == "Easton's · Abigail"

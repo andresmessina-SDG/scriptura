@@ -10,6 +10,7 @@ gi.require_version('Gtk', '4.0')
 
 import open_data  # noqa: E402
 import settings  # noqa: E402
+import crossref_sources  # noqa: E402
 import sword_bridge  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
@@ -126,13 +127,13 @@ _SUFFERINGS = (
 
 
 def test_topic_names_read_as_titles():
-    assert sword_bridge._thompson_topic('SUFFERINGS OF CHRIST') == 'Sufferings of Christ'
-    assert sword_bridge._thompson_topic('HUMILITY-PRIDE') == 'Humility-Pride'
-    assert sword_bridge._thompson_topic('REJECTION of God') == 'Rejection of God'
+    assert crossref_sources._thompson_topic('SUFFERINGS OF CHRIST') == 'Sufferings of Christ'
+    assert crossref_sources._thompson_topic('HUMILITY-PRIDE') == 'Humility-Pride'
+    assert crossref_sources._thompson_topic('REJECTION of God') == 'Rejection of God'
 
 
 def test_chains_split_on_headings_and_skip_see_lines():
-    chains = sword_bridge._thompson_chains('SUFFERINGS OF CHRIST', _SUFFERINGS)
+    chains = crossref_sources._thompson_chains('SUFFERINGS OF CHRIST', _SUFFERINGS)
     shorts = [c[0] for c in chains]
     # "General References to" is half a sentence: the topic stands in.
     assert shorts == ['Sufferings of Christ', 'The Man of Sorrows', 'Was Despised']
@@ -172,11 +173,11 @@ def thompson(monkeypatch):
     mgr = type('M', (), {'getModule': lambda self, name: fake})()
     monkeypatch.setattr(sword_bridge, 'mgr', lambda: mgr)
     monkeypatch.setattr(sword_bridge, 'module_names', lambda: ['TCR'])
-    monkeypatch.setattr(sword_bridge, '_thompson', None)
+    monkeypatch.setattr(crossref_sources, '_thompson', None)
 
 
 def test_each_chain_offers_its_next_link(thompson):
-    links = sword_bridge.get_thompson_links('Isaiah', 53, 3)
+    links = crossref_sources.get_thompson_links('Isaiah', 53, 3)
     assert [(l[4], l[:3]) for l in links] == [
         ('The Man of Sorrows', ('Mark', 7, 34)),
         ('Was Despised', ('Matthew', 13, 55)),
@@ -184,19 +185,19 @@ def test_each_chain_offers_its_next_link(thompson):
 
 
 def test_the_last_link_leads_back_to_the_first(thompson):
-    links = sword_bridge.get_thompson_links('Luke', 19, 41)
+    links = crossref_sources.get_thompson_links('Luke', 19, 41)
     assert [l[:3] for l in links] == [('Isaiah', 53, 3)]
 
 
 def test_no_tcr_means_no_thompson(monkeypatch):
     monkeypatch.setattr(sword_bridge, 'module_names', lambda: ['KJV'])
-    assert sword_bridge.get_thompson_links('Isaiah', 53, 3) is None
+    assert crossref_sources.get_thompson_links('Isaiah', 53, 3) is None
 
 
 # ── Choosing a set ───────────────────────────────────────────────────────────
 
 def test_default_set_is_the_old_choice():
-    d = sword_bridge.default_crossref_set
+    d = crossref_sources.default_crossref_set
     assert d(['openbible', 'tsk', 'ubs']) == 'openbible'
     assert d(['tsk', 'ubs']) == 'tsk'
     assert d(['ubs', 'thompson']) == 'ubs'
@@ -207,7 +208,7 @@ def test_sets_listed_in_order(monkeypatch):
     monkeypatch.setattr(open_data, 'has_cross_refs', lambda: False)
     monkeypatch.setattr(open_data, 'has_parallels', lambda: True)
     monkeypatch.setattr(sword_bridge, 'module_names', lambda: ['TCR', 'TSK'])
-    assert sword_bridge.crossref_sets() == ['tsk', 'ubs', 'thompson']
+    assert crossref_sources.crossref_sets() == ['tsk', 'ubs', 'thompson']
 
 
 def test_a_missing_set_falls_back_as_before(monkeypatch):
@@ -217,8 +218,8 @@ def test_a_missing_set_falls_back_as_before(monkeypatch):
         calls.append(set_id)
         return [('Romans', 5, 8, 'Ro 5:8')] if set_id == 'tsk' else None
 
-    monkeypatch.setattr(sword_bridge, 'get_cross_refs_from', fake)
-    refs = sword_bridge.get_cross_refs('John', 3, 16, 'thompson')
+    monkeypatch.setattr(crossref_sources, 'get_cross_refs_from', fake)
+    refs = crossref_sources.get_cross_refs('John', 3, 16, 'thompson')
     assert refs == [('Romans', 5, 8, 'Ro 5:8')]
     assert calls == ['thompson', 'openbible', 'tsk']
 

@@ -40,6 +40,7 @@ import catena_bridge
 import content
 import interlinear_data
 import settings
+import module_labels
 import sword_bridge
 from i18n import _, C_, book_label
 
@@ -411,7 +412,7 @@ def version_label(module: str) -> str:
     settled abbreviation.
     """
     if content.type_key(module) == 'ebible':
-        return sword_bridge.display_name(module) or module
+        return module_labels.display_name(module) or module
     return module
 
 
@@ -615,7 +616,7 @@ def build_annotations(rows: list[dict[str, Any]], module: str, *,
     lines.append('')
     quoted = False
     # Resolved once: an eBible key sends this through content.type_key and
-    # sword_bridge.display_name, and a long export cites hundreds of rows.
+    # module_labels.display_name, and a long export cites hundreds of rows.
     version = version_label(module)
 
     for row in rows:

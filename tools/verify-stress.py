@@ -258,6 +258,8 @@ def driver(scenario: str) -> int:
     import backup
     import content
     import settings
+    import module_search
+    import module_store
     import sword_bridge
     import ebible_bridge
     import reading_plans
@@ -645,7 +647,7 @@ def driver(scenario: str) -> int:
         @step(600)
         def index_gone(win):
             m = win.pane1.module
-            path = sword_bridge._get_index_path(m)
+            path = module_search._get_index_path(m)
             state['idx'] = path
             if os.path.exists(path):
                 os.remove(path)
@@ -1200,11 +1202,11 @@ def driver(scenario: str) -> int:
                 skipped.append('no KJVA to copy; module scenario runs on system modules only')
                 return
             state['zip'] = kjva_zip()
-            found = sword_bridge.inspect_module_zip(state['zip'])
+            found = module_store.inspect_module_zip(state['zip'])
             notes.append({'inspect': str(found)[:200]})
             for junk in (b'', b'PK\x03\x04garbage', state['zip'][:500], os.urandom(4096)):
                 try:
-                    sword_bridge.inspect_module_zip(junk)
+                    module_store.inspect_module_zip(junk)
                 except Exception as e:
                     notes.append({'junk_zip_refused': type(e).__name__})
             buf = io.BytesIO()
@@ -1212,8 +1214,8 @@ def driver(scenario: str) -> int:
                 z.writestr('mods.d/evil.conf', '[Evil]\nDataPath=../../../evil/\nModDrv=zText\n')
                 z.writestr('modules/x', 'x')
             try:
-                sword_bridge.inspect_module_zip(buf.getvalue())
-                sword_bridge.install_module_from_zip(buf.getvalue(), ['Evil'])
+                module_store.inspect_module_zip(buf.getvalue())
+                module_store.install_module_from_zip(buf.getvalue(), ['Evil'])
             except Exception as e:
                 notes.append({'traversal_refused': type(e).__name__})
             check(not Path(sword_root, '..', 'evil').exists(), 'DataPath traversal wrote outside ~/.sword')
@@ -1221,7 +1223,7 @@ def driver(scenario: str) -> int:
             with zipfile.ZipFile(buf, 'w') as z:
                 z.writestr('README', 'no conf here')
             try:
-                sword_bridge.inspect_module_zip(buf.getvalue())
+                module_store.inspect_module_zip(buf.getvalue())
             except Exception as e:
                 notes.append({'no_conf_refused': type(e).__name__})
 
@@ -1234,7 +1236,7 @@ def driver(scenario: str) -> int:
                 return
             win.pane1._apply_module_change('KJVA')
             win._go_to('John', 3, 16)
-            sword_bridge.remove_module('KJVA')
+            module_store.remove_module('KJVA')
             win._on_modules_changed()
             win._go_to('John', 4, 1)
             notes.append({'pane_after_remove': win.pane1.module})
@@ -1244,8 +1246,8 @@ def driver(scenario: str) -> int:
         def reinstall(win):
             if 'zip' not in state:
                 return
-            timed('install_from_zip_ms', lambda: sword_bridge.install_module_from_zip(state['zip'], ['KJVA']))
-            sword_bridge.install_module_from_zip(state['zip'], ['KJVA'])   # twice: overwrite path
+            timed('install_from_zip_ms', lambda: module_store.install_module_from_zip(state['zip'], ['KJVA']))
+            module_store.install_module_from_zip(state['zip'], ['KJVA'])   # twice: overwrite path
             win._on_modules_changed()
             check('KJVA' in content.readable_module_names(), 'KJVA missing after reinstall')
             win.pane1._apply_module_change('KJVA')

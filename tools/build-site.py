@@ -12,7 +12,7 @@ the three starting libraries come from the app itself (`_version`,
 `welcome.bundles_for`), so the site cannot drift from what installs.
 
 `--data` reads John 1:1-5 and the entries a click opens through the app's
-own lookups (`sword_bridge.lookup_dict_entry`, `word_links.key_for`), from a
+own lookups (`dictionary_lookup.lookup_dict_entry`, `word_links.key_for`), from a
 SWORD library holding KJVA, BSB, SpaRV1909, RusOpenBible, StrongsGreek,
 Wikcionario and RussianBibleWords, and from the eBible store for the two
 eBible texts. Only open texts: every one is public domain or CC BY / BY-SA,
@@ -220,7 +220,7 @@ def build_data(sword_dir, ebible_db, open_dir, catena_db):
     os.environ['SWORD_PATH'] = sword_dir
     sys.path.insert(0, ROOT)
     import Sword
-    import sword_bridge
+    import dictionary_lookup
     import word_links
     import i18n
     mgr = Sword.SWMgr(sword_dir)
@@ -275,9 +275,9 @@ def build_data(sword_dir, ebible_db, open_dir, catena_db):
                     if lookup == 'RussianBibleWords':
                         key = word_links.key_for(lookup, book, chapter, v,
                                                  [number])
-                        found = sword_bridge.lookup_dict_entry(lookup, key)[0] if key else ''
+                        found = dictionary_lookup.lookup_dict_entry(lookup, key)[0] if key else ''
                     else:
-                        found, exact = sword_bridge.lookup_dict_entry(lookup, word)
+                        found, exact = dictionary_lookup.lookup_dict_entry(lookup, word)
                         key = word.lower() if exact else None
                         found = found if exact else ''
                     if not key or not found:
@@ -416,7 +416,7 @@ def build_demos(sword_dir, ebible_db, open_dir, imagery_dir):
     import Sword
     import bible_family
     import open_data
-    import sword_bridge
+    import word_morphology
     mgr = Sword.SWMgr(sword_dir)
     eb = sqlite3.connect(ebible_db)
 
@@ -447,10 +447,10 @@ def build_demos(sword_dir, ebible_db, open_dir, imagery_dir):
     inter = {}
     for key, db, book, decode in (
             ('nt', 'interlinear_greek.sqlite', 'John',
-             lambda m: '  +  '.join(filter(None, (sword_bridge.decode_robinson(
+             lambda m: '  +  '.join(filter(None, (word_morphology.decode_robinson(
                  'robinson:' + c) for c in m.split())))),
             ('ot', 'interlinear_hebrew.sqlite', 'Genesis',
-             lambda m: '  +  '.join(filter(None, (sword_bridge.decode_hebrew_morph(
+             lambda m: '  +  '.join(filter(None, (word_morphology.decode_hebrew_morph(
                  'oshm:' + (s if i == 0 or s.startswith('H') else 'H' + s))
                  for i, s in enumerate(m.split('/'))))))):
         rows = sqlite3.connect(os.path.join(open_dir, db)).execute(

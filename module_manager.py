@@ -19,6 +19,8 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, GLib, Gio, Gdk, Pango
 from a11y import announce, set_accessible_label
 from gtk_utils import clear_children, file_dialog_failed
+import module_labels
+import module_store
 import sword_bridge
 import open_data
 import ebible_bridge
@@ -308,7 +310,7 @@ def _friendly_name(mod):
     thing such a row has, so it stays the fallback.
     """
     key = mod['name']
-    curated = sword_bridge.display_name(key)
+    curated = module_labels.display_name(key)
     if curated != key:
         return curated
     return mod.get('description') or key
@@ -489,7 +491,7 @@ class ModuleManagerWindow(Adw.Window):
             return
 
         def work(job):
-            sword_bridge.refresh_source()
+            module_store.refresh_source()
             if with_ebible:
                 ebible_bridge.download_catalog_sync()
 
@@ -794,7 +796,7 @@ class ModuleManagerWindow(Adw.Window):
         languages was more than half of the 0.6s this took after a
         download."""
         try:
-            self._all_modules = sword_bridge.list_available_modules()
+            self._all_modules = module_store.list_available_modules()
             self._has_catalog = True
         except Exception as e:
             _log.info('no module catalogue cached yet: %s', e)
@@ -807,16 +809,16 @@ class ModuleManagerWindow(Adw.Window):
         catalogued = {m['name'] for m in self._all_modules}
         for name in sword_bridge.module_names():
             if name not in catalogued:
-                info = sword_bridge.installed_module_metadata(name)
+                info = module_store.installed_module_metadata(name)
                 if info is not None:
                     self._all_modules.append(info)
         self._eb_catalog = ebible_bridge.catalog_entries() or []
         self._eb_by_id = {e.get('translationId', '').strip(): e
                           for e in self._eb_catalog}
         self._eb_installed_ids = set(ebible_bridge.installed_ids())
-        self._catalog_ts = sword_bridge.catalog_timestamp()
+        self._catalog_ts = module_store.catalog_timestamp()
         self._rebuild_index()
-        self._updates = sword_bridge.available_updates() if self._has_catalog else []
+        self._updates = module_store.available_updates() if self._has_catalog else []
         self._eb_stale = self._eb_stale_reasons()
         # What the menu's dot and the module picker read.
         packs = updates.pack_keys()
@@ -878,7 +880,7 @@ class ModuleManagerWindow(Adw.Window):
     def _ensure_index(self):
         if self._index_sig != (id(self._all_modules), id(self._eb_catalog)):
             self._eb_installed_ids = set(ebible_bridge.installed_ids())
-            self._catalog_ts = sword_bridge.catalog_timestamp()
+            self._catalog_ts = module_store.catalog_timestamp()
             self._rebuild_index()
 
     def _prune_dead_widgets(self):
@@ -1380,7 +1382,7 @@ class ModuleManagerWindow(Adw.Window):
             size = _fmt_size(mod.get('size'))
             if size:
                 parts.append(size)
-            news = sword_bridge.newest_history(mod)
+            news = module_store.newest_history(mod)
             if news:
                 parts.append(news)
             row.set_subtitle(GLib.markup_escape_text(' · '.join(parts)))
@@ -2274,7 +2276,7 @@ class ModuleManagerWindow(Adw.Window):
 
     def _on_install(self, btn, mod, row):
         name = mod['name']
-        if mod.get('locked') and not sword_bridge.is_encrypted_module(name):
+        if mod.get('locked') and not module_store.is_encrypted_module(name):
             # Enciphered module fresh from the catalogue: ask for the key
             # up front rather than letting it install and render garbage.
             self._prompt_cipher_install(btn, mod, row)
@@ -2306,9 +2308,9 @@ class ModuleManagerWindow(Adw.Window):
 
     def _start_install(self, name, title, cipher_key=None):
         def work(_job):
-            sword_bridge.install_module(name)
+            module_store.install_module(name)
             if cipher_key:
-                sword_bridge.set_cipher_key(name, cipher_key)
+                module_store.set_cipher_key(name, cipher_key)
 
         self._submit('sword:' + name, title, work,
                      done_text=_('{name} installed').format(name=title))
@@ -2362,7 +2364,7 @@ class ModuleManagerWindow(Adw.Window):
 
     def _start_remove(self, name, title):
         self._submit('rm:sword:' + name, title,
-                     lambda _job: sword_bridge.remove_module(name),
+                     lambda _job: module_store.remove_module(name),
                      done_text=_('{name} removed').format(name=title))
 
     # ── Refresh (per tab: every catalogue that feeds it) ─────────────────────
@@ -2371,7 +2373,7 @@ class ModuleManagerWindow(Adw.Window):
         wants_ebible = self._tabs[tab_id]['spec']['ebible']
 
         def work(job):
-            sword_bridge.refresh_source()
+            module_store.refresh_source()
             if wants_ebible:
                 job.set_phase(_('Downloading eBible catalog…'))
                 ebible_bridge.download_catalog_sync()
@@ -2576,7 +2578,7 @@ class ModuleManagerWindow(Adw.Window):
         def work(_job):
             with open(path, 'rb') as f:
                 state['data'] = f.read()
-            state['mods'] = sword_bridge.inspect_module_zip(state['data'])
+            state['mods'] = module_store.inspect_module_zip(state['data'])
 
         def then(_job):
             if state.get('mods'):
@@ -2714,7 +2716,7 @@ class ModuleManagerWindow(Adw.Window):
         if not new_v or not old_v:
             # Can't compare meaningfully — treat as a plain reinstall.
             return N_('Reinstall'), _('Already installed'), False
-        cmp = sword_bridge.cmp_version(new_v, old_v)
+        cmp = module_store.cmp_version(new_v, old_v)
         if cmp > 0:
             return N_('Update'), _('Update from v{old} to v{new}').format(old=old_v, new=new_v), False
         if cmp == 0:
@@ -2736,7 +2738,7 @@ class ModuleManagerWindow(Adw.Window):
 
         self._submit(
             'sword:import', _('Installing {label}…').format(label=label),
-            lambda _job: sword_bridge.install_module_from_zip(
+            lambda _job: module_store.install_module_from_zip(
                 zip_bytes, selected, cipher_keys),
             row=False)
         dialog.close()

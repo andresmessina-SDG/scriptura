@@ -257,12 +257,13 @@ def driver() -> int:
         """It went into the sermon signed as the verse itself."""
         import annotation_dialogs as ad
         import sermons
+        import module_labels
         import sword_bridge
         if not state['commentary']:
             return
         pane = state['pane']
         assert pane.module == state['commentary'], pane.module
-        name = sword_bridge.display_name(pane.module)
+        name = module_labels.display_name(pane.module)
         # A commentary does not speak on every verse: take one it does.
         import content
         verse = next(v for v, html in content.load_chapter(

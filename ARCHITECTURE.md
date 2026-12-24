@@ -100,7 +100,15 @@ scriptura/
 +-- lexicon_panel.py      # LexiconPanel — definition view + word study (own class)
 +-- annotation_dialogs.py # Verse study menu (right-click, Shift+F10, pane ⋮), note editor, chapter note, compare translations
 +-- devotional.py         # Devotional OSIS rendering (Spurgeon-style multi-section labels)
-+-- sword_bridge.py       # SWORD library wrapper + FTS5 indexing
++-- sword_bridge.py       # SWORD library wrapper: the manager and its lock, module facts, versification, chapters
++-- module_store.py       # The SWORD catalogue: refresh, install, remove, .zip import, updates, cipher keys
++-- module_search.py      # FTS5 index per SWORD module, and queries against it
++-- module_labels.py      # Friendly module names; the modules the app keeps to itself
++-- genbooks.py           # Generic Books: contents tree and entries
++-- dictionary_lookup.py  # Bible dictionaries and Strong's lexicons
++-- daily_readings.py     # A SWORD devotional's entry for a date
++-- crossref_sources.py   # Cross-references: TSK, Thompson's chains, dictionaries
++-- word_morphology.py    # MorphGNT / OSHB lookups and their codes in English
 +-- search_query.py       # Shared user-query → FTS5 MATCH grammar translator
 +-- ebible_bridge.py      # eBible.org SQLite translation backend
 +-- catena_bridge.py      # Historical Commentaries pack — SQLite query layer + download/install
@@ -521,6 +529,12 @@ code or window.py pane sizing.
 
 ## sword_bridge.py — key internals
 
+Eight modules sit on top of `sword_bridge` (see the file list above). They
+import it and call `sword_bridge.mgr()`, `sword_bridge._lock` and the rest by
+attribute; it imports none of them. A module that keeps a cache for the
+session appends it to `sword_bridge._session_caches`, and `_reset` clears it.
+The functions below are named without their module.
+
 - `load_chapter(module, book, chapter)` — thread-safe (RLock), in-memory
   cache, returns `[(verse_num, rendered_html)]`. Falls back to `ebible_bridge`
   for eBible modules.
@@ -761,9 +775,9 @@ App-wide logging lives on the `scriptura.*` logger tree. `main.py` calls
 
 Each module declares its own logger near the top of the file, e.g.
 `_log = logging.getLogger('scriptura.sword')`. Component names preserve
-the historical `[tag]` prefixes used before the migration — including
-the deliberate split inside `sword_bridge.py`, which carries both
-`scriptura.sword` (module load / verse keys / genbook walks) and
+the historical `[tag]` prefixes used before the migration. The modules on
+top of `sword_bridge.py` log through its `scriptura.sword` (module load /
+verse keys / genbook walks), except `module_search.py`, which has
 `scriptura.search` (index build / FTS5 query path).
 
 Convention: `_log.exception(msg)` inside `except` blocks (logs at ERROR

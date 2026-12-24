@@ -17,6 +17,7 @@ import tarfile
 
 import pytest
 
+import module_store
 import sword_bridge
 
 
@@ -45,8 +46,8 @@ def shadow(tmp_path, monkeypatch):
     """An InstallMgr shadow dir the bridge will read as the current one."""
     path = tmp_path / 'shadow'
     (path / 'mods.d').mkdir(parents=True)
-    monkeypatch.setattr(sword_bridge, '_shadow_path', lambda: str(path))
-    monkeypatch.setattr(sword_bridge, '_SWORD_PATH', str(tmp_path / 'sword'))
+    monkeypatch.setattr(module_store, '_shadow_path', lambda: str(path))
+    monkeypatch.setattr(module_store, '_SWORD_PATH', str(tmp_path / 'sword'))
     return path
 
 
@@ -55,7 +56,7 @@ def shadow(tmp_path, monkeypatch):
 def test_extract_returns_the_names_it_wrote(tmp_path):
     mods_d = tmp_path / 'mods.d'
     mods_d.mkdir()
-    written = sword_bridge._extract_catalogue(
+    written = module_store._extract_catalogue(
         _catalogue({'lbla.conf': _conf('LBLA'), 'nbla.conf': _conf('NBLA')}),
         str(mods_d))
     assert sorted(written) == ['LBLA', 'NBLA']
@@ -77,7 +78,7 @@ def test_a_link_in_a_catalogue_is_not_written(tmp_path):
             tar.addfile(info)
     mods_d = tmp_path / 'mods.d'
     mods_d.mkdir()
-    assert sword_bridge._extract_catalogue(buf.getvalue(), str(mods_d)) == []
+    assert module_store._extract_catalogue(buf.getvalue(), str(mods_d)) == []
     assert list(mods_d.iterdir()) == []
 
 
@@ -86,10 +87,10 @@ def test_the_released_repository_wins_a_name_collision(tmp_path):
     otherwise it is listed from one and fetched from the other."""
     mods_d = tmp_path / 'mods.d'
     mods_d.mkdir()
-    sword_bridge._extract_catalogue(
+    module_store._extract_catalogue(
         _catalogue({'shared.conf': _conf('Shared', datapath='released')}),
         str(mods_d))
-    written = sword_bridge._extract_catalogue(
+    written = module_store._extract_catalogue(
         _catalogue({'shared.conf': _conf('Shared', datapath='second')}),
         str(mods_d), skip_existing=True)
     assert written == []                      # not claimed by the second source
@@ -100,37 +101,37 @@ def test_the_released_repository_wins_a_name_collision(tmp_path):
 # ── which repository a module came from ───────────────────────────────────────
 
 def test_a_module_with_no_recorded_source_is_from_the_released_repo(shadow):
-    (shadow / sword_bridge._SOURCES_FILE).write_text(
+    (shadow / module_store._SOURCES_FILE).write_text(
         json.dumps({'LBLA': 'lockmanraw'}), encoding='utf-8')
-    assert sword_bridge._module_source('LBLA') == 'lockmanraw'
-    assert sword_bridge._module_source('SpaRV') is None
+    assert module_store._module_source('LBLA') == 'lockmanraw'
+    assert module_store._module_source('SpaRV') is None
 
 
 def test_a_shadow_dir_written_before_this_existed_still_installs(shadow):
     """Every shadow dir on disk today has no sources file. Each of its
     modules is from the released repository, and that is the right answer —
     not an error, and not a refusal to install."""
-    assert not (shadow / sword_bridge._SOURCES_FILE).exists()
-    assert sword_bridge._module_source('SpaRV') is None
+    assert not (shadow / module_store._SOURCES_FILE).exists()
+    assert module_store._module_source('SpaRV') is None
 
 
 def test_an_unreadable_sources_file_is_not_fatal(shadow):
-    (shadow / sword_bridge._SOURCES_FILE).write_text('{ not json',
+    (shadow / module_store._SOURCES_FILE).write_text('{ not json',
                                                      encoding='utf-8')
-    assert sword_bridge._module_source('LBLA') is None
+    assert module_store._module_source('LBLA') is None
 
 
 # ── the install routes by source ──────────────────────────────────────────────
 
 def test_install_takes_the_zip_path_for_a_released_module(shadow, monkeypatch):
     calls = []
-    monkeypatch.setattr(sword_bridge, '_module_source', lambda _n: None)
-    monkeypatch.setattr(sword_bridge, '_fetch_crosswire',
+    monkeypatch.setattr(module_store, '_module_source', lambda _n: None)
+    monkeypatch.setattr(module_store, '_fetch_crosswire',
                         lambda path, _t, **_k: calls.append(path) or _stub_zip())
     monkeypatch.setattr(sword_bridge, '_reset', lambda: None)
-    monkeypatch.setattr(sword_bridge, '_safe_extract', lambda *a: None)
-    monkeypatch.setattr(sword_bridge, '_zip_conf_members', lambda _i: [])
-    sword_bridge.install_module('SpaRV')
+    monkeypatch.setattr(module_store, '_safe_extract', lambda *a: None)
+    monkeypatch.setattr(module_store, '_zip_conf_members', lambda _i: [])
+    module_store.install_module('SpaRV')
     assert calls == ['packages/rawzip/SpaRV.zip']
 
 
@@ -149,18 +150,18 @@ def test_install_fetches_file_by_file_for_a_lockman_module(shadow, tmp_path,
                                                  encoding='utf-8')
     home = tmp_path / 'sword'
     home.mkdir()
-    monkeypatch.setattr(sword_bridge, '_SWORD_PATH', str(home))
-    monkeypatch.setattr(sword_bridge, '_module_source',
+    monkeypatch.setattr(module_store, '_SWORD_PATH', str(home))
+    monkeypatch.setattr(module_store, '_module_source',
                         lambda _n: 'lockmanraw')
-    monkeypatch.setattr(sword_bridge, '_list_remote_dir',
+    monkeypatch.setattr(module_store, '_list_remote_dir',
                         lambda path, **k: ['ot.bzz', 'ot.bzs'])
     fetched = []
     monkeypatch.setattr(
-        sword_bridge, '_fetch_crosswire',
+        module_store, '_fetch_crosswire',
         lambda path, _t, **_k: fetched.append(path) or b'data:' + path.encode())
     monkeypatch.setattr(sword_bridge, '_reset', lambda: None)
 
-    sword_bridge.install_module('LBLA')
+    module_store.install_module('LBLA')
 
     assert fetched == ['lockmanraw/modules/texts/ztext/lbla/ot.bzz',
                        'lockmanraw/modules/texts/ztext/lbla/ot.bzs']
@@ -177,30 +178,30 @@ def test_a_lockman_install_writes_nothing_when_a_fetch_fails(shadow, tmp_path,
                                                  encoding='utf-8')
     home = tmp_path / 'sword'
     home.mkdir()
-    monkeypatch.setattr(sword_bridge, '_SWORD_PATH', str(home))
-    monkeypatch.setattr(sword_bridge, '_module_source',
+    monkeypatch.setattr(module_store, '_SWORD_PATH', str(home))
+    monkeypatch.setattr(module_store, '_module_source',
                         lambda _n: 'lockmanraw')
-    monkeypatch.setattr(sword_bridge, '_list_remote_dir',
+    monkeypatch.setattr(module_store, '_list_remote_dir',
                         lambda path, **k: ['ot.bzz', 'ot.bzs'])
 
     def _fetch(path, _t, **_k):
         if path.endswith('ot.bzs'):
             raise RuntimeError('connection lost')
         return b'data'
-    monkeypatch.setattr(sword_bridge, '_fetch_crosswire', _fetch)
+    monkeypatch.setattr(module_store, '_fetch_crosswire', _fetch)
     monkeypatch.setattr(sword_bridge, '_reset', lambda: None)
 
     with pytest.raises(RuntimeError):
-        sword_bridge.install_module('LBLA')
+        module_store.install_module('LBLA')
     assert not (home / 'modules').exists()
     assert not (home / 'mods.d' / 'lbla.conf').exists()
 
 
 def test_a_module_missing_from_the_cached_list_says_so(shadow, monkeypatch):
-    monkeypatch.setattr(sword_bridge, '_module_source',
+    monkeypatch.setattr(module_store, '_module_source',
                         lambda _n: 'lockmanraw')
     with pytest.raises(RuntimeError, match='Refresh'):
-        sword_bridge.install_module('LBLA')
+        module_store.install_module('LBLA')
 
 
 def test_a_datapath_that_escapes_the_sword_dir_is_refused(shadow, tmp_path,
@@ -212,11 +213,11 @@ def test_a_datapath_that_escapes_the_sword_dir_is_refused(shadow, tmp_path,
         encoding='utf-8')
     home = tmp_path / 'sword'
     home.mkdir()
-    monkeypatch.setattr(sword_bridge, '_SWORD_PATH', str(home))
-    monkeypatch.setattr(sword_bridge, '_module_source',
+    monkeypatch.setattr(module_store, '_SWORD_PATH', str(home))
+    monkeypatch.setattr(module_store, '_module_source',
                         lambda _n: 'lockmanraw')
     with pytest.raises(ValueError, match='escapes'):
-        sword_bridge.install_module('Evil')
+        module_store.install_module('Evil')
 
 
 # ── what must never be re-served ──────────────────────────────────────────────
@@ -267,7 +268,7 @@ def test_the_listing_keeps_only_plain_filenames(monkeypatch):
             return False
 
     monkeypatch.setattr('urllib.request.urlopen', lambda *a, **k: _Resp())
-    assert sword_bridge._list_remote_dir('lockmanraw/x') == ['ot.bzz',
+    assert module_store._list_remote_dir('lockmanraw/x') == ['ot.bzz',
                                                              'nt.bzs']
 
 
@@ -289,7 +290,7 @@ def test_a_nested_directory_stops_the_install(monkeypatch):
 
     monkeypatch.setattr('urllib.request.urlopen', lambda *a, **k: _Resp())
     with pytest.raises(RuntimeError, match='subdirectories'):
-        sword_bridge._list_remote_dir('lockmanraw/x')
+        module_store._list_remote_dir('lockmanraw/x')
 
 
 def test_a_corrupt_second_catalogue_does_not_lose_the_first(tmp_path,
@@ -304,18 +305,18 @@ def test_a_corrupt_second_catalogue_does_not_lose_the_first(tmp_path,
     good = _catalogue({'sparv.conf': _conf('SpaRV')})
 
     def _fetch(path, _t, **_k):
-        if path.startswith(sword_bridge._RELEASED_SOURCE):
+        if path.startswith(module_store._RELEASED_SOURCE):
             return good
         return b'not a gzip archive at all'
-    monkeypatch.setattr(sword_bridge, '_fetch_crosswire', _fetch)
-    monkeypatch.setattr(sword_bridge, '_fetch_scriptura', _no_network)
+    monkeypatch.setattr(module_store, '_fetch_crosswire', _fetch)
+    monkeypatch.setattr(module_store, '_fetch_scriptura', _no_network)
 
-    sword_bridge.refresh_source()          # must not raise
+    module_store.refresh_source()          # must not raise
 
     shadow = next((home / '.sword' / 'InstallMgr').iterdir())
     assert (shadow / 'mods.d' / 'sparv.conf').exists()
     assert json.loads(
-        (shadow / sword_bridge._SOURCES_FILE).read_text()) == {}
+        (shadow / module_store._SOURCES_FILE).read_text()) == {}
 
 
 def test_an_unreachable_crosswire_explains_itself(monkeypatch):
@@ -327,7 +328,7 @@ def test_an_unreachable_crosswire_explains_itself(monkeypatch):
         raise urllib.error.URLError('connection refused')
     monkeypatch.setattr('urllib.request.urlopen', _boom)
     with pytest.raises(RuntimeError, match='no backup mirror'):
-        sword_bridge._list_remote_dir('lockmanraw/x')
+        module_store._list_remote_dir('lockmanraw/x')
 
 
 # ── Scriptura's own repository ───────────────────────────────────────────────
@@ -349,17 +350,17 @@ def test_our_catalogue_is_recorded_against_our_source(tmp_path, monkeypatch):
     monkeypatch.setattr(os.path, 'expanduser',
                         lambda p: p.replace('~', str(home)))
     monkeypatch.setattr(
-        sword_bridge, '_fetch_crosswire',
+        module_store, '_fetch_crosswire',
         lambda path, _t, **_k: _catalogue({'sparv.conf': _conf('SpaRV')}))
     monkeypatch.setattr(
-        sword_bridge, '_fetch_scriptura',
+        module_store, '_fetch_scriptura',
         lambda name, _t: _catalogue({'wikcionario.conf': _conf('Wikcionario')}))
 
-    sword_bridge.refresh_source()
+    module_store.refresh_source()
 
     shadow = next((home / '.sword' / 'InstallMgr').iterdir())
-    sources = json.loads((shadow / sword_bridge._SOURCES_FILE).read_text())
-    assert sources == {'Wikcionario': sword_bridge._SCRIPTURA_SOURCE}
+    sources = json.loads((shadow / module_store._SOURCES_FILE).read_text())
+    assert sources == {'Wikcionario': module_store._SCRIPTURA_SOURCE}
     assert (shadow / 'mods.d' / 'wikcionario.conf').exists()
     assert (shadow / 'mods.d' / 'sparv.conf').exists()
 
@@ -373,32 +374,32 @@ def test_our_repository_being_unreachable_does_not_lose_the_refresh(
     monkeypatch.setattr(os.path, 'expanduser',
                         lambda p: p.replace('~', str(home)))
     monkeypatch.setattr(
-        sword_bridge, '_fetch_crosswire',
+        module_store, '_fetch_crosswire',
         lambda path, _t, **_k: _catalogue({'sparv.conf': _conf('SpaRV')}))
 
     def _down(_name, _t):
         raise OSError('github unreachable')
-    monkeypatch.setattr(sword_bridge, '_fetch_scriptura', _down)
+    monkeypatch.setattr(module_store, '_fetch_scriptura', _down)
 
-    sword_bridge.refresh_source()          # must not raise
+    module_store.refresh_source()          # must not raise
 
     shadow = next((home / '.sword' / 'InstallMgr').iterdir())
     assert (shadow / 'mods.d' / 'sparv.conf').exists()
-    assert json.loads((shadow / sword_bridge._SOURCES_FILE).read_text()) == {}
+    assert json.loads((shadow / module_store._SOURCES_FILE).read_text()) == {}
 
 
 def test_install_fetches_our_module_from_our_release(shadow, monkeypatch):
     calls = []
-    monkeypatch.setattr(sword_bridge, '_module_source',
-                        lambda _n: sword_bridge._SCRIPTURA_SOURCE)
-    monkeypatch.setattr(sword_bridge, '_fetch_crosswire', _no_network)
-    monkeypatch.setattr(sword_bridge, '_fetch_scriptura',
+    monkeypatch.setattr(module_store, '_module_source',
+                        lambda _n: module_store._SCRIPTURA_SOURCE)
+    monkeypatch.setattr(module_store, '_fetch_crosswire', _no_network)
+    monkeypatch.setattr(module_store, '_fetch_scriptura',
                         lambda name, _t: calls.append(name) or _stub_zip())
     monkeypatch.setattr(sword_bridge, '_reset', lambda: None)
-    monkeypatch.setattr(sword_bridge, '_safe_extract', lambda *a: None)
-    monkeypatch.setattr(sword_bridge, '_zip_conf_members', lambda _i: [])
+    monkeypatch.setattr(module_store, '_safe_extract', lambda *a: None)
+    monkeypatch.setattr(module_store, '_zip_conf_members', lambda _i: [])
 
-    sword_bridge.install_module('Wikcionario')
+    module_store.install_module('Wikcionario')
 
     assert calls == ['Wikcionario.zip']
 
@@ -407,13 +408,13 @@ def test_our_module_never_takes_the_file_by_file_path(shadow, monkeypatch):
     """`_install_raw_module` is for a repository that publishes no zips.
     Ours publishes one per module, and sending it down that path would walk
     a directory listing that does not exist."""
-    monkeypatch.setattr(sword_bridge, '_module_source',
-                        lambda _n: sword_bridge._SCRIPTURA_SOURCE)
-    monkeypatch.setattr(sword_bridge, '_install_raw_module', _no_network)
-    monkeypatch.setattr(sword_bridge, '_fetch_scriptura',
+    monkeypatch.setattr(module_store, '_module_source',
+                        lambda _n: module_store._SCRIPTURA_SOURCE)
+    monkeypatch.setattr(module_store, '_install_raw_module', _no_network)
+    monkeypatch.setattr(module_store, '_fetch_scriptura',
                         lambda _n, _t: _stub_zip())
     monkeypatch.setattr(sword_bridge, '_reset', lambda: None)
-    monkeypatch.setattr(sword_bridge, '_safe_extract', lambda *a: None)
-    monkeypatch.setattr(sword_bridge, '_zip_conf_members', lambda _i: [])
+    monkeypatch.setattr(module_store, '_safe_extract', lambda *a: None)
+    monkeypatch.setattr(module_store, '_zip_conf_members', lambda _i: [])
 
-    sword_bridge.install_module('Wikcionario')      # must not raise
+    module_store.install_module('Wikcionario')      # must not raise

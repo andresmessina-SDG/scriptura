@@ -38,6 +38,9 @@ import Sword
 
 import open_data
 import paths
+import crossref_sources
+import dictionary_lookup
+import module_store
 import sword_bridge
 
 _log = logging.getLogger(__name__)
@@ -81,7 +84,7 @@ def _work_v11n(work):
     if installed:
         v11n = sword_bridge._module_v11n(work) or ''
     else:
-        pattern = os.path.join(sword_bridge._SWORD_PATH, 'InstallMgr', '*',
+        pattern = os.path.join(module_store._SWORD_PATH, 'InstallMgr', '*',
                                'mods.d', work.lower() + '.conf')
         import glob
         for conf in glob.glob(pattern):
@@ -130,7 +133,7 @@ _PASSAGE = re.compile(r'passage="([^"]+)"')
 def _modules():
     """The dictionaries to index: the ones the word peek searches, less
     Thompson's topics, which the bar already shows as their own set."""
-    return [name for name, _desc in sword_bridge.installed_dict_modules()
+    return [name for name, _desc in dictionary_lookup.installed_dict_modules()
             if name.upper() != 'TCR']
 
 
@@ -205,7 +208,7 @@ def cited_verses(raw):
     for attrs, inner in _SCRIP_REF.findall(raw):
         m = _PASSAGE.search(attrs)
         text = html.unescape(m.group(1) if m else sword_bridge.plain_text(inner))
-        refs = sword_bridge._parse_cross_ref_text(text)
+        refs = crossref_sources._parse_cross_ref_text(text)
         # The parser spells a range out verse by verse; keep it to its start
         # when it runs long, as above.
         run = []

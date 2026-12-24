@@ -9,7 +9,12 @@ import datetime
 from gi.repository import Gtk, Adw, GLib, Gdk, Gio
 from gtk_utils import (ProportionalPaned, clear_children, fade_in,
                        file_dialog_failed, free_when_closed)
+import daily_readings
+import dictionary_lookup
+import module_labels
+import module_store
 import sword_bridge
+import word_morphology
 import settings
 import updates
 import mpris
@@ -1588,8 +1593,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
         tasks.submit(
             key='startup-devotional-ref',
-            work=lambda _t: sword_bridge.parse_devotional_refs(
-                sword_bridge.get_devotional_raw(devt_module, date_obj)),
+            work=lambda _t: daily_readings.parse_devotional_refs(
+                daily_readings.get_devotional_raw(devt_module, date_obj)),
             apply=arrived,
             on_error=lambda _e: None)
 
@@ -2067,7 +2072,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             if resp == 'save':
                 key = entry.get_text().strip()
                 if key:
-                    sword_bridge.set_cipher_key(module, key)
+                    module_store.set_cipher_key(module, key)
                     self._reload_module_panes(module)
 
         dialog.connect('response', on_resp)
@@ -2247,7 +2252,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # Human-friendly module label — the raw key can be an internal
         # eBible id ("eBible: spabes"); display_name resolves every kind.
         module = settings.get('pane1_module')
-        detail = sword_bridge.display_name(module) if module else None
+        detail = module_labels.display_name(module) if module else None
         baptist = tradition == 'baptist'
         office = None
         if tradition == 'anglican':
@@ -2437,7 +2442,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 self._populate_today()
         tasks.submit(
             key=f'today-drc:{id(self)}',
-            work=lambda _t: sword_bridge.install_module(
+            work=lambda _t: module_store.install_module(
                 today_page.DOUAY_RHEIMS),
             apply=done,
             on_error=lambda _e: done())
@@ -2452,7 +2457,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 self._populate_today()
         tasks.submit(
             key=f'today-daily:{id(self)}',
-            work=lambda _t: sword_bridge.install_module(today_page.DAILY_LIGHT),
+            work=lambda _t: module_store.install_module(today_page.DAILY_LIGHT),
             apply=done,
             on_error=lambda _e: done())
 
@@ -4083,13 +4088,13 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         source_pane.show_lexicon_loading(strong_num)
 
         def fetch(_task):
-            text = sword_bridge.lookup_strong(strong_num)
+            text = dictionary_lookup.lookup_strong(strong_num)
             morph = click_morph
             if not morph and verse:
                 if strong_num.startswith('G'):
-                    morph = sword_bridge.lookup_morph_for_strong(book, chapter, verse, strong_num)
+                    morph = word_morphology.lookup_morph_for_strong(book, chapter, verse, strong_num)
                 else:
-                    morph = sword_bridge.lookup_morph_for_strong_heb(book, chapter, verse, strong_num)
+                    morph = word_morphology.lookup_morph_for_strong_heb(book, chapter, verse, strong_num)
             return text, morph
 
         # Keyed per source pane: rapid word clicks supersede each other's

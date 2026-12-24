@@ -104,7 +104,7 @@ def test_stale_indexing_status_is_ignored(display):
 def test_current_module_tracks_dropdown_snapshot(display, monkeypatch):
     modules = ['KJV', 'WEB']
     monkeypatch.setattr(search_panel, '_searchable_modules', lambda: list(modules))
-    monkeypatch.setattr(search_panel.sword_bridge, 'display_name', lambda n: n)
+    monkeypatch.setattr(search_panel.module_labels, 'display_name', lambda n: n)
     panel = search_panel.SearchPanel(
         on_result_clicked=lambda *a: None, on_close=lambda: None)
     panel.set_module('WEB')

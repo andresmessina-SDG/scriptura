@@ -77,7 +77,9 @@ def driver(minutes: float, seed: int, lang: str, action_log: str,
         mem_file = open(mem_out, 'w', buffering=1)
 
     def mem_sample():
-        import sword_bridge as sb
+        import dictionary_lookup
+        import genbooks
+        import sword_bridge
         types = collections.Counter(type(o).__name__ for o in gc.get_objects())
         py_mb = tracemalloc.get_traced_memory()[0] / 1e6
         from gi.repository import Gtk as _Gtk
@@ -95,9 +97,11 @@ def driver(minutes: float, seed: int, lang: str, action_log: str,
             'py_mb': round(py_mb, 1), 'objects': sum(types.values()),
             'types': dict(types.most_common(60)),
             'loose_labels': dict(loose.most_common(15)),
-            'caches': {k: len(getattr(sb, k)) for k in dir(sb)
+            'caches': {k: len(v)
+                       for mod in (sword_bridge, genbooks, dictionary_lookup)
+                       for k, v in vars(mod).items()
                        if k.endswith(('_cache', '_CACHE', '_maps', '_dc'))
-                       and hasattr(getattr(sb, k), '__len__')},
+                       and hasattr(v, '__len__')},
         }) + '\n')
 
     problems: list[str] = []

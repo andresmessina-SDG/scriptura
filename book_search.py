@@ -2,7 +2,7 @@
 import html
 import re
 
-import sword_bridge
+import genbooks
 from book_notes import prepare_notes
 
 
@@ -32,11 +32,11 @@ def search_book(module, query, case_sensitive, task, limit=None):
         return [], 0, 0
     pattern = re.compile(re.escape(query), 0 if case_sensitive else re.I)
     hits, sections, total = [], 0, 0
-    for path, label, depth in sword_bridge.list_genbook_entries(module):
+    for path, label, depth in genbooks.list_genbook_entries(module):
         if not task.is_current():
             break
         label = label.replace('_', ' ')
-        raw = sword_bridge.load_genbook_entry(module, path)
+        raw = genbooks.load_genbook_entry(module, path)
         raw, _notes = prepare_notes(raw)
         text = label + ' ' + plain_text(_strip_restated_title(raw, label))
         first = pattern.search(text)

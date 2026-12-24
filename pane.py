@@ -7,6 +7,10 @@ gi.require_version('Adw', '1')
 gi.require_version('Gsk', '4.0')
 from gi.repository import Gtk, Adw, GLib, Gdk, Graphene, Pango
 import audio_pill
+import daily_readings
+import dictionary_lookup
+import module_labels
+import module_store
 import sword_bridge
 import ebible_bridge
 import archaeology_bridge
@@ -1548,7 +1552,7 @@ class BiblePane(Gtk.Box):
             s = harmony.section(self._harmony.current_section() or '')
             if s:
                 return s.get('heading', '')
-        return sword_bridge.display_name(self._module)
+        return module_labels.display_name(self._module)
 
     def _place_changed(self):
         if self.on_place_changed:
@@ -1754,7 +1758,7 @@ class BiblePane(Gtk.Box):
         if not any(re.sub(r'<[^>]+>', '', str(h)).strip()
                    for _v, h in self._rendered_verses):
             return None
-        translation = sword_bridge.display_name(self._module)
+        translation = module_labels.display_name(self._module)
         return self._book, self._chapter, translation, self._rendered_verses
 
     def current_verse(self):
@@ -2169,7 +2173,7 @@ class BiblePane(Gtk.Box):
 
         tasks.submit(
             key=f'devotional:{id(self)}',
-            work=lambda _t: sword_bridge.get_devotional_raw(module, date_obj),
+            work=lambda _t: daily_readings.get_devotional_raw(module, date_obj),
             apply=lambda raw: self._display_devotional(raw, module, date_obj),
             on_error=lambda e: self._display_devotional(None, module, date_obj, e))
 
@@ -2446,7 +2450,7 @@ class BiblePane(Gtk.Box):
         # modules so valid non-Latin scripts are never flagged.
         if (self._on_cipher_error
                 and not ebible_bridge.is_ebible_module(module)
-                and sword_bridge.is_encrypted_module(module)):
+                and module_store.is_encrypted_module(module)):
             sample = ' '.join(re.sub(r'<[^>]+>', '', str(h)) for _, h in verses)
             in_index = (sword_bridge.chapter_in_index(module, book, chapter)
                         if all_empty else False)
@@ -4324,7 +4328,7 @@ class BiblePane(Gtk.Box):
         # the gloss fetch. A raised lookup shows nothing — a hovercard
         # either appears whole or not at all.
         tasks.submit(f'peek:{id(self)}',
-                     lambda _t: sword_bridge.lookup_strong(strong),
+                     lambda _t: dictionary_lookup.lookup_strong(strong),
                      apply, on_error=lambda _exc: None)
         return GLib.SOURCE_REMOVE
 

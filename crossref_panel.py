@@ -9,7 +9,7 @@ from a11y import set_accessible_label
 from gtk_utils import clear_children, DelayedSpinner
 import content
 import settings
-import sword_bridge
+import crossref_sources
 import tasks
 from i18n import _, ngettext, book_label, current_language
 
@@ -166,10 +166,10 @@ class CrossRefPanel(Gtk.Box):
     @staticmethod
     def _lookup(book, chapter, verse, langs=()):
         """Worker thread: the sets on offer, the one to show, its refs."""
-        sets = sword_bridge.crossref_sets(langs)
+        sets = crossref_sources.crossref_sets(langs)
         pick = settings.get('crossref_set')
-        active = pick if pick in sets else sword_bridge.default_crossref_set(sets)
-        return sets, active, sword_bridge.get_cross_refs(
+        active = pick if pick in sets else crossref_sources.default_crossref_set(sets)
+        return sets, active, crossref_sources.get_cross_refs(
             book, chapter, verse, active, langs)
 
     def _show_lookup(self, result):
@@ -282,14 +282,14 @@ class CrossRefPanel(Gtk.Box):
         else:
             # The chips appear silently beside the reading text; say how many
             # arrived so the count is not a purely visual fact.
-            if isinstance(refs[0], sword_bridge.Article):
+            if isinstance(refs[0], crossref_sources.Article):
                 said = ngettext('{n} article', '{n} articles', len(refs))
             else:
                 said = ngettext('{n} cross-reference', '{n} cross-references',
                                 len(refs))
             a11y.announce(self._title, said.format(n=len(refs)))
             for ref in refs:
-                if isinstance(ref, sword_bridge.Article):
+                if isinstance(ref, crossref_sources.Article):
                     self._ref_box.append(self._article_chip(ref))
                     continue
                 ref_book, ref_ch, ref_v, label = ref[:4]

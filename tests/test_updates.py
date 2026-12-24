@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timedelta
 
 import settings
-import sword_bridge
+import module_store
 import updates
 
 
@@ -37,7 +37,7 @@ def test_the_check_is_due_when_a_list_is_missing_or_a_week_old(
     cat = tmp_path / 'ebible_catalog.csv'
     monkeypatch.setattr(paths, 'ebible_catalog_path', lambda: str(cat))
     stamp = {'when': None}
-    monkeypatch.setattr(sword_bridge, 'catalog_timestamp',
+    monkeypatch.setattr(module_store, 'catalog_timestamp',
                         lambda: stamp['when'])
     assert updates.check_due(False)                 # never downloaded
     stamp['when'] = datetime.now() - timedelta(days=2)
@@ -78,15 +78,15 @@ def test_a_check_never_runs_offline_or_metered(monkeypatch):
 
 
 def test_the_catalogue_keeps_what_each_version_changed():
-    info = sword_bridge._parse_conf_lines([
+    info = module_store._parse_conf_lines([
         '[KJV]', 'Version=3.1', 'History_2.6=Fixed bugs.',
         'History_3.1=(2023-07-19) Conf version updated to 3.1'])
     assert info['history'] == {'2.6': 'Fixed bugs.',
                                '3.1': '(2023-07-19) Conf version updated to '
                                       '3.1'}
     mod = {'version': '3.1', 'history': info['history']}
-    assert sword_bridge.newest_history(mod).startswith('(2023-07-19)')
+    assert module_store.newest_history(mod).startswith('(2023-07-19)')
     # No line for its own version: the newest there is, by version order.
-    assert sword_bridge.newest_history(
+    assert module_store.newest_history(
         {'version': '4', 'history': {'2.10': 'b', '2.9': 'a'}}) == 'b'
-    assert sword_bridge.newest_history({'version': '1'}) == ''
+    assert module_store.newest_history({'version': '1'}) == ''

@@ -36,6 +36,7 @@ import export_dialog
 import passage_export
 import passage_print
 import writing_page
+import module_labels
 import sword_bridge
 import ebible_bridge
 import tasks
@@ -827,7 +828,7 @@ def compare_translations(pane, verse, popover=None):
             rb.set_margin_top(8)
             rb.set_margin_bottom(8)
             head = Gtk.Box(spacing=12)
-            ml = Gtk.Label(label=sword_bridge.display_name(mod), xalign=0,
+            ml = Gtk.Label(label=module_labels.display_name(mod), xalign=0,
                            hexpand=True)
             ml.add_css_class('compare-version')
             head.append(ml)
@@ -858,7 +859,7 @@ def compare_translations(pane, verse, popover=None):
 def _compare_names():
     """Every installed Bible a compare can list."""
     names = [m for m in sword_bridge.module_names()
-             if not sword_bridge.is_internal_use(m)
+             if not module_labels.is_internal_use(m)
              and sword_bridge.module_type(m) == 'Biblical Texts']
     return names + ebible_bridge.module_names()
 
@@ -998,7 +999,7 @@ def collected_quote(pane, verses, words=''):
         # A commentator's words are not the verse's: without the name the
         # sermon quoted Matthew Henry as John 3:16.
         ref = _('{source}, on {reference}').format(
-            source=sword_bridge.display_name(pane.module), reference=ref)
+            source=module_labels.display_name(pane.module), reference=ref)
     text = f'> {words} — {ref}' if words else ref
     return text, anchor
 
