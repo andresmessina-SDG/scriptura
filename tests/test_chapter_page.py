@@ -24,6 +24,16 @@ def test_a_verse_carries_its_number_and_its_text():
     assert two.plain == 'And the '
 
 
+def test_youngs_added_words_are_in_italic():
+    [is_, opens, closes] = page([
+        (4, 'the light that <FI>it is<Fi> good, and <FI> the<Fi> day'),
+        (7, 'testifying <FI>in the heaven'),
+        (8, 'in the earth<Fi> , the Spirit')])
+    assert is_.markup == 'the light that <i>it is</i> good, and <i>the</i> day '
+    assert opens.markup == 'testifying <i>in the heaven</i> '
+    assert closes.markup == '<i>in the earth</i> , the Spirit '
+
+
 def test_only_verse_one_has_a_drop_cap_and_it_knows_where():
     [one, two] = page([(1, '“In the'), (2, 'And')])
     assert one.cap_index == 1
