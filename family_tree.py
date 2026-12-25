@@ -71,9 +71,7 @@ class FamilyTree:
         self._views.get_toggle_by_name('read').set_tooltip(
             _('Read the difference'))
         bar = Gtk.CenterBox()
-        bar.set_margin_start(14)
-        bar.set_margin_end(14)
-        bar.set_margin_top(8)
+        bar.add_css_class('page-head')
         bar.set_center_widget(self._views)
         tools = Gtk.Box(spacing=2)
         tools.add_css_class('family-tools')

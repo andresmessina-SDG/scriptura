@@ -198,7 +198,7 @@ class ExportSheet:
         for key, title, available in (
                 ('interlinear', _('Interlinear'), has_interlinear),
                 ('variants', _('Textual variants'), has_interlinear),
-                ('catena', _('Voices of the fathers'),
+                ('catena', _('Voices of the Church'),
                  catena_bridge.is_installed())):
             if not available:
                 continue

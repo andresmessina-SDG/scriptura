@@ -107,6 +107,9 @@ class ModuleDetails(Gtk.Box):
              deck='', license=''):
         clear_children(self._body)
         self._kicker.set_label(source)
+        # Some modules' whole About is their own name.
+        if about.strip().lower() == title.strip().lower():
+            about = ''
         # A source that only names the publisher repeats the kicker.
         if source and text_source.lower().startswith(source.lower()):
             text_source = ''

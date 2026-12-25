@@ -22,7 +22,7 @@ import logging
 import re
 import gi
 gi.require_version('Gtk', '4.0')
-from gi.repository import Gtk, GLib
+from gi.repository import Adw, Gtk, GLib
 import module_labels
 import sword_bridge
 import motion
@@ -52,6 +52,7 @@ class PresentController:
     def __init__(self, win):
         self._win = win
         self._present_mode = False
+        self._present_dark_handler = 0
 
     # ── Proxy access to window-owned widgets / panes / hooks ─────────────────
     @property
@@ -111,10 +112,17 @@ class PresentController:
             self._present_was_fullscreen = self.is_fullscreen()
             self._set_reading_mode(True, toast=False)
             self._show_present()
+            self._present_dark_handler = Adw.StyleManager.get_default().connect(
+                'notify::dark', lambda *_a: self._present_view.set_appearance(
+                    self._present_source_pane().reading_appearance()))
             self.fullscreen()
             self._toast(
                 _('Presentation — Esc to exit, controls at the bottom edge'))
         else:
+            if self._present_dark_handler:
+                Adw.StyleManager.get_default().disconnect(
+                    self._present_dark_handler)
+                self._present_dark_handler = 0
             tasks.cancel(f'present:{id(self)}')
             self._present_show_controls(False)
             self._present_view.set_visible(False)

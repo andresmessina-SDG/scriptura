@@ -34,6 +34,7 @@ from gi.repository import Gtk, Adw, GLib, Gio, Gdk, Graphene
 import archaeology_bridge
 import motion
 from i18n import _, ngettext, N_
+from page_markup import curl_quotes
 
 _log = logging.getLogger('scriptura.archaeology')
 
@@ -54,6 +55,8 @@ _TITLES = {'stone-front-title': 1.6, 'stone-era-title': 1.35,
 _IMG_W = 920     # images run wider than the text
 
 # Bounds of the bundled biblical-world base map (the crop in build/data).
+#: How wide the timeline window opens.
+_TL_WIDTH = 1080
 _MAP_BOUNDS = (11.0, 50.0, 24.0, 43.0)   # lon_min, lon_max, lat_min, lat_max
 
 # Faint orientation labels on the find-spot map (lat, lon, text). Seas are set
@@ -346,7 +349,7 @@ class ArchaeologyReader:
         return c
 
     def _label(self, text, css, selectable=False, xalign=0):
-        lbl = Gtk.Label(label=text, xalign=xalign, wrap=True)
+        lbl = Gtk.Label(label=curl_quotes(text), xalign=xalign, wrap=True)
         lbl.add_css_class(css)
         if selectable:
             lbl.set_selectable(True)
@@ -822,7 +825,7 @@ class ArchaeologyReader:
         scroll.set_child(pic)
         box.append(scroll)
         if caption:
-            lbl = Gtk.Label(label=caption, xalign=0, wrap=True)
+            lbl = Gtk.Label(label=curl_quotes(caption), xalign=0, wrap=True)
             lbl.add_css_class('stone-caption')
             lbl.add_css_class('stone-zoom-caption')
             box.append(lbl)
@@ -1489,12 +1492,20 @@ class ArchaeologyReader:
                                align='center', alpha=0.7, bounds=inside)
         # City labels as legible pills above their (often dense) swarm, with the
         # nearby find-count folded in so a busy spot reads as "Jerusalem · 14".
+        dots = []
+        for lat, lon, jx, jy, _e in self._map_points:
+            bx, by = self._project(lon, lat, ox, oy, dw, dh)
+            dots.append((bx + jx, by + jy))
         for lat, lon, name in _CITY_LABELS:
             px, py = self._project(lon, lat, ox, oy, dw, dh)
             n = self._nearby_count(lat, lon)
             name = _(name)
             text = f'{name} · {n}' if n >= 3 else name
-            self._pill_label(bcr, px, py - 30, text, bounds=inside)
+            # Above the highest dot it would cover.
+            tops = [y for x, y in dots
+                    if abs(x - px) < 48 and py - 60 < y <= py]
+            self._pill_label(bcr, px, min([py - 12, *tops]) - 18, text,
+                             bounds=inside)
 
         # Unhovered markers + hit-test screen positions.
         self._map_screen = []
@@ -1702,8 +1713,8 @@ class ArchaeologyReader:
 
         dialog = Adw.Dialog()
         dialog.set_title(_('When they date from'))
-        dialog.set_content_width(1080)
-        dialog.set_content_height(540)
+        dialog.set_content_width(_TL_WIDTH)
+        dialog.set_content_height(self._timeline_height(items))
         dialog.connect('closed', self._on_tl_closed)
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar())
@@ -1723,6 +1734,29 @@ class ArchaeologyReader:
         self._tl_hover = None
         self._tl_base_surf = None
         self._tl_base_key = None
+
+    @staticmethod
+    def _lanes(xs, mingap=15):
+        """The lane each dot takes, lowest free first, so none touch."""
+        ends: list[float] = []
+        out = []
+        for x in xs:
+            lane = next((i for i, lx in enumerate(ends) if x - lx > mingap),
+                        len(ends))
+            ends[lane:lane + 1] = [x]
+            out.append(lane)
+        return out
+
+    def _timeline_height(self, items):
+        """Room for the tallest stack at the window's full width, with the
+        header, the axis and a little air above."""
+        if not items:
+            return 330
+        years = [year for year, _e in items]
+        span = max(years[-1] - years[0], 100) * 1.08
+        lanes = self._lanes([(y - years[0]) / span * (_TL_WIDTH - 84)
+                             for y in years])
+        return 228 + 17 * max(lanes)
 
     @staticmethod
     def _year_label(yv):
@@ -1782,17 +1816,10 @@ class ArchaeologyReader:
         bcr.stroke()
 
         # Lay artifacts out in stacked lanes so close dates don't overlap.
-        lanes: list[float] = []
-        base, mingap = axis_y - 26, 15
+        base = axis_y - 26
         lane_rows = []
-        for year, e in items:
-            x = xof(year)
-            lane = next((i for i, lx in enumerate(lanes) if x - lx > mingap), None)
-            if lane is None:
-                lanes.append(x)
-                lane = len(lanes) - 1
-            else:
-                lanes[lane] = x
+        xs = [xof(year) for year, _e in items]
+        for x, lane, (_year, e) in zip(xs, self._lanes(xs), items):
             lane_rows.append((x, lane, e))
 
         max_lane = max((lane for _x, lane, _e in lane_rows), default=0)

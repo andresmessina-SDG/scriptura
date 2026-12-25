@@ -12,6 +12,12 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **Less bold**: cross-reference chips are in medium weight and the study menu's rows in regular.
 - **Compare sets its verses in the reading face**, as the verse peeks do.
 - **Icons that say what they mean**: module details have an ⓘ where they had a light bulb, Share an arrow leaving a tray, and importing a module an open folder. Bookmarks use a ribbon throughout, with a bin to remove one. Annotations is a highlighter, tags look like tags, and the Scripture in Stone amphora has its handles.
+- **Resource pages open alike**: Scripture in Art has the round page switch the others have, on one line with the verse; the first row stands at one height on every page, and the Book of Generations sets its titles in the serif.
+- **Tags offered in a note are your own**, the most used first. They were web search phrases, so John 3:16 offered "feng shui". The OpenBible Topics download that held them is gone.
+- **One name for each resource**: Voices of the Church and Scripture in Art are called that in the Module Manager and in Export too.
+- **Clearer small text**: blue words use the desktop's darker blue, and grey ones are darker in Annotations, Modules, Welcome, the interlinear and Voices of the Church.
+- **Curled quote marks** in Voices of the Church, Scripture in Stone, the Book of Generations and The Creeds.
+- **The timeline of finds** opens only as tall as its dots, and on the welcome page "Detected" stands beside the language's name.
 - **Sharper small icons**: Justified, Timeline and Sermons no longer blur, and The Book of Generations, the Bible Family Tree and Voices of the Church are as strong as the icons beside them.
 
 ### Fixed
@@ -19,6 +25,13 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **Headings that wrap are not stretched** when the text is justified.
 - **Every button in a page's toolbar fits** at any width; below 424 px the last was cut off. The "…" button now comes last, so the others stay in place from one Bible to the next.
 - **A page's header comes back when you scroll up**: after a quick turn, or when the turn ended at the top of the chapter, it could stay hidden until you went down and up again.
+- **The interlinear grows with Large Text**, where it stayed at its smallest size.
+- **Voices of the Church, Scripture in Art and the interlinear open at the verse you picked**, where they opened at verse 1.
+- **Presentation sets LORD in small capitals** when the reading page does.
+- **A change between light and dark reaches an open journal entry and Presentation**: list numbers stayed black on black, and Presentation kept its old page.
+- **The search chart shows every section**, where the last ones were cut off.
+- **The map of finds** no longer draws its dots over "Jerusalem".
+- **Tabs and labels**: at Large Text the Module Manager's tabs and the Annotations window fit; in a narrow pane so do the tabs of The Creeds and the Harmony; and the Harmony's "Eusebius" and "Robertson" are in Spanish and Russian.
 - **Messages no longer cover the listening controls**: they appear above them.
 - **Verse numbers in Matthew Henry**: some 1,700 stood full size in the passage printed before his notes, and are now small and raised like the rest.
 - **Strong's entries open flush**: most had lines starting with a stray space.

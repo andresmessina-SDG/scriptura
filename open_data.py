@@ -271,64 +271,6 @@ def get_parallels(book: str, chapter: int,
             for b, c, v in _ubs.get(_vid(book, chapter, verse), [])]
 
 
-# ── Topics ────────────────────────────────────────────────────────────────────
-
-_topics: dict[Any, Any] | None = None
-_topics_lock = threading.Lock()
-
-
-def _load_topics():
-    global _topics
-    if _topics is not None:
-        return
-    with _topics_lock:
-        if _topics is not None:
-            return
-        path = os.path.join(_DIR, 'topic-scores.txt')
-        if not os.path.exists(path):
-            _topics = {}
-            return
-        cached = _read_parsed_cache(path)
-        if cached is not None:
-            _topics = cached
-            return
-        raw: dict[Any, Any] = {}
-        with open(path, encoding='utf-8') as f:
-            reader = csv.reader(f, delimiter='\t')
-            next(reader, None)
-            for row in reader:
-                if len(row) < 3:
-                    continue
-                # Columns: Topic | OSIS reference (often a range) | Quality Score
-                topic = row[0].strip()
-                osis  = row[1].strip()
-                try:
-                    votes = int(row[2])
-                except ValueError:
-                    votes = 0
-                for vid in _osis_to_vids(osis):
-                    raw.setdefault(vid, []).append((votes, topic))
-        data = {
-            vid: [t for _, t in sorted(items, reverse=True)]
-            for vid, items in raw.items()
-        }
-        _topics = data
-        _write_parsed_cache(path, data)
-
-
-def get_topics(book, chapter, verse):
-    """[topic, ...] sorted by relevance (top 10), or [] if not downloaded."""
-    _load_topics()
-    if book not in _BOOK_IDX:
-        return []
-    vid = _vid(book, chapter, verse)
-    return (_topics or {}).get(vid, [])[:10]
-
-
-def has_topics():
-    return os.path.exists(os.path.join(_DIR, 'topic-scores.txt'))
-
-
 # ── Dodson Greek Lexicon ──────────────────────────────────────────────────────
 
 _dodson: dict[Any, Any] | None = None
@@ -397,13 +339,6 @@ _SOURCES = {
         'is_zip': True,
         'dest': 'cross_references.txt',
     },
-    'topics': {
-        'label': N_('OpenBible Topics'),
-        'description': N_('700+ topical tags for every verse'),
-        'url': 'https://a.openbible.info/data/topic-scores.zip',
-        'is_zip': True,
-        'dest': 'topic-scores.txt',
-    },
     'dodson': {
         'label': N_('Dodson Greek Lexicon'),
         'description': N_('Readable NT Greek definitions keyed to Strong\'s numbers'),
@@ -426,13 +361,10 @@ def get_sources():
 
 
 def invalidate(source_id):
-    global _xref, _topics, _dodson
+    global _xref, _dodson
     if source_id == 'cross_references':
         with _xref_lock:
             _xref = None
-    elif source_id == 'topics':
-        with _topics_lock:
-            _topics = None
     elif source_id == 'dodson':
         with _dodson_lock:
             _dodson = None

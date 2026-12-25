@@ -35,6 +35,7 @@ import gtk_utils                         # noqa: E402
 import motion                            # noqa: E402
 from genealogy_svg import PALETTE        # noqa: E402
 from i18n import _                       # noqa: E402
+from page_markup import curl_quotes      # noqa: E402
 
 _log = logging.getLogger('scriptura.genealogy')
 
@@ -163,7 +164,7 @@ class ChartArea(Gtk.DrawingArea):
             self._pango = self.create_pango_context()
             PangoCairo.context_set_resolution(self._pango, 96.0)
         lay = Pango.Layout.new(self._pango)
-        lay.set_text(text, -1)
+        lay.set_text(curl_quotes(text), -1)
         return lay
 
     def _on_realize(self, _w):
@@ -769,17 +770,17 @@ class GenealogyReader:
         box.add_css_class('gen-front')
         box.set_margin_top(40)
         box.set_margin_bottom(16)
-        t = Gtk.Label(label=_(doc['title']), xalign=0)
+        t = Gtk.Label(label=curl_quotes(_(doc['title'])), xalign=0)
         t.add_css_class('gen-hero')
         t.set_wrap(True)
         box.append(t)
         if doc['subtitle']:
-            s = Gtk.Label(label=_(doc['subtitle']), xalign=0)
+            s = Gtk.Label(label=curl_quotes(_(doc['subtitle'])), xalign=0)
             s.add_css_class('gen-deck')
             s.set_wrap(True)
             box.append(s)
         if doc['body']:
-            b = Gtk.Label(label=_(doc['body']), xalign=0)
+            b = Gtk.Label(label=curl_quotes(_(doc['body'])), xalign=0)
             b.add_css_class('gen-intro')
             b.set_wrap(True)
             b.set_margin_top(16)
@@ -791,20 +792,20 @@ class GenealogyReader:
         box.add_css_class('gen-section')
         box.set_margin_top(24)
 
-        kicker = Gtk.Label(label=_(c['passage']), xalign=0)
+        kicker = Gtk.Label(label=curl_quotes(_(c['passage'])), xalign=0)
         kicker.add_css_class('gen-kicker')
         box.append(kicker)
-        t = Gtk.Label(label=_(c['title']), xalign=0)
+        t = Gtk.Label(label=curl_quotes(_(c['title'])), xalign=0)
         t.add_css_class('gen-title')
         t.set_wrap(True)
         box.append(t)
         if c['subtitle']:
-            s = Gtk.Label(label=_(c['subtitle']), xalign=0)
+            s = Gtk.Label(label=curl_quotes(_(c['subtitle'])), xalign=0)
             s.add_css_class('gen-deck')
             s.set_wrap(True)
             box.append(s)
         if c['intro']:
-            i = Gtk.Label(label=_(c['intro']), xalign=0)
+            i = Gtk.Label(label=curl_quotes(_(c['intro'])), xalign=0)
             i.add_css_class('gen-intro')
             i.set_wrap(True)
             i.set_margin_top(12)
@@ -815,12 +816,12 @@ class GenealogyReader:
         if c['companion']:
             comp = gb.chart(c['companion'])
             if comp is not None:
-                sub = Gtk.Label(label=_(comp['title']), xalign=0)
+                sub = Gtk.Label(label=curl_quotes(_(comp['title'])), xalign=0)
                 sub.add_css_class('gen-subhead')
                 sub.set_margin_top(28)
                 box.append(sub)
                 if comp['intro']:
-                    ci = Gtk.Label(label=_(comp['intro']), xalign=0)
+                    ci = Gtk.Label(label=curl_quotes(_(comp['intro'])), xalign=0)
                     ci.add_css_class('gen-intro')
                     ci.set_wrap(True)
                     ci.set_margin_bottom(16)
@@ -868,21 +869,22 @@ class GenealogyReader:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.add_css_class('gen-reading')
         box.set_margin_top(20)
-        t = Gtk.Label(label=_(r['title']), xalign=0)
+        t = Gtk.Label(label=curl_quotes(_(r['title'])), xalign=0)
         t.add_css_class('gen-subhead')
         t.set_wrap(True)
         box.append(t)
-        b = Gtk.Label(label=_(r['body']), xalign=0)
+        b = Gtk.Label(label=curl_quotes(_(r['body'])), xalign=0)
         b.add_css_class('gen-intro')
         b.set_wrap(True)
         box.append(b)
         if r['attribution']:
-            a = Gtk.Label(label=_(r['attribution']), xalign=0)
+            a = Gtk.Label(label=curl_quotes(_(r['attribution'])), xalign=0)
             a.add_css_class('gen-attribution')
             a.set_wrap(True)
             box.append(a)
         if r['caveat']:
-            cv = Gtk.Label(label=_('Against it: %s') % _(r['caveat']), xalign=0)
+            cv = Gtk.Label(label=curl_quotes(
+                _('Against it: %s') % _(r['caveat'])), xalign=0)
             cv.add_css_class('gen-caveat')
             cv.set_wrap(True)
             box.append(cv)

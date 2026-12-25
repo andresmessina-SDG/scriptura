@@ -3072,11 +3072,6 @@ msgstr "Фильтр по традиции"
 msgid "Historical commentary"
 msgstr "Исторический комментарий"
 
-#: catena_reader.py:231 module_manager.py:560 module_manager.py:576
-#: module_manager.py:1458 module_manager.py:1465
-msgid "Historical Commentaries"
-msgstr "Исторические толкования"
-
 #: catena_reader.py:234 imagery_reader.py:572
 msgid "Open a Bible alongside this pane"
 msgstr "Откройте Библию рядом с этой панелью"
@@ -3922,10 +3917,6 @@ msgstr "Мои заметки и выделения"
 #: export_dialog.py:103 passage_export.py:429
 msgid "Textual variants"
 msgstr "Текстовые разночтения"
-
-#: export_dialog.py:104
-msgid "Voices of the fathers"
-msgstr "Голоса отцов"
 
 #: export_dialog.py:114
 msgid "Format"
@@ -5609,11 +5600,6 @@ msgstr "Искусство"
 msgid "Where"
 msgstr "Где"
 
-#: imagery_reader.py:568 module_manager.py:619 module_manager.py:635
-#: module_manager.py:1477
-msgid "Bible Imagery"
-msgstr "Библейские изображения"
-
 #: imagery_reader.py:573
 msgid ""
 "Navigate there to see illustrations, maps, and photos of the places named in "
@@ -6735,14 +6721,6 @@ msgstr "Перекрёстные ссылки OpenBible"
 #: open_data.py:333
 msgid "340,000 cross-references — 5× more than TSK"
 msgstr "340 000 перекрёстных ссылок — в 5 раз больше, чем в TSK"
-
-#: open_data.py:339
-msgid "OpenBible Topics"
-msgstr "Темы OpenBible"
-
-#: open_data.py:340
-msgid "700+ topical tags for every verse"
-msgstr "Более 700 тематических меток для каждого стиха"
 
 #: open_data.py:346
 msgid "Dodson Greek Lexicon"
@@ -8518,8 +8496,8 @@ msgid "SWORD Project (CrossWire Bible Society) — modules and data layer"
 msgstr "SWORD Project (CrossWire Bible Society) — модули и слой данных"
 
 #: window.py:2948
-msgid "OpenBible.info — cross-references and topical tags (CC-BY)"
-msgstr "OpenBible.info — перекрёстные ссылки и тематические метки (CC-BY)"
+msgid "OpenBible.info — cross-references (CC-BY)"
+msgstr "OpenBible.info — перекрёстные ссылки (CC-BY)"
 
 #: window.py:2949
 msgid "Dodson Greek Lexicon — public-domain NT Greek definitions"
@@ -11637,6 +11615,14 @@ msgstr "Следующий раздел"
 #, python-brace-format
 msgid "Section {n}, {gospels}: {title}"
 msgstr "Раздел {n}, {gospels}: {title}"
+
+#: harmony_view.py
+msgid "Robertson"
+msgstr "Робертсон"
+
+#: harmony_view.py
+msgid "Eusebius"
+msgstr "Евсевий"
 
 #: harmony_view.py
 #, python-brace-format

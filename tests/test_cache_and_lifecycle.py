@@ -231,17 +231,12 @@ def test_devotional_ref_tag_updates_color_across_theme_switch():
 
 
 def test_open_data_edge_cases(tmp_path, monkeypatch):
-    """Deuterocanonical books in get_topics, empty TSV files, and reversed
-    ranges must return cleanly instead of raising."""
+    """Empty TSV files and reversed ranges must return cleanly instead of raising."""
     monkeypatch.setattr(open_data, '_DIR', str(tmp_path))
     monkeypatch.setattr(open_data, '_xref', None)
-    monkeypatch.setattr(open_data, '_topics', None)
     (tmp_path / 'cross_references.txt').write_text('', encoding='utf-8')
-    (tmp_path / 'topic-scores.txt').write_text('', encoding='utf-8')
 
     assert open_data.get_cross_refs('Genesis', 1, 1) is None
-    assert open_data.get_topics('Tobit', 1, 1) == []
-    assert open_data.get_topics('Genesis', 1, 1) == []
     assert open_data._osis_to_vids('Gen.1.5-Gen.1.2') == [
         open_data._vid('Genesis', 1, 5)]
 

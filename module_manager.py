@@ -18,7 +18,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, GLib, Gio, Gdk, Pango
 from a11y import announce, set_accessible_label
-from gtk_utils import clear_children, file_dialog_failed
+from gtk_utils import clear_children, file_dialog_failed, text_scale
 import module_labels
 import module_store
 import sword_bridge
@@ -401,7 +401,8 @@ class ModuleManagerWindow(Adw.Window):
         none) the Card and the Bibles tab offer no way there."""
         super().__init__(**kwargs)
         self.set_title(_('Module Manager'))
-        self.set_default_size(640, 720)
+        # Wider with Large Text, or the four tabs lose their ends.
+        self.set_default_size(round(640 * text_scale(self)), 720)
         self._on_modules_changed = on_modules_changed
         self._on_show_in_family = on_show_in_family
         self._on_see_line = on_see_line
@@ -1049,10 +1050,10 @@ class ModuleManagerWindow(Adw.Window):
             n = catena_bridge.pack_info().get('quote_count', '')
             installed = (
                 _('{n} quotations from the church fathers through the Middle Ages, '
-                  'verse by verse').format(n=n) if n else
+                  'verse by verse').format(n=f'{int(n):,}') if n else
                 _('Church-history commentary, verse by verse'))
         return self._pack_row(
-            'pack:catena', _('Historical Commentaries'), installed,
+            'pack:catena', _('Voices of the Church'), installed,
             _('How the church read each verse, from the fathers through the '
               'Middle Ages · ~33 MB download'),
             installed is not None and catena_bridge.update_available()
@@ -1096,10 +1097,10 @@ class ModuleManagerWindow(Adw.Window):
             n = imagery_bridge.pack_info().get('image_count', '')
             installed = (
                 _('{n} illustrations, maps, and place photos, verse by verse'
-                  ).format(n=n) if n else
+                  ).format(n=f'{int(n):,}') if n else
                 _('Illustrations, maps, and place photos, verse by verse'))
         return self._pack_row(
-            'pack:imagery', _('Bible Imagery'), installed,
+            'pack:imagery', _('Scripture in Art'), installed,
             _('Illustrations, historical maps, and photographs of the '
               'places named in each verse · ~525 MB download'),
             installed is not None and imagery_bridge.update_available()
@@ -2394,7 +2395,7 @@ class ModuleManagerWindow(Adw.Window):
         # Download and Update alike: the install writes through a temp file
         # and renames atomically, so it overwrites an older pack in place.
         self._pack_download(
-            'pack:catena', _('Historical Commentaries'),
+            'pack:catena', _('Voices of the Church'),
             lambda p: catena_bridge.download_and_install(on_progress=p))
 
     def _on_imagery_download(self, _btn):
@@ -2405,7 +2406,7 @@ class ModuleManagerWindow(Adw.Window):
         self._ask_if_metered(
             _IMAGERY_BYTES,
             lambda: self._pack_download(
-                'pack:imagery', _('Bible Imagery'),
+                'pack:imagery', _('Scripture in Art'),
                 lambda p: imagery_bridge.download_and_install(on_progress=p)))
 
     def _on_db_download(self, _btn, source_id):

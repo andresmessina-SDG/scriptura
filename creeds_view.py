@@ -41,6 +41,7 @@ from a11y import set_accessible_label
 from family_card import high_contrast, lift
 from gtk_utils import clear_children, text_scale
 from i18n import _, book_label, ngettext
+from page_markup import curl_quotes
 
 #: Width of the Bible strip, and of the label column beside it.
 STRIP_W = 12
@@ -230,10 +231,8 @@ class CreedsPage:
         text_box.append(self._text_en)
         text_box.append(self._text_orig)
         bar = Gtk.CenterBox()
-        bar.set_margin_start(14)
-        bar.set_margin_end(14)
-        bar.set_margin_top(8)
-        bar.set_margin_bottom(4)
+        bar.add_css_class('page-head')
+        self._head = bar
         bar.set_center_widget(self._tabs)
         root.append(bar)
 
@@ -421,7 +420,8 @@ class CreedsPage:
         self._stop_anim()
         self._stop_bringing()
         self._scroll.get_vadjustment().set_value(0)
-        self._title.set_label(_(creeds.TITLES.get(self._creed_id, '')))
+        self._title.set_label(
+            curl_quotes(_(creeds.TITLES.get(self._creed_id, ''))))
         if self._pane is not None:
             self._pane._place_changed()
         origin = c.get('origin') or {}
@@ -811,6 +811,14 @@ class CreedsPage:
 
     def _apply_width(self):
         self._hstrip.set_visible(self._narrow)
+        if self._narrow:
+            self._head.add_css_class('narrow')
+        else:
+            self._head.remove_css_class('narrow')
+        # The longer names, as in Russian, are still cut in a narrow pane.
+        for i in range(self._tabs.get_n_toggles()):
+            toggle = self._tabs.get_toggle(i)
+            toggle.set_tooltip(toggle.get_label() if self._narrow else '')
         for w in (self._rail, self._rail_room, self._area):
             w.set_visible(not self._narrow)
         field, labels = ((FIELD_W, LABELS_W) if self._wide
@@ -968,7 +976,7 @@ class CreedsPage:
                 text = Gtk.Label(xalign=0, wrap=True)
                 text.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
                 text.set_label('“{line}” · {ref}'.format(
-                    line=p['en'].strip().rstrip(',;:.'),
+                    line=curl_quotes(p['en'].strip().rstrip(',;:.')),
                     ref=ref_label({'ref': ref,
                                    'book': ref.rsplit(' ', 1)[0]})))
                 ex = Gtk.Button(child=text)
@@ -1508,7 +1516,7 @@ _WITNESS_FULL = {
 
 
 def _quoted(text: str) -> str:
-    return f'“{text}”' if text else ''
+    return curl_quotes(f'"{text}"') if text else ''
 
 
 def _quotation(q: dict) -> Gtk.Widget:
@@ -1579,7 +1587,7 @@ def _vbox(spacing: int, css: str) -> Gtk.Box:
 
 
 def _label(text: str, css: str) -> Gtk.Label:
-    lab = Gtk.Label(label=text, xalign=0, wrap=True)
+    lab = Gtk.Label(label=curl_quotes(text), xalign=0, wrap=True)
     lab.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     lab.add_css_class(css)
     return lab

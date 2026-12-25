@@ -40,6 +40,11 @@
  * contrast one.
  */
 
+/* ── Quiet text ──────────────────────────────────────────────────────────── */
+/* data/style.css sets the platform's dim to 70%, which would undercut the
+   90% libadwaita gives it under high contrast. */
+:root { --dim-opacity: 90%; }
+
 /* ── Control outlines ────────────────────────────────────────────────────── */
 button.xref-chip,
 button.interlinear-chip,

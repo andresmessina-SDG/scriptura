@@ -862,12 +862,12 @@ def household(cid: str, measure: Measure = estimate,
     root = gb.document()['people'].get(c['root'])
     also = root['also'] if root else []
     if also:
-        p.append(Prim('text', 'muted', x=cx, y=PAD + 30,
+        p.append(Prim('text', 'muted', x=cx, y=PAD + 34,
                       text=_('also %s') % C_person(also[0]),
                       size=12.0, style='italic', anchor='middle', serif=True))
 
-    bus_y = PAD + 52
-    p.append(Prim('line', 'muted', x=cx, y=PAD + 36, x2=cx, y2=bus_y))
+    bus_y = PAD + 60
+    p.append(Prim('line', 'muted', x=cx, y=PAD + 42, x2=cx, y2=bus_y))
 
     x0: float = PAD
 
@@ -906,16 +906,16 @@ def household(cid: str, measure: Measure = estimate,
             h.append(Hit(x, bus_y + 32, mw, 20, 'person', m, label,
                          ref=_ref_payload(groups[m][0]['ref'])))
             for n, line in enumerate(_note_lines(gi, m)):
-                p.append(Prim('text', 'muted', x=x, y=bus_y + 62 + n * 17,
+                p.append(Prim('text', 'muted', x=x, y=bus_y + 66 + n * 17,
                               text=line, size=11.5))
         # ONE chip per group, not one per child. Every child in a group is
         # named by the same verse, so a chip on each row repeated the same
         # citation down the column — and, at the width Leah's column got,
         # printed it straight through her sons' names.
-        _chip(p, h, x, bus_y + 72 + drop, gb.ref_label(groups[m][0]['ref']),
+        _chip(p, h, x, bus_y + 76 + drop, gb.ref_label(groups[m][0]['ref']),
               'link', measure, _ref_payload(groups[m][0]['ref']))
 
-        yy = bus_y + 118 + drop
+        yy = bus_y + 122 + drop
         # The gold mark hangs off the right edge of Judah's wash, and its
         # line drops two rows past it — so the wash has to clear the widest
         # name in the column, not just his own. A guessed floor of 88 drew
@@ -965,7 +965,7 @@ def household(cid: str, measure: Measure = estimate,
             yy += 26
         x += w
 
-    bottom = (bus_y + 118 + drop
+    bottom = (bus_y + 122 + drop
               + max(len(g) for g in groups.values()) * 26 + 24)
     p.append(Prim('line', 'rule', x=PAD, y=bottom, x2=width - PAD, y2=bottom))
     foot = _('Grouping and order from %s') % _(c['passage'])

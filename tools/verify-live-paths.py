@@ -191,7 +191,7 @@ def driver() -> int:
             ad.toggle_underline(pane, [16], False, pop)
             ad.copy_verse(pane, [16, 17], pop)
             assert ad.highlight_swatches()
-            ad.build_suggested_topics('John', 3, 16, Gtk.Entry())
+            ad.build_suggested_tags(Gtk.Entry())
         finally:
             pop.unparent()
 

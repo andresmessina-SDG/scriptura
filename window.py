@@ -3768,7 +3768,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         )
         dlg.add_credit_section(_('Data'), [
             _('SWORD Project (CrossWire Bible Society) — modules and data layer'),
-            _('OpenBible.info — cross-references and topical tags (CC-BY)'),
+            _('OpenBible.info — cross-references (CC-BY)'),
             _('United Bible Societies — parallel passages (CC BY-SA 4.0), renumbered with STEPBible’s versification table (CC BY)'),
             _('Thompson Chain-Reference topics (CrossWire, public domain) — chain links'),
             _('Dodson Greek Lexicon — public-domain NT Greek definitions'),

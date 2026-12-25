@@ -240,8 +240,7 @@ This app stands on the work of others:
   Liddell-Scott-Jones data behind the scholar's Greek lexicon (TBESG,
   TFLSJ). All CC BY 4.0, fetched from their repository at install
   time.
-- **OpenBible.info**: cross-references and topical tags, released
-  under CC-BY. The reason a click on a verse can show you everywhere
+- **OpenBible.info**: cross-references, released under CC-BY. The reason a click on a verse can show you everywhere
   else Scripture has interpreted Scripture.
 - **United Bible Societies**: the parallel passages, the same event or
   saying told twice and the Old Testament quoted in the New (CC BY-SA
