@@ -22,6 +22,9 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **Curled quote marks** in Voices of the Church, Scripture in Stone, the Book of Generations and The Creeds.
 - **The timeline of finds** opens only as tall as its dots, and on the welcome page "Detected" stands beside the language's name.
 - **Sharper small icons**: Justified, Timeline and Sermons no longer blur, and The Book of Generations, the Bible Family Tree and Voices of the Church are as strong as the icons beside them.
+- **Menus share one look**: one weight, one left edge, a check for what is on, and names a screen reader can say. In a narrow window the ⋮ menu shows which tools are on and which pane is in view.
+- **Reset progress and Catch up can be undone**, from a message in the menu.
+- **Lists in reading order**: Search puts Bibles first, and lists sort by the name you see. The Module Manager names languages it listed by code, and Recent leaves out the chapter on screen.
 
 ### Fixed
 - **Verse numbers that open a paragraph line up** with the edge of the text. Each stood 5 to 10 px in, by a different amount once justified.
@@ -53,6 +56,9 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **The Fourfold Gospel without its codes**: references read "Mr 14:3" and open the passage, where the page showed "#Mr 14:3|", and Greek words are in italic without the marks round them. The words of the verse are in bold, and its italics show; Darby's notes gain their italics too. Copied text, exports and search results are clean too.
 - **Added words in Young's Literal Translation and the Russian RusVZh** are in italic, as in the KJV: "the light that *it is* good". They looked like the rest of the text before.
 - **Young's Literal Translation in paragraphs**: each chapter ran on as one block. Its own paragraph breaks now show, as in the other Bibles.
+- **Menus from the keyboard**: they open with the first row or the current one in focus, and an arrow key no longer chooses a Bible Family Tree filter. A cross-reference's menu opens by long press, Menu and Shift+F10.
+- **Long choices show whole** in Preferences and Export: in Spanish and Russian both Orthodox calendars read the same.
+- **Closing the app while the module list refreshes** keeps the old list. A partial one took its place, and modules went missing from it.
 
 ## [1.14.1] — 2026-12-17
 
