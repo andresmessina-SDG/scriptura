@@ -8,6 +8,7 @@ never imported them pass its tests on the names the test run lent it.
 import datetime as _dt
 import gettext as _gettext
 import os as _os
+import unicodedata as _unicodedata
 from collections.abc import Callable
 
 # Direct access to CPython's underlying bytes env dict avoids four
@@ -245,6 +246,14 @@ def N_(message: str) -> str:
     translating at definition time (module-level data tables), then translated
     at display via _()."""
     return message
+
+
+def alphabetical(text: str) -> str:
+    """The key that puts names in a reader's alphabetical order: capitals,
+    accents and an opening apostrophe aside, so «Árabe» stands with A and
+    "faith" beside "Faith"."""
+    plain = _unicodedata.normalize('NFD', text.casefold().lstrip("'’ʼ"))
+    return ''.join(c for c in plain if not _unicodedata.combining(c))
 
 
 # ── Dates ───────────────────────────────────────────────────────────────────

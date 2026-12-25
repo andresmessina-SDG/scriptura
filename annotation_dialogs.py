@@ -22,6 +22,8 @@ from gi.repository import Gtk, Adw, GLib, Gdk, Pango
 
 from a11y import set_accessible_description, set_accessible_label, set_role
 from gtk_utils import Autosave, clear_children, DelayedSpinner, free_when_closed
+from menu_rows import (ROW_PAD, menu_page, menu_popover, menu_row,
+                       menu_separator, menu_title, short_title)
 import annotations
 import bible_family
 import family_read
@@ -105,95 +107,6 @@ def _grab_focus_once(widget):
 
 # ── Right-click study menu ───────────────────────────────────────────────────
 
-#: How much of a manuscript's title a menu row carries. The pages share one
-#: width — the stack is homogeneous, so the longest label anywhere, including
-#: a slide away, sets how wide the menu opens over the verse. Measured: an
-#: untruncated title took it from 270px to 390px.
-_TITLE_CAP = 24
-
-
-def _short(title):
-    """`title`, capped so one long sermon name cannot widen the whole menu."""
-    title = ' '.join((title or '').split())
-    return title if len(title) <= _TITLE_CAP \
-        else title[:_TITLE_CAP].rstrip() + '…'
-
-
-#: The icon gutter: glyph, then the gap to the words. Every row in the menu
-#: measures its label from the same x, and so does every section caption —
-#: three ragged left edges (caption, label, swatches) is what made his live
-#: screenshot read as crooked before anything else did.
-_ICON = 16
-_GUTTER = 10
-_ROW_PAD = 6
-
-
-def _menu_row(icon_name, label, submenu=False):
-    """A flat menu row: leading glyph, label, and a chevron when it leads to
-    a page rather than doing something.
-
-    Hand-built, and it has to be. `GtkPopoverMenu` gives menu semantics for
-    free but **cannot show an icon** — measured under GTK 4.22: a model
-    item's `icon` attribute is ignored and setting `GtkModelButton:icon`
-    leaves the image hidden, because that image is only drawn for `iconic`
-    (icon-only) buttons. The app draws its own line art and the menu is where
-    a reader meets most of it, so the rows are ours and the semantics are put
-    on by hand — see `_menu_page`.
-    """
-    btn = Gtk.Button()
-    btn.add_css_class('flat')
-    btn.add_css_class('study-row')
-    set_role(btn, Gtk.AccessibleRole.MENU_ITEM)
-    content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=_GUTTER)
-    image = Gtk.Image.new_from_icon_name(icon_name)
-    image.set_pixel_size(_ICON)
-    content.append(image)
-    text = Gtk.Label(label=label, xalign=0, hexpand=True)
-    text.set_ellipsize(Pango.EllipsizeMode.END)
-    content.append(text)
-    if submenu:
-        chevron = Gtk.Image.new_from_icon_name('scriptura-pan-end-symbolic')
-        chevron.add_css_class('dim-label')
-        content.append(chevron)
-    btn.set_child(content)
-    return btn
-
-
-def _menu_title(text):
-    """What the menu is about, over the middle of it.
-
-    It began as a dim `caption` set against the labels' left edge, and read
-    as a row that had lost its icon rather than as the menu's name. A title
-    belongs to the whole popover, not to the column of rows under it: it is
-    centred, and set in `heading` like the compare popover's own title, so
-    the menu opens saying which verse it is holding.
-    """
-    lbl = Gtk.Label(label=text)
-    lbl.set_halign(Gtk.Align.CENTER)
-    lbl.add_css_class('heading')
-    lbl.set_ellipsize(Pango.EllipsizeMode.END)
-    lbl.set_margin_top(4)
-    lbl.set_margin_bottom(4)
-    return lbl
-
-
-def _menu_page():
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-    box.set_margin_start(_ROW_PAD)
-    box.set_margin_end(_ROW_PAD)
-    box.set_margin_top(_ROW_PAD)
-    box.set_margin_bottom(_ROW_PAD)
-    set_role(box, Gtk.AccessibleRole.GROUP)
-    return box
-
-
-def _menu_separator():
-    rule = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-    rule.set_margin_top(4)
-    rule.set_margin_bottom(4)
-    return rule
-
-
 def _hue_row(pane, verses, popover, any_highlighted):
     """The four hues and the way off them, as one row of five equal chips.
 
@@ -205,8 +118,8 @@ def _hue_row(pane, verses, popover, any_highlighted):
     """
     row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
     row.set_homogeneous(True)
-    row.set_margin_start(_ROW_PAD)
-    row.set_margin_end(_ROW_PAD)
+    row.set_margin_start(ROW_PAD)
+    row.set_margin_end(ROW_PAD)
     row.set_margin_top(2)
     row.set_margin_bottom(4)
     for color, css_cls, name in highlight_swatches():
@@ -231,8 +144,8 @@ def _hue_row(pane, verses, popover, any_highlighted):
     clear = Gtk.Button(icon_name='scriptura-edit-clear-symbolic')
     clear.set_size_request(-1, 28)
     clear.add_css_class('hl-clear')
-    clear.set_tooltip_text(_('Clear Highlight'))
-    set_accessible_label(clear, _('Clear Highlight'))
+    clear.set_tooltip_text(_('Clear highlight'))
+    set_accessible_label(clear, _('Clear highlight'))
     set_role(clear, Gtk.AccessibleRole.MENU_ITEM)
     # Always drawn, so the row never changes shape; live only when there is
     # a highlight to take off.
@@ -273,11 +186,11 @@ def _submenu_page(stack, name, title, icon):
     the keyboard lands on, Left and Escape reach it too, and it names where
     it returns to instead of pointing at nothing.
     """
-    page = _menu_page()
-    back = _menu_row('scriptura-go-previous-symbolic', title)
+    page = menu_page()
+    back = menu_row('scriptura-go-previous-symbolic', title)
     back.connect('clicked', lambda b: _slide(stack, 'main'))
     page.append(back)
-    page.append(_menu_separator())
+    page.append(menu_separator())
     keys = Gtk.EventControllerKey()
 
     def on_key(_c, keyval, _code, _state):
@@ -344,7 +257,7 @@ def build_study_menu(pane, verses, x, y, anchor=None):
     # is parented to the button and left to point at the button itself; a
     # click point belongs to the text, and there is none when the menu was
     # not opened over a verse.
-    popover = Gtk.Popover(accessible_role=Gtk.AccessibleRole.MENU)
+    popover = menu_popover()
     popover.set_parent(anchor if anchor is not None else pane.view)
     free_when_closed(popover)
     if anchor is None:
@@ -385,39 +298,39 @@ def build_study_menu(pane, verses, x, y, anchor=None):
     # unaffected — only the height animation during it is gone.
     stack.set_interpolate_size(False)
 
-    main = _menu_page()
+    main = menu_page()
     stack.add_named(main, 'main')
 
     # ── What this verse is marked with ──────────────────────────────────
-    main.append(_menu_title(
+    main.append(menu_title(
         _('Verse {v}').format(v=verses[0]) if single
         else _('Verses {first}–{last}').format(first=verses[0],
                                                last=verses[-1])))
     main.append(_hue_row(pane, verses, popover, any_highlighted))
 
-    underline = _menu_row(
+    underline = menu_row(
         'scriptura-format-text-underline-symbolic',
-        _('Remove Underline') if all_underlined else _('Underline'))
+        _('Remove underline') if all_underlined else _('Underline'))
     underline.connect('clicked', lambda b: toggle_underline(
         pane, verses, not all_underlined, popover))
     main.append(underline)
 
     if single:
-        note = _menu_row(
+        note = menu_row(
             'scriptura-document-edit-symbolic',
-            _('Edit Note & Tags') if (note_text or current_tags)
-            else _('Note & Tags'))
+            _('Edit note & tags') if (note_text or current_tags)
+            else _('Note & tags'))
         note.connect('clicked', lambda b: _edit_note(
             pane, verses[0], note_text, current_tags, popover))
         main.append(note)
 
-    copy = _menu_row('scriptura-edit-copy-symbolic',
+    copy = menu_row('scriptura-edit-copy-symbolic',
                      _('Copy verse') if single else _('Copy verses'))
     copy.connect('clicked', lambda b: copy_verse(pane, verses, popover))
     main.append(copy)
 
     # ── What it can become ──────────────────────────────────────────────
-    main.append(_menu_separator())
+    main.append(menu_separator())
 
     # **No `Write ▸`.** It was a submenu holding ONE row until the reader
     # had written a sermon, and two ever after — under the three-to-six a
@@ -429,13 +342,13 @@ def build_study_menu(pane, verses, x, y, anchor=None):
     # The journal glyph, not the pencil the note row carries: a mark is a
     # margin and an entry is a page, and two rows under one glyph said they
     # were the same thing.
-    entry = _menu_row('scriptura-journal-symbolic', _('Write an entry'))
+    entry = menu_row('scriptura-journal-symbolic', _('Write an entry'))
     entry.connect('clicked', lambda b: _write_entry(pane, verses, popover))
     main.append(entry)
 
     share_page = _submenu_page(stack, 'share', _('Share'),
                                'scriptura-send-to-symbolic')
-    export = _menu_row('scriptura-document-save-symbolic',
+    export = menu_row('scriptura-document-save-symbolic',
                        _('Export passage…'))
     export.connect('clicked', lambda b: export_dialog.export_passage(
         pane, verses, popover))
@@ -446,20 +359,20 @@ def build_study_menu(pane, verses, x, y, anchor=None):
     # A card is a verse of Scripture in the house setting, with a drop cap
     # and a heading: a commentator's page of notes is not one.
     if not passage_export.is_commentary(pane.module):
-        card = _menu_row('scriptura-image-x-generic-symbolic',
+        card = menu_row('scriptura-image-x-generic-symbolic',
                          _('As an image…'))
         card.connect('clicked', lambda b: export_dialog.share_as_image(
             pane, verses, popover))
         share_page.append(card)
-    printing = _menu_row('scriptura-document-print-symbolic', _('Print…'))
+    printing = menu_row('scriptura-document-print-symbolic', _('Print…'))
     printing.connect('clicked', lambda b: passage_print.print_passage(
         pane, verses, popover))
     share_page.append(printing)
-    main.append(_opens(stack, 'share')(_menu_row(
+    main.append(_opens(stack, 'share')(menu_row(
         'scriptura-send-to-symbolic', _('Share'), submenu=True)))
 
     if single:
-        compare = _menu_row('scriptura-view-dual-symbolic',
+        compare = menu_row('scriptura-view-dual-symbolic',
                             _('Compare translations'))
         compare.connect('clicked',
                         lambda b: compare_translations(pane, verses[0],
@@ -481,15 +394,15 @@ def build_study_menu(pane, verses, x, y, anchor=None):
     written = journal.entries_on(pane.book, pane.chapter)
     preached = sermons.sermons_on(pane.book, pane.chapter)
     if sermon is not None or written or preached:
-        main.append(_menu_separator())
+        main.append(menu_separator())
 
     if sermon is not None:
         # Named, so it can never be wrong about where the words went, and
         # capped so one long manuscript title cannot widen the menu.
-        collect = _menu_row(
+        collect = menu_row(
             'scriptura-sermons-symbolic',
             _('Add to “{title}”').format(
-                title=_short(sermon['title']) or _('Untitled sermon')))
+                title=short_title(sermon['title']) or _('Untitled sermon')))
         collect.connect('clicked', lambda b: _collect_verses(
             pane, verses, sermon['id'], popover))
         main.append(collect)
@@ -516,17 +429,17 @@ def build_study_menu(pane, verses, x, y, anchor=None):
     # possible: entries and sermons.
     if len(recall) == 1:
         icon, label, act = recall[0]
-        row = _menu_row(icon, label)
+        row = menu_row(icon, label)
         row.connect('clicked', act)
         main.append(row)
     elif recall:
         here = _submenu_page(stack, 'here', _('Written on this chapter'),
                              'scriptura-annotations-symbolic')
         for icon, label, act in recall:
-            row = _menu_row(icon, label)
+            row = menu_row(icon, label)
             row.connect('clicked', act)
             here.append(row)
-        main.append(_opens(stack, 'here')(_menu_row(
+        main.append(_opens(stack, 'here')(menu_row(
             'scriptura-annotations-symbolic', _('Written on this chapter'),
             submenu=True)))
 

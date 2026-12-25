@@ -10,7 +10,10 @@ gi.require_version('Adw', '1')
 gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gio, Gtk, Adw, GLib, Pango
 from a11y import set_accessible_label
-from i18n import N_, _, ngettext, C_, book_label, current_language, format_date, format_short_date
+from i18n import (N_, _, ngettext, C_, book_label, current_language,
+                  format_date, format_short_date, alphabetical)
+from menu_rows import (fill_on_open, menu_page, menu_popover, menu_row,
+                       menu_separator)
 from gtk_utils import (Autosave, clear_children, file_dialog_failed,
                        text_scale)
 import annotation_editors
@@ -832,11 +835,8 @@ class AnnotationsWindow(Adw.Window):
         export_btn.set_tooltip_text(_('Export and import'))
         set_accessible_label(export_btn, _('Export and import'))
         export_btn.add_css_class('flat')
-        self._transfer_pop = Gtk.Popover()
-        self._transfer_pop.connect(
-            'show', lambda _p: self._transfer_pop.set_child(
-                self._build_transfer_menu()))
-        export_btn.set_popover(self._transfer_pop)
+        self._transfer_pop = menu_popover()
+        fill_on_open(export_btn, self._transfer_pop, self._build_transfer_menu)
         sidebar_header.pack_end(export_btn)
 
         print_btn = Gtk.Button(icon_name='scriptura-document-print-symbolic')
@@ -1324,7 +1324,8 @@ class AnnotationsWindow(Adw.Window):
                                  + list(sword_bridge.DEUTEROCANON))
                      if b in present_books]
         all_tags = [_('All tags')] + sorted(
-            {t for e in self._entries for t in e.get('tags', [])})
+            {t for e in self._entries for t in e.get('tags', [])},
+            key=alphabetical)
 
         # Preserve current dropdown selections so a save doesn't reset filters
         prev_type = self._type_drop.get_selected()
@@ -2626,71 +2627,46 @@ class AnnotationsWindow(Adw.Window):
     def _build_transfer_menu(self):
         """Built on show, because what it offers depends on the page and on
         whether anything is open."""
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        box.set_margin_start(4)
-        box.set_margin_end(4)
-        box.set_margin_top(4)
-        box.set_margin_bottom(4)
+        box = menu_page()
 
-        page = Gtk.Button()
-        page.add_css_class('flat')
-        page.set_child(Gtk.Label(
-            label=_('Export {page}…').format(page=self._page_name()),
-            xalign=0))
-        page.connect('clicked', self._on_export)
-        box.append(page)
+        def row(label, act, needs_entry=True):
+            btn = menu_row(None, label)
+            btn.set_sensitive(not needs_entry
+                              or self._current_entry is not None)
+            btn.connect('clicked', act)
+            box.append(btn)
 
-        one = Gtk.Button()
-        one.add_css_class('flat')
+        # Whole phrases, each its own string: a page's name set into
+        # "Export {page}…" kept its capital in the middle of the sentence.
         if self._mode == 'sermons':
+            page_label = _('Export sermons…')
             one_label = _('Export this sermon…')
+            print_label = _('Print this sermon…')
         elif self._mode == 'journal':
+            page_label = _('Export journal…')
             one_label = _('Export this entry…')
+            print_label = _('Print this entry…')
         else:
+            page_label = _('Export annotations…')
             one_label = _('Export this annotation…')
-        one.set_child(Gtk.Label(label=one_label, xalign=0))
-        one.set_sensitive(self._current_entry is not None)
-        one.connect('clicked', self._on_export_one)
-        box.append(one)
-
+            print_label = _('Print this annotation…')
+        row(page_label, self._on_export, needs_entry=False)
+        row(one_label, self._on_export_one)
         # Print, twice, for the same reason export is offered twice: the
         # header's own print button is the LIST, and the one thing a preacher
         # prints is the single manuscript they are about to carry into the
         # pulpit — not the archive it is filed in.
-        print_one = Gtk.Button()
-        print_one.add_css_class('flat')
-        if self._mode == 'sermons':
-            print_label = _('Print this sermon…')
-        elif self._mode == 'journal':
-            print_label = _('Print this entry…')
-        else:
-            print_label = _('Print this annotation…')
-        print_one.set_child(Gtk.Label(label=print_label, xalign=0))
-        print_one.set_sensitive(self._current_entry is not None)
-        print_one.connect('clicked', self._on_print_one)
-        box.append(print_one)
+        row(print_label, self._on_print_one)
 
         if self._mode == 'sermons':
             # A sermon to preach again in another place, or one whose
             # headings are the shape the next will take.
-            box.append(Gtk.Separator(
-                orientation=Gtk.Orientation.HORIZONTAL))
-            again = Gtk.Button()
-            again.add_css_class('flat')
-            again.set_child(Gtk.Label(label=_('Duplicate this sermon'),
-                                      xalign=0))
-            again.set_sensitive(self._current_entry is not None)
-            again.connect('clicked', self._on_duplicate_sermon)
-            box.append(again)
+            box.append(menu_separator())
+            row(_('Duplicate this sermon'), self._on_duplicate_sermon)
 
         if self._mode == 'journal':
-            box.append(Gtk.Separator(
-                orientation=Gtk.Orientation.HORIZONTAL))
-            incoming = Gtk.Button()
-            incoming.add_css_class('flat')
-            incoming.set_child(Gtk.Label(label=_('Import entries…'), xalign=0))
-            incoming.connect('clicked', self._on_import)
-            box.append(incoming)
+            box.append(menu_separator())
+            row(_('Import entries…'), self._on_import, needs_entry=False)
         return box
 
     def _on_duplicate_sermon(self, btn):

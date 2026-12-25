@@ -353,7 +353,10 @@ _ISO3TO2 = {
     'slo': 'sk', 'hun': 'hu', 'ron': 'ro', 'rum': 'ro', 'ukr': 'uk',
     'bul': 'bg', 'hrv': 'hr', 'srp': 'sr', 'afr': 'af', 'fas': 'fa',
     'per': 'fa', 'tur': 'tr', 'vie': 'vi', 'ind': 'id', 'swh': 'sw',
-    'swa': 'sw', 'tgl': 'tl',
+    'swa': 'sw', 'tgl': 'tl', 'bel': 'be', 'bre': 'br', 'ekk': 'et',
+    'epo': 'eo', 'hat': 'ht', 'hin': 'hi', 'lit': 'lt', 'mya': 'my',
+    'nde': 'nd', 'som': 'so', 'tha': 'th', 'uig': 'ug', 'urd': 'ur',
+    'arb': 'ar', 'cmn': 'zh', 'pes': 'fa',
 }
 
 

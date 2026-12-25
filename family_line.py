@@ -20,6 +20,7 @@ import bible_family
 from a11y import set_accessible_label
 from family_card import paint_track
 from i18n import _, ngettext
+from menu_rows import menu_page, menu_popover, menu_row, set_checked
 
 #: The name column's width: the tracks start where it ends, in every row
 #: and in the axis above them, and fill the rest of the column.
@@ -239,24 +240,17 @@ class _Menu(Gtk.Box):
         inner.append(self._label)
         inner.append(Gtk.Image.new_from_icon_name('scriptura-pan-down-symbolic'))
         self._button.set_child(inner)
-        pop = Gtk.Popover()
-        pop.add_css_class('menu')
-        items = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        items.set_margin_top(4)
-        items.set_margin_bottom(4)
-        first = None
+        pop = menu_popover()
+        items = menu_page()
         self._checks = {}
         for key, label in choices:
-            check = Gtk.CheckButton(label=label)
-            if first is None:
-                first = check
-                check.set_active(True)
-            else:
-                check.set_group(first)
-            check.connect('toggled', self._on_toggled, key)
+            check = menu_row(None, label, checked=key == self._key, radio=True)
+            check.connect('clicked', lambda _b, k=key: self.pick(k))
             self._checks[key] = check
             items.append(check)
         pop.set_child(items)
+        # The keyboard starts on the choice in force.
+        pop.connect('show', lambda _p: self._checks[self._key].grab_focus())
         self._pop = pop
         self._button.set_popover(pop)
         self.append(self._button)
@@ -276,8 +270,15 @@ class _Menu(Gtk.Box):
         return self._key
 
     def pick(self, key):
-        """Choose `key`, as a click on it would."""
-        self._checks[key].set_active(True)
+        """Choose `key`, as a click on it does."""
+        self._pop.popdown()
+        if key == self._key:
+            return
+        set_checked(self._checks[self._key], False)
+        set_checked(self._checks[key], True)
+        self._key = key
+        self._show()
+        self._on_pick(key)
 
     def clear(self):
         """Back to the first, unfiltered choice."""
@@ -288,14 +289,6 @@ class _Menu(Gtk.Box):
         # back to the menu rather than vanishing with it.
         self.clear()
         self._button.grab_focus()
-
-    def _on_toggled(self, check, key):
-        if not check.get_active():
-            return
-        self._key = key
-        self._show()
-        self._pop.popdown()
-        self._on_pick(key)
 
     def _show(self):
         label = dict(self._choices)[self._key]

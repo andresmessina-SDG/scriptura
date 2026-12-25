@@ -29,7 +29,7 @@ import sword_bridge
 import verse_card
 import tasks
 from a11y import set_accessible_label
-from gtk_utils import file_dialog_failed
+from gtk_utils import file_dialog_failed, show_whole_names
 from i18n import _
 
 _log = logging.getLogger(__name__)
@@ -178,6 +178,7 @@ class ExportSheet:
         labels.append(_('The whole chapter'))
         self._scope_row = Adw.ComboRow(
             title=_('Export'), model=Gtk.StringList.new(labels))
+        show_whole_names(self._scope_row)
         group.add(self._scope_row)
         return group
 

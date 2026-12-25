@@ -242,6 +242,35 @@ def arrow_target(pop: Gtk.Popover, surface) -> Gdk.Rectangle | None:
     return new
 
 
+def show_whole_names(row: Adw.ComboRow) -> None:
+    """Let `row`'s list be as wide as its longest name.
+
+    Adwaita cuts each one at twenty letters, and the two Orthodox calendars
+    read the same up to there: «Ortodoxo (calendario …», twice.
+    """
+    def ticked(item) -> float:
+        return 1.0 if item.get_item() is row.get_selected_item() else 0.0
+
+    def setup(_factory, item):
+        box = Gtk.Box(spacing=6)
+        box.append(Gtk.Label(xalign=0, hexpand=True))
+        tick = Gtk.Image.new_from_icon_name('scriptura-object-select-symbolic')
+        box.append(tick)
+        item.set_child(box)
+        row.connect('notify::selected-item',
+                    lambda *_a: tick.set_opacity(ticked(item)))
+
+    def bind(_factory, item):
+        item.get_child().get_first_child().set_label(
+            item.get_item().get_string())
+        item.get_child().get_last_child().set_opacity(ticked(item))
+
+    factory = Gtk.SignalListItemFactory()
+    factory.connect('setup', setup)
+    factory.connect('bind', bind)
+    row.set_list_factory(factory)
+
+
 def text_scale(widget: Gtk.Widget) -> float:
     """How much the desktop's text scaling (GNOME's Large Text) enlarges
     type in `widget`: its font resolution over the 96 dpi a drawing is

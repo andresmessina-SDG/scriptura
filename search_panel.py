@@ -17,7 +17,7 @@ import paths
 import search_controller
 import search_query
 from empty_state import compact_empty_state
-from i18n import _, ngettext, book_label, C_, N_
+from i18n import _, ngettext, book_label, C_, N_, alphabetical
 
 _log = logging.getLogger('scriptura.search')
 
@@ -135,7 +135,11 @@ def _searchable_modules():
     # eBible translations are verse-keyed too, and searchable per-pane;
     # include them here so the window search picker matches.
     keep += ebible_bridge.module_names()
-    return keep
+    # Bibles, then commentaries, each by the name the list shows: a module's
+    # internal name put Adam Clarke after the Catena.
+    return sorted(keep, key=lambda n: (
+        sword_bridge.module_type(n) == 'Commentaries',
+        alphabetical(module_labels.display_name(n))))
 
 class SearchPanel(Gtk.Box):
     def __init__(self, on_result_clicked, on_close, on_open_entry=None,

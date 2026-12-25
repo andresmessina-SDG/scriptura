@@ -31,12 +31,14 @@ from gi.repository import Gdk, Gio, Gtk, Adw, GLib, Pango
 
 from a11y import set_accessible_label
 from gtk_utils import Autosave, clear_children
-from i18n import N_, _, ngettext, book_label, format_date, format_short_date
+from i18n import (N_, _, ngettext, book_label, format_date, format_short_date,
+                  alphabetical)
 import annotation_dialogs
 import annotations
 import church_year
 import journal
 import journal_markup
+from menu_rows import fill_on_open, menu_page, menu_popover, menu_row
 from manuscript_find import FindBar
 import motion
 import sermon_delivery
@@ -220,7 +222,8 @@ class _Editor(Gtk.Box):
     def _tag_vocabulary():
         """Every tag in use, across all three kinds of writing."""
         return sorted(set(annotations.get_all_tags())
-                      | set(journal.all_tags()) | set(sermons.all_tags()))
+                      | set(journal.all_tags()) | set(sermons.all_tags()),
+                      key=alphabetical)
 
     @staticmethod
     def _tag_parts(text):
@@ -2196,11 +2199,8 @@ class SermonEditor(_ProseEditor):
         self._series_pick.add_css_class('flat')
         self._series_pick.set_tooltip_text(_('Existing series'))
         set_accessible_label(self._series_pick, _('Existing series'))
-        self._series_pop = Gtk.Popover()
-        self._series_pop.connect(
-            'show', lambda _p: self._series_pop.set_child(
-                self._series_menu()))
-        self._series_pick.set_popover(self._series_pop)
+        self._series_pop = menu_popover()
+        fill_on_open(self._series_pick, self._series_pop, self._series_menu)
         series_row.append(self._series_pick)
 
         series_row.append(self._caption(_('Part')))
@@ -2267,11 +2267,9 @@ class SermonEditor(_ProseEditor):
         button.set_tooltip_text(tip)
         set_accessible_label(button, tip)
         popover = Gtk.Popover()
-        # Built on show, not on populate: the marks are a live store, and a
+        # Built on opening, not on populate: the marks are a live store, and a
         # note taken in the other window five minutes ago belongs in here.
-        popover.connect('show', lambda _p: popover.set_child(
-            self._study_menu()))
-        button.set_popover(popover)
+        fill_on_open(button, popover, self._study_menu)
         self._study_pop = popover
         self._study_btn = button
         self._anchor_box.append(button)
@@ -2427,11 +2425,7 @@ class SermonEditor(_ProseEditor):
         return lbl
 
     def _series_menu(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        box.set_margin_start(4)
-        box.set_margin_end(4)
-        box.set_margin_top(4)
-        box.set_margin_bottom(4)
+        box = menu_page()
         names = sermons.all_series()
         if not names:
             lbl = Gtk.Label(label=_('No series yet'))
@@ -2441,9 +2435,7 @@ class SermonEditor(_ProseEditor):
             box.append(lbl)
             return box
         for name in names:
-            btn = Gtk.Button()
-            btn.add_css_class('flat')
-            btn.set_child(Gtk.Label(label=name, xalign=0))
+            btn = menu_row(None, name)
             btn.connect('clicked', self._on_pick_series, name)
             box.append(btn)
         return box
