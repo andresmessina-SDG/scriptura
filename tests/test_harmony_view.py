@@ -298,10 +298,8 @@ def test_a_page_not_on_screen_is_left_at_full_opacity(page):
     assert page._whole_left == 0
 
 
-def test_build_applies_initial_pane_font_size_and_single_contrast_handler():
+def test_build_connects_a_single_contrast_handler():
     class _StubPane:
-        _font_size = 19
-
         def get_root(self):
             return None
 
@@ -310,12 +308,9 @@ def test_build_applies_initial_pane_font_size_and_single_contrast_handler():
 
     pg = hv.HarmonyPage(_StubPane())
     pg.render()
-    assert pg._font_pt == 19
     assert pg._contrast_handler > 0
-    assert pg._font_provider_attached
     pg._on_unrealize()
     assert pg._contrast_handler == 0
-    assert not pg._font_provider_attached
 
 
 def test_take_it_away_keeps_focus_and_unmap_clears_repaint():

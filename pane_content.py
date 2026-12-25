@@ -76,6 +76,9 @@ class InterlinearContent(PaneContent):
         p._selected_verse = verse_num
         p._interlinear.select_verse(verse_num)
 
+    def apply_font_size(self, pt: int) -> None:
+        self._pane._interlinear.apply_font_size(pt)
+
 
 class ArchaeologyContent(PaneContent):
     stack_child = 'archaeology'
@@ -114,9 +117,6 @@ class FamilyContent(PaneContent):
         # there, whether or not it is the view showing.
         self._pane._family_tree.read.follow_reading()
 
-    def apply_font_size(self, pt: int) -> None:
-        return  # chrome text: it follows the desktop, not the reading size
-
 
 class CreedsContent(PaneContent):
     stack_child = 'creeds'
@@ -139,9 +139,6 @@ class HarmonyContent(PaneContent):
 
     def on_verse(self, verse_num: int) -> None:
         return  # standalone document — not verse-keyed
-
-    def apply_font_size(self, pt: int) -> None:
-        self._pane._harmony.apply_font_size(pt)
 
 
 class _TextContent(PaneContent):

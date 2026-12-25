@@ -29,6 +29,7 @@ import journal_markup  # noqa: E402
 from passage_export import format_reference  # noqa: E402
 import motion  # noqa: E402
 import settings  # noqa: E402
+import styles  # noqa: E402
 
 #: The body's own left margin. Every paragraph tag below has to carry it:
 #: a tag's `left-margin` REPLACES the view's rather than adding to it, so
@@ -66,7 +67,9 @@ def refresh_writing_style():
     The leading is the reading page's own setting: the sheet sat at
     Newsreader's native 1.17 while every reading surface ran at 1.5, and a
     reader who needs looser lines to read needs them to write as well. The
-    measure follows `reading_width` the same way, in `_fit_page`.
+    measure follows `reading_width` the same way, in `_fit_page`. The type
+    grows with the reading size, more gently, and every face is set so its
+    small letters stand as tall as Newsreader's.
     """
     global _WRITING_CSS
     display = Gdk.Display.get_default()
@@ -82,10 +85,14 @@ def refresh_writing_style():
         face = settings.default('writing_font')
     # Noto Serif behind every face: it ships with the app and carries the
     # Cyrillic that Newsreader and EB Garamond lack.
+    family = f"'{face}', 'Noto Serif', serif"
+    body, heading = (styles.writing_pt(em, settings.get('font_size'), family)
+                     for em in (1.05, 1.35))
     _WRITING_CSS.load_from_data((
         f".journal-entry-body, .journal-entry-heading, .writing-note {{ "
-        f"font-family: '{face}', 'Noto Serif', serif; }} "
-        f".journal-entry-body, .writing-note {{ "
+        f"font-family: {family}; }} "
+        f".journal-entry-heading {{ font-size: {heading:.1f}pt; }} "
+        f".journal-entry-body, .writing-note {{ font-size: {body:.1f}pt; "
         f"line-height: {settings.get('line_spacing')}; }}"
     ).encode())
     for editor in list(_LIVE):

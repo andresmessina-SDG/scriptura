@@ -28,6 +28,7 @@ from gi.repository import Adw, Gtk, GLib
 
 import interlinear_data
 import settings
+import styles
 import word_morphology
 import tasks
 from a11y import set_accessible_label
@@ -69,6 +70,8 @@ class InterlinearReader:
         self._build_idle = 0
         self._scroll_idle = 0
         self._scroll_timer = None
+        self._scroll_verse = None    # where a scroll under way is going
+        self._applied_font = None
         self._lines = self._load_line_prefs()
         self._build_widget()
 
@@ -466,6 +469,31 @@ class InterlinearReader:
         pane._current_phrase = (None, None)
         pane._on_word_click(pane, w.strongs)
 
+    def apply_font_size(self, pt):
+        """The words and the lines under them are resized by styles.py. The
+        flow keeps each cell's size, so it has to be told, and the verse at
+        the top of the view is kept there."""
+        applied = (pt, styles.script_scale(pt)) if pt else None
+        if applied is None or applied == self._applied_font:
+            return
+        first = self._applied_font is None
+        self._applied_font = applied
+        if first:
+            return
+        verse = self._scroll_verse if self._scroll_timer else self._top_verse()
+        self._flow.invalidate_sizes()
+        self._scroll_to_verse(verse)
+
+    def _top_verse(self):
+        """The verse whose line is at the top of the view."""
+        top = self._scroll.get_vadjustment().get_value() + 24
+        shown = None
+        for verse, anchor in self._verse_anchors.items():
+            line_y = self._flow.line_top(anchor)
+            if shown is None or (line_y is not None and line_y <= top + 4):
+                shown = verse
+        return shown
+
     def select_verse(self, verse):
         """Verse broadcast from the partner pane — scroll, don't re-render."""
         self._scroll_to_verse(verse)
@@ -490,6 +518,7 @@ class InterlinearReader:
         if not verse:
             return GLib.SOURCE_REMOVE   # nothing to anchor to — don't spin the poll for 4 s
         self._cancel_scroll()
+        self._scroll_verse = verse
         gen = self._scroll_gen
         state = {'last_upper': -1.0, 'ticks': 0, 'on_target': 0}
 

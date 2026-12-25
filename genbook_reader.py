@@ -546,6 +546,7 @@ class GenbookReader:
         # Book links and small text need the same paper-aware contrast as
         # Bible links. Raw markup colours alone miss custom paper themes.
         pane._adopt_theme_ink(dark)
+        pane._adopt_scripts()
         self._displayed_module, self._displayed_entry = module, entry_path
         if pane._search.on_book_render():
             return GLib.SOURCE_REMOVE

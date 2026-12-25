@@ -211,3 +211,22 @@ def test_wordflow_caches_layout_and_unrealize_cleans_children(display):
     reader._on_unrealize()
     assert reader._scroll_timer is None
     assert reader._flow.get_first_child() is None
+
+
+def test_a_new_size_drops_the_kept_cells_and_holds_the_verse(display,
+                                                             monkeypatch):
+    """The flow keeps each cell's size, so without this the words grew into
+    one another; and the verse being read slid away."""
+    from interlinear_view import InterlinearReader
+    r = InterlinearReader()
+    calls = []
+    monkeypatch.setattr(r._flow, 'invalidate_sizes',
+                        lambda: calls.append('sizes'))
+    monkeypatch.setattr(r, '_top_verse', lambda: 16)
+    monkeypatch.setattr(r, '_scroll_to_verse', calls.append)
+    r.apply_font_size(12.5)      # built at this size: nothing to redo
+    assert calls == []
+    r.apply_font_size(20)
+    assert calls == ['sizes', 16]
+    r.apply_font_size(20)        # a change of paper, say
+    assert calls == ['sizes', 16]

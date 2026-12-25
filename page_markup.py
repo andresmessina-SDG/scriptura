@@ -196,6 +196,15 @@ def _script_fonts(markup):
         markup)
 
 
+def scale_scripts(markup, scale):
+    """Set the Greek and Hebrew in `markup` at `scale` of the text's size."""
+    for family in (_GREEK_FONT, _HEBREW_FONT):
+        markup = markup.replace(
+            f'<span font_family="{family}">',
+            f'<span font_family="{family}" size="{scale:.0%}">')
+    return markup
+
+
 def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
                     show_headings=True):
     # Ensure we are working with a string

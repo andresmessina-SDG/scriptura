@@ -11,6 +11,7 @@ high-contrast setting changes.
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 
@@ -18,9 +19,12 @@ import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Gdk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Adw, Gdk, GObject, Gtk
+gi.require_version('PangoCairo', '1.0')
+from gi.repository import Adw, Gdk, GObject, Gtk, Pango, PangoCairo
 
 import inks
+from i18n import current_language
+from page_markup import READING_SERIF_STACK
 
 _log = logging.getLogger('scriptura.styles')
 
@@ -116,6 +120,7 @@ def _apply_high_contrast(display: Gdk.Display,
 
 
 _reading_provider: Gtk.CssProvider | None = None
+_reading_css = ''
 
 #: The reading size the surfaces below were drawn for before they followed
 #: it (settings' default), so they look as before at that size.
@@ -131,40 +136,186 @@ def _ui_font_pt() -> float:
         return 11.0
 
 
+def growth(reading_pt: float) -> float:
+    """How much text the reader consults or writes, rather than reads, grows
+    with the reading size: as the square root, so half again the size gives
+    it a fifth more, and never below what it is at the default."""
+    return float(max(1.0, reading_pt / _BASE_READING_PT) ** 0.5)
+
+
 def chip_pt(reading_pt: float, ui_pt: float) -> float:
-    """Cross-reference chip size for a reading size. Never below the
-    interface size, and above the default it grows as the square root, so
-    twice the text gives 1.41 times the chips, not a giant bar."""
-    return float(ui_pt * max(1.0, reading_pt / _BASE_READING_PT) ** 0.5)
+    """Cross-reference chip size for a reading size."""
+    return ui_pt * growth(reading_pt)
 
 
-def reading_size_css(reading_pt: float, ui_pt: float) -> str:
-    pt = min(max(float(reading_pt), 8.0), 26.0)
+#: The faces the app sets its own words in, as data/style.css names them.
+HOUSE_SERIF = "'Newsreader', 'Noto Serif', serif"
+VOICES_SERIF = "'EB Garamond', 'Newsreader', 'Noto Serif', serif"
+GREEK_SERIF = "'Noto Serif', 'DejaVu Serif', serif"
+
+#: The reader's own face, as the last pane to style itself gave it.
+_reading_family = READING_SERIF_STACK
+
+
+@functools.lru_cache(maxsize=512)
+def _face(family: str, pt: float, letter: str) -> tuple[float, float]:
+    """A face's small-letter height and its natural line, both in ems."""
+    context = PangoCairo.FontMap.get_default().create_context()
+    context.set_round_glyph_positions(False)
+    font = Pango.FontDescription()
+    font.set_family(family.replace("'", ''))
+    # Measured large, so hinting does not round it, but cut for `pt`:
+    # Newsreader's small letters are taller at small sizes.
+    em = 1000 * Pango.SCALE
+    font.set_absolute_size(em)
+    font.set_variations(f'opsz={pt:g}')
+    layout = Pango.Layout.new(context)
+    layout.set_font_description(font)
+    layout.set_text(letter, -1)
+    ink, _logical = layout.get_extents()
+    return ink.height / em, context.get_metrics(font, None).get_height() / em
+
+
+def _small_letter() -> str:
+    """The letter faces are compared by. Newsreader has no Cyrillic, so its
+    pages are in Noto Serif in Russian, and already match."""
+    return '\u0445' if current_language() == 'ru' else 'x'
+
+
+def match_pt(pt: float, face: str, to: str, letter: str = '') -> float:
+    """The size at which `to` looks as large as `face` does at `pt`: the size
+    that makes their small letters the same height."""
+    letter = letter or _small_letter()
+    height = pt * _face(face, round(pt, 1), letter)[0]
+    size = pt
+    for _pass in range(3):      # the cut changes with the size it is set at
+        ems = _face(to, round(size, 1), letter)[0]
+        if not height or not ems:
+            return pt
+        size = height / ems
+    return size
+
+
+def _in_range(reading_pt: float) -> float:
+    """A stored size, held to what the size control offers."""
+    return min(max(float(reading_pt), 8.0), 26.0)
+
+
+def prose_pt(reading_pt: float, letter: str = '') -> float:
+    """The size of the app's own prose beside the reader's Bible. `letter`
+    is 'x' for a text that is English in every language of the app."""
+    return match_pt(_in_range(reading_pt), _reading_family, HOUSE_SERIF, letter)
+
+
+def script_scale(reading_pt: float, face: str = '') -> float:
+    """What Greek and Hebrew are scaled by to match the text around them,
+    in the reader's face unless another is named."""
+    pt = _in_range(reading_pt)
+    return match_pt(pt, face or _reading_family, GREEK_SERIF, 'x') / pt
+
+
+def writing_pt(em: float, reading_pt: float, family: str) -> float:
+    """The size of the reader's own writing, in the face they write in: as
+    large as the house serif at `em` of the interface size, and grown."""
+    return match_pt(em * _ui_font_pt() * growth(_in_range(reading_pt)),
+                    HOUSE_SERIF, family)
+
+
+def reading_size_css(reading_pt: float, ui_pt: float,
+                     leading: float = 1.5) -> str:
+    """The sheet for text outside the reading view, in three kinds. The words
+    of the Bible, to be read, take the reader's face, size and leading. What
+    is consulted beside it grows by `growth`. Labels and controls follow the
+    desktop and are not here."""
+    pt = _in_range(reading_pt)
+    face = _reading_family
+    grown = growth(pt)
     # The note peeks widen with their text, so a line holds as many words
     # at 26pt as at the default. Never narrower than the default's 280px.
     width = round(280 * max(1.0, pt / _BASE_READING_PT))
-    return (f'.peek-reading {{ font-size: {pt:g}pt; }} '
-            f'.peek-reading-box {{ min-width: {width}px; }} '
-            '.crossref-bar button.xref-chip '
-            f'{{ font-size: {chip_pt(pt, ui_pt):.1f}pt; }}')
+
+    def beside(em: float) -> float:
+        """Bible words set to be compared: the reader's face, as large as the
+        house serif was at `em` of the interface size, and grown."""
+        return match_pt(em * ui_pt * grown, HOUSE_SERIF, face)
+
+    word = max(1.432 * ui_pt, pt * script_scale(pt))
+    title = max(1.9 * ui_pt, prose_pt(pt) * 1.15)
+    # 1.53 ems, as this list was set in the house serif.
+    line = 1.53 / (_face(face, round(pt, 1), 'x')[1] or 1.36)
+    rules = [
+        f'.peek-reading {{ font-size: {pt:g}pt; }}',
+        f'.peek-reading.peek-note {{ font-size: {prose_pt(pt):.1f}pt; }}',
+        f'.peek-reading-box {{ min-width: {width}px; }}',
+        '.crossref-bar button.xref-chip '
+        f'{{ font-size: {chip_pt(pt, ui_pt):.1f}pt; }}',
+        '.peek-reading:not(.peek-note), .harmony-text, .stone-verse, '
+        '.creeds-verse, .compare-text, .family-read-verse, .journal-verse '
+        f'{{ font-family: {face}; }}',
+        '.harmony-text, .stone-verse, .creeds-verse '
+        f'{{ font-size: {pt:g}pt; line-height: {leading}; }}',
+        f'.catena-quote {{ font-size: {match_pt(pt, face, VOICES_SERIF, "x"):.1f}pt; }}',
+        f'.compare-text {{ font-size: {beside(1.1):.1f}pt; }}',
+        f'.journal-verse {{ font-size: {beside(1.05):.1f}pt; }}',
+        f'.family-read-verse {{ font-size: {beside(1.05):.1f}pt; '
+        f'line-height: {line:.2f}; }}',
+        f'.creeds-title {{ font-size: {title:.1f}pt; }}',
+        f'.interlinear-word {{ font-size: {word:.1f}pt; }}',
+        f'.interlinear-word-heb {{ font-size: {word * 1.143:.1f}pt; }}',
+        f'.interlinear-ketiv {{ font-size: {word * 0.81:.1f}pt; }}',
+    ]
+    rules += [f'{sel} {{ font-size: {size * grown:.3f}{unit}; }}'
+              for sel, size, unit in _CONSULTED]
+    return '\n'.join(rules)
 
 
-def set_reading_size(reading_pt: float) -> None:
-    """Size the text that sits beside the reading text to the reader's size:
-    the footnote and note peeks' bodies in full (and their width with them),
-    the cross-reference chips by chip_pt. They are not under the pane's own provider (a popover, a
-    window-level bar), so they get one on the display."""
-    global _reading_provider
+#: What is consulted beside the text, at its size for the default reading
+#: size. Each is also in data/style.css, which this sheet overrides.
+_CONSULTED = (
+    ('.definition', 1.0, 'em'),
+    ('.stone-meta', 0.95, 'em'),
+    ('.stone-note', 0.92, 'em'),
+    ('.stone-prov', 0.88, 'em'),
+    ('.harmony-target', 1.05, 'em'),
+    ('.harmony-quote', 1.0, 'em'),
+    ('.creeds-phrase', 1.35, 'em'),
+    ('.creeds-orig', 1.1, 'em'),
+    ('.creeds-body', 1.05, 'em'),
+    ('.creeds-orig-verse', 1.0, 'em'),
+    ('.creeds-link-note', 1.0, 'em'),
+    ('.creeds-old-word', 1.0, 'em'),
+    ('.creeds-coined-note', 0.9, 'em'),
+    ('.family-read-greek', 13.5, 'pt'),
+    ('.family-read-hebrew', 15.75, 'pt'),
+    ('.interlinear-strongs', 0.682, 'rem'),
+    ('.interlinear-translit', 0.75, 'rem'),
+    ('.interlinear-gloss', 0.818, 'rem'),
+    ('.interlinear-editions', 0.648, 'rem'),
+    ('.interlinear-reading', 0.75, 'rem'),
+    ('.interlinear-parse', 0.648, 'rem'),
+    ('.interlinear-vnum', 0.818, 'rem'),
+)
+
+
+def set_reading_text(reading_pt: float, family: str, leading: float) -> None:
+    """Carry the reader's size, face and leading to the text that is not
+    under a pane's own provider: the resource pages, the peeks, the chips,
+    the panels. `family` is a CSS font list."""
+    global _reading_provider, _reading_family, _reading_css
     display = Gdk.Display.get_default()
     if display is None:
         return
+    _reading_family = family
+    css = reading_size_css(reading_pt, _ui_font_pt(), leading)
+    if css == _reading_css:
+        return      # the other pane, or a change of ink
     if _reading_provider is None:
         _reading_provider = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_display(
             display, _reading_provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2)
-    _reading_provider.load_from_data(
-        reading_size_css(reading_pt, _ui_font_pt()).encode())
+    _reading_provider.load_from_string(css)
+    _reading_css = css
 
 
 _paper_provider: Gtk.CssProvider | None = None

@@ -36,7 +36,7 @@ from inks import (
     dropcap_color_hex, paper_inks, theme_ink, valid_paper)
 from module_picker import ModulePicker
 from page_markup import (
-    READING_SERIF_STACK, _html_to_markup, _numeral_features,
+    READING_SERIF_STACK, _GREEK_FONT, _HEBREW_FONT, _html_to_markup, _numeral_features,
     scripture_title_markup)
 
 
@@ -1693,7 +1693,9 @@ class BiblePane(Gtk.Box):
             css += (" textview.bible-view, textview.bible-view text "
                     f"{{ background-color: {surface}; }}")
         self._css_provider.load_from_data(css.encode())
-        styles.set_reading_size(self._font_size)
+        styles.set_reading_text(
+            self._font_size, family_decl, self._line_spacing)
+        self._sync_script_scale()
         styles.set_reading_paper(surface, dark)
         # The muted ink and the link blue are worked out from this paper;
         # carry a new paper onto the spans already drawn. The first call
@@ -1748,7 +1750,7 @@ class BiblePane(Gtk.Box):
         self._update_font_css()
         if 'line_spacing' in kwargs:
             self._sync_dropcap_height()
-        # The card-mode documents scale with the same reading font size;
+        # The card-mode documents scale with the same reading font;
         # only instantiated ones need updating now (lazily built ones apply
         # self._font_size on creation).
         for key, content_mode in self._contents.items():
@@ -2692,6 +2694,7 @@ class BiblePane(Gtk.Box):
         # table.
         self._adopt_theme_ink(dark)
         self._adopt_numerals(self._oldstyle_nums)
+        self._adopt_scripts()
         self._raise_dropcap()
         self._search.apply_highlight()
         # Every verse's body-text spans (created by insert_markup during the
@@ -2853,6 +2856,32 @@ class BiblePane(Gtk.Box):
                 buf.apply_tag(ours, buf.get_iter_at_offset(lo),
                               buf.get_iter_at_offset(hi))
             table.remove(tag)
+
+    #: Greek and Hebrew, scaled to look as large as the reader's face.
+    _SCRIPT_TAG = '_script'
+
+    def _adopt_scripts(self):
+        """Tag the Greek and Hebrew, which the markup sets in faces of their
+        own, so a change of face can rescale them where they stand."""
+        buf = self._buffer
+        table = buf.get_tag_table()
+        ours = table.lookup(self._SCRIPT_TAG) or buf.create_tag(self._SCRIPT_TAG)
+        found = []
+        table.foreach(
+            lambda tag, _data: found.append(tag) if tag.get_property('family')
+            in (_GREEK_FONT, _HEBREW_FONT) else None, None)
+        for tag in found:
+            for lo, hi in self._tag_ranges(tag):
+                buf.apply_tag(ours, buf.get_iter_at_offset(lo),
+                              buf.get_iter_at_offset(hi))
+        self._sync_script_scale()
+
+    def _sync_script_scale(self):
+        # The first font CSS is set from __init__, before there is a buffer.
+        buf = getattr(self, '_buffer', None)
+        tag = buf and buf.get_tag_table().lookup(self._SCRIPT_TAG)
+        if tag:
+            tag.set_property('scale', styles.script_scale(self._font_size))
 
     def _restyle_numerals(self):
         """Switch the figure style on the rendered chapter without rebuilding

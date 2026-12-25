@@ -35,6 +35,7 @@ import archaeology_bridge
 import motion
 from i18n import _, ngettext, N_
 from page_markup import curl_quotes
+import styles
 
 _log = logging.getLogger('scriptura.archaeology')
 
@@ -48,7 +49,7 @@ _TEXT_W = 680    # comfortable reading measure
 #: The labels that are reading text, and follow the reading size; the rest
 #: of the page is chrome.
 _READING = frozenset(('stone-front-body', 'stone-era-intro', 'stone-caption',
-                      'stone-fact', 'stone-quote', 'stone-verse'))
+                      'stone-fact', 'stone-quote'))
 #: Titles keep their rank above the reading text, whatever its size.
 _TITLES = {'stone-front-title': 1.6, 'stone-era-title': 1.35,
            'stone-title': 1.25, 'stone-front-sub': 1.1}
@@ -925,14 +926,17 @@ class ArchaeologyReader:
 
     # ── font scaling ──────────────────────────────────────────────────────────
     def apply_font_size(self, pt):
-        """Set the reading text at the app's reading font size. Called on
-        render and whenever the pane's appearance changes."""
-        if not pt or pt == self._font_pt:
+        """Set the reading text to look as large as the reader's Bible.
+        Called on render and whenever the pane's appearance changes."""
+        if not pt:
+            return
+        pt = styles.prose_pt(pt)
+        if pt == self._font_pt:
             return
         self._font_pt = pt
         scope = f'.{self._scope_class}'
         sel = ', '.join(f'{scope} .{c}' for c in sorted(_READING))
-        rules = [f'{sel} {{ font-size: {pt}pt; }}']
+        rules = [f'{sel} {{ font-size: {pt:.1f}pt; }}']
         rules += [f'{scope} .{c} {{ font-size: {pt * k:.1f}pt; }}'
                   for c, k in _TITLES.items()]
         self._font_provider.load_from_string('\n'.join(rules))

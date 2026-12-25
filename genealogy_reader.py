@@ -33,6 +33,7 @@ import genealogy_bridge as gb            # noqa: E402
 import genealogy_layout as gl            # noqa: E402
 import gtk_utils                         # noqa: E402
 import motion                            # noqa: E402
+import styles                            # noqa: E402
 from genealogy_svg import PALETTE        # noqa: E402
 from i18n import _                       # noqa: E402
 from page_markup import curl_quotes      # noqa: E402
@@ -581,6 +582,7 @@ class GenealogyReader:
         self._toc_rows: list[Gtk.Widget] = []
         self._at = 0
         self._font_pt = 0
+        self._prose_pt = 0.0
         self._build_widget()
 
     @property
@@ -1057,11 +1059,15 @@ class GenealogyReader:
         see `ChartArea._lay_out` — because at this point none of them has
         been allocated yet.
         """
-        if not pt or self._font_pt == pt:
+        if not pt:
+            return
+        prose = styles.prose_pt(pt)
+        if (self._font_pt, self._prose_pt) == (pt, prose):
             return
         self._font_pt = pt
+        self._prose_pt = prose
         self._font_provider.load_from_data(
-            f'.stone-page {{ font-size: {pt}pt; }}'.encode())
+            f'.stone-page {{ font-size: {prose:.1f}pt; }}'.encode())
         for area in self._areas:
             area.set_reading_size(pt)
 

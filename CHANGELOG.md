@@ -10,7 +10,10 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **One paper for every page**: The Creeds, Scripture in Stone, Scripture in Art, Voices of the Church, the Book of Generations, the Bible Family Tree, the Gospel Harmony, the lexicon and the cross-reference tray sit on the paper you read on, where they stood on grey. A custom paper too close to the text's colour for small print keeps those pages on the default one.
 - **A quieter header**: its buttons are 34 px, as they were meant to be, where they drew 42, and the pages gain the 6 px. A reading tool that is off now looks lighter than one that is on.
 - **Less bold**: cross-reference chips are in medium weight and the study menu's rows in regular.
-- **Compare sets its verses in the reading face**, as the verse peeks do.
+- **Text beside the Bible looks as large as the Bible**: Scripture in Stone, the Book of Generations, The Creeds, Voices of the Church, footnotes and your notes are sized by the height of their letters, in whatever font you read in. At the same point size they stood up to a sixth smaller.
+- **Bible words take your font everywhere**: the Gospel Harmony, Compare, the Bible Family Tree's Read view, the verses in The Creeds and Scripture in Stone, and the verse shown from a Strong's entry use the font you chose. The Harmony, The Creeds and Scripture in Stone take its size and line spacing too.
+- **What you look up or write grows with the reading size**, more gently: definitions, the interlinear, Compare, the Read view, captions in Scripture in Stone, the journal, sermons and notes. They stayed at one size. The interlinear keeps its place as it grows, and its Greek and Hebrew are never smaller than the Bible beside them.
+- **Writing fonts are evened out**, so changing the font no longer changes how large your writing looks.
 - **Icons that say what they mean**: module details have an ⓘ where they had a light bulb, Share an arrow leaving a tray, and importing a module an open folder. Bookmarks use a ribbon throughout, with a bin to remove one. Annotations is a highlighter, tags look like tags, and the Scripture in Stone amphora has its handles.
 - **Resource pages open alike**: Scripture in Art has the round page switch the others have, on one line with the verse; the first row stands at one height on every page, and the Book of Generations sets its titles in the serif.
 - **Tags offered in a note are your own**, the most used first. They were web search phrases, so John 3:16 offered "feng shui". The OpenBible Topics download that held them is gone.
@@ -22,6 +25,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ### Fixed
 - **Verse numbers that open a paragraph line up** with the edge of the text. Each stood 5 to 10 px in, by a different amount once justified.
+- **Greek and Hebrew match the text around them**. Beside EB Garamond they stood about a quarter too tall.
 - **Headings that wrap are not stretched** when the text is justified.
 - **Every button in a page's toolbar fits** at any width; below 424 px the last was cut off. The "…" button now comes last, so the others stay in place from one Bible to the next.
 - **A page's header comes back when you scroll up**: after a quick turn, or when the turn ended at the top of the chapter, it could stay hidden until you went down and up again.

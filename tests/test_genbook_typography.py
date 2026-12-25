@@ -55,6 +55,7 @@ def test_summary_links_and_body_alignment_survive_the_page_layout():
                                    '_ink_muted': '#334455', '_ink_link': '#112233'}
     pane._tag_ranges = lambda tag: BiblePane._tag_ranges(pane, tag)
     pane._adopt_theme_ink = lambda dark: BiblePane._adopt_theme_ink(pane, dark)
+    pane._adopt_scripts = lambda: None
     pane._insert_ref_segment = lambda *args: BiblePane._insert_ref_segment(pane, *args)
     reader = GenbookReader(pane, _html_to_markup)
     reader._display([('/Chapter III', 'Chapter III', 0)], '/Chapter III',
