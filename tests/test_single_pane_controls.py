@@ -53,7 +53,7 @@ def test_a_pane_that_never_follows_navigation_has_no_lock():
 def test_single_pane_hides_the_swap_and_tells_both_panes():
     told = []
     fake = types.SimpleNamespace(
-        _swap_btn=_Toggle(), _header_narrow=False,
+        _swap_btn=_Toggle(), _header_narrow=False, _panes_narrow=False,
         pane1=types.SimpleNamespace(set_alone=lambda a: told.append(a)),
         pane2=types.SimpleNamespace(set_alone=lambda a: told.append(a)))
     window.BibleWindow._show_split_controls(fake, False)
@@ -61,3 +61,8 @@ def test_single_pane_hides_the_swap_and_tells_both_panes():
     told.clear()
     window.BibleWindow._show_split_controls(fake, True)
     assert fake._swap_btn.visible is True and told == [False, False]
+    # Too narrow for two pages: each is alone, whatever the split choice.
+    told.clear()
+    fake._panes_narrow = True
+    window.BibleWindow._show_split_controls(fake, True)
+    assert told == [True, True]

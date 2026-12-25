@@ -135,7 +135,7 @@ window {
    with the .menu-split block further down (same two-layer trick). */
 
 .search-panel {
-    background-color: @window_bg_color;
+    background-color: @view_bg_color;
     border-top: 1px solid alpha(@borders, 0.6);
     border-left: 1px solid alpha(@borders, 0.6);
     border-bottom: 1px solid alpha(@borders, 0.6);
@@ -427,11 +427,12 @@ button.chart-bar { min-height: 0; padding: 3px 4px; }  /* 3px vertical clears th
 .bookmark-row:focus-within .bookmark-del { opacity: 1; }
 
 /* ── Cross-reference bar — soft tray of slim outline chips ───────────────── */
-/* The bar reads as a calm tray attached to the reading page: a faint surface
-   tint, no hard separator rule. Rounded top corners (flush bottom/sides) mirror
+/* The bar reads as a calm tray attached to the reading page: that page's paper
+   under a faint tint, no hard separator rule. Rounded top corners (flush
+   bottom/sides) mirror
    the reading pages — rounded toward the content, flush to the docked edge. */
 .crossref-bar {
-    background-color: alpha(@window_fg_color, 0.05);
+    background-color: mix(@reading_paper, @window_fg_color, 0.04);
     border-top-left-radius: 14px;
     border-top-right-radius: 14px;
 }
@@ -445,6 +446,9 @@ button.xref-chip {
     border-radius: 999px;
     padding: 2px 12px;
     min-height: 0;
+    /* Adwaita bolds every button label, which set the tray louder than the
+       passage title in the header. */
+    font-weight: 500;
 }
 button.xref-chip:hover  { background-color: alpha(@window_fg_color, 0.06); }
 button.xref-chip:active { background-color: alpha(@window_fg_color, 0.10); }
@@ -457,7 +461,16 @@ button.crossref-set-button {
     margin-left: -6px;
 }
 
-/* ── Right-click study menu — highlight color buttons ────────────────── */
+.crossref-caption {
+    opacity: 0.75;
+}
+
+/* ── Right-click study menu ──────────────────────────────────────────── */
+
+/* Regular, like the rows of the module picker and the book list. */
+button.study-row {
+    font-weight: normal;
+}
 
 button.hl-yellow { background-color: #f5e6a3; color: #000; }
 button.hl-green  { background-color: #c4dfb9; color: #000; }
@@ -470,6 +483,12 @@ button.hl-orange { background-color: #f0c894; color: #000; }
 .compare-list > row { border-bottom: 1px solid alpha(@borders, 0.3); }
 .compare-list > row:last-child { border-bottom: none; }
 .compare-version { font-weight: bold; }
+/* Scripture, so the reading face, as in the peeks (.fnote-body). */
+.compare-text {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
+    font-size: 1.1em;
+}
 
 /* Book/chapter/verse picker — the current cell is a clean filled-accent pill
    (iOS-calendar 'today' look), not a loud suggested-action button; the
@@ -911,10 +930,11 @@ headerbar.today-leaving windowcontrols > button > image {
                 border-bottom-color 200ms ease-out, opacity 200ms ease-out;
 }
 
+/* Sizes here leave out the padding: 26 and 4 on each side draw 34. */
 button.header-action,
 menubutton.header-action > button {
-    min-width: 34px;
-    min-height: 34px;
+    min-width: 26px;
+    min-height: 26px;
     padding: 4px;
 }
 
@@ -924,7 +944,7 @@ menubutton.header-action > button:not(:hover):not(:checked) {
 }
 
 menubutton.reference-title-button > button {
-    min-height: 34px;
+    min-height: 26px;
     padding: 4px 12px;
     font-weight: 700;
 }
@@ -935,8 +955,14 @@ menubutton.reference-title-button > button:not(:hover):not(:checked) {
 }
 
 button.scriptura-lex-toggle {
-    min-height: 34px;
+    min-height: 26px;
     padding: 4px 8px;
+}
+
+/* Letters are heavier than line icons, so at full ink a tool that was off
+ * was the darkest mark in the header. */
+button.scriptura-lex-toggle:not(:hover):not(:checked) {
+    color: alpha(@window_fg_color, 0.72);
 }
 
 /* Pango centres a label on its glyph ADVANCES; the italic f's right side
@@ -1075,6 +1101,13 @@ menubutton.pane-action > button {
     box-shadow: none;
 }
 
+/* Two pages at 681 px, or one at 360, leave the row about 330 px for every
+ * button and the headphones. 24 px each, the least target. */
+.narrow button.pane-action {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
 menubutton.pane-module-button > button {
     padding-left: 8px;
     padding-right: 8px;
@@ -1125,13 +1158,20 @@ paned.main-split > separator {
     min-height: 44px;
 }
 
-/* Each pane's reading area as a distinct floating "page" card — gentle surface,
- * all four corners rounded, lifted off the bottom edge so the window-bg gutter
+/* Messages over the reading. window._add_toast lifts them clear of a pill. */
+.over-reading toast {
+    margin-bottom: 24px;    /* Adwaita's own */
+}
+
+/* Each pane's reading area as a distinct floating "page" card. It is on the
+ * reader's paper, which the pages that are not a text view show through to
+ * (The Creeds, Scripture in Stone, the lexicon); styles.set_reading_paper
+ * names @reading_paper. All four corners are rounded, and it is lifted off the bottom edge so the window-bg gutter
  * wraps it on every side (left/right gutters come from the 8px split inset).
  * window.py sets overflow:hidden on the paned so the scroll/lexicon clip to the
  * rounded corners. */
 .reading-page {
-    background-color: alpha(@window_fg_color, 0.05);
+    background-color: @reading_paper;
     border-radius: 16px;
     margin: 6px 0 8px 0;
     border: 1px solid alpha(@window_fg_color, 0.08);
@@ -1623,6 +1663,12 @@ label.custom-preview {
     font-size: 1.15em;
     min-width: 150px;
 }
+/* Small enough that its row stands no taller than the other switches'. */
+button.dropcap-swatch {
+    min-height: 20px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
 box.mini-swatch {
     border-radius: 999px;
     border: 1px solid alpha(@window_fg_color, 0.3);
@@ -1646,7 +1692,7 @@ box.mini-swatch {
     font-size: 0.8em;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: alpha(@window_fg_color, 0.5);
+    color: alpha(@window_fg_color, 0.72);
 }
 
 /* ── Bible reading column ────────────────────────────────────────────── */
@@ -1688,6 +1734,7 @@ box.mini-swatch {
 
 /* Soft top hairline from the reading area. */
 .lex-panel {
+    background-color: alpha(@window_fg_color, 0.025);
     border-top: 1px solid alpha(@borders, 0.3);
 }
 /* Flat header (no fill/rule), grouped by whitespace like the search panel and
@@ -1744,10 +1791,8 @@ box.mini-swatch {
     border: none;
     padding: 1px 2px;
     color: #a9744f;
-    opacity: 0.85;
 }
 .ws-scope button.ws-freq:hover {
-    opacity: 1;
     background: none;
     text-decoration: underline;
 }
@@ -3081,7 +3126,7 @@ button.creeds-line.lit {
 .creeds-num {
     font-size: 0.75em;
     font-weight: 600;
-    opacity: 0.5;
+    opacity: 0.72;
     margin-top: 0.5em;
 }
 .creeds-text {
@@ -3119,7 +3164,7 @@ button.creeds-book {
 }
 .creeds-count {
     font-size: 0.85em;
-    opacity: 0.6;
+    opacity: 0.9;    /* inside .creeds-book's 0.8, so 0.72 in all */
 }
 .creeds-side {
     border-left: 1px solid alpha(@borders, 0.5);

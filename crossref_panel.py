@@ -54,7 +54,7 @@ class CrossRefPanel(Gtk.Box):
         # small list of the sets this install has. With one set there is
         # nothing to choose, and it reads as a plain caption again.
         self._title = Gtk.Label(xalign=0)
-        self._title.add_css_class('dim-label')
+        self._title.add_css_class('crossref-caption')
         self._title.add_css_class('caption')
         self._chevron = Gtk.Image.new_from_icon_name('scriptura-pan-down-symbolic')
         self._chevron.add_css_class('dim-label')

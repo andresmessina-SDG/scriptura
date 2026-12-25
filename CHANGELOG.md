@@ -6,7 +6,21 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+### Changed
+- **One paper for every page**: The Creeds, Scripture in Stone, Scripture in Art, Voices of the Church, the Book of Generations, the Bible Family Tree, the Gospel Harmony, the lexicon and the cross-reference tray sit on the paper you read on, where they stood on grey. A custom paper too close to the text's colour for small print keeps those pages on the default one.
+- **A quieter header**: its buttons are 34 px, as they were meant to be, where they drew 42, and the pages gain the 6 px. A reading tool that is off now looks lighter than one that is on.
+- **Less bold**: cross-reference chips are in medium weight and the study menu's rows in regular.
+- **Compare sets its verses in the reading face**, as the verse peeks do.
+
 ### Fixed
+- **Verse numbers that open a paragraph line up** with the edge of the text. Each stood 5 to 10 px in, by a different amount once justified.
+- **Headings that wrap are not stretched** when the text is justified.
+- **Every button in a page's toolbar fits** at any width; below 424 px the last was cut off. The "…" button now comes last, so the others stay in place from one Bible to the next.
+- **Messages no longer cover the listening controls**: they appear above them.
+- **Verse numbers in Matthew Henry**: some 1,700 stood full size in the passage printed before his notes, and are now small and raised like the rest.
+- **Strong's entries open flush**: most had lines starting with a stray space.
+- **Search looks like the menu**: the same white, and one margin down its side. The Appearance sliders start and end together.
+- **Small labels are darker in light mode**: the counts and line numbers in The Creeds, the menu's Reading Plan, and the tray's caption.
 - **Commentaries are set as paragraphs**: the blank gap under each verse heading is gone, paragraphs open flush, and half a line parts them, as in Bibles and books. A section heading sits on the paragraph it titles. Stray spaces before punctuation ("the Lord .") are closed, sentences the module runs together ("to death.2. But") are parted, and table cells no longer join. "Verse 1" above each note now follows the interface language.
 - **Letters and line ends in some commentaries**: the Dutch Kanttekeningen, Robertson's Word Pictures, the Treasury of David and Luther show their accented letters, quote marks and dashes ("Israël") where a box stood. The Fourfold Gospel no longer breaks its lines in the middle of a sentence.
 - **References in six more commentaries open the passage**: in Barnes, the Treasury of Scripture Knowledge, the Dutch Kanttekeningen, the People's New Testament, the Geneva notes and the Family Bible Notes a verse reference was plain text. Each is now a link, as in the others.

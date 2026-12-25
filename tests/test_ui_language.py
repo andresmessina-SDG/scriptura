@@ -154,6 +154,7 @@ def _pick(language_in_effect, chosen, monkeypatch):
 
     win = window.BibleWindow.__new__(window.BibleWindow)
     win._toast_overlay = _Overlay()
+    win._add_toast = win._toast_overlay.add_toast
     window.BibleWindow._on_language_selected(
         win, codes, langs, _Drop(codes.index(chosen)))
     return written, win._toast_overlay.toasts

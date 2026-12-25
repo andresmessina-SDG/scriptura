@@ -322,8 +322,8 @@ class SearchPanel(Gtk.Box):
         # ── Results list ──────────────────────────────────────────────────────
         self._results_scroll = Gtk.ScrolledWindow(vexpand=True)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        outer.set_margin_start(8)
-        outer.set_margin_end(8)
+        outer.set_margin_start(12)
+        outer.set_margin_end(12)
         outer.set_margin_top(8)
         outer.set_margin_bottom(8)
 

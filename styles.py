@@ -20,6 +20,8 @@ gi.require_version('Gdk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Adw, Gdk, GObject, Gtk
 
+import inks
+
 _log = logging.getLogger('scriptura.styles')
 
 _DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
@@ -163,3 +165,30 @@ def set_reading_size(reading_pt: float) -> None:
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2)
     _reading_provider.load_from_data(
         reading_size_css(reading_pt, _ui_font_pt()).encode())
+
+
+_paper_provider: Gtk.CssProvider | None = None
+_paper_css = ''
+
+
+def set_reading_paper(paper: str | None, dark: bool) -> None:
+    """Name the reader's paper `@reading_paper` for the pages that are not a
+    text view, so they match the Bible beside them. None is the dark theme's
+    own page. A paper the desktop's ink cannot be read on gives way to the
+    default one."""
+    global _paper_provider, _paper_css
+    display = Gdk.Display.get_default()
+    if display is None:
+        return
+    if paper is None or not inks.takes_desktop_ink(paper, dark):
+        paper = '@view_bg_color' if dark else '#f7f4ee'
+    css = f'@define-color reading_paper {paper};'
+    if css == _paper_css:
+        return
+    if _paper_provider is None:
+        _paper_provider = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(
+            display, _paper_provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2)
+    _paper_provider.load_from_string(css)
+    _paper_css = css

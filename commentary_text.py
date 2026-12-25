@@ -194,6 +194,39 @@ def _plain_breaks(source: str) -> str:
     return ''.join(out)
 
 
+_SUPER = re.compile(r'<hi\s[^>]*type="super"[^>]*>\s*(\d{1,3})\s*</hi>')
+#: What follows a 1, 2 or 3 that belongs to a book's name: "1 Tim. ii. 5".
+_NUMBERED_BOOK = (r'(?!Sam|Ki|Chr|Cor|Thes|Tim|Pet|Jo?h?n|Esd|Mac|[A-Z]\w?\.)')
+
+
+def _raise_numbers(source: str) -> str:
+    """Raise the verse numbers a module left plain among raised ones. Matthew
+    Henry prints the passage before his notes, "<hi>5</hi> Jesus answered ...
+    6 That which is born", and about one number in twenty has no tag."""
+    raised = [(m.end(), int(m.group(1)), m.start())
+              for m in _SUPER.finditer(source)]
+    if not raised:
+        return source
+    # The passage runs on past its last raised number to the paragraph's end.
+    last, n, _at = raised[-1]
+    close = _ANY_BREAK.search(source, last)
+    raised.append((0, n + 200, close.start() if close else last))
+    at: list[tuple[int, int]] = []
+    for (start, n, _at), (_end, after, stop) in zip(raised, raised[1:]):
+        for n in range(n + 1, after):
+            book = _NUMBERED_BOOK if n < 4 else ''
+            m = re.compile(rf'(?<=[ >]){n}(?= {book}[A-Z])').search(
+                source, start, stop)
+            if m is None:
+                break
+            at.append(m.span())
+            start = m.end()
+    for start, end in reversed(at):
+        source = (f'{source[:start]}<hi type="super">{source[start:end]}</hi>'
+                  f'{source[end:]}')
+    return source
+
+
 def typeset(source: str, lang: str = '', headings: bool = True,
             place: tuple[str, int] | None = None) -> Note:
     """Read one note, on a verse of `place` (book, chapter). Lines are joined
@@ -212,6 +245,7 @@ def typeset(source: str, lang: str = '', headings: bool = True,
         source = _plain_breaks(source)
     # After the breaks: the codes count in the width a line was wrapped at.
     source = sword_bridge.codes_to_tags(source)
+    source = _raise_numbers(source)
     if place:
         source = crossref_sources.mend_links(source, place)
 

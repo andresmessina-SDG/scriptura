@@ -52,10 +52,16 @@ class AppearancePageMixin:
         card.set_margin_top(6)
         card.set_margin_bottom(8)
 
+        # The sliders share both ends: one width for the names on their left,
+        # one for the values on their right.
+        names = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
+        self._values = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
+
         def _row(label_text):
             r = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             lbl = Gtk.Label(label=label_text, xalign=0)
             lbl.set_size_request(64, -1)
+            names.add_widget(lbl)
             r.append(lbl)
             return r
 
@@ -169,7 +175,7 @@ class AppearancePageMixin:
         self._size_scale.set_value(settings.get('font_size'))
         self._size_val_lbl = Gtk.Label(
             label=f'{settings.get("font_size"):.0f}pt')
-        self._size_val_lbl.set_size_request(36, -1)
+        self._value_column(self._size_val_lbl)
         self._size_scale_handler = self._size_scale.connect(
             'value-changed', self._on_appear_size)
         size_row.append(self._size_scale)
@@ -186,7 +192,7 @@ class AppearancePageMixin:
         self._spacing_scale.set_value(settings.get('line_spacing'))
         self._spacing_val_lbl = Gtk.Label(
             label=f'{settings.get("line_spacing"):.1f}×')
-        self._spacing_val_lbl.set_size_request(36, -1)
+        self._value_column(self._spacing_val_lbl)
         self._spacing_scale.connect('value-changed', self._on_appear_spacing)
         spacing_row.append(self._spacing_scale)
         spacing_row.append(self._spacing_val_lbl)
@@ -202,7 +208,7 @@ class AppearancePageMixin:
         _cur_w = int(settings.get('reading_width') or 540)
         self._width_scale.set_value(_cur_w)
         self._width_val_lbl = Gtk.Label(label=f'{_cur_w}px')
-        self._width_val_lbl.set_size_request(48, -1)
+        self._value_column(self._width_val_lbl)
         self._width_scale.connect('value-changed', self._on_appear_width)
         width_row.append(self._width_scale)
         width_row.append(self._width_val_lbl)
@@ -226,6 +232,13 @@ class AppearancePageMixin:
         card.append(Gtk.Separator())
         card.append(self._build_type_switches())
         return card
+
+    def _value_column(self, label):
+        """Put a slider's value in the column they share. 52 holds the widest
+        number, so a slider keeps its length as its value changes."""
+        label.set_size_request(52, -1)
+        label.set_xalign(1)
+        self._values.add_widget(label)
 
     def _build_type_switches(self):
         # ── The switches that change how the letters look ─────────────────
@@ -252,7 +265,7 @@ class AppearancePageMixin:
         self._letter_scale.set_value(_cur_tracking)
         self._letter_val_lbl = Gtk.Label(
             label=self._tracking_label(_cur_tracking))
-        self._letter_val_lbl.set_size_request(52, -1)
+        self._value_column(self._letter_val_lbl)
         self._letter_scale.connect('value-changed',
                                    self._on_appear_letter_spacing)
         letter_row.append(self._letter_scale)
@@ -306,6 +319,7 @@ class AppearancePageMixin:
         # default; popover offers gold / custom), shown only while active.
         self._dropcap_swatch = Gtk.Button()
         self._dropcap_swatch.add_css_class('flat')
+        self._dropcap_swatch.add_css_class('dropcap-swatch')
         self._dropcap_swatch.set_valign(Gtk.Align.CENTER)
         self._dropcap_swatch.set_tooltip_text(_('Drop cap colour'))
         set_accessible_label(self._dropcap_swatch, _('Drop cap colour'))

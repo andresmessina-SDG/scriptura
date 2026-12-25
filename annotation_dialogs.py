@@ -142,6 +142,7 @@ def _menu_row(icon_name, label, submenu=False):
     """
     btn = Gtk.Button()
     btn.add_css_class('flat')
+    btn.add_css_class('study-row')
     set_role(btn, Gtk.AccessibleRole.MENU_ITEM)
     content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=_GUTTER)
     image = Gtk.Image.new_from_icon_name(icon_name)
@@ -842,6 +843,7 @@ def compare_translations(pane, verse, popover=None):
                 set_accessible_description(row, words)
             tl = Gtk.Label(label=text, xalign=0, wrap=True)
             tl.set_max_width_chars(52)
+            tl.add_css_class('compare-text')
             rb.append(head)
             rb.append(tl)
             row.set_child(rb)
