@@ -67,12 +67,13 @@ _FN_TOKEN_RE = re.compile(r'\[\[FN_(\d+)\]\]')
 # words (all 2,970 of them, measured); the KJV2006 eBible text keeps a bare ¶
 # there instead. Most other modules close a paragraph at the end of its last
 # verse, `<div eID="…" type="x-p"/>` (ASV, BSB, LEB, Platense, Vulgate,
-# Synodal) or `type="paragraph"` (SBLGNT, Synodal LIO), so the NEXT verse
-# opens one. A break inside a verse is already a blank line (_html_to_markup).
+# Synodal) or `type="paragraph"` (SBLGNT, Synodal LIO) or GBF's `<CM>`
+# (Young's), so the NEXT verse opens one. A break inside a verse is already a
+# blank line (_html_to_markup).
 _PARA_OPEN_RE = re.compile(
     r'^\s*(?:<[^>]+>\s*)*?(?:<milestone\b[^>]*\btype="x-p"[^>]*/>|¶)')
 _PARA_END_RE = re.compile(
-    r'<div\b(?=[^>]*\beID=)(?=[^>]*\btype="(?:x-p|paragraph)")[^>]*/>'
+    r'(?:<CM>|<div\b(?=[^>]*\beID=)(?=[^>]*\btype="(?:x-p|paragraph)")[^>]*/>)'
     r'(?:\s*<[^>]+>)*\s*$')
 
 
