@@ -434,7 +434,7 @@ def build_study_menu(pane, verses, x, y, anchor=None):
     main.append(entry)
 
     share_page = _submenu_page(stack, 'share', _('Share'),
-                               'scriptura-document-save-symbolic')
+                               'scriptura-send-to-symbolic')
     export = _menu_row('scriptura-document-save-symbolic',
                        _('Export passage…'))
     export.connect('clicked', lambda b: export_dialog.export_passage(
@@ -456,7 +456,7 @@ def build_study_menu(pane, verses, x, y, anchor=None):
         pane, verses, popover))
     share_page.append(printing)
     main.append(_opens(stack, 'share')(_menu_row(
-        'scriptura-document-save-symbolic', _('Share'), submenu=True)))
+        'scriptura-send-to-symbolic', _('Share'), submenu=True)))
 
     if single:
         compare = _menu_row('scriptura-view-dual-symbolic',

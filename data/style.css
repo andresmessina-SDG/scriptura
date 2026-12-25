@@ -417,7 +417,7 @@ button.chart-bar { min-height: 0; padding: 3px 4px; }  /* 3px vertical clears th
    24px hit floor (rows measured 26px); the label/bar/count ink is unchanged. */
 
 /* ── Recent / Bookmark popovers — flat sibling list rows ─────────────── */
-/* Bookmarks' Add row: flat, accent-tinted (label + symbolic star), not a
+/* Bookmarks' Add row: flat, accent-tinted (label + ribbon), not a
    loud suggested-action pill. */
 .bookmark-add { color: @accent_color; font-weight: bold; }
 /* Per-row delete hides until the row is hovered or keyboard-focused; it keeps

@@ -572,7 +572,7 @@ class ImageryReader:
         self._stack.add_titled_with_icon(
             self._art_scroll, 'art', _('Art'), 'scriptura-image-x-generic-symbolic')
         self._stack.add_titled_with_icon(
-            self._where_scroll, 'where', _('Where'), 'scriptura-find-location-symbolic')
+            self._where_scroll, 'where', _('Where'), 'scriptura-mark-location-symbolic')
 
     def _scrolling_list(self):
         scroll = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
@@ -711,7 +711,7 @@ class ImageryReader:
     def _build_where(self, maps, places):
         if not maps and not places:
             self._where_box.append(self._status(
-                'scriptura-find-location-symbolic', _('No places mapped for this verse'),
+                'scriptura-mark-location-symbolic', _('No places mapped for this verse'),
                 _('Not every verse names a place. The Art tab may still have an '
                   'illustration.')))
             return

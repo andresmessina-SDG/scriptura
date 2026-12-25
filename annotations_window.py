@@ -626,7 +626,7 @@ class TagManagerWindow(Adw.Window):
             counts[tag] = counts.get(tag, 0) + n
         if not counts:
             empty = compact_empty_state(
-                icon_name='scriptura-view-list-bullet-symbolic',
+                icon_name='scriptura-tag-symbolic',
                 title=_('No tags yet'),
                 description=_('Tag an annotation or a journal entry to see it here.'),
             )

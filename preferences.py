@@ -116,7 +116,7 @@ def _language_row(win, dialog):
 
 def _reading_aids_page(win):
     page = Adw.PreferencesPage(
-        title=_('Reading Aids'), icon_name='scriptura-tips-symbolic')
+        title=_('Reading Aids'), icon_name='scriptura-view-reveal-symbolic')
 
     def per_pane(setter_name):
         def apply(on):
