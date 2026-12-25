@@ -245,7 +245,12 @@ _ROMAN_TEXT = re.compile(
 # A number after a full stop opens a new point: "Mt 5:28. 2. She took".
 _NEW_POINT = re.compile(r'\s*\.[\s.]*$')
 _VERSE_AFTER = re.compile(r'[:.]\s*\d')
-_NAME_THEN_VERSE = re.compile(r'([A-Z][a-z]+)\.\s\d+$')
+_NAME_THEN_VERSE = re.compile(r'([A-Z][a-z]+)\.\s+\d+$')
+# Two forms the programs misread: "Joh 5:20f." (Robertson) opened
+# some whole chapter, and in the Treasury of David "So" and "Es", the Song of
+# Solomon and Esther, opened Zephaniah and Isaiah.
+_ARABIC_TEXT = re.compile(
+    r'((?:[1-3]\s?)?[A-Z][a-z]+)\.?\s+(\d+):\s*(\d+)(ff?\b)?')
 _ROMAN = {'i': 1, 'v': 5, 'x': 10, 'l': 50, 'c': 100}
 
 
@@ -265,6 +270,8 @@ def mend_links(source: str, place: tuple[str, int]) -> str:
     """A note on `place` (book, chapter) with each link that opens another
     passage than the one it prints put right, or taken out where the words
     are no reference."""
+    if place[0] not in _OSIS_OF:
+        return source
     links = [(m, sword_bridge.parse_osis_ref(link_target(m[2])))
              for m in _LINK.finditer(source)]
     # A note whose "v. 5" links mostly leave its chapter had the wrong one to
@@ -296,10 +303,15 @@ def mend_links(source: str, place: tuple[str, int]) -> str:
             stays = not astray or target[:2] in named or target[1] == 5
             printed = (*(target[:2] if stays else place), int(verse[1]))
         elif bare:
-            if last and between.strip() == ',':
+            if last and between.strip() in (',', '.,'):
                 printed = (*last, int(bare[1]))
             else:
                 last = None
+        elif (arabic := _ARABIC_TEXT.match(text)) and (
+                arabic[4] or arabic[1] in ('So', 'Es')):
+            book = _printed_book(arabic[1])
+            if book:
+                printed = (book, int(arabic[2]), int(arabic[3]))
         elif roman := _ROMAN_TEXT.match(text):
             book = _printed_book(roman[1]) if roman[1] else target[0]
             chapter = _roman(roman[2])

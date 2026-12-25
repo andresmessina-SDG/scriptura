@@ -332,6 +332,8 @@ def test_a_link_opens_the_passage_it_prints():
 def test_a_name_and_the_next_verses_number_are_no_reference():
     assert not opened('the other put he in ', ('Dan.30', 'Dan. 30'),
                       ' And this thing', place=('1 Kings', 12))
+    assert not opened('the other put he in ', ('Dan.30', 'Dan. \xa0 30'),
+                      ' And this thing', place=('1 Kings', 12))
     assert not opened('the ten were displeased with James and ',
                       ('John.42', 'John. 42'), ' But Jesus',
                       place=('Mark', 10))
@@ -340,3 +342,19 @@ def test_a_name_and_the_next_verses_number_are_no_reference():
     # The number of a new point.
     assert opened(('Matt.5.28', 'Mt 5:28'), '. ', ('2Cor.5.2', '2'),
                   '. She took.', place=('Genesis', 3)) == ['Matt.5.28']
+
+
+def test_a_reference_the_program_always_misread_opens_what_it_prints():
+    # Robertson; then the Treasury of David.
+    assert opened(('Deut.23.1-Deut.23.25', 'De 22:23f'), '., ',
+                  ('Mark.5.1-Mark.5.43', '28'),
+                  place=('Matthew', 1)) == ['Deut.22.23', 'Deut.22.28']
+    assert opened(('Zeph.2.3', 'So 2:3'), '; ', ('Isa.1.7', 'Es 1:7'),
+                  place=('Psalms', 42)) == ['Song.2.3', 'Esth.1.7']
+    # "Jud" is Jude here, as the module says.
+    assert opened(('Jude.1.7', 'Jud 1:7'),
+                  place=('Genesis', 6)) == ['Jude.1.7']
+
+
+def test_a_note_on_the_apocrypha_keeps_its_links():
+    assert opened(('Ps.6.1', 'v. 1'), place=('Tobit', 1)) == ['Ps.6.1']
