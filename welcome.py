@@ -64,7 +64,6 @@ _DICTIONARY = 'dictionary'
 _LEXICON = 'lexicon'
 _NOTES = 'notes'
 _XREF = 'cross-references'
-_TOPICS = 'topics'
 #: Today's neutral card reads it: a day's portion of Scripture for every
 #: reader, whatever their tradition.
 _DEVOTIONAL = 'devotional'
@@ -155,7 +154,6 @@ _CATALOGUE: dict[str, dict[str, dict[str, Any]]] = {
                 ('sword',    'StrongsGreek',  "Strong's Greek Lexicon", _LEXICON),
                 ('opendata', 'dodson',        'Dodson Greek Lexicon', _LEXICON),
                 ('opendata', 'cross_references', 'OpenBible Cross-References', _XREF),
-                ('opendata', 'topics',        'OpenBible Topics', _TOPICS),
                 ('sword',    'TSK',           'Treasury of Scripture Knowledge', _XREF),
                 ('sword',    'Daily',         'Daily Light on the Daily Path', _DEVOTIONAL),
             ],
@@ -308,7 +306,6 @@ _SIZES = {
     ('ebible', 'spavbl'): 2_695_311,
     ('opendata', 'cross_references'): 1_983_158,
     ('opendata', 'dodson'): 539_071,
-    ('opendata', 'topics'): 418_478,
     ('sword', 'ASV'): 3_285_762,
     ('sword', 'BSB'): 8_171_648,
     ('sword', 'Daily'): 312_408,
@@ -601,18 +598,19 @@ class WelcomeWindow(Adw.ApplicationWindow):
         # The badge says why this card holds the focus: the desktop already
         # answered this question, and the reader is being shown the answer
         # rather than asked to find it. In its own language, like the name.
+        # Beside the name, so the names stand level; under it if it must.
+        head = Adw.WrapBox(child_spacing=8, line_spacing=4)
+        label = Gtk.Label(label=name)
+        label.add_css_class('title-2')
+        label.set_xalign(0)
+        head.append(label)
         if code == self._language:
             gt, _ngt = i18n.translator_for(code)
             badge = Gtk.Label(label=gt('Detected'))
             badge.add_css_class('welcome-badge')
-            badge.set_halign(Gtk.Align.START)
-            badge.set_margin_bottom(2)
-            box.append(badge)
-
-        label = Gtk.Label(label=name)
-        label.add_css_class('title-2')
-        label.set_xalign(0)
-        box.append(label)
+            badge.set_valign(Gtk.Align.CENTER)
+            head.append(badge)
+        box.append(head)
 
         summary = language_summary(code)
         if summary:

@@ -25,7 +25,7 @@ from typing import Any
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Gtk, Adw, Gdk, GLib
+from gi.repository import Gtk, Adw, Gdk, GLib, Pango
 
 # librsvg for pixel-crisp SVG zoom (the generated maps); optional — without
 # it SVGs zoom like rasters, scaled from their natural-size decode.
@@ -555,16 +555,22 @@ class ImageryReader:
     def _build_widget(self):
         self._root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 
-        self._header = Gtk.Label(xalign=0, wrap=True)
+        self._header = Gtk.Label(xalign=0)
+        self._header.set_ellipsize(Pango.EllipsizeMode.END)
         self._header.add_css_class('title-4')
-        self._header.add_css_class('imagery-header')
-        self._root.append(self._header)
 
+        # The place, and the app's page switcher over what it turns.
         self._stack = Adw.ViewStack(vexpand=True)
-        self._switcher = Adw.ViewSwitcher(stack=self._stack)
-        self._switcher.set_halign(Gtk.Align.CENTER)
-        self._switcher.set_margin_bottom(4)
-        self._root.append(self._switcher)
+        self._switcher = Adw.InlineViewSwitcher(stack=self._stack)
+        self._switcher.set_display_mode(
+            Adw.InlineViewSwitcherDisplayMode.LABELS)
+        self._switcher.add_css_class('round')
+        self._switcher.add_css_class('page-switcher')
+        bar = Gtk.CenterBox()
+        bar.add_css_class('page-head')
+        bar.set_start_widget(self._header)
+        bar.set_center_widget(self._switcher)
+        self._root.append(bar)
         self._root.append(self._stack)
 
         self._art_box, self._art_scroll = self._scrolling_list()
@@ -618,7 +624,7 @@ class ImageryReader:
         self._where_scroll.get_vadjustment().set_value(0)
 
         if not (book and chapter and verse):
-            self._header.set_text(_('Bible Imagery'))
+            self._header.set_text(_('Scripture in Art'))
             self._switcher.set_visible(False)
             self._art_box.append(self._status(
                 'scriptura-image-x-generic-symbolic',

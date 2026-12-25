@@ -17,7 +17,7 @@ a clean GNOME look and feel and an emphasis on quiet, distraction-free reading.
 - **Primary data layer:** SWORD Project library (`python3-sword` / `libsword`)
 - **Secondary data layer:** eBible.org SQLite catalog (modern translations not
   available as SWORD modules — e.g. LEB, BSB)
-- **Open data:** OpenBible.info cross-references + topics (CC-BY); Dodson Greek
+- **Open data:** OpenBible.info cross-references (CC-BY); Dodson Greek
   Lexicon (CC-BY). Downloaded on demand via Module Manager.
 - **Text rendering:** Native `Gtk.TextView` + Pango markup (WebKitGTK was tried
   and reverted — do not suggest switching back)
@@ -115,7 +115,7 @@ scriptura/
 +-- imagery_bridge.py     # Scripture in Art pack — SQLite query layer + multi-part download
 +-- archaeology_bridge.py # Scripture in Stone — bundled artifact catalog
 +-- content.py            # Routing facade — which bridge owns a module key (names/display/info/remove)
-+-- open_data.py          # OpenBible refs/topics + Dodson Greek (CC-BY)
++-- open_data.py          # OpenBible refs + Dodson Greek (CC-BY)
 +-- paths.py              # XDG config/data/cache resolution + legacy-file migration
 +-- annotations.py        # Per-verse JSON persistence
 +-- bookmarks.py          # Bookmark list
@@ -757,11 +757,9 @@ artifact (`window._on_open_artifact`).
   cross-chapter / cross-book ranges to the start verse.
 - `get_cross_refs(book, ch, v)` → `[(book, ch, v, label), ...]` or `None` if
   the file isn't downloaded.
-- `get_topics(book, ch, v)` → list of CC-BY topic tags. Used by the
-  annotation "Suggested topics" chip row in the note editor.
 - `lookup_dodson(strong_num)` → readable NT Greek definition.
-- `download_source(id)` — fetches + extracts OpenBible cross-references ZIP,
-  topics ZIP, or Dodson CSV into `data/`.
+- `download_source(id)` — fetches + extracts OpenBible cross-references ZIP
+  or Dodson CSV into `data/`.
 
 ## Logging
 
@@ -1014,5 +1012,5 @@ rather than from a key, because a newline is a newline whoever made it.
   section split.
 - **MorphGNT** — Greek morphology lookup.
 - **Open data** (downloadable via Module Manager): OpenBible cross-references
-  (340k refs, ~5× TSK), OpenBible topics, Dodson Greek Lexicon.
+  (340k refs, ~5× TSK), Dodson Greek Lexicon.
 

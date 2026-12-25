@@ -362,8 +362,7 @@ def run_driver() -> int:
                     bool(dicts), dictionaries=dicts)
 
             probes = {'dodson': open_data.has_dodson,
-                      'cross_references': open_data.has_cross_refs,
-                      'topics': open_data.has_topics}
+                      'cross_references': open_data.has_cross_refs}
             for _k, ident, label, _f in [i for i in bundle['items']
                                          if i[0] == 'opendata']:
                 probe = probes.get(ident)

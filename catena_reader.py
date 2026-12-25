@@ -25,6 +25,7 @@ import catena_bridge
 import sermons
 import sword_bridge
 import imagery_bridge
+from page_markup import curl_quotes
 
 _log = logging.getLogger('scriptura.catena')
 
@@ -251,7 +252,7 @@ class CatenaReader:
         if not self._book:
             self._chips_key = None
             self._clear(self._chip_box)
-            self._header.set_text(_('Historical Commentaries'))
+            self._header.set_text(_('Voices of the Church'))
             self._search_btn.set_visible(False)
             self._list.append(self._status(
                 _('Open a Bible alongside this pane'),
@@ -286,7 +287,7 @@ class CatenaReader:
             # the reference (markup composed here, outside the translated
             # strings).
             self._header.set_markup(
-                '{ref} <span alpha="55%">· {count}</span>'.format(
+                '{ref} <span alpha="70%">· {count}</span>'.format(
                     ref=GLib.markup_escape_text(ref),
                     count=GLib.markup_escape_text(count)))
             # The pane repopulates itself when the reader picks a verse or a
@@ -485,7 +486,7 @@ class CatenaReader:
         # so a long parenthetical never wraps the eyebrow.
         year = _year_label(e['year'])
         if year:
-            markup += ' <span alpha="55%">· {y}</span>'.format(
+            markup += ' <span alpha="70%">· {y}</span>'.format(
                 y=GLib.markup_escape_text(year))
         eyebrow.set_markup(markup)
         head.append(eyebrow)
@@ -535,7 +536,7 @@ class CatenaReader:
             # The provenance ("(as quoted by Aquinas, AD 1274)") rides here,
             # dimmed after the title, rather than crowding the name eyebrow.
             if suffix:
-                parts.append('<span alpha="55%">{s}</span>'.format(
+                parts.append('<span alpha="70%">{s}</span>'.format(
                     s=GLib.markup_escape_text(suffix)))
             src.set_markup(' '.join(parts))
             box.append(src)
@@ -555,7 +556,7 @@ class CatenaReader:
             # Lazy: hold only a short preview string until the user expands,
             # so a long quote's full Pango layout is never built unless read.
             preview = _preview(text)
-            quote.set_text(preview)
+            quote.set_text(curl_quotes(preview))
             toggle = Gtk.Button(label=_('Read more'))
             toggle.add_css_class('catena-more')
             toggle.set_halign(Gtk.Align.START)
@@ -564,13 +565,13 @@ class CatenaReader:
                            preview, text)
             box.append(toggle)
         else:
-            quote.set_text(text)
+            quote.set_text(curl_quotes(text))
 
         return box
 
     def _toggle_more(self, btn, state, quote, preview, full):
         state['expanded'] = not state['expanded']
-        quote.set_text(full if state['expanded'] else preview)
+        quote.set_text(curl_quotes(full if state['expanded'] else preview))
         btn.set_label(_('Show less') if state['expanded'] else _('Read more'))
 
     def _citation(self, e):

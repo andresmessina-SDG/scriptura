@@ -25,6 +25,10 @@
  *     floating panels so the content behind doesn't bleed through.
  */
 
+/* Dimmed text at 70%, the floor of the main window's small labels: the
+   platform's 55% reads at 3.2:1 on these papers, 70% at 4.9:1. */
+:root { --dim-opacity: 70%; }
+
 /* ── Design scale ────────────────────────────────────────────────────────
  * GTK CSS has no length custom-properties, so this is a convention rather
  * than an enforced token set — new rules should snap to it:
@@ -38,6 +42,11 @@
  * Accent-tinted chrome uses @accent_* tokens so it follows the user's chosen
  * GNOME accent colour; the highlighter palette below is intentionally fixed
  * (those are semantic content colours, not chrome).
+ */
+
+/* Accent as TEXT is var(--accent-color), GNOME's own darker (in dark, lighter)
+ * cut of the accent; @accent_color is the fill's blue, 3.4:1 as words on paper.
+ * Fills, borders and rings keep @accent_color.
  */
 
 /* ── Design law (ratified — change these only deliberately) ──────────────
@@ -151,7 +160,7 @@ window {
     font-size: 0.8em;
     font-weight: 700;
     letter-spacing: 0.04em;
-    opacity: 0.6;
+    opacity: 0.7;
 }
 .family-card-title {
     font-size: 1.5em;
@@ -161,12 +170,12 @@ window {
 }
 .family-card-meta {
     font-size: 0.9em;
-    opacity: 0.65;
+    opacity: 0.7;
 }
 .family-card-reading {
     font-size: 0.9em;
     font-weight: 600;
-    color: @accent_color;
+    color: var(--accent-color);
 }
 .family-card-section {
     font-weight: 700;
@@ -180,7 +189,7 @@ window {
 }
 .family-card-axis {
     font-size: 0.8em;
-    opacity: 0.6;
+    opacity: 0.7;
 }
 /* The line of descent: one ruled column, newest at the top. */
 .family-card-path {
@@ -219,7 +228,7 @@ textview button.book-contents-link:hover > label {
     color: @window_fg_color;
 }
 .family-card-links link:hover {
-    color: @accent_color;
+    color: var(--accent-color);
 }
 .family-card-source {
     font-size: 0.9em;
@@ -249,11 +258,11 @@ textview button.book-contents-link:hover > label {
 }
 .family-line-meta {
     font-size: 0.85em;
-    opacity: 0.65;
+    opacity: 0.7;
 }
 .family-line-axis {
     font-size: 0.8em;
-    opacity: 0.6;
+    opacity: 0.7;
     padding: 2px 0 4px;
     border-bottom: 1px solid alpha(@borders, 0.5);
 }
@@ -323,7 +332,7 @@ button.family-node {
 }
 .family-node-year {
     font-size: 0.8em;
-    opacity: 0.55;
+    opacity: 0.7;
 }
 button.family-node.dim {
     opacity: 0.3;
@@ -409,7 +418,7 @@ button.module-family-track {
 }
 .bar-fill       { background-color: @accent_bg_color; border-radius: 4px; min-height: 10px; }
 .bar-fill-sub   { background-color: alpha(@accent_bg_color, 0.5); border-radius: 4px; min-height: 10px; }
-.bar-label-active { color: @accent_color; font-weight: bold; }
+.bar-label-active { color: var(--accent-color); font-weight: bold; }
 .result-ref     { font-weight: bold; }
 /* Search section-histogram rows: drop the button's default min-height so all
    8 sections fit collapsed without scrolling. */
@@ -419,7 +428,7 @@ button.chart-bar { min-height: 0; padding: 3px 4px; }  /* 3px vertical clears th
 /* ── Recent / Bookmark popovers — flat sibling list rows ─────────────── */
 /* Bookmarks' Add row: flat, accent-tinted (label + ribbon), not a
    loud suggested-action pill. */
-.bookmark-add { color: @accent_color; font-weight: bold; }
+.bookmark-add { color: var(--accent-color); font-weight: bold; }
 /* Per-row delete hides until the row is hovered or keyboard-focused; it keeps
    its slot (opacity, not visibility) so revealing it doesn't shift the label. */
 .bookmark-row .bookmark-del { opacity: 0; transition: opacity 100ms; }
@@ -727,7 +736,7 @@ textview.delivery-text > text {
 .journal-tools button:checked,
 .journal-tools menubutton > button:checked {
     background-color: alpha(@accent_bg_color, 0.2);
-    color: @accent_color;
+    color: var(--accent-color);
 }
 /* The font menu is a word, not a glyph, so it needs sides the square
  * buttons do not. The node inside a MenuButton is its own `button`. */
@@ -758,6 +767,14 @@ textview.delivery-text > text {
  * at all: the word ran to the edge of its own pill and the glyph sat on the
  * other edge. The group's stock padding is zero, so all the breathing room
  * inside a segment is this rule. */
+/* The row that heads a resource page: every page's first control stands at
+   one height, and its words over the page's own edge. */
+.page-head { padding: 6px 14px 0; }
+.page-head > .page-switcher { margin-top: 4px; margin-bottom: 4px; }
+.page-head > .title-4 { margin-left: 10px; margin-right: 10px; }
+/* In a narrow pane the tabs give up air before they give up letters. */
+.page-head.narrow { padding: 6px 8px 0; }
+.page-head.narrow .page-switcher > toggle { padding-left: 6px; padding-right: 6px; }
 .page-switcher { margin-top: 2px; margin-bottom: 6px; }
 .page-switcher > toggle {
     padding-left: 12px;
@@ -857,13 +874,17 @@ textview.delivery-text > text {
     min-height: 0;
     border-radius: 10px;
     background-color: alpha(@accent_color, 0.13);
-    color: @accent_color;
+    color: var(--accent-color);
     font-size: smaller;
     border: none;
     box-shadow: none;
 }
 .tag-chip:hover {
     background-color: alpha(@accent_color, 0.22);
+}
+/* On a selected row the tint lies on a tint: paper under it instead. */
+.journal-list > row:selected .tag-chip {
+    background-color: alpha(@view_bg_color, 0.6);
 }
 
 /* ── Header + pane chrome ────────────────────────────────────────────── */
@@ -1026,7 +1047,7 @@ button.scriptura-fnote-toggle {
 
 .module-tabs button:checked {
     background: transparent;
-    color: @accent_color;
+    color: var(--accent-color);
     font-weight: 600;
     border-bottom-color: @accent_color;
 }
@@ -1064,7 +1085,7 @@ button.scriptura-fnote-toggle {
 }
 
 image.module-feature-icon {
-    color: @accent_color;
+    color: var(--accent-color);
     -gtk-icon-size: 24px;
 }
 
@@ -1286,7 +1307,7 @@ button.menu-theme-toggle {
 .present-eyebrow {
     font-size: 12pt;
     letter-spacing: 3px;
-    opacity: 0.5;
+    opacity: 0.7;
     margin-bottom: 28px;
 }
 .present-text {
@@ -1346,7 +1367,7 @@ button.menu-theme-toggle {
    avoids both the broken graves and mid-word font switching. */
 .interlinear-word {
     font-family: 'Noto Serif', 'DejaVu Serif', 'Source Serif 4', serif;
-    font-size: 21px;
+    font-size: 1.432rem;
 }
 /* Pointed + cantillated Hebrew: needs a face with full niqqud/te'amim
    mark positioning; slightly larger because Hebrew reads optically
@@ -1354,40 +1375,40 @@ button.menu-theme-toggle {
 .interlinear-word-heb {
     font-family: 'Noto Serif Hebrew', 'SBL Hebrew', 'Ezra SIL',
                  'Taamey Frank CLM', serif;
-    font-size: 24px;
+    font-size: 1.636rem;
 }
 .interlinear-strongs {
-    font-size: 10px;
-    color: alpha(currentColor, 0.45);
+    font-size: 0.682rem;
+    color: alpha(currentColor, 0.75);
     font-feature-settings: "tnum" 1;
 }
 .interlinear-translit {
-    font-size: 11px;
+    font-size: 0.75rem;
     font-style: italic;
-    color: alpha(currentColor, 0.6);
+    color: alpha(currentColor, 0.78);
 }
 .interlinear-gloss {
-    font-size: 12px;
-    color: alpha(currentColor, 0.65);
+    font-size: 0.818rem;
+    color: alpha(currentColor, 0.75);
     margin-top: 1px;
 }
 /* A word the reading stream leaves out (TR/Byz-only), shown with the
    Variants chip in ⟦ ⟧: another tradition's text, dimmed but in the
    scripture serif — it is Greek, not apparatus. */
 .interlinear-word-variant {
-    color: alpha(currentColor, 0.55);
+    color: alpha(currentColor, 0.7);
 }
 /* The apparatus lines: who carries or lacks the word, and the other
    tradition's reading — the parsing register, one step warmer. */
 .interlinear-editions {
-    font-size: 9.5px;
+    font-size: 0.648rem;
     letter-spacing: 0.5px;
-    color: alpha(currentColor, 0.5);
+    color: alpha(currentColor, 0.78);
     margin-top: 1px;
 }
 .interlinear-reading {
-    font-size: 11px;
-    color: alpha(currentColor, 0.6);
+    font-size: 0.75rem;
+    color: alpha(currentColor, 0.78);
     margin-top: 1px;
 }
 /* The Ketiv under a Qere word: the written form, in the Hebrew face a
@@ -1395,8 +1416,8 @@ button.menu-theme-toggle {
 .interlinear-ketiv {
     font-family: 'Noto Serif Hebrew', 'SBL Hebrew', 'Ezra SIL',
                  'Taamey Frank CLM', serif;
-    font-size: 17px;
-    color: alpha(currentColor, 0.55);
+    font-size: 1.159rem;
+    color: alpha(currentColor, 0.7);
     margin-top: 2px;
 }
 .interlinear-cell-variant {
@@ -1409,12 +1430,12 @@ button.menu-theme-toggle {
    so it reads as annotation, not markup. */
 .interlinear-gloss-implicit {
     font-style: italic;
-    color: alpha(currentColor, 0.4);
+    color: alpha(currentColor, 0.7);
 }
 .interlinear-parse {
-    font-size: 9.5px;
+    font-size: 0.648rem;
     letter-spacing: 1px;
-    color: alpha(currentColor, 0.45);
+    color: alpha(currentColor, 0.78);
     margin-top: 1px;
 }
 .interlinear-cell {
@@ -1425,21 +1446,21 @@ button.menu-theme-toggle {
     background-color: alpha(@accent_bg_color, 0.10);
 }
 .interlinear-vnum {
-    font-size: 12px;
+    font-size: 0.818rem;
     font-weight: 600;
-    color: alpha(currentColor, 0.4);
+    color: alpha(currentColor, 0.7);
     font-feature-settings: "tnum" 1;
     padding: 0 3px 5px 1px;
 }
 .interlinear-chap-head {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
                  'Iowan Old Style', 'Georgia', serif;
-    font-size: 19px;
+    font-size: 1.295rem;
     font-weight: 600;
 }
 .interlinear-attrib {
-    font-size: 10.5px;
-    color: alpha(currentColor, 0.4);
+    font-size: 0.716rem;
+    color: alpha(currentColor, 0.75);
 }
 /* Lexicon depth link ("Full LSJ entry") — a quiet tappable link under the
    definition; accent is allowed on tappables. */
@@ -1449,7 +1470,7 @@ button.lex-depth-link {
        so only the invisible hit area and the hover pill grow — no ink cost. */
     padding: 5px 14px;
     min-height: 0;
-    color: @accent_color;
+    color: var(--accent-color);
 }
 /* Line chips: same capsule grammar as .module-chip — quiet outline at
    rest, accent tint when the line is on (an active toggle is a tappable
@@ -1465,7 +1486,7 @@ button.interlinear-chip {
     /* 4px vertical clears the 24px hit floor (25px capsule, was 21) —
        approved visual-weight change, 2026-07-17. */
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: 0.818rem;
 }
 button.interlinear-chip:hover {
     background-color: alpha(currentColor, 0.07);
@@ -1476,7 +1497,7 @@ button.interlinear-chip:active {
 button.interlinear-chip:checked {
     border-color: transparent;
     background-color: alpha(@accent_bg_color, 0.15);
-    color: @accent_color;
+    color: var(--accent-color);
 }
 button.interlinear-chip:checked:hover {
     background-color: alpha(@accent_bg_color, 0.22);
@@ -1749,7 +1770,7 @@ box.mini-swatch {
 /* Quiet accent eyebrow over the occurrences list — accent text only, no fill,
    no rule. Balances the bold headword atop the definition column. */
 .ws-header {
-    color: @accent_color;
+    color: var(--accent-color);
     font-weight: 600;
     /* Roomy bottom padding so the first occurrence isn't cramped under the
        eyebrow — matches the breathing room atop the definition column. */
@@ -1820,10 +1841,10 @@ box.mini-swatch {
 /* ── Voices of the Church (catena) pane ──────────────────────────────── */
 
 .catena-header {
-    padding: 10px 14px 6px 14px;
+    padding: 10px 16px 6px 16px;
 }
 .catena-chips {
-    padding: 0 12px 8px 12px;
+    padding: 0 16px 8px 16px;
 }
 .catena-list {
     padding: 4px 16px 40px 16px;
@@ -1859,7 +1880,7 @@ box.mini-swatch {
                  'Georgia', serif;
     font-style: italic;
     font-size: 0.92em;
-    opacity: 0.6;
+    opacity: 0.7;
     line-height: 1.10;   /* ~1.44em on EB Garamond */
     margin-top: 2px;
 }
@@ -1913,11 +1934,11 @@ button.catena-more {
        under — growing it sideways would shift the text beside it. */
     padding: 2px 0;
     min-height: 0;
-    color: @accent_color;
+    color: var(--accent-color);
     font-size: 1.02em;
 }
-button.catena-more:hover  { color: shade(@accent_color, 0.8); }
-button.catena-more:active { color: shade(@accent_color, 0.7); }
+button.catena-more:hover  { color: color-mix(in srgb, var(--accent-color) 80%, black); }
+button.catena-more:active { color: color-mix(in srgb, var(--accent-color) 70%, black); }
 /* The per-voice copy action stays a whisper until pointed at. */
 button.catena-copy {
     min-height: 0;
@@ -1938,7 +1959,7 @@ button.catena-chip {
     padding: 3px 12px;
     border-radius: 999px;
     font-size: 0.9em;
-    color: @accent_color;
+    color: var(--accent-color);
     border: 1px solid alpha(@accent_color, 0.5);
     background-image: none;
     background-color: transparent;
@@ -1981,15 +2002,12 @@ button.catena-chip-place {
     background-color: @accent_bg_color;
     color: @accent_fg_color;
     border-radius: 6px;
-    padding: 1px 8px;
+    padding: 0 8px;
     font-weight: bold;
 }
 
 /* ── Bible Imagery pane ──────────────────────────────────────────────── */
 
-.imagery-header {
-    padding: 10px 14px 6px 14px;
-}
 .imagery-list {
     padding: 4px 12px 12px 12px;
 }
@@ -2009,7 +2027,7 @@ button.catena-chip-place {
    Serif headings echo the chapter headings / dict headword; restrained,
    generous margins, Apple-Books-ish reading rhythm. */
 .stone-topbar {
-    padding: 4px 8px;
+    padding: 10px 14px 4px;
 }
 .stone-page {
     padding: 8px 20px 40px;
@@ -2163,7 +2181,7 @@ button.stone-chip {
     margin-right: 6px;
     border-radius: 999px;
     font-size: 0.9em;
-    color: @accent_color;
+    color: var(--accent-color);
     border: 1px solid alpha(@accent_color, 0.5);
     background-image: none;
     background-color: transparent;
@@ -2276,7 +2294,7 @@ button.artifact-marker {
 }
 button.artifact-marker:hover {
     opacity: 1;
-    color: @accent_color;
+    color: var(--accent-color);
     background: none;
 }
 
@@ -2346,7 +2364,7 @@ button.genbook-synopsis-toggle label {
     min-width: 0;
 }
 .module-chip.active > menubutton > button,
-.module-chip.active > button { color: @accent_color; }
+.module-chip.active > button { color: var(--accent-color); }
 /* Each target lights its own zone on hover, so a capsule visibly holds
    its controls (the transparent base above suppresses the stock flat-button
    feedback, so it is restored explicitly per state). The capsule's .active
@@ -2848,9 +2866,10 @@ button.audio-pill-close {
     margin: 12px 0 8px;
 }
 .gen-hero {
-    font-family: "Adwaita Sans", "Inter", sans-serif;
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
     font-size: 1.5em;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.01em;
     margin-bottom: 2px;
 }
@@ -2873,19 +2892,21 @@ button.audio-pill-close {
     font-size: 0.8em;
     font-weight: 700;
     letter-spacing: 0.06em;
-    color: @accent_color;
+    color: var(--accent-color);
     margin-bottom: 4px;
 }
 .gen-title {
-    font-family: "Adwaita Sans", "Inter", sans-serif;
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
     font-size: 1.25em;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.01em;
 }
 .gen-subhead {
-    font-family: "Adwaita Sans", "Inter", sans-serif;
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
     font-size: 1.02em;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.005em;
     margin-bottom: 2px;
 }
@@ -2901,7 +2922,7 @@ button.audio-pill-close {
 }
 .gen-attribution {
     font-size: 0.85em;
-    opacity: 0.6;
+    opacity: 0.7;
 }
 /* Clay, not accent: a caveat points away from the answer it qualifies. */
 .gen-caveat {
@@ -2925,7 +2946,7 @@ button.audio-pill-close {
 }
 .gen-foot-count {
     font-size: 0.85em;
-    opacity: 0.5;
+    opacity: 0.7;
     /* Lining figures: the count changes on every turn and must not jitter. */
     font-feature-settings: "tnum" 1;
     margin: 0 4px;
@@ -2941,11 +2962,11 @@ button.audio-pill-close {
 }
 .gen-toc-passage {
     font-size: 0.82em;
-    opacity: 0.55;
+    opacity: 0.7;
 }
 .gen-toc-page {
     font-size: 0.85em;
-    opacity: 0.5;
+    opacity: 0.7;
     font-feature-settings: "tnum" 1;
 }
 /* "You are here" is the page number in a filled accent pill — the same
@@ -2987,7 +3008,7 @@ button.peek-harmony-ref {
     padding: 2px 6px;
     margin-left: -6px;
     font-weight: 600;
-    color: @accent_color;
+    color: var(--accent-color);
 }
 button.peek-harmony-door {
     min-height: 0;
@@ -3001,7 +3022,7 @@ button.peek-lineage-link {
     padding: 2px 8px;
     margin-top: 2px;
     font-size: 0.88em;
-    color: @accent_color;
+    color: var(--accent-color);
 }
 
 /* A dialog's dim, 4% lighter than libadwaita's. Its floating-sheet dimming
@@ -3028,7 +3049,7 @@ floating-sheet > dimming {
 }
 .update-count {
     font-size: 0.9em;
-    color: @accent_color;
+    color: var(--accent-color);
 }
 button.module-update-link {
     min-height: 0;
@@ -3036,7 +3057,7 @@ button.module-update-link {
     margin-left: -4px;
     font-size: 0.85em;
     font-weight: normal;
-    color: @accent_color;
+    color: var(--accent-color);
 }
 
 /* A download's Cancel inside its progress ring (module_manager._Ring): the
@@ -3096,7 +3117,7 @@ button.job-cancel {
     font-size: 0.75em;
     font-weight: 700;
     letter-spacing: 0.09em;
-    opacity: 0.55;
+    opacity: 0.7;
     margin: 16px 0 6px 30px;
 }
 button.creeds-line {
@@ -3142,7 +3163,7 @@ button.creeds-line.lit {
     opacity: 0.6;
 }
 button.creeds-ref {
-    color: @accent_color;
+    color: var(--accent-color);
     font-size: 0.9em;
     font-weight: 600;
     min-height: 22px;
@@ -3184,7 +3205,7 @@ button.creeds-book {
     font-size: 0.75em;
     font-weight: 700;
     letter-spacing: 0.08em;
-    opacity: 0.55;
+    opacity: 0.7;
 }
 .creeds-phrase {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
@@ -3230,7 +3251,7 @@ button.creeds-book {
 }
 .creeds-who {
     font-size: 0.85em;
-    opacity: 0.55;
+    opacity: 0.7;
 }
 .creeds-orig-verse {
     font-family: 'Newsreader', 'Noto Serif', 'Georgia', serif;
@@ -3323,7 +3344,7 @@ button.creeds-book-line-btn {
     font-size: 0.75em;
     font-weight: 700;
     letter-spacing: 0.08em;
-    opacity: 0.55;
+    opacity: 0.7;
     margin: 16px 0 4px 8px;
 }
 button.harmony-row {
@@ -3338,7 +3359,7 @@ button.harmony-row.chosen {
 .harmony-num {
     font-size: 0.75em;
     font-weight: 600;
-    opacity: 0.5;
+    opacity: 0.7;
     font-feature-settings: "tnum";
 }
 button.harmony-row .harmony-num {
@@ -3365,7 +3386,7 @@ button.harmony-row .harmony-num {
 }
 .harmony-band-label {
     font-size: 0.75em;
-    opacity: 0.6;
+    opacity: 0.7;
 }
 .harmony-fact {
     margin-top: 18px;
@@ -3388,7 +3409,7 @@ button.harmony-row .harmony-num {
     font-size: 0.75em;
     font-weight: 700;
     letter-spacing: 0.08em;
-    opacity: 0.55;
+    opacity: 0.7;
     margin-top: 14px;
 }
 .harmony-link {

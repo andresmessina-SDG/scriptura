@@ -335,6 +335,29 @@ def _is_caps_word(word):
     return len(word) >= 2 and word.isupper()
 
 
+_OPENS = r'(?:(?<=^)|(?<=[\s(\[{—–“‘-]))'
+_ELIDED_RE = re.compile(rf"{_OPENS}'(?=\d|(?:tis|twas|twere|twill|twould|em)\b)",
+                        re.IGNORECASE | re.MULTILINE)
+_OPEN_DOUBLE_RE = re.compile(rf'{_OPENS}"(?=\S)', re.MULTILINE)
+_OPEN_SINGLE_RE = re.compile(rf"{_OPENS}'(?=\S)", re.MULTILINE)
+_CLOSE_DOUBLE_RE = re.compile(r'(?<=\S)"')
+_CLOSE_SINGLE_RE = re.compile(r"(?<=\S)'")
+
+
+def curl_quotes(text: str) -> str:
+    """Straight quote marks as printed ones, for text on its way to the
+    screen. A mark with a space on both sides could be either, so it stays."""
+    if '"' not in text and "'" not in text:
+        return text
+    text = _ELIDED_RE.sub('’', text)
+    # Twice round: in "'Come the outer mark opens first, then the inner.
+    for _pass in range(2):
+        text = _OPEN_DOUBLE_RE.sub('“', text)
+        text = _OPEN_SINGLE_RE.sub('‘', text)
+    text = _CLOSE_DOUBLE_RE.sub('”', text)
+    return _CLOSE_SINGLE_RE.sub('’', text)
+
+
 def scripture_title_markup(osis, dark, smallcaps=False):
     """A psalm superscription or Psalm 119 letter as Pango markup: italic at
     92%, with supplied words turned upright as printed KJVs set them. Shared

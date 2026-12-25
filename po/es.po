@@ -3097,11 +3097,6 @@ msgstr "Filtrar por tradición"
 msgid "Historical commentary"
 msgstr "Comentario histórico"
 
-#: catena_reader.py:231 module_manager.py:560 module_manager.py:576
-#: module_manager.py:1458 module_manager.py:1465
-msgid "Historical Commentaries"
-msgstr "Comentarios históricos"
-
 #: catena_reader.py:234 imagery_reader.py:572
 msgid "Open a Bible alongside this pane"
 msgstr "Abra una Biblia junto a este panel"
@@ -3946,10 +3941,6 @@ msgstr "Mis notas y resaltados"
 #: export_dialog.py:103 passage_export.py:429
 msgid "Textual variants"
 msgstr "Variantes textuales"
-
-#: export_dialog.py:104
-msgid "Voices of the fathers"
-msgstr "Voces de los padres"
 
 #: export_dialog.py:114
 msgid "Format"
@@ -5636,11 +5627,6 @@ msgstr "Arte"
 msgid "Where"
 msgstr "Dónde"
 
-#: imagery_reader.py:568 module_manager.py:619 module_manager.py:635
-#: module_manager.py:1477
-msgid "Bible Imagery"
-msgstr "Imágenes bíblicas"
-
 #: imagery_reader.py:573
 msgid ""
 "Navigate there to see illustrations, maps, and photos of the places named in "
@@ -6761,14 +6747,6 @@ msgstr "Referencias cruzadas de OpenBible"
 #: open_data.py:333
 msgid "340,000 cross-references — 5× more than TSK"
 msgstr "340 000 referencias cruzadas: 5 veces más que TSK"
-
-#: open_data.py:339
-msgid "OpenBible Topics"
-msgstr "Temas de OpenBible"
-
-#: open_data.py:340
-msgid "700+ topical tags for every verse"
-msgstr "Más de 700 etiquetas temáticas para cada versículo"
 
 #: open_data.py:346
 msgid "Dodson Greek Lexicon"
@@ -8554,8 +8532,8 @@ msgid "SWORD Project (CrossWire Bible Society) — modules and data layer"
 msgstr "Proyecto SWORD (CrossWire Bible Society): módulos y capa de datos"
 
 #: window.py:2948
-msgid "OpenBible.info — cross-references and topical tags (CC-BY)"
-msgstr "OpenBible.info: referencias cruzadas y etiquetas temáticas (CC-BY)"
+msgid "OpenBible.info — cross-references (CC-BY)"
+msgstr "OpenBible.info: referencias cruzadas (CC-BY)"
 
 #: window.py:2949
 msgid "Dodson Greek Lexicon — public-domain NT Greek definitions"
@@ -11646,6 +11624,14 @@ msgstr "Sección siguiente"
 #, python-brace-format
 msgid "Section {n}, {gospels}: {title}"
 msgstr "Sección {n}, {gospels}: {title}"
+
+#: harmony_view.py
+msgid "Robertson"
+msgstr "Robertson"
+
+#: harmony_view.py
+msgid "Eusebius"
+msgstr "Eusebio"
 
 #: harmony_view.py
 #, python-brace-format

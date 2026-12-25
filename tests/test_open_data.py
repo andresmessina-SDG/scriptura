@@ -111,16 +111,6 @@ def test_parse_vid_invalid():
 
 # ── File loaders ─────────────────────────────────────────────────────────────
 
-def _write_topics_file(tmp_path, rows):
-    """Write a tab-separated topics file (header + data rows)."""
-    path = tmp_path / 'topic-scores.txt'
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write('Topic\tOSIS\tQuality Score\n')
-        for row in rows:
-            f.write('\t'.join(str(c) for c in row) + '\n')
-    return path
-
-
 def _write_xref_file(tmp_path, rows):
     """Write a tab-separated cross-references file (header + data rows)."""
     path = tmp_path / 'cross_references.txt'
@@ -136,44 +126,8 @@ def isolated_data(tmp_path, monkeypatch):
     """Redirect open_data._DIR to a tmp path and reset the module's caches."""
     monkeypatch.setattr(open_data, '_DIR', str(tmp_path))
     monkeypatch.setattr(open_data, '_xref', None)
-    monkeypatch.setattr(open_data, '_topics', None)
     monkeypatch.setattr(open_data, '_dodson', None)
     return tmp_path
-
-
-def test_get_topics_missing_file_returns_empty(isolated_data):
-    # No topic-scores.txt in the tmp dir.
-    assert open_data.get_topics('Hosea', 3, 1) == []
-
-
-def test_get_topics_finds_exact_verse(isolated_data):
-    _write_topics_file(isolated_data, [
-        ('forgiveness', 'Hos.3.1', 10),
-        ('idolatry',    'Hos.3.1', 5),
-    ])
-    topics = open_data.get_topics('Hosea', 3, 1)
-    # Sorted by score descending.
-    assert topics == ['forgiveness', 'idolatry']
-
-
-def test_get_topics_expands_range(isolated_data):
-    # Exod.20.1-Exod.20.5 → topic applies to all 5 verses.
-    _write_topics_file(isolated_data, [
-        ('ten commandments', 'Exod.20.1-Exod.20.5', 7),
-    ])
-    assert open_data.get_topics('Exodus', 20, 1) == ['ten commandments']
-    assert open_data.get_topics('Exodus', 20, 3) == ['ten commandments']
-    assert open_data.get_topics('Exodus', 20, 5) == ['ten commandments']
-    # Outside the range, no match.
-    assert open_data.get_topics('Exodus', 20, 6) == []
-
-
-def test_get_topics_skips_malformed_rows(isolated_data):
-    _write_topics_file(isolated_data, [
-        ('valid', 'Gen.1.1', 1),
-        ('bad-book', 'Bogus.1.1', 1),
-    ])
-    assert open_data.get_topics('Genesis', 1, 1) == ['valid']
 
 
 def test_get_cross_refs_missing_file_returns_none(isolated_data):
@@ -211,10 +165,7 @@ def test_get_cross_refs_to_range_uses_start_verse(isolated_data):
     assert refs == [('Hebrews', 1, 1, 'Hebrews 1:1')]
 
 
-def test_has_topics_and_has_cross_refs(isolated_data):
-    assert not open_data.has_topics()
+def test_has_cross_refs(isolated_data):
     assert not open_data.has_cross_refs()
-    _write_topics_file(isolated_data, [('t', 'Gen.1.1', 1)])
     _write_xref_file(isolated_data, [('Gen.1.1', 'John.1.1', 1)])
-    assert open_data.has_topics()
     assert open_data.has_cross_refs()

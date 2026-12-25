@@ -42,7 +42,7 @@ from creeds_view import (THREAD_MS, _MARK, _THREAD, _bezier_length, _label,
                          _quotation, _swatch, _vbox)
 from family_card import high_contrast, lift
 from gtk_utils import clear_children
-from i18n import _, book_label, ngettext
+from i18n import _, book_label, ngettext, N_
 
 #: Below this width the outline moves into a popover; below the second the
 #: page is a phone's.
@@ -60,9 +60,9 @@ _STROKE = {'same_event': _THREAD['w'], 'same_words': _THREAD['t'],
            'look_alike': _THREAD['f']}
 
 _WITNESS = {
-    'robertson': ('Robertson', 'A. T. Robertson, A Harmony of the Gospels '
+    'robertson': (N_('Robertson'), 'A. T. Robertson, A Harmony of the Gospels '
                   '(1922), after John A. Broadus'),
-    'eusebius': ('Eusebius', 'Eusebius of Caesarea, the canon tables '
+    'eusebius': (N_('Eusebius'), 'Eusebius of Caesarea, the canon tables '
                  '(4th century), in the INTF edition'),
 }
 #: Oldest first.
@@ -211,8 +211,8 @@ class HarmonyPage:
         self._lenses = Adw.ToggleGroup()
         self._lenses.add_css_class('round')
         self._lenses.add_css_class('page-switcher')
-        self._lenses.add(Adw.Toggle(name='robertson', label='Robertson'))
-        self._lenses.add(Adw.Toggle(name='eusebius', label='Eusebius'))
+        self._lenses.add(Adw.Toggle(name='robertson', label=_('Robertson')))
+        self._lenses.add(Adw.Toggle(name='eusebius', label=_('Eusebius')))
         self._lenses.set_active_name(self._lens)
         self._lenses.connect('notify::active-name', self._on_lens)
         self._outline_btn = Gtk.MenuButton(label=_('Sections'))
@@ -231,10 +231,8 @@ class HarmonyPage:
             steps.append(b)
         self._steps = steps
         bar = Gtk.CenterBox()
-        bar.set_margin_start(14)
-        bar.set_margin_end(14)
-        bar.set_margin_top(8)
-        bar.set_margin_bottom(4)
+        bar.add_css_class('page-head')
+        self._head = bar
         bar.set_start_widget(self._outline_btn)
         bar.set_center_widget(self._lenses)
         bar.set_end_widget(steps)
@@ -522,6 +520,10 @@ class HarmonyPage:
 
     def _apply_width(self):
         """The outline beside the page when wide, in a popover when not."""
+        if self._narrow:
+            self._head.add_css_class('narrow')
+        else:
+            self._head.remove_css_class('narrow')
         parent = self._outline_scroll.get_parent()
         if self._wide and parent is not self._body:
             self._outline_pop.set_child(None)
@@ -698,6 +700,7 @@ class HarmonyPage:
 
     def _witness(self, w: str) -> Gtk.Widget:
         name, full = _WITNESS[w]
+        name = _(name)
         t = _label(name, 'creeds-witness')
         # A pill is one line; unwrapped, it is cheap to measure (a wrapping
         # label is laid out a letter to a line to find its least width).
@@ -1152,7 +1155,7 @@ class HarmonyPage:
         if m.get('quote'):
             q = _label(f"“{m['quote']}”", 'harmony-quote')
             col.append(q)
-            col.append(_label('Robertson', 'creeds-cite'))
+            col.append(_label(_('Robertson'), 'creeds-cite'))
         if (m['kind'] == 'look_alike' and target is not None
                 and self._lens == 'robertson'):
             on = self._beside == target['id']

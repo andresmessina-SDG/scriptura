@@ -19,6 +19,7 @@ from page_markup import _html_to_markup, scripture_title_markup
 import ebible_bridge
 import present_paging
 import present_align
+import settings
 import sword_bridge
 from i18n import book_label
 
@@ -844,9 +845,12 @@ class PresentView(Gtk.Box):
             return cached
         # Scripture above the verse with no number of its own: it rides with
         # the verse, so verse-at-a-time puts it on that verse's slide.
-        parts = [scripture_title_markup(t, dark) for t in title_list]
+        smallcaps = bool(settings.get('smallcaps_divine'))
+        parts = [scripture_title_markup(t, dark, smallcaps)
+                 for t in title_list]
         for k, raw in source.get(verse, [(verse, html)]):
-            text = _html_to_markup(raw, dark).strip()
+            text = _html_to_markup(raw, dark,
+                                   divine_smallcaps=smallcaps).strip()
             number = refs.get(k, ('', 0, k))[2]
             if text and self._show_numbers and number:
                 text = (f'<span size="55%" rise="7000" fgalpha="42000">'

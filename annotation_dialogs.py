@@ -1,5 +1,5 @@
 """Annotation dialogs — study menu, note editor, chapter-note editor,
-compare-translations popover, suggested-topics chip row.
+compare-translations popover, suggested-tags chip row.
 
 All functions take a `pane` argument (the BiblePane instance) and read
 pane location state (`_module`, `_book`, `_chapter`), the view, the
@@ -12,6 +12,7 @@ verses, x, y)` builds the menu and wires its buttons to other
 functions in this module.
 """
 
+from collections import Counter
 import logging
 import re
 import gi
@@ -40,7 +41,6 @@ import module_labels
 import sword_bridge
 import ebible_bridge
 import tasks
-import open_data
 from i18n import _, ngettext, C_, book_label
 
 _log = logging.getLogger('scriptura.notes')
@@ -1132,11 +1132,7 @@ def _show_note_window(pane, verse, current_note, current_tags):
     tags_entry.set_placeholder_text(_('e.g. prayer, faith, covenant'))
     box.append(tags_entry)
 
-    try:
-        suggested = build_suggested_topics(pane.book, pane.chapter, verse, tags_entry)
-        box.append(suggested)
-    except Exception:
-        _log.exception('suggested topics failed')
+    box.append(build_suggested_tags(tags_entry))
 
     # Connected after the fields are filled above: set_text() emits
     # `changed`, and connecting first would queue a write for every editor
@@ -1162,7 +1158,7 @@ def _save_note_window(pane, verse, note_buf, tags_entry):
     pane._refresh_verse_annotation(verse)
 
 
-# ── Suggested topics chip row (OpenBible topics) ────────────────────────────
+# ── Suggested tags chip row ─────────────────────────────────────────────────
 
 def _chip_wheel_scroll(_ctrl, dx, dy, scroll):
     # Map whichever axis the device reports onto the row's horizontal scroll.
@@ -1172,11 +1168,23 @@ def _chip_wheel_scroll(_ctrl, dx, dy, scroll):
     return True
 
 
-def build_suggested_topics(book, chapter, verse, tags_entry):
-    """Chip row that fetches OpenBible topics for the verse and appends
-    each one to tags_entry on click. Hidden if no topics for this verse
-    or the topics file isn't downloaded. Stateless — does not need the
-    pane reference, just book/chapter/verse and the target entry widget."""
+def _tags_most_used(limit=12):
+    """The reader's own tags across marks, journal and sermons, most used
+    first. "Faith" and "faith" are one tag, spelled as it is most often."""
+    counts = Counter(annotations.get_tag_counts())
+    counts.update(journal.tag_counts())
+    counts.update(sermons.tag_counts())
+    spelling: dict[str, str] = {}
+    totals: Counter[str] = Counter()
+    for tag, n in counts.most_common():
+        spelling.setdefault(tag.casefold(), tag)
+        totals[tag.casefold()] += n
+    return [spelling[key] for key, _n in totals.most_common(limit)]
+
+
+def build_suggested_tags(tags_entry):
+    """A row of the reader's own tags; a click adds one to `tags_entry`.
+    Hidden when there are none it does not already hold."""
     wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
     wrapper.set_visible(False)
 
@@ -1202,34 +1210,26 @@ def build_suggested_topics(book, chapter, verse, tags_entry):
     chip_scroll.set_child(chip_box)
     wrapper.append(chip_scroll)
 
-    def append_topic(_btn, text):
-        existing = [t.strip() for t in tags_entry.get_text().split(',') if t.strip()]
-        if text not in existing:
-            existing.append(text)
+    def entered():
+        return [t.strip() for t in tags_entry.get_text().split(',') if t.strip()]
+
+    def append_tag(_btn, tag):
+        existing = entered()
+        if tag.casefold() not in {t.casefold() for t in existing}:
+            existing.append(tag)
         tags_entry.set_text(', '.join(existing))
 
-    def fetch(_task):
-        return open_data.get_topics(book, chapter, verse) if verse else []
-
-    def apply(topics):
-        # Bail if the editor was closed before the fetch returned — appending
-        # to a finalized widget would emit GTK-CRITICALs (cf. the compare
-        # popover's get_parent() guard).
-        if chip_box.get_root() is None or not topics:
-            return
-        for topic in topics:
-            btn = Gtk.Button(label=topic)
-            # Slim outline chip — same family as the cross-ref bar's chips,
-            # so the suggestions read lighter than the field they feed.
-            btn.add_css_class('xref-chip')
-            btn.connect('clicked', append_topic, topic)
-            chip_box.append(btn)
+    held = {t.casefold() for t in entered()}
+    for tag in _tags_most_used():
+        if tag.casefold() in held:
+            continue
+        btn = Gtk.Button(label=tag)
+        # Slim outline chip — same family as the cross-ref bar's chips, so
+        # the suggestions read lighter than the field they feed.
+        btn.add_css_class('xref-chip')
+        btn.connect('clicked', append_tag, tag)
+        chip_box.append(btn)
         wrapper.set_visible(True)
-
-    task_key = f'topics:{id(chip_box)}'
-    wrapper.connect('unrealize', lambda _w: tasks.cancel(task_key))
-    tasks.submit(key=task_key, work=fetch, apply=apply,
-                 on_error=lambda _e: None)
     return wrapper
 
 

@@ -873,6 +873,7 @@ class BiblePane(Gtk.Box):
         self._window_book = 'Genesis'
         self._window_chapter = 1
         self._window_target_verse = None
+        self._heard_verse: tuple[str, int, int] | None = None
 
         # Pane toolbar: module selector
         toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
@@ -5035,6 +5036,7 @@ class BiblePane(Gtk.Box):
         # to here.
         self._save_position_to_module_state()
         self._deferred_initial_load = False
+        picked = self._picked_verse()
         # The Line marks the Bible the reader came from as the one being read.
         self._came_from = self._module
         self._module = new_module
@@ -5088,7 +5090,7 @@ class BiblePane(Gtk.Box):
         # the lexicon panel are all keyed to the previous module's content.
         self._current_morph = None
         self._current_phrase = (None, None)
-        self._selected_verse = None
+        self._selected_verse = self._verse_to_keep(picked)
         if self._lex_panel_obj is not None:
             self._lex_panel_obj.clear_state()
         # Search results were keyed to the previous module — drop them
@@ -5109,8 +5111,28 @@ class BiblePane(Gtk.Box):
         if self._on_module_switched:
             self._on_module_switched()
 
+    def _picked_verse(self):
+        """(book, chapter, verse) of the verse last picked, in the app's own
+        numbering: this pane's, or the one the other pane sent here while this
+        one showed a page with no verses."""
+        if self._selected_verse:
+            return (self._book, self._chapter, sword_bridge.map_verse_to_app(
+                self._module, self._book, self._chapter, self._selected_verse))
+        return self._heard_verse
+
+    def _verse_to_keep(self, picked):
+        """Pages drawn for one verse open on the verse just picked, when it
+        is in the chapter they open; the rest start with none."""
+        if (picked and (self._is_catena or self._is_imagery
+                        or self._is_interlinear)
+                and picked[:2] == (self._book, self._chapter)):
+            return picked[2]
+        return None
+
     def select_verse(self, verse_num):
         """Called by other panes broadcasting a verse selection."""
+        self._heard_verse = (self._window_book, self._window_chapter,
+                             verse_num)
         self._content.on_verse(verse_num)
 
     def _broadcast_verse_to_text(self, verse_num):

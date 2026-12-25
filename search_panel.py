@@ -308,13 +308,12 @@ class SearchPanel(Gtk.Box):
 
         # Hidden whenever there are no results (recent/empty view) — a chart is
         # meaningless without a search, and leaving it laid out opened a dead
-        # band above the recent list. Compact bars (see _bar_button) let all 8
-        # sections show collapsed within this cap; it only scrolls once a
-        # section is expanded into its books.
+        # band above the recent list. _rebuild_chart caps it at the height of
+        # the sections alone, so it only scrolls once one is opened into its
+        # books.
         self._chart_scroll = Gtk.ScrolledWindow()
         self._chart_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self._chart_scroll.set_propagate_natural_height(True)
-        self._chart_scroll.set_max_content_height(220)
         self._chart_scroll.set_visible(False)
         self._chart_scroll.set_child(self._chart_box)
         self.append(self._chart_scroll)
@@ -798,6 +797,10 @@ class SearchPanel(Gtk.Box):
                     bb.connect('clicked', self._on_book_clicked, book)
                     sub_box.append(bb)
                 self._chart_box.append(sub_box)
+
+        if self._expanded_section is None:
+            self._chart_scroll.set_max_content_height(
+                self._chart_box.measure(Gtk.Orientation.VERTICAL, -1)[1])
 
     def _bar_button(self, label_text, count, max_val, sub=False, active=False):
         btn = Gtk.Button()

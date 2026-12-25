@@ -11,7 +11,8 @@ gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gio, Gtk, Adw, GLib, Pango
 from a11y import set_accessible_label
 from i18n import N_, _, ngettext, C_, book_label, current_language, format_date, format_short_date
-from gtk_utils import Autosave, clear_children, file_dialog_failed
+from gtk_utils import (Autosave, clear_children, file_dialog_failed,
+                       text_scale)
 import annotation_editors
 from annotation_editors import _HL_NAMES
 import annotations
@@ -767,7 +768,10 @@ class AnnotationsWindow(Adw.Window):
         #: boolean and why the tabs are built from a table.
         self._mode = 'marks'
         self.set_title(_('Annotations'))
-        self.set_default_size(1080, 720)
+        # What the list and the editor need side by side: 810 px, and more
+        # with Large Text.
+        self._both_width = round(240 + 570 * text_scale(self))
+        self.set_default_size(max(1080, self._both_width + 10), 720)
         # The last keystrokes before the window is shut are the ones most
         # likely to be lost; the timer may still be running when it closes.
         self.connect('close-request', self._on_close_request)
@@ -893,7 +897,7 @@ class AnnotationsWindow(Adw.Window):
         # of collapsing them and the quote and body were cut mid-word. 810 is
         # that sum with a little air.
         bp = Adw.Breakpoint.new(
-            Adw.BreakpointCondition.parse('max-width: 810px'))
+            Adw.BreakpointCondition.parse(f'max-width: {self._both_width}px'))
         bp.add_setter(self._split_view, 'collapsed', True)
         self.add_breakpoint(bp)
 

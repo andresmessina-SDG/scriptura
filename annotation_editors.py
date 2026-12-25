@@ -886,6 +886,10 @@ class _ProseEditor(WritingPageMixin, _Editor):
         # that sets text a line earlier.
 
         self.body = _WritingView(self)
+        self._dark_handler = 0
+        self._dark_idle = 0
+        self.body.connect('realize', self._on_body_realize)
+        self.body.connect('unrealize', self._on_body_unrealize)
         self.body.set_wrap_mode(Gtk.WrapMode.WORD)
         self.body.set_left_margin(_BODY_MARGIN)
         self.body.set_right_margin(_BODY_MARGIN)
@@ -1745,6 +1749,26 @@ class _ProseEditor(WritingPageMixin, _Editor):
                 return span
         return None
 
+    def _on_body_realize(self, _body):
+        self._dark_handler = Adw.StyleManager.get_default().connect(
+            'notify::dark', self._on_dark)
+
+    def _on_body_unrealize(self, _body):
+        Adw.StyleManager.get_default().disconnect(self._dark_handler)
+        if self._dark_idle:
+            GLib.source_remove(self._dark_idle)
+            self._dark_idle = 0
+
+    def _on_dark(self, *_a):
+        # The body's own ink changes with the next frame, not with the signal.
+        if not self._dark_idle:
+            self._dark_idle = GLib.idle_add(self._dim_for_theme)
+
+    def _dim_for_theme(self):
+        self._dark_idle = 0
+        self._dim_markers(self.body.get_buffer())
+        return GLib.SOURCE_REMOVE
+
     def _dim_markers(self, buf):
         """Point the marker and reference tags at live theme colours.
 
@@ -1754,7 +1778,8 @@ class _ProseEditor(WritingPageMixin, _Editor):
         layout, so only write the tags when the ink or accent actually changed.
         """
         ink = self.body.get_color()
-        accent = Adw.StyleManager.get_default().get_accent_color_rgba()
+        style = Adw.StyleManager.get_default()
+        accent = style.get_accent_color().to_standalone_rgba(style.get_dark())
         colors = (
             (ink.red, ink.green, ink.blue, ink.alpha),
             (accent.red, accent.green, accent.blue, accent.alpha),
