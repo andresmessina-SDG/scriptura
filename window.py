@@ -1428,6 +1428,14 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if not self.is_active():
             return
         self.queue_resize()
+        # Left open overnight, Today still showed yesterday. Not while its
+        # reading plays: the player holds the day it started on.
+        player = getattr(self, '_today_player', None)
+        if (self._today_view is not None
+                and self._today_set_for != self._today_hour()
+                and not (player is not None and player.playing)
+                and not getattr(self, '_today_fetching', False)):
+            self._populate_today()
 
     def _focus_is_text_input(self):
         f = self.get_focus()
@@ -2262,7 +2270,14 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     # ── Today page (the Morning Office landing) ──────────────────────────
 
+    def _today_hour(self):
+        """What the page is set for: the day, and its morning or evening."""
+        from today_page import EVENING_HOUR
+        now = datetime.datetime.now()
+        return now.date(), now.hour >= EVENING_HOUR
+
     def _populate_today(self, now=False):
+        self._today_set_for = self._today_hour()
         saved_book = settings.get('last_book')
         saved_chap = settings.get('last_chapter')
         last = ((saved_book, saved_chap)
@@ -2475,7 +2490,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             work=lambda _t: module_store.install_module(
                 today_page.DOUAY_RHEIMS),
             apply=done,
-            on_error=lambda _e: done())
+            on_error=lambda _e: self._today_add_failed(
+                _('Could not add the Douay-Rheims'), done))
 
     def _on_today_add_daily(self):
         """Install Daily Light from the card's offer, then set the card."""
@@ -2489,7 +2505,13 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             key=f'today-daily:{id(self)}',
             work=lambda _t: module_store.install_module(today_page.DAILY_LIGHT),
             apply=done,
-            on_error=lambda _e: done())
+            on_error=lambda _e: self._today_add_failed(
+                _('Could not add Daily Light'), done))
+
+    def _today_add_failed(self, message, done):
+        done()                  # puts the offer back
+        announce(self, message, urgent=True)
+        self._toast(message)
 
     # ── Today's spoken devotional ────────────────────────────────────────
     # Offered only for the current day. Its feed is a rolling thirty-day

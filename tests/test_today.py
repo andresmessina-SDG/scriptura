@@ -206,6 +206,76 @@ def view(display):
     return v
 
 
+class TestThePageSetAgain:
+    """The page is set once and then stands: what changes under it follows."""
+
+    _LIGHT = {'surface': '#f7f4ee', 'ink': '#333333', 'family': 'serif'}
+    _DARK = {'surface': '#1d1d20', 'ink': '#dddddd', 'family': 'serif'}
+
+    def test_the_red_initial_follows_the_theme(self, view):
+        view.set_appearance(self._LIGHT)
+        view.set_card(today_page.Card(heading='The Collect', body=['Almighty']))
+        assert today_page._RUBRIC_LIGHT in view._card_body.get_label()
+        view.set_appearance(self._DARK)
+        assert today_page._RUBRIC_DARK in view._card_body.get_label()
+        assert today_page._RUBRIC_LIGHT not in view._card_body.get_label()
+        assert view._card_body.get_text() == 'Almighty'
+
+    def test_the_masss_bible_does_not_outlast_it(self, view):
+        view._begin_module = 'DRC'
+        view.populate(('John', 3), 'KJV', baptist=True)
+        assert view._begin_module is None
+
+    def test_the_offer_goes_with_its_section(self, view):
+        offer = today_page.Card(heading='Daily Light', offer=True)
+        view.set_card(today_page.Card(heading='Q', body=['A'], then=offer))
+        view._show_more(True)
+        assert view._card_add.get_visible()
+        view._show_more(False)
+        assert not view._card_add.get_visible()
+        view.set_card(offer)            # the card itself: always there
+        view._show_more(False)
+        assert view._card_add.get_visible()
+
+    def test_the_bible_offer_cannot_be_pressed_twice(self, view):
+        asked = []
+        view._on_add_bible = lambda: asked.append(1)
+        view._verse.set_markup('Lesson <a href="add-bible">Add it</a>')
+        view._on_proof_link(view._verse, 'add-bible')
+        assert asked == [1]
+        assert 'add-bible' not in view._verse.get_label()
+        assert view._verse.get_text().startswith('Lesson ')
+
+
+class TestADayThatTurns:
+    """The window sets the page again when it comes back to another day."""
+
+    @staticmethod
+    def _back(set_for, now, **extra):
+        import types
+        import window
+        populated = []
+        win = types.SimpleNamespace(
+            is_active=lambda: True, queue_resize=lambda: None,
+            _today_view=object(), _today_set_for=set_for,
+            _today_hour=lambda: now, _populate_today=lambda: populated.append(1))
+        vars(win).update(extra)
+        window.BibleWindow._on_active_changed(win)
+        return bool(populated)
+
+    def test_it_is_set_for_the_new_day_and_only_then(self):
+        assert self._back(('24th', True), ('25th', False))
+        assert self._back(('25th', False), ('25th', True))
+        assert not self._back(('25th', False), ('25th', False))
+
+    def test_not_under_a_reading_or_without_a_page(self):
+        import types
+        playing = types.SimpleNamespace(playing=True)
+        assert not self._back(1, 2, _today_player=playing)
+        assert not self._back(1, 2, _today_fetching=True)
+        assert not self._back(1, 2, _today_view=None)
+
+
 class TestAdaptiveLayout:
     """The page answers the width it is given. These hold the two moves that
     a later refactor could silently undo."""

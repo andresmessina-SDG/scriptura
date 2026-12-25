@@ -12215,3 +12215,15 @@ msgstr "Неделя перед Богоявлением"
 #: church_year.py
 msgid "Sunday after Theophany"
 msgstr "Неделя по Богоявлении"
+
+#: today_page.py
+msgid "Adding the Douay-Rheims…"
+msgstr "Добавляется Библия Дуэ–Реймс…"
+
+#: window.py
+msgid "Could not add the Douay-Rheims"
+msgstr "Не удалось добавить Библию Дуэ–Реймс"
+
+#: window.py
+msgid "Could not add Daily Light"
+msgstr "Не удалось добавить Daily Light"

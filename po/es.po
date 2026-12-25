@@ -12219,3 +12219,15 @@ msgstr "Domingo antes de la Teofanía"
 #: church_year.py
 msgid "Sunday after Theophany"
 msgstr "Domingo después de la Teofanía"
+
+#: today_page.py
+msgid "Adding the Douay-Rheims…"
+msgstr "Añadiendo la Biblia Douay-Rheims…"
+
+#: window.py
+msgid "Could not add the Douay-Rheims"
+msgstr "No se pudo añadir la Biblia Douay-Rheims"
+
+#: window.py
+msgid "Could not add Daily Light"
+msgstr "No se pudo añadir Daily Light"
