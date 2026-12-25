@@ -437,10 +437,16 @@ def verse_count_in(module_name: str | None, book: str, chapter: int) -> int:
 _CODED_REF_RE = re.compile(
     r'\\*# ?((?:[1-3]?[A-Za-z]+ )?\d+:\d[^#|\\<\n]*)(?:[|\\]|(?=<))')
 _CODED_GREEK_RE = re.compile(r'\\~([^~\\\n]+)\\~')
+# Bold and italic in GBF, an older markup than the other modules': a capital
+# opens and a small letter closes. Darby's notes have the italic too.
+_GBF_STYLES = {'<FB>': '<b>', '<Fb>': '</b>', '<FI>': '<i>', '<Fi>': '</i>'}
 
 
 def codes_to_tags(html: str) -> str:
     """The Fourfold Gospel's own codes as the tags other modules use."""
+    if '<F' in html:
+        for code, tag in _GBF_STYLES.items():
+            html = html.replace(code, tag)
     if '#' in html:
         html = _CODED_REF_RE.sub(r'<scripRef>\1</scripRef>', html)
     if '\\~' in html:
