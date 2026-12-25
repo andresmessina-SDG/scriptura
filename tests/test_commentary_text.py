@@ -275,3 +275,68 @@ def test_a_reference_the_app_cannot_open_is_not_drawn_as_a_link():
     for target in ('Bible:Sir.18.1', 'Thessalonians.2.8', 'Title_Page'):
         [run] = typeset(f'<reference osisRef="{target}">here</reference>').runs
         assert (run.text, run.ref) == ('here', '')
+
+
+def opened(*links, place):
+    """What each link opens: ('Ps.6.11', 'v. 11'), with the text between."""
+    source = ''.join(
+        part if isinstance(part, str)
+        else f'<reference osisRef="{part[0]}">{part[1]}</reference>'
+        for part in links)
+    return [run.ref for run in typeset(source, place=place).runs if run.ref]
+
+
+def test_a_verse_link_that_went_by_the_wrong_chapter_opens_its_own():
+    # Matthew Henry on Proverbs 6, linked as if it were Psalm 6.
+    assert opened('slothfulness, ', ('Ps.6.11', 'v. 11'), '. He that (',
+                  ('Ps.6.10', 'v. 10'), ')',
+                  place=('Proverbs', 6)) == ['Prov.6.11', 'Prov.6.10']
+
+
+@pytest.mark.parametrize('place, links', [
+    # The chapter was named before, so its verses are meant.
+    (('Acts', 8), [('Isa.53.7', 'Isa. liii. 7'), ' and ',
+                   ('Isa.53.8', 'v. 8')]),
+    # One of many, and the words say whose it is.
+    (('Philemon', 1), [('Phlm.1.4', 'v. 4'), ', ', ('Phlm.1.5', 'v. 5'),
+                       '. Pray one for another, says James, ',
+                       ('Jas.5.16', 'v. 16')]),
+    # John, chapter five.
+    (('Matthew', 12), ['mentioned by John, (', ('John.5.18', 'v. 18'), ')']),
+    # The page misprints "xcv."; the module knew.
+    (('Hebrews', 3), ['a passage out of ', ('Ps.95.7', 'Ps. xc. 7')]),
+    # Chapters, and a second reference in one link.
+    (('Acts', 1), [('Ps.3.1-Ps.3.8', 'Pss 3'), ', ',
+                   ('Ps.34.1-Ps.34.22', '34')]),
+    (('Job', 13), [('Job.4.2 Job.11.2', 'ch. iv. 2, xi. 2'), ', ',
+                   ('Job.11.3', '3')]),
+])
+def test_a_link_that_means_another_chapter_keeps_it(place, links):
+    assert opened(*links, place=place) == [
+        part[0] for part in links if not isinstance(part, str)]
+
+
+def test_a_lone_number_is_a_verse_of_the_reference_before_it():
+    assert opened(('1Cor.10.1', '1Co 10:1'), ', ', ('2Cor.10.2', '2'), '. ',
+                  place=('Exodus', 14)) == ['1Cor.10.1', '1Cor.10.2']
+    assert opened(('Heb.9.7', 'He 9:7'), ', ', ('Heb.12.25', '12, 25'),
+                  place=('Hebrews', 12)) == ['Heb.9.7', 'Heb.9.12']
+
+
+def test_a_link_opens_the_passage_it_prints():
+    assert opened(('Ps.32.2', 'Deut. xxxii. 2'), '; ', ('Gen.17.17',
+                  'ch. xvii. 7'), place=('Genesis', 32)) == [
+                      'Deut.32.2', 'Gen.17.7']
+
+
+def test_a_name_and_the_next_verses_number_are_no_reference():
+    assert not opened('the other put he in ', ('Dan.30', 'Dan. 30'),
+                      ' And this thing', place=('1 Kings', 12))
+    assert not opened('the ten were displeased with James and ',
+                      ('John.42', 'John. 42'), ' But Jesus',
+                      place=('Mark', 10))
+    assert opened('the history of ', ('Dan.5', 'Dan. 5'), '. Babylon had',
+                  place=('Isaiah', 45)) == ['Dan.5.1']
+    # The number of a new point.
+    assert opened(('Matt.5.28', 'Mt 5:28'), '. ', ('2Cor.5.2', '2'),
+                  '. She took.', place=('Genesis', 3)) == ['Matt.5.28']

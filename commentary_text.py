@@ -212,6 +212,8 @@ def typeset(source: str, lang: str = '', headings: bool = True,
         source = _plain_breaks(source)
     # After the breaks: the codes count in the width a line was wrapped at.
     source = sword_bridge.codes_to_tags(source)
+    if place:
+        source = crossref_sources.mend_links(source, place)
 
     stray = _STRAY_SPACE_FR if lang.startswith('fr') else _STRAY_SPACE
     runs: list[Run] = []
