@@ -667,6 +667,8 @@ class AppearancePageMixin:
         self._size_val_lbl.set_text(f'{size:.0f}pt')
         self.pane1.set_appearance(font_size=size)
         self.pane2.set_appearance(font_size=size)
+        import writing_page
+        writing_page.refresh_writing_style()
 
     def _on_appear_spacing(self, scale):
         val = round(scale.get_value(), 1)

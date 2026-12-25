@@ -402,6 +402,7 @@ class CrossRefPanel(Gtk.Box):
             scroll.set_min_content_height(140)
             tv = Gtk.TextView(editable=False, cursor_visible=False,
                               wrap_mode=Gtk.WrapMode.WORD)
+            tv.add_css_class('definition')
             tv.set_left_margin(18)
             tv.set_right_margin(18)
             tv.set_top_margin(4)

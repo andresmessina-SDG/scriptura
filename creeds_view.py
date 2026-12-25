@@ -37,6 +37,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 import creeds
 import motion
 import settings
+import styles
 from a11y import set_accessible_label
 from family_card import high_contrast, lift
 from gtk_utils import clear_children, text_scale
@@ -177,7 +178,7 @@ class CreedsPage:
         self._bring_into_view = False
         self._in_view_timer = 0
         self._built = False
-        self._font_pt = 0
+        self._font_pt = 0.0
         self._chips: dict[str, Gtk.Button] = {}
 
         self._scope_class = f'creeds-page-{id(self)}'
@@ -558,14 +559,20 @@ class CreedsPage:
         else:
             self._queue_layout()
 
-    def apply_font_size(self, pt: int):
-        """The creed's lines follow the pane's reading size; the rest is
-        chrome and follows the desktop."""
-        if not pt or pt == self._font_pt:
+    def apply_font_size(self, pt: float):
+        """The creed's lines look as large as the reader's Bible; the rest
+        is sized in styles.py."""
+        if not pt:
+            return
+        greek = pt * styles.script_scale(pt)
+        pt = styles.prose_pt(pt, 'x')      # the creed is in English
+        if pt == self._font_pt:
             return
         self._font_pt = pt
         self._font_provider.load_from_string(
-            f'.{self._scope_class} .creeds-text {{ font-size: {pt}pt; }}')
+            f'.{self._scope_class} .creeds-text {{ font-size: {pt:.1f}pt; }} '
+            f'.{self._scope_class} .creeds-greek .creeds-text '
+            f'{{ font-size: {greek:.1f}pt; }}')
         self._attach_font_provider()
         self._line_h.clear()
         self._lines_dirty = True

@@ -158,7 +158,6 @@ class HarmonyPage:
         self._wide = True
         self._narrow = False
         self._built = False
-        self._font_pt = 0
         self._width = 0
         self._module: str | None = None
         self._rows: dict[str, Gtk.Button] = {}
@@ -182,11 +181,7 @@ class HarmonyPage:
         self._read_idle = 0
         self._contrast_handler = 0
         self._texts: dict[tuple, list] = {}
-        self._pane_css_class = f'harmony-pane-{id(self)}'
-        self._font_provider = Gtk.CssProvider()
-        self._font_provider_attached = False
         self.widget = Adw.BreakpointBin()
-        self.widget.add_css_class(self._pane_css_class)
         self.widget.set_size_request(300, 200)
         # One breakpoint is in force at a time, the last added that matches.
         self._bp_medium = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(
@@ -282,7 +277,6 @@ class HarmonyPage:
         root.add_controller(esc)
         self.widget.set_child(root)
         self._connect_contrast()
-        self.apply_font_size(getattr(self._pane, '_font_size', None))
         self._apply_width()
         self._show()
 
@@ -297,27 +291,8 @@ class HarmonyPage:
         if self._band_area is not None:
             self._band_area.queue_draw()
 
-    def _attach_font_provider(self):
-        if not self._font_provider_attached:
-            disp = Gdk.Display.get_default()
-            if disp is not None:
-                Gtk.StyleContext.add_provider_for_display(
-                    disp, self._font_provider,
-                    Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-                self._font_provider_attached = True
-
-    def _detach_font_provider(self):
-        if self._font_provider_attached:
-            disp = Gdk.Display.get_default()
-            if disp is not None:
-                Gtk.StyleContext.remove_provider_for_display(
-                    disp, self._font_provider)
-            self._font_provider_attached = False
-
     def _on_realize(self, *_a):
         self._connect_contrast()
-        if self._font_pt:
-            self._attach_font_provider()
 
     def _on_unmap(self, *_a):
         self._stop_repaint_whole()
@@ -336,7 +311,6 @@ class HarmonyPage:
         if self._contrast_handler:
             Adw.StyleManager.get_default().disconnect(self._contrast_handler)
             self._contrast_handler = 0
-        self._detach_font_provider()
 
     def _fill_outline(self):
         for part in harmony.data().get('parts', []):
@@ -392,16 +366,6 @@ class HarmonyPage:
         updated or removed)."""
         self._texts.clear()
         self._module = None
-
-    def apply_font_size(self, pt: int | None):
-        """The Gospel text follows the pane's reading size; the rest is
-        chrome and follows the desktop."""
-        if not pt or pt == self._font_pt:
-            return
-        self._font_pt = pt
-        self._attach_font_provider()
-        self._font_provider.load_from_string(
-            f'.{self._pane_css_class} .harmony-text {{ font-size: {pt}pt; }}')
 
     def select(self, sid: str | None):
         if sid is not None and harmony.section(sid) is None:

@@ -126,16 +126,19 @@ def test_the_lines_follow_the_reading_size(page):
     line built after the size changes (another creed) carries it too."""
     from gi.repository import Pango
 
-    def size(label):   # in px: GTK sets the font in pixels, 30pt is 40px
+    import styles
+    px = styles.prose_pt(30) * 4 / 3     # held to 26pt, then matched
+
+    def size(label):   # in px: GTK sets the font in pixels
         return label.get_pango_context().get_font_description().get_size()
 
     page.apply_font_size(30)
     _pump()
     text = next(iter(page._texts.values()))
-    assert size(text) == 40 * Pango.SCALE
+    assert size(text) == pytest.approx(px * Pango.SCALE, abs=80)
     page.show_line('nicene', '1a')
     _pump()
-    assert size(next(iter(page._texts.values()))) == 40 * Pango.SCALE
+    assert size(next(iter(page._texts.values()))) == pytest.approx(px * Pango.SCALE, abs=80)
 
 
 def test_the_strip_stays_put_while_the_lines_scroll(page):
@@ -265,13 +268,14 @@ def test_switching_language_in_compact_width_keeps_inline_detail(page):
 def test_initial_font_size_follows_the_pane():
     from types import SimpleNamespace
     from gi.repository import Pango
+    import styles
     pane = SimpleNamespace(_font_size=24, _place_changed=lambda: None)
     pg = cv.CreedsPage(pane)
     pg.render()
     _pump()
     text = next(iter(pg._texts.values()))
     assert text.get_pango_context().get_font_description().get_size() == (
-        32 * Pango.SCALE)
+        pytest.approx(styles.prose_pt(24) * 4 / 3 * Pango.SCALE, abs=80))
     pg._detach_font_provider()
 
 

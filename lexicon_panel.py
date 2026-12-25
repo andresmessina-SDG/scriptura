@@ -361,6 +361,7 @@ class LexiconPanel(Gtk.Box):
         # (and therefore the parent pane) wider for a frame.
         def_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self._def_view = self.def_view = Gtk.TextView()
+        self._def_view.add_css_class('definition')
         self._def_view.set_editable(False)
         self._def_view.set_cursor_visible(False)
         self._def_view.set_wrap_mode(Gtk.WrapMode.WORD)
@@ -1224,6 +1225,8 @@ class LexiconPanel(Gtk.Box):
         body = Gtk.Label(xalign=0, wrap=True)
         body.set_max_width_chars(44)
         body.add_css_class('fnote-body')
+        body.add_css_class('peek-reading')
+        box.add_css_class('peek-reading-box')
         box.append(body)
         for m in ('top', 'bottom', 'start', 'end'):
             getattr(box, f'set_margin_{m}')(14)

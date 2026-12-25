@@ -1625,6 +1625,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         settings.put('font_size', new_size)
         self.pane1.set_appearance(font_size=new_size)
         self.pane2.set_appearance(font_size=new_size)
+        import writing_page
+        writing_page.refresh_writing_style()
         if hasattr(self, '_size_scale'):
             # Sync the slider without re-firing _on_appear_size, which would
             # redundantly re-apply and re-save the same value.

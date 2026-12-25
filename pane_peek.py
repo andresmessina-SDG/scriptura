@@ -23,12 +23,14 @@ import content
 import genealogy_bridge
 import motion
 import dictionary_lookup
+import styles
 import sword_bridge
 import tasks
 import word_links
 from a11y import set_accessible_label
 from gtk_utils import clear_children
 from i18n import _, ngettext
+from page_markup import scale_scripts
 
 _log = logging.getLogger('scriptura.pane')
 
@@ -549,9 +551,12 @@ class PeekController:
         lbl = Gtk.Label(xalign=0, wrap=True)
         lbl.add_css_class('fnote-body')
         lbl.add_css_class('peek-reading')
+        lbl.add_css_class('peek-note')
         lbl.set_max_width_chars(40)
         try:
-            lbl.set_markup(_html_to_markup(body, dark))
+            lbl.set_markup(scale_scripts(
+                _html_to_markup(body, dark),
+                styles.script_scale(self._pane._font_size, styles.HOUSE_SERIF)))
         except Exception:
             _log.exception('footnote not set as markup')
             lbl.set_text(re.sub(r'<[^>]+>', '', body))
@@ -833,6 +838,7 @@ class PeekController:
             # slack rather than scrolling.
             scroll.set_min_content_height(min(self._dict_max_body, 200))
             tv = Gtk.TextView()
+            tv.add_css_class('definition')
             tv.set_editable(False)
             tv.set_cursor_visible(False)
             tv.set_wrap_mode(Gtk.WrapMode.WORD)
@@ -1128,6 +1134,7 @@ def note_peek_content(verse, note, tags, on_edit, scroll=None):
     body = Gtk.Label(label=note, xalign=0, wrap=True)
     body.add_css_class('fnote-body')
     body.add_css_class('peek-reading')
+    body.add_css_class('peek-note')
     body.set_max_width_chars(40)
     body.set_selectable(False)
     content.append(scroll(body) if scroll else body)

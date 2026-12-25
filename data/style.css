@@ -277,7 +277,8 @@ textview button.book-contents-link:hover > label {
     opacity: 0.7;
     margin: 10px 14px 2px;
 }
-/* Read the difference: the verse is read, so it takes the Card's serif;
+/* Read the difference: the verse is Scripture, so it takes the reader's face
+   (styles.reading_size_css);
    the original above it sits smaller than the interlinear's own page. */
 .family-read-verse {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
@@ -492,7 +493,8 @@ button.hl-orange { background-color: #f0c894; color: #000; }
 .compare-list > row { border-bottom: 1px solid alpha(@borders, 0.3); }
 .compare-list > row:last-child { border-bottom: none; }
 .compare-version { font-weight: bold; }
-/* Scripture, so the reading face, as in the peeks (.fnote-body). */
+/* Scripture. styles.reading_size_css puts the reader's own face and size on
+   this and the other Bible words outside the reading view. */
 .compare-text {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
                  'Iowan Old Style', 'Georgia', serif;
@@ -633,7 +635,7 @@ separator.journal-divider { background-color: alpha(@borders, 0.3); }
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
                  'Iowan Old Style', 'Georgia', serif;
 }
-/* A mark's note: writing, so the body's face and size (the face and leading
+/* A mark's note: writing, so the body's face and size (face, size and leading
  * are overridden from settings by writing_page.refresh_writing_style). */
 .writing-note { font-size: 1.05em; }
 .journal-entry-title { font-size: 1.05em; font-weight: 600; }
@@ -1096,6 +1098,10 @@ image.module-feature-icon {
     font-size: 1.4em;
     font-weight: 600;
 }
+
+/* A dictionary entry's text, in the lexicon and the word peek. It grows with
+ * the reading size (styles.reading_size_css). */
+.definition { font-size: 1em; }
 
 /* Footnote peek — caption stays UI-sans; the note body reads in the serif
  * voice of the page it annotates. */

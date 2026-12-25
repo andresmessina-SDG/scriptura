@@ -118,7 +118,7 @@ def test_text_mode_verse_broadcast_runs_the_shared_text_path():
     assert p.pane_calls == [('_broadcast_verse_to_text', (12,))]
 
 
-def test_font_size_scales_only_the_document_modes():
+def test_font_size_reaches_the_modes_that_size_themselves():
     p = _fake_pane()
     contents = pane_content.build(p)
     for mode in contents.values():
@@ -126,7 +126,8 @@ def test_font_size_scales_only_the_document_modes():
     assert p._catena.calls == [('apply_font_size', (18,))]
     assert p._archaeology.calls == [('apply_font_size', (18,))]
     assert p._imagery.calls == []       # card views don't re-scale
-    assert p._interlinear.calls == []
-    assert p._family_tree.calls == []   # the Line is chrome, not reading text
+    # The flow drops its kept sizes; styles.py sets the type.
+    assert p._interlinear.calls == [('apply_font_size', (18,))]
     assert p._creeds.calls == [('apply_font_size', (18,))]  # the creed's lines
-    assert p._harmony.calls == [('apply_font_size', (18,))]  # the Gospels
+    # Sized in styles.py alone.
+    assert p._family_tree.calls == p._harmony.calls == []
