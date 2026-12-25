@@ -124,3 +124,24 @@ def test_large_text_reaches_the_small_labels_not_the_panels_width(panel):
         settings.set_property('gtk-xft-dpi', was)
     assert all(b >= a * 1.3 for a, b in zip(heights, larger)), (heights, larger)
     assert wider == width
+
+
+def test_a_narrow_spell_does_not_squeeze_the_definition_for_good(panel):
+    """At its narrowest the definition is at its minimum width, and a guard
+    against a collapsed divider took that for one and kept the ratio."""
+    from gi.repository import Gtk
+    window = Gtk.Window(child=panel)
+    panel.set_visible(True)
+    window.present()
+    split = panel._h_paned
+
+    def split_at(width):
+        split.allocate(width, 200, -1, None)
+        return split.get_position()
+    try:
+        wide = split_at(670)
+        assert split_at(360) < 120 < wide
+        assert split_at(670) == wide
+    finally:
+        window.set_child(None)
+        window.destroy()

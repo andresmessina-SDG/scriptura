@@ -495,11 +495,6 @@ class LexiconPanel(Gtk.Box):
         self._h_paned.set_shrink_start_child(False)
         self._h_paned.set_shrink_end_child(False)
         self._position_tries = 0
-        # `max-position` changes with every allocation, so this is the paned
-        # telling us it has been resized — the moment to notice a collapsed
-        # divider, whether the pane grew, shrank or split.
-        self._h_paned.connect('notify::max-position',
-                              self._keep_the_definition_readable)
 
         # No separator rule — the soft .lex-panel top border is the only divider
         # from the reading area; the header below is flat, grouped by whitespace.
@@ -617,7 +612,7 @@ class LexiconPanel(Gtk.Box):
             # frame — it would burn a core waiting for a layout it cannot
             # hurry, and a bound counted in iterations could expire before
             # the first allocation ever arrived. 120 × 16ms is two seconds
-            # of frames, and `notify::max-position` catches anything slower.
+            # of frames; the paned keeps its own ratio through anything slower.
             self._position_tries += 1
             if self._position_tries > 120:
                 self._pos_timer = 0
@@ -627,18 +622,6 @@ class LexiconPanel(Gtk.Box):
         self._pos_timer = 0
         self._h_paned.set_position(int(w * 0.67))
         return GLib.SOURCE_REMOVE
-
-    def _keep_the_definition_readable(self, *_a):
-        """Re-widen a divider that has collapsed to nothing.
-
-        Not a fight with the reader: 120px cannot be a deliberate choice —
-        it is narrower than the word `'erets` sets — so the only thing that
-        lands there is a layout that never got a real allocation. A divider
-        the reader has dragged anywhere usable is left alone.
-        """
-        w = self._h_paned.get_allocated_width()
-        if w > 100 and self._h_paned.get_position() < 120:
-            self._h_paned.set_fraction(0.67)
 
     def clear_state(self):
         """Reset transient state when the module changes — called by
