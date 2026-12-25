@@ -386,6 +386,8 @@ class LexiconPanel(Gtk.Box):
         self._lsj_btn.add_css_class('flat')
         self._lsj_btn.add_css_class('lex-depth-link')
         self._lsj_btn.set_halign(Gtk.Align.START)
+        # Large Text: shorten the label before pushing the pane wider.
+        self._lsj_btn.set_can_shrink(True)
         self._lsj_btn.set_visible(False)
         set_accessible_label(self._lsj_btn, _('Full LSJ entry'))
         self._lsj_btn.connect('clicked', self._on_lsj_toggle)
@@ -404,6 +406,7 @@ class LexiconPanel(Gtk.Box):
         self._native_lbl.set_visible(False)
 
         def_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        def_box.set_size_request(110, -1)   # the link whole, at stock size
         def_box.append(def_scroll)
         def_box.append(self._native_lbl)
         def_box.append(self._lsj_btn)
@@ -411,6 +414,9 @@ class LexiconPanel(Gtk.Box):
         # ── Word study (right side) ──
         ws_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         ws_box.add_css_class('ws-panel')
+        # What the scope row below needs on one line at the stock text size,
+        # in the widest of the three languages (Spanish, 239 and the border).
+        ws_box.set_size_request(240, -1)
 
         self._ws_header = Gtk.Label(label='', xalign=0, hexpand=True)
         self._ws_header.add_css_class('ws-header')
@@ -426,7 +432,9 @@ class LexiconPanel(Gtk.Box):
         # ── Scope + frequency ──
         # Two linked buttons rather than a dropdown: there are exactly two
         # answers and both fit, so a menu would hide one behind a click.
-        scope_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        # A wrap box: under Large Text the three are wider than the column,
+        # and a plain row pushed the whole pane wider over the one beside it.
+        scope_row = Adw.WrapBox(child_spacing=6)
         scope_row.add_css_class('ws-scope')
         linked = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         linked.add_css_class('linked')

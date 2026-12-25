@@ -1444,7 +1444,7 @@ button.menu-theme-toggle {
 /* Lexicon depth link ("Full LSJ entry") — a quiet tappable link under the
    definition; accent is allowed on tappables. */
 button.lex-depth-link {
-    font-size: 12px;
+    font-size: 0.82em;      /* 12px at the stock text size */
     /* 5px vertical clears the 24px hit floor (25px measured). Flat at rest,
        so only the invisible hit area and the hover pill grow — no ink cost. */
     padding: 5px 14px;
@@ -1769,7 +1769,7 @@ box.mini-swatch {
     padding: 0 10px 6px 13px;
 }
 .ws-scope button {
-    font-size: 11px;
+    font-size: 0.75em;      /* 11px at the stock text size */
     min-height: 22px;
     padding: 1px 8px;
     /* Adwaita bolds every button label. Measured on the live widgets, that
