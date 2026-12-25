@@ -26,6 +26,9 @@ import transfer
 # InstallMgr shadow dirs are named with a 14-digit timestamp (e.g.
 # 20081216195754); both the newest-dir lookup and the prune below match on it.
 _TS_DIR_RE = re.compile(r'^\d{14}$')
+# A catalogue being written carries this until it is whole, so one the app
+# was closed on is never read as the newest.
+_PART = '.part'
 
 
 def _shadow_path() -> str | None:
@@ -530,7 +533,8 @@ def refresh_source() -> None:
 
     ts = datetime.now().strftime('%Y%m%d%H%M%S')
     base = os.path.expanduser('~/.sword/InstallMgr')
-    mods_d = os.path.join(base, ts, 'mods.d')
+    part = os.path.join(base, ts + _PART)
+    mods_d = os.path.join(part, 'mods.d')
     os.makedirs(mods_d, exist_ok=True)
 
     _extract_catalogue(data, mods_d)
@@ -558,17 +562,16 @@ def refresh_source() -> None:
     except Exception as exc:
         sword_bridge._sword_log.warning('Could not read the Scriptura catalogue: %s', exc)
 
-    sources_path = os.path.join(base, ts, _SOURCES_FILE)
-    tmp_sources = sources_path + '.tmp'
-    with open(tmp_sources, 'w', encoding='utf-8') as fh:
+    with open(os.path.join(part, _SOURCES_FILE), 'w', encoding='utf-8') as fh:
         json.dump(sources, fh)
-    os.replace(tmp_sources, sources_path)
+    os.rename(part, os.path.join(base, ts))
 
     # Prune superseded shadow dirs — every refresh creates a fresh
     # timestamp dir and _shadow_path only ever reads the newest, so old
-    # ones would otherwise accumulate a few MB of .conf trees forever.
+    # ones would otherwise accumulate a few MB of .conf trees forever. The
+    # same goes for one left unfinished.
     for d in os.listdir(base):
-        if d != ts and _TS_DIR_RE.match(d):
+        if d != ts and _TS_DIR_RE.match(d.removesuffix(_PART)):
             shutil.rmtree(os.path.join(base, d), ignore_errors=True)
 
 

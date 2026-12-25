@@ -418,3 +418,30 @@ def test_our_module_never_takes_the_file_by_file_path(shadow, monkeypatch):
     monkeypatch.setattr(module_store, '_zip_conf_members', lambda _i: [])
 
     module_store.install_module('Wikcionario')      # must not raise
+
+
+def test_closing_the_app_mid_refresh_keeps_the_catalogue_it_had(tmp_path,
+                                                                monkeypatch):
+    """The unfinished one was newest, so the app read it and lost the
+    modules it had not got to."""
+    base = tmp_path / 'home' / '.sword' / 'InstallMgr'
+    old = base / '20200101000000'
+    (old / 'mods.d').mkdir(parents=True)
+    (old / 'mods.d' / 'kjv.conf').write_text(_conf('KJV'))
+    monkeypatch.setattr(os.path, 'expanduser',
+                        lambda p: p.replace('~', str(tmp_path / 'home')))
+    monkeypatch.setattr(module_store, '_fetch_crosswire',
+                        lambda *a, **k: _catalogue({'asv.conf': _conf('ASV')}))
+
+    def _closed(*_a):
+        raise SystemExit
+    monkeypatch.setattr(module_store, '_fetch_scriptura', _closed)
+    with pytest.raises(SystemExit):
+        module_store.refresh_source()
+    assert module_store._shadow_path() == str(old)
+
+    monkeypatch.setattr(module_store, '_fetch_scriptura', _no_network)
+    module_store.refresh_source()
+    left, = base.iterdir()              # the old and the unfinished are gone
+    assert module_store._shadow_path() == str(left)
+    assert (left / 'sources.json').exists()
