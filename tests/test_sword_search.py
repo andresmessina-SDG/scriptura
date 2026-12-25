@@ -225,6 +225,19 @@ def test_the_appendix_a_module_carries_is_indexed(fts_module, monkeypatch):
     assert _books(module_search.search_module(fts_module, 'God'))[-1] == ('Tobit', 1, 9)
 
 
+def test_an_index_with_the_fourfold_gospels_codes_is_rebuilt(fts_module):
+    import sqlite3
+    module_search.search_module(fts_module, 'God')
+    path = module_search._get_index_path(fts_module)
+    assert module_search._index_is_valid(path, 'TFG')
+    conn = sqlite3.connect(path)
+    conn.execute('PRAGMA user_version = 5')
+    conn.commit()
+    conn.close()
+    assert not module_search._index_is_valid(path, 'TFG')
+    assert module_search._index_is_valid(path, fts_module)
+
+
 def test_an_older_index_rebuilds_only_where_the_appendix_is(
         fts_module, monkeypatch):
     import sqlite3

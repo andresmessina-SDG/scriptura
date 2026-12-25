@@ -251,3 +251,27 @@ def test_the_fourfold_gospels_bold_and_italic_are_drawn():
     assert [(run.text, run.styles) for run in runs if run.text.strip()] == [
         ('After ', ('b',)), ('the feast of', ('b', 'i')),
         (' the passover and the', ('b',)), ('bread.', ('b',)), (' We may', ())]
+
+
+@pytest.mark.parametrize('target, opens', [
+    ('Exo.20.8', 'Exod.20.8'),                  # Clarke
+    ('Zep.2.1-Zep.2.3', 'Zeph.2.1'),
+    ('Jde.1.16', 'Jude.1.16'),
+    ('Scofield:2Sa 7:16', '2Sam.7.16'),
+    ('1ch 16:27 1ch 16:33', '1Chr.16.27'),
+    ('2Corinthians.3.15', '2Cor.3.15'),         # Luther
+    ('Psalm.19.4', 'Ps.19.4'),
+    ('Bible:Deut.28', 'Deut.28.1'),             # Calvin
+    ('Ps.104.9 Job.38.9-Job.38.11', 'Ps.104.9'),
+    ('Bible:Eph.1.3', 'Bible:Eph.1.3'),         # already good: left alone
+])
+def test_a_link_opens_the_place_its_module_means(target, opens):
+    [run] = typeset(f'<reference osisRef="{target}">here</reference>').runs
+    assert run.ref == opens
+    assert sword_bridge.parse_osis_ref(run.ref)
+
+
+def test_a_reference_the_app_cannot_open_is_not_drawn_as_a_link():
+    for target in ('Bible:Sir.18.1', 'Thessalonians.2.8', 'Title_Page'):
+        [run] = typeset(f'<reference osisRef="{target}">here</reference>').runs
+        assert (run.text, run.ref) == ('here', '')

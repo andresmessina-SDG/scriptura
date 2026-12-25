@@ -294,7 +294,8 @@ def typeset(source: str, lang: str = '', headings: bool = True,
                         del open_[i]
                         break
             else:
-                ref = attrs.get('osisRef', '') if name == 'reference' else ''
+                ref = (crossref_sources.link_target(attrs.get('osisRef', ''))
+                       if name == 'reference' else '')
                 open_.append((name, '' if ref else _style_of(name, attrs), ref))
     end_line(0)
     return Note(verses, runs)

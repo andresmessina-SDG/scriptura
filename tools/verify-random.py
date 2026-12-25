@@ -189,7 +189,9 @@ def driver(minutes: float, seed: int, lang: str, action_log: str,
             [Adw.ColorScheme.FORCE_LIGHT, Adw.ColorScheme.FORCE_DARK, Adw.ColorScheme.DEFAULT]))
 
     def a_picker(win):
-        win._ref_pop.popup()
+        # Through the button: a page with its own title takes the picker off
+        # it, and showing a popover with no parent crashes GTK.
+        win._ref_btn.popup()
         GLib.timeout_add(rnd.choice([30, 150, 500]), lambda: (win._ref_pop.popdown(), False)[1])
 
     def a_search(win):

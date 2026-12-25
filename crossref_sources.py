@@ -168,6 +168,8 @@ _FULL_NAMES = {book.replace(' ', '').lower(): book
 _COMMENTARY_ABBREVS = {
     'he': 'Hebrews', 'ti': 'Titus',
     '1joh': '1 John', '2joh': '2 John', '3joh': '3 John',
+    'psalm': 'Psalms', 'jdg': 'Judges', 'jde': 'Jude', 'plm': 'Philemon',
+    'zac': 'Zechariah',
 }
 _OSIS_OF = {book: osis for osis, book in sword_bridge._OSIS_BOOKS.items()}
 _ONE_CHAPTER = frozenset({'Obadiah', 'Philemon', '2 John', '3 John', 'Jude'})
@@ -209,6 +211,25 @@ def find_refs(text: str, place: tuple[str, int] | None = None,
                               else (chapter, '1'))
         out.append((m.start(), m.end(), f'{_OSIS_OF[book]}.{chapter}.{verse}'))
     return out
+
+
+# "Exo.20.8" (Clarke), "Scofield:2Sa 7:16", "Romans.10.2" (Luther) and
+# "Bible:Deut.28": a link's target that is not quite an OSIS reference.
+_LOOSE_TARGET = re.compile(
+    r'(?:\w+:)?\s*([1-3]?\s?[^\W\d_]+)[.\s]+(\d+)(?:[.:](\d+))?')
+
+
+def link_target(osis: str) -> str:
+    """A module's own link target as an OSIS reference to one verse, or ''
+    when it names no place in the 66 books."""
+    if sword_bridge.parse_osis_ref(osis):
+        return osis
+    m = _LOOSE_TARGET.match(osis)
+    if not m:
+        return ''
+    name, chapter, verse = m.groups()
+    book = sword_bridge._OSIS_BOOKS.get(name) or _printed_book(name)
+    return f'{_OSIS_OF[book]}.{chapter}.{verse or 1}' if book else ''
 
 
 # ── Thompson chain references ────────────────────────────────────────────────
