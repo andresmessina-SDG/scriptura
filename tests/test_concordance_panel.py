@@ -91,3 +91,36 @@ def test_hide_and_unrealize_cancel_divider_timer(panel):
     assert panel._pos_timer != 0
     panel.hide()
     assert panel._pos_timer == 0
+
+
+def test_large_text_reaches_the_small_labels_not_the_panels_width(panel):
+    """Sized in px, the scope row and the depth link stood still under Large
+    Text. Sized to follow it, the row on one line made the pane wider."""
+    from gi.repository import Gdk, Gtk
+    css = Gtk.CssProvider()
+    css.load_from_path('data/style.css')
+    display, settings = Gdk.Display.get_default(), Gtk.Settings.get_default()
+    was = settings.get_property('gtk-xft-dpi')
+    small = (panel._scope_book_btn, panel._freq_btn, panel._lsj_btn)
+
+    def measured(scale):
+        settings.set_property('gtk-xft-dpi', int(96 * 1024 * scale))
+        window = Gtk.Window(child=panel)
+        window.present()
+        heights = [b.get_child().create_pango_layout('X').get_pixel_size()[1]
+                   for b in small]
+        width = panel.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+        window.set_child(None)
+        window.destroy()
+        return heights, width
+
+    Gtk.StyleContext.add_provider_for_display(
+        display, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    try:
+        heights, width = measured(1)
+        larger, wider = measured(1.5)
+    finally:
+        Gtk.StyleContext.remove_provider_for_display(display, css)
+        settings.set_property('gtk-xft-dpi', was)
+    assert all(b >= a * 1.3 for a, b in zip(heights, larger)), (heights, larger)
+    assert wider == width
