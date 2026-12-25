@@ -243,3 +243,11 @@ def test_copied_text_has_no_codes_and_keeps_other_signs():
     assert 'Joh 1:1,14 5:19' in copied
     for own in ('hymn #12| tune', 'the #1<b>x</b>', 'A | B', 'C:\\~x'):
         assert sword_bridge.codes_to_tags(own) == own
+
+
+def test_the_fourfold_gospels_bold_and_italic_are_drawn():
+    runs = typeset('<FB>After <FI>the feast of<Fi> the passover and the<Fb>\n '
+                   '<FB>bread.<Fb> We may').runs
+    assert [(run.text, run.styles) for run in runs if run.text.strip()] == [
+        ('After ', ('b',)), ('the feast of', ('b', 'i')),
+        (' the passover and the', ('b',)), ('bread.', ('b',)), (' We may', ())]
