@@ -12485,3 +12485,15 @@ msgstr "Exportar el diario…"
 #: annotations_window.py
 msgid "Export annotations…"
 msgstr "Exportar anotaciones…"
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in
+msgid "The Today page on Christmas Day: the psalms, lessons and collect from the Book of Common Prayer"
+msgstr "La página Hoy en el día de Navidad: los salmos, las lecturas y la colecta del Libro de Oración Común"
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in
+msgid "Scripture in Stone: the Ishtar Gate of Babylon beside Daniel 1"
+msgstr "La Escritura en piedra: la puerta de Ishtar de Babilonia junto a Daniel 1"
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in
+msgid "The hymnal: Abide with Me, with its tune above the words"
+msgstr "El himnario: Abide with Me, con su melodía sobre la letra"

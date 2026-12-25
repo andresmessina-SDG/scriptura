@@ -3,21 +3,24 @@
 These PNGs are the app's store screenshots. The AppStream metainfo
 (`data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in`) lists
 them, GNOME Software shows them on the app's page, and the repo README
-embeds them. The first is the default.
+embeds them. The one of Scripture in Art is the default.
 
 ## How they are made
 
 They are rendered from the real app, not captured by hand:
 
 ```
-python3 tools/render-site-shots.py --sword SWORD_DIR --only en
+python3 tools/render-site-shots.py --store
 ```
 
-renders every shot at 1366×733 in light and dark into `site-shots/`
-(and the website's copies into `docs/assets/img/`). The store set is the
-English light shots, and the reading-mode shot in dark, saved here as
-PNG. Only open Bible texts appear: the tool runs the app with a
-scratch home that holds nothing else.
+renders the ten below in English, at twice the pixels, each window with
+its corners and shadow on a clear ground. `--shots 08-today,10-hymnal`
+renders only those. Only open Bible texts appear: the tool runs the app
+with a scratch home that holds nothing else. The website's pictures are a
+separate run of the same tool.
+
+The photograph in `09-scripture-in-stone.png` is by Osama S. M. Amin,
+CC BY-SA 4.0, from Wikimedia Commons.
 
 ## How the metainfo points at these files
 
@@ -33,7 +36,8 @@ URL that does not answer yet, without an error.
 
 ## The files
 
-Renaming one means editing the metainfo to match.
+Versions already out point at the first seven, so keep their names and
+their subjects. Renaming one means editing the metainfo to match.
 
 | File | Caption (as in the metainfo) |
 | --- | --- |
@@ -44,3 +48,6 @@ Renaming one means editing the metainfo to match.
 | `05-scripture-in-art.png` | Art for the passage: Caravaggio's Calling of Saint Matthew beside Matthew 9 |
 | `06-sermon-writing.png` | Write a sermon beside the passage, with its series, dates and verses |
 | `07-reading-mode-dark.png` | Reading mode hides everything but the text |
+| `08-today.png` | The Today page on Christmas Day: the psalms, lessons and collect from the Book of Common Prayer |
+| `09-scripture-in-stone.png` | Scripture in Stone: the Ishtar Gate of Babylon beside Daniel 1 |
+| `10-hymnal.png` | The hymnal: Abide with Me, with its tune above the words |
