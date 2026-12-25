@@ -12,6 +12,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **References in six more commentaries open the passage**: in Barnes, the Treasury of Scripture Knowledge, the Dutch Kanttekeningen, the People's New Testament, the Geneva notes and the Family Bible Notes a verse reference was plain text. Each is now a link, as in the others.
 - **The Fourfold Gospel without its codes**: references read "Mr 14:3" and open the passage, where the page showed "#Mr 14:3|", and Greek words are in italic without the marks round them. The words of the verse are in bold, and its italics show; Darby's notes gain their italics too. Copied and exported text is clean too.
 - **Added words in Young's Literal Translation and the Russian RusVZh** are in italic, as in the KJV: "the light that *it is* good". They looked like the rest of the text before.
+- **Young's Literal Translation in paragraphs**: each chapter ran on as one block. Its own paragraph breaks now show, as in the other Bibles.
 
 ## [1.14.1] — 2026-12-17
 

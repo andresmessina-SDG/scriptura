@@ -18,8 +18,8 @@ from page_markup import _PARA_END_RE, _PARA_OPEN_RE  # noqa: E402
 from pane import BiblePane, _HEADING_TAG  # noqa: E402
 
 # Real rendered verses, trimmed: KJV Matthew 5:13 and 5:14, LEB 5:2,
-# SBLGNT 5:2, RusSynodalLIO 5:2, the KJV2006 eBible 5:13, LEB with a break
-# inside a verse.
+# SBLGNT 5:2, RusSynodalLIO 5:2, YLT 5:2, the KJV2006 eBible 5:13, LEB with a
+# break inside a verse.
 KJV_13 = ('<q marker="" who="Jesus"><milestone marker="¶" type="x-p"/>'
           '<w savlm="strong:G4771" src="1">Ye</w> are the salt')
 KJV_14 = '<q marker="" who="Jesus"><w savlm="strong:G4771">Ye</w> are the light'
@@ -28,6 +28,7 @@ SBLGNT_2 = ('<w>λέγων</w><seg type="x-punct">·</seg><div eID="gen29" '
             'type="paragraph"/> <div sID="gen30" type="paragraph"/>')
 LIO_2 = ('И Он, отверзши уста Свои, учил их, говоря:  <div eID="gen3435" '
          'type="paragraph"/> <div eID="gen3434" type="section"/>')
+YLT_2 = 'and having opened his mouth, he was teaching them, saying:<CM>'
 KJV2006_13 = '<q who="Jesus">¶ Ye are the salt of the earth'
 MID = 'the end. <div eID="g1" type="x-p"/> <div sID="g2" type="x-p"/>And then'
 
@@ -42,7 +43,7 @@ def test_bare_pilcrow_opens_a_paragraph():
 
 
 def test_paragraph_closed_at_verse_end():
-    for verse in (LEB_2, SBLGNT_2, LIO_2):
+    for verse in (LEB_2, SBLGNT_2, LIO_2, YLT_2):
         assert _PARA_END_RE.search(verse), verse
 
 
