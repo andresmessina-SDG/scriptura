@@ -35,9 +35,14 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WAYLAND = 'scriptura-site-0'
-SIZE = (1366, 733)
-# Shots taken in a window of their own size: Reading mode reads best narrow.
-SIZES = {'reading-narrow': (760, 860)}
+SIZE = (1200, 772)
+# Shots taken in a window of their own size: Reading mode reads best narrow,
+# and some end higher, where the lines at the foot of both panes are whole.
+SIZES = {'reading-narrow': (760, 860), 'read': (1200, 734),
+         'voices': (1200, 742), 'stone': (1200, 762), 'art': (1200, 766),
+         ('ru', 'read'): (1200, 772), ('ru', 'writing'): (1200, 792)}
+# Pixels to a point: a picture stays sharp on a dense screen.
+SCALE = 2
 
 # The reader's Bible in each language: open texts only.
 BIBLE = {'en': 'KJVA', 'es': 'SpaRV1909', 'ru': 'RusOpenBible'}
@@ -56,7 +61,10 @@ SHOTS = {
     'art': lambda lang: {
         'pane1_module': BIBLE[lang], 'pane2_module': 'Bible Imagery',
         'last_book': 'Matthew', 'last_chapter': 9, 'split_pane_mode': True,
-        'verse': 9},
+        'verse': 9,
+        # The King James opens a paragraph there; the others are shown from
+        # the head of the chapter.
+        'top_verse': 9 if lang == 'en' else 1},
     'reading': lambda lang: {
         'pane1_module': READING[lang], 'pane2_module': BIBLE[lang],
         'last_book': 'Psalms', 'last_chapter': 23, 'split_pane_mode': False,
@@ -64,7 +72,9 @@ SHOTS = {
     'reading-narrow': lambda lang: {
         'pane1_module': READING[lang], 'pane2_module': BIBLE[lang],
         'last_book': 'Psalms', 'last_chapter': 23, 'split_pane_mode': False,
-        'reading_mode': True},
+        'reading_mode': True,
+        # Set as prose the psalm is short, so it is shown in a larger size.
+        **({} if lang == 'en' else {'font_size': 17, 'reading_width': 640})},
     'writing': lambda lang: {
         'pane1_module': BIBLE[lang], 'pane2_module': READING[lang],
         'last_book': 'John', 'last_chapter': 1, 'split_pane_mode': True,
@@ -88,8 +98,6 @@ SHOTS = {
 # The store's own shots, beside those it shares with the site.
 STORE_SHOTS = {
     **SHOTS,
-    'art': lambda lang: {**SHOTS['art'](lang),
-                         'top_line': 'And as Jesus passed forth'},
     'today': lambda lang: {
         'pane1_module': BIBLE[lang], 'last_book': 'Psalms', 'last_chapter': 19,
         'open_to_today': True, 'church_calendar': 'anglican',
@@ -102,10 +110,6 @@ STORE_SHOTS = {
         'pane1_module': BIBLE[lang], 'last_book': 'Psalms', 'last_chapter': 23,
         'hymn': 'Abide with Me'},
 }
-STORE_SIZE = (1200, 772)
-# These end higher, where the lines at the foot of both panes are whole.
-STORE_HEIGHTS = {'read': 734, 'voices': 742, 'stone': 762, 'art': 766}
-STORE_SCALE = 2
 # File: the shot, and light or dark. The first seven names are in the
 # metainfo of versions already out, so each keeps its subject.
 STORE = {
@@ -182,20 +186,36 @@ SERMON = {
 }
 
 
-# The rest of that series, for the store's picture of the list: each opens
-# with its verse in the King James Version.
-SERIES = (
-    ('A Witness to the Light', [6, 7, 8], '2026-09-27',
-     'The same came for a witness, to bear witness of the Light, that all men '
-     'through him might believe.'),
-    ('The Word Became Flesh', [14], '2026-10-04',
-     'And the Word was made flesh, and dwelt among us, and we beheld his glory.'),
-    ('Behold the Lamb of God', [29], '2026-10-11',
-     'Behold the Lamb of God, which taketh away the sin of the world.'),
-)
+# The rest of that series, to fill the list: each opens with its verse in the
+# language's open Bible.
+SERIES = {
+    'en': (('A Witness to the Light', [6, 7, 8], '2026-09-27',
+            'The same came for a witness, to bear witness of the Light, that '
+            'all men through him might believe.'),
+           ('The Word Became Flesh', [14], '2026-10-04',
+            'And the Word was made flesh, and dwelt among us, and we beheld '
+            'his glory.'),
+           ('Behold the Lamb of God', [29], '2026-10-11',
+            'Behold the Lamb of God, which taketh away the sin of the world.')),
+    'es': (('Un testigo de la luz', [6, 7, 8], '2026-09-27',
+            'Este vino por testimonio, para que diese testimonio de la luz, '
+            'para que todos creyesen por él.'),
+           ('El Verbo se hizo carne', [14], '2026-10-04',
+            'Y aquel Verbo fué hecho carne, y habitó entre nosotros.'),
+           ('He aquí el Cordero de Dios', [29], '2026-10-11',
+            'He aquí el Cordero de Dios, que quita el pecado del mundo.')),
+    'ru': (('Свидетель о Свете', [6, 7, 8], '2026-09-27',
+            'Он пришёл для свидетельства, чтобы свидетельствовать о Свете, и '
+            'чтобы все поверили через него.'),
+           ('Слово стало плотью', [14], '2026-10-04',
+            'Слово стало плотью и находилось с нами, полное благодати и '
+            'истины.'),
+           ('Вот Божий Ягнёнок', [29], '2026-10-11',
+            'Вот Божий Ягнёнок, Который берёт на Себя грех мира.')),
+}
 
 
-def _seed_sermon(data_home: Path, lang: str, series_too: bool = False) -> None:
+def _seed_sermon(data_home: Path, lang: str) -> None:
     title, idea, body, series = SERMON[lang]
     store = {'version': 1, 'sermons': {SERMON_ID: {
         'title': title, 'idea': idea, 'body': body,
@@ -203,14 +223,13 @@ def _seed_sermon(data_home: Path, lang: str, series_too: bool = False) -> None:
         'series': {'name': series, 'part': 1}, 'preached': ['2026-09-20'],
         'collect': None, 'tags': [],
         'created': '2026-09-14T09:00:00', 'modified': '2026-09-19T21:30:00'}}}
-    if series_too:
-        for part, (name, verses, day, text) in enumerate(SERIES, 2):
-            store['sermons'][f'{part}' * 32] = {
-                'title': name, 'idea': '', 'body': text,
-                'anchors': [{'book': 'John', 'chapter': 1, 'verses': verses}],
-                'series': {'name': series, 'part': part}, 'preached': [day],
-                'collect': None, 'tags': [],
-                'created': f'{day}T09:00:00', 'modified': f'{day}T09:00:00'}
+    for part, (name, verses, day, text) in enumerate(SERIES[lang], 2):
+        store['sermons'][f'{part}' * 32] = {
+            'title': name, 'idea': '', 'body': text,
+            'anchors': [{'book': 'John', 'chapter': 1, 'verses': verses}],
+            'series': {'name': series, 'part': part}, 'preached': [day],
+            'collect': None, 'tags': [],
+            'created': f'{day}T09:00:00', 'modified': f'{day}T09:00:00'}
     path = data_home / 'bible-reader' / 'sermons.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -275,10 +294,8 @@ def _seed_data(data_home: Path) -> None:
 
 def run_one(lang: str, shot: str, scheme: str, sword: Path,
             data_home: Path, out: Path, home: Path,
-            timeout: float = 120.0, store: bool = False) -> str:
-    size = SIZES.get(shot, SIZE)
-    if store:
-        size = (STORE_SIZE[0], STORE_HEIGHTS.get(shot, STORE_SIZE[1]))
+            timeout: float = 120.0) -> str:
+    size = SIZES.get((lang, shot)) or SIZES.get(shot, SIZE)
     with tempfile.TemporaryDirectory(prefix='scriptura-shot-') as scratch:
         env = os.environ.copy()
         for var in ('XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_RUNTIME_DIR'):
@@ -291,16 +308,16 @@ def run_one(lang: str, shot: str, scheme: str, sword: Path,
                 'open_to_today': False, 'show_crossrefs': False,
                 'window_width': size[0], 'window_height': size[1],
                 'window_maximized': False}
-        spec = (STORE_SHOTS if store else SHOTS)[shot](lang)
+        spec = STORE_SHOTS[shot](lang)
         reading_mode = spec.pop('reading_mode', False)
         verse = spec.pop('verse', 1)
         sermon = spec.pop('sermon', False)
         came_from = spec.pop('came_from', '')
         scroll_year = spec.pop('scroll_year', 0)
-        stage = {k: spec.pop(k) for k in ('top_line', 'date', 'artifact', 'hymn')
+        stage = {k: spec.pop(k) for k in ('top_verse', 'date', 'artifact', 'hymn')
                  if k in spec}
         if sermon:
-            _seed_sermon(data_home, lang, series_too=store)
+            _seed_sermon(data_home, lang)
         seed.update(spec, color_scheme=scheme)
         name = shot if scheme == 'light' else f'{shot}-dark'
         cfg = Path(env['XDG_CONFIG_HOME'], 'bible-reader')
@@ -312,7 +329,6 @@ def run_one(lang: str, shot: str, scheme: str, sword: Path,
                     'SITE_SHOT_READING': '1' if reading_mode else '',
                     'SITE_SHOT_VERSE': str(verse),
                     'SITE_SHOT_SIZE': '%dx%d' % size,
-                    'SITE_SHOT_SCALE': str(STORE_SCALE if store else 1),
                     'SITE_SHOT_STAGE': json.dumps(stage),
                     'SITE_SHOT_SERMON': SERMON_ID if sermon else '',
                     'SITE_SHOT_CAMEFROM': came_from,
@@ -352,7 +368,6 @@ def driver() -> int:
     app = main.BibleApp()
     out = Path(os.environ['SITE_SHOT_OUT'])
     size = tuple(int(v) for v in os.environ.get('SITE_SHOT_SIZE', '%dx%d' % SIZE).split('x'))
-    scale = int(os.environ.get('SITE_SHOT_SCALE', '1'))
     stage = json.loads(os.environ.get('SITE_SHOT_STAGE', '{}'))
     if 'date' in stage:
         import datetime
@@ -367,12 +382,12 @@ def driver() -> int:
     def shoot(win):
         w, h = win.get_width(), win.get_height()
         snap = Gtk.Snapshot()
-        snap.scale(scale, scale)
+        snap.scale(SCALE, SCALE)
         Gtk.WidgetPaintable.new(win).snapshot(snap, w, h)
         node = snap.to_node()
         renderer = Gsk.CairoRenderer()
         renderer.realize(None)
-        tex = renderer.render_texture(node, Graphene.Rect().init(0, 0, w * scale, h * scale))
+        tex = renderer.render_texture(node, Graphene.Rect().init(0, 0, w * SCALE, h * SCALE))
         tex.save_to_png(str(out))
         renderer.unrealize()
         result.append(f'{out.name} {w}x{h}')
@@ -413,12 +428,12 @@ def driver() -> int:
             win.pane2._archaeology.scroll_to_entry(stage['artifact'])
 
     def place(win):
-        if 'top_line' in stage:     # start the page at a paragraph, not mid-line
+        if 'top_verse' in stage:    # start the page at a paragraph, not mid-line
             view = win.pane1.view
-            found = view.get_buffer().get_start_iter().forward_search(
-                stage['top_line'], 0, None)
-            view.get_vadjustment().set_value(
-                view.get_iter_location(found[0]).y + view.get_top_margin() - 28)
+            verse = stage['top_verse']
+            at = win.pane1._verse_ranges(verse)[0]
+            view.get_vadjustment().set_value(0 if verse == 1 else (
+                view.get_iter_location(at).y + view.get_top_margin() - 28))
         if 'hymn' in stage:
             import hymnal
             win._on_hymnal_clicked(None)
@@ -482,6 +497,16 @@ def driver() -> int:
     return 1 if any(r.startswith('ERROR') for r in result) else 0
 
 
+def _window_mask(win):
+    """The window's shape, with Adwaita's 15px corners: a picture of it holds a
+    corner's worth of the shadow GTK draws, which would show as a square."""
+    from PIL import Image, ImageDraw
+    big = Image.new('L', (win.width * 4, win.height * 4))
+    ImageDraw.Draw(big).rounded_rectangle(
+        (0, 0, big.width - 1, big.height - 1), 15 * SCALE * 4, fill=255)
+    return big.resize(win.size, Image.Resampling.LANCZOS)
+
+
 def publish(out: Path, langs) -> None:
     """PNGs into the site's webp shots, a link-preview jpg, a contact sheet."""
     from PIL import Image
@@ -493,13 +518,19 @@ def publish(out: Path, langs) -> None:
                 png = out / f'{lang}-{name}.png'
                 if not png.exists():
                     continue
-                im = Image.open(png).convert('RGB')
+                im = Image.open(png).convert('RGBA')
+                # The page rounds the corners itself; fill the window's own
+                # with its colour, or they show black behind.
+                ground = Image.new('RGBA', im.size, im.getpixel((im.width // 2, 4)))
+                ground.paste(im, mask=_window_mask(im))
+                im = ground.convert('RGB')
                 dst = REPO_ROOT / 'docs' / 'assets' / 'img' / lang
                 dst.mkdir(parents=True, exist_ok=True)
-                im.save(dst / f'{name}.webp', quality=88, method=6)
+                im.save(dst / f'{name}.webp', quality=82, method=6)
                 if name == 'reading-dark':
-                    im.resize((1200, round(1200 * im.height / im.width))).save(
-                        dst / 'reading.jpg', quality=82)
+                    # The shape a link preview is shown in.
+                    im.crop((0, 0, im.width, im.width * 630 // 1200)).resize(
+                        (1200, 630)).save(dst / 'reading.jpg', quality=82)
                 row.append(im)
         sheet_rows.append(row)
     if any(sheet_rows):
@@ -514,24 +545,19 @@ def publish(out: Path, langs) -> None:
 
 def frame(png: Path, dst: Path) -> None:
     """The window on a clear ground, with the soft shadow a desktop gives it."""
-    from PIL import Image, ImageDraw, ImageFilter
+    from PIL import Image, ImageFilter
     win = Image.open(png).convert('RGBA')
-    # Cut to Adwaita's 15px corners: the picture holds a corner's worth of the
-    # shadow GTK draws, which would show as a square.
-    big = Image.new('L', (win.width * 4, win.height * 4))
-    ImageDraw.Draw(big).rounded_rectangle(
-        (0, 0, big.width - 1, big.height - 1), 15 * STORE_SCALE * 4, fill=255)
-    win.putalpha(big.resize(win.size, Image.Resampling.LANCZOS))
-    pad = 40 * STORE_SCALE
+    win.putalpha(_window_mask(win))
+    pad = 40 * SCALE
     # One canvas for the set; a window that ends higher sits in its middle.
-    out = Image.new('RGBA', (win.width + 2 * pad, STORE_SIZE[1] * STORE_SCALE + 2 * pad))
+    out = Image.new('RGBA', (win.width + 2 * pad, SIZE[1] * SCALE + 2 * pad))
     top = (out.height - win.height) // 2
     for drop, blur, dark in ((2, 3, 0.16), (8, 12, 0.20)):
         shade = Image.new('L', out.size)
         shade.paste(win.getchannel('A').point(lambda a, d=dark: round(a * d)),
-                    (pad, top + drop * STORE_SCALE))
+                    (pad, top + drop * SCALE))
         layer = Image.new('RGBA', out.size)
-        layer.putalpha(shade.filter(ImageFilter.GaussianBlur(blur * STORE_SCALE)))
+        layer.putalpha(shade.filter(ImageFilter.GaussianBlur(blur * SCALE)))
         out.alpha_composite(layer)
     out.alpha_composite(win, (pad, top))
     out.save(dst, optimize=True)
@@ -541,7 +567,7 @@ def store(names, sword: Path, data: Path, out: Path, home: Path) -> int:
     failed = 0
     for name in names:
         shot, scheme = STORE[name]
-        line = run_one('en', shot, scheme, sword, data, out, home, store=True)
+        line = run_one('en', shot, scheme, sword, data, out, home)
         print(line)
         png = out / f"en-{shot}{'' if scheme == 'light' else '-dark'}.png"
         if 'ERROR' in line or not png.exists():
