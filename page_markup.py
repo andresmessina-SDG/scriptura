@@ -154,6 +154,11 @@ _RE_RED_Q = re.compile(r'<q [^>]*who="Jesus"[^>]*>(.*?)</q>')
 _RE_RED_FONT = re.compile(r'<font color="red">(.*?)</font>')
 _RE_TRANS_ADDED = re.compile(r'<transChange type="added">(.*?)</transChange>')
 _RE_ITALIC_I = re.compile(r'<i>(.*?)</i>')
+# GBF, in Young's and the Russian RusVZh. Young's opens one in 1 John 5:7 and
+# closes it in 5:8, so the ends of a verse count too. Spaces inside the tags
+# move out, to join any beside them.
+_RE_GBF_ITALIC = re.compile(
+    r'(?:<FI>|^)(\s*)((?:(?!<FI>).)*?)(\s*)(?:<Fi>|$)', re.DOTALL)
 _RE_CATCHWORD = re.compile(r'<catchWord>(.*?)</catchWord>', re.DOTALL)
 _RE_HI_ITALIC = re.compile(r'<hi\s[^>]*type="italic"[^>]*>(.*?)</hi>', re.DOTALL)
 _RE_HI_BOLD = re.compile(r'<hi\s[^>]*type="bold"[^>]*>(.*?)</hi>', re.DOTALL)
@@ -215,6 +220,8 @@ def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
             html = _RE_TRANS_ADDED.sub(r'[[I_S]]\1[[I_E]]', html)
         if '<i>' in html:
             html = _RE_ITALIC_I.sub(r'[[I_S]]\1[[I_E]]', html)
+        if '<FI>' in html or '<Fi>' in html:
+            html = _RE_GBF_ITALIC.sub(r'\1[[I_S]]\2[[I_E]]\3', html)
         if '<catchWord>' in html:
             html = _RE_CATCHWORD.sub(r'[[I_S]]\1[[I_E]]', html)
         if '<hi' in html:
