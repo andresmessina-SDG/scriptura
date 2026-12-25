@@ -232,6 +232,101 @@ def link_target(osis: str) -> str:
     return f'{_OSIS_OF[book]}.{chapter}.{verse or 1}' if book else ''
 
 
+# Programs made the links in Matthew Henry and in Jamieson, Fausset and Brown,
+# and misread some: "v. 11" in the notes on Proverbs 6 opened Psalm 6:11, the
+# "2" of "1Co 10:1, 2" 2 Corinthians, and "in Dan. 30 And this thing"
+# (1 Kings 12:29-30) a chapter of Daniel. The words of the page say which.
+_LINK = re.compile(
+    r'(<reference\b[^>]*?\bosisRef=")([^"]*)("[^>]*>)([^<]*)</reference>')
+_VERSE_TEXT = re.compile(r'v\.\s*(\d+)')
+_BARE_TEXT = re.compile(r'(\d+)(?:\s*[-,]\s*\d+)*,?$')
+_ROMAN_TEXT = re.compile(
+    r'(?:ch\.\s*|((?:[1-3]\s)?[A-Z][a-z]+)\.?\s+)?([ivxlc]+)\.(?:\s*(\d+))?')
+# A number after a full stop opens a new point: "Mt 5:28. 2. She took".
+_NEW_POINT = re.compile(r'\s*\.[\s.]*$')
+_VERSE_AFTER = re.compile(r'[:.]\s*\d')
+_NAME_THEN_VERSE = re.compile(r'([A-Z][a-z]+)\.\s\d+$')
+_ROMAN = {'i': 1, 'v': 5, 'x': 10, 'l': 50, 'c': 100}
+
+
+def _roman(text: str) -> int:
+    values = [_ROMAN[c] for c in text]
+    return sum(-v if v < after else v
+               for v, after in zip(values, values[1:] + [0]))
+
+
+def _exists(ref: sword_bridge.Ref) -> bool:
+    book, chapter, verse = ref
+    return (1 <= chapter <= sword_bridge.chapter_count(book)
+            and 1 <= verse <= sword_bridge.verse_count(book, chapter))
+
+
+def mend_links(source: str, place: tuple[str, int]) -> str:
+    """A note on `place` (book, chapter) with each link that opens another
+    passage than the one it prints put right, or taken out where the words
+    are no reference."""
+    links = [(m, sword_bridge.parse_osis_ref(link_target(m[2])))
+             for m in _LINK.finditer(source)]
+    # A note whose "v. 5" links mostly leave its chapter had the wrong one to
+    # go by. In any other note the few that do mean to: "says James, v. 16".
+    verses = [target[:2] for m, target in links
+              if target and _VERSE_TEXT.match(m[4])]
+    astray = 2 * verses.count(place) < len(verses)
+    out: list[str] = []
+    done = 0
+    last: tuple[str, int] | None = None     # the chapter a lone number is in
+    named: set[tuple[str, int]] = set()     # the chapters named so far
+    for m, target in links:
+        between = source[done:m.start()]
+        out.append(between)
+        done = m.end()
+        text = m[4].strip()
+        name = _NAME_THEN_VERSE.match(text)
+        if (name and (name[1] in sword_bridge._ALL_BOOKS
+                      or re.match(r'\s+[A-Z]', source[done:done + 9]))
+                or last and text.isdigit() and _NEW_POINT.match(between)):
+            out.append(m[4])
+            last = None
+            continue
+        printed, bare = target, _BARE_TEXT.match(text)
+        if target is None:
+            pass
+        elif verse := _VERSE_TEXT.match(text):
+            # In "John v. 18" it is a numeral, and the module read it so.
+            stays = not astray or target[:2] in named or target[1] == 5
+            printed = (*(target[:2] if stays else place), int(verse[1]))
+        elif bare:
+            if last and between.strip() == ',':
+                printed = (*last, int(bare[1]))
+            else:
+                last = None
+        elif roman := _ROMAN_TEXT.match(text):
+            book = _printed_book(roman[1]) if roman[1] else target[0]
+            chapter = _roman(roman[2])
+            if book and (roman[3] or (book, chapter) != target[:2]):
+                printed = (book, chapter, int(roman[3] or 1))
+                # Only the chapter differs: as often the module mends a
+                # misprint ("Ps. xc. 7" for 95:7) as makes a mistake.
+                if (printed[0], printed[2]) == (target[0], target[2]) \
+                        and _exists(target):
+                    printed = target
+            named.add((printed or target)[:2])
+        else:
+            named.add(target[:2])
+        if printed and printed != target and _exists(printed):
+            target = printed
+            osis = f'{_OSIS_OF[target[0]]}.{target[1]}.{target[2]}'
+            out.append(f'{m[1]}{osis}{m[3]}{m[4]}</reference>')
+        else:
+            out.append(m[0])
+        # "Pss 3, 7" goes on to another chapter, not to a verse; and a link on
+        # "ch. iv. 2, xi. 2" leaves two chapters to choose from.
+        alone = last if bare else len(_VERSE_AFTER.findall(text)) == 1
+        last = target[:2] if target and alone else None
+    out.append(source[done:])
+    return ''.join(out)
+
+
 # ── Thompson chain references ────────────────────────────────────────────────
 #
 # CrossWire's TCR module holds Thompson's 1934 chain topics: each entry a
