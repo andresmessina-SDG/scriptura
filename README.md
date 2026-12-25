@@ -11,7 +11,7 @@ Website: <https://andresmessina-sdg.github.io/scriptura/>
 > _"For the word of God is living and active, sharper than any
 > two-edged sword..."_ — Hebrews 4:12
 
-![Scriptura: Psalm 23 in the King James Version, beside the same verse in six English Bibles with the Hebrew above](data/screenshots/01-read-the-difference.png)
+![Scriptura: Matthew 9 in the King James Version, beside Caravaggio's Calling of Saint Matthew](data/screenshots/05-scripture-in-art.png)
 
 ---
 
@@ -46,12 +46,19 @@ Preferences. Your study is your own.
 
 | | |
 |:---:|:---:|
-| ![The Bible Family Tree: the English Bibles read today and the Bibles they came from](data/screenshots/02-bible-family-tree.png) | ![The Greek New Testament interlinear: meaning, grammar and Strong's number under every word](data/screenshots/03-interlinear-greek.png) |
-| _The Bible Family Tree_ | _Greek NT interlinear_ |
-| ![Voices of the Church: the fathers and medieval teachers on the verse beside the text](data/screenshots/04-voices-of-the-church.png) | ![Caravaggio's Calling of Saint Matthew beside Matthew 9](data/screenshots/05-scripture-in-art.png) |
-| _Voices of the Church_ | _Scripture in Art_ |
-| ![A sermon manuscript on John 1, in the writing room](data/screenshots/06-sermon-writing.png) | ![Psalm 23 in reading mode, dark](data/screenshots/07-reading-mode-dark.png) |
-| _Sermon writing_ | _Reading mode (dark)_ |
+| ![Psalm 23:1 in one English Bible after another, with the Hebrew above](data/screenshots/01-read-the-difference.png) | ![The Greek New Testament interlinear: meaning, grammar and Strong's number under every word](data/screenshots/03-interlinear-greek.png) |
+| _Read the difference_ | _Greek NT interlinear_ |
+| ![Voices of the Church: the fathers and medieval teachers on the verse beside the text](data/screenshots/04-voices-of-the-church.png) | ![The Ishtar Gate of Babylon beside Daniel 1](data/screenshots/09-scripture-in-stone.png) |
+| _Voices of the Church_ | _Scripture in Stone_ |
+| ![The Bible Family Tree: the English Bibles read today and the Bibles they came from](data/screenshots/02-bible-family-tree.png) | ![The Today page on Christmas Day, with the psalms, lessons and collect](data/screenshots/08-today.png) |
+| _The Bible Family Tree_ | _Today_ |
+| ![A sermon manuscript on John 1, in the writing room](data/screenshots/06-sermon-writing.png) | ![Abide with Me in the hymnal, with its tune above the words](data/screenshots/10-hymnal.png) |
+| _Sermon writing_ | _Hymnal_ |
+
+<p align="center">
+  <img src="data/screenshots/07-reading-mode-dark.png" width="50%" alt="Psalm 23 in reading mode, dark"><br>
+  <em>Reading mode (dark)</em>
+</p>
 
 ---
 

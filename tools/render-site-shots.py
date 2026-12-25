@@ -2,6 +2,7 @@
 """Render the website's screenshots from the real app, in every language.
 
     python3 tools/render-site-shots.py --sword SWORD_DIR [--only en,es]
+    python3 tools/render-site-shots.py --store
 
 Each shot is its own run of the app under `mutter --headless` (which maps
 and lays out the window for real), with scratch XDG directories seeded by a
@@ -16,6 +17,9 @@ in ~/.sword (RusOpenBible, for one); it is added through SWORD_PATH.
 Writes docs/assets/img/<lang>/<shot>.webp, and reading.jpg for link
 previews, then a contact sheet at site-shots.png for review. Only open
 Bibles appear: the same rule tests/test_site.py holds the page to.
+
+--store renders the store and README set instead, into data/screenshots:
+English, twice the pixels, on a window with its corners and shadow.
 """
 from __future__ import annotations
 
@@ -81,6 +85,41 @@ SHOTS = {
         'last_book': 'Psalms', 'last_chapter': 23, 'split_pane_mode': True,
         'family_tree_view': 'read', 'family_read_marks': True},
 }
+# The store's own shots, beside those it shares with the site.
+STORE_SHOTS = {
+    **SHOTS,
+    'art': lambda lang: {**SHOTS['art'](lang),
+                         'top_line': 'And as Jesus passed forth'},
+    'today': lambda lang: {
+        'pane1_module': BIBLE[lang], 'last_book': 'Psalms', 'last_chapter': 19,
+        'open_to_today': True, 'church_calendar': 'anglican',
+        'date': '2026-12-25'},
+    'stone': lambda lang: {
+        'pane1_module': BIBLE[lang], 'pane2_module': 'ScriptureInStone',
+        'last_book': 'Daniel', 'last_chapter': 1, 'split_pane_mode': True,
+        'artifact': 'ishtar_gate.jpg'},
+    'hymn': lambda lang: {
+        'pane1_module': BIBLE[lang], 'last_book': 'Psalms', 'last_chapter': 23,
+        'hymn': 'Abide with Me'},
+}
+STORE_SIZE = (1200, 772)
+# These end higher, where the lines at the foot of both panes are whole.
+STORE_HEIGHTS = {'read': 734, 'voices': 742, 'stone': 762, 'art': 766}
+STORE_SCALE = 2
+# File: the shot, and light or dark. The first seven names are in the
+# metainfo of versions already out, so each keeps its subject.
+STORE = {
+    '01-read-the-difference': ('read', 'light'),
+    '02-bible-family-tree': ('family', 'light'),
+    '03-interlinear-greek': ('interlinear', 'light'),
+    '04-voices-of-the-church': ('voices', 'light'),
+    '05-scripture-in-art': ('art', 'light'),
+    '06-sermon-writing': ('writing', 'light'),
+    '07-reading-mode-dark': ('reading', 'dark'),
+    '08-today': ('today', 'light'),
+    '09-scripture-in-stone': ('stone', 'light'),
+    '10-hymnal': ('hymn', 'light'),
+}
 # Every shot in the app's light and dark: the page shows the one that
 # matches the reader's paper.
 SCHEMES = ('light', 'dark')
@@ -143,7 +182,20 @@ SERMON = {
 }
 
 
-def _seed_sermon(data_home: Path, lang: str) -> None:
+# The rest of that series, for the store's picture of the list: each opens
+# with its verse in the King James Version.
+SERIES = (
+    ('A Witness to the Light', [6, 7, 8], '2026-09-27',
+     'The same came for a witness, to bear witness of the Light, that all men '
+     'through him might believe.'),
+    ('The Word Became Flesh', [14], '2026-10-04',
+     'And the Word was made flesh, and dwelt among us, and we beheld his glory.'),
+    ('Behold the Lamb of God', [29], '2026-10-11',
+     'Behold the Lamb of God, which taketh away the sin of the world.'),
+)
+
+
+def _seed_sermon(data_home: Path, lang: str, series_too: bool = False) -> None:
     title, idea, body, series = SERMON[lang]
     store = {'version': 1, 'sermons': {SERMON_ID: {
         'title': title, 'idea': idea, 'body': body,
@@ -151,6 +203,14 @@ def _seed_sermon(data_home: Path, lang: str) -> None:
         'series': {'name': series, 'part': 1}, 'preached': ['2026-09-20'],
         'collect': None, 'tags': [],
         'created': '2026-09-14T09:00:00', 'modified': '2026-09-19T21:30:00'}}}
+    if series_too:
+        for part, (name, verses, day, text) in enumerate(SERIES, 2):
+            store['sermons'][f'{part}' * 32] = {
+                'title': name, 'idea': '', 'body': text,
+                'anchors': [{'book': 'John', 'chapter': 1, 'verses': verses}],
+                'series': {'name': series, 'part': part}, 'preached': [day],
+                'collect': None, 'tags': [],
+                'created': f'{day}T09:00:00', 'modified': f'{day}T09:00:00'}
     path = data_home / 'bible-reader' / 'sermons.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -203,6 +263,8 @@ def _seed_data(data_home: Path) -> None:
         Path(dst, 'imagery').mkdir(parents=True, exist_ok=True)
         shutil.copy2(pack / 'imagery.sqlite', Path(dst, 'imagery', 'imagery.sqlite'))
         Path(dst, 'imagery', 'images').symlink_to(pack / 'images')
+    # The faces the app ships, which only an installed copy has.
+    (data_home / 'fonts').symlink_to(REPO_ROOT / 'data' / 'fonts')
     for rel in DATA_FILES:
         # A SQLite store's newest writes may still sit in its -wal journal.
         for part in (rel, rel + '-wal', rel + '-shm'):
@@ -213,7 +275,10 @@ def _seed_data(data_home: Path) -> None:
 
 def run_one(lang: str, shot: str, scheme: str, sword: Path,
             data_home: Path, out: Path, home: Path,
-            timeout: float = 120.0) -> str:
+            timeout: float = 120.0, store: bool = False) -> str:
+    size = SIZES.get(shot, SIZE)
+    if store:
+        size = (STORE_SIZE[0], STORE_HEIGHTS.get(shot, STORE_SIZE[1]))
     with tempfile.TemporaryDirectory(prefix='scriptura-shot-') as scratch:
         env = os.environ.copy()
         for var in ('XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_RUNTIME_DIR'):
@@ -224,17 +289,18 @@ def run_one(lang: str, shot: str, scheme: str, sword: Path,
         env['HOME'] = str(home)
         seed = {'ui_language': lang, 'tips_enabled': False,
                 'open_to_today': False, 'show_crossrefs': False,
-                'window_width': SIZES.get(shot, SIZE)[0],
-                'window_height': SIZES.get(shot, SIZE)[1],
+                'window_width': size[0], 'window_height': size[1],
                 'window_maximized': False}
-        spec = SHOTS[shot](lang)
+        spec = (STORE_SHOTS if store else SHOTS)[shot](lang)
         reading_mode = spec.pop('reading_mode', False)
         verse = spec.pop('verse', 1)
         sermon = spec.pop('sermon', False)
         came_from = spec.pop('came_from', '')
         scroll_year = spec.pop('scroll_year', 0)
+        stage = {k: spec.pop(k) for k in ('top_line', 'date', 'artifact', 'hymn')
+                 if k in spec}
         if sermon:
-            _seed_sermon(data_home, lang)
+            _seed_sermon(data_home, lang, series_too=store)
         seed.update(spec, color_scheme=scheme)
         name = shot if scheme == 'light' else f'{shot}-dark'
         cfg = Path(env['XDG_CONFIG_HOME'], 'bible-reader')
@@ -245,14 +311,16 @@ def run_one(lang: str, shot: str, scheme: str, sword: Path,
                     'SITE_SHOT_OUT': str(out / f'{lang}-{name}.png'),
                     'SITE_SHOT_READING': '1' if reading_mode else '',
                     'SITE_SHOT_VERSE': str(verse),
-                    'SITE_SHOT_SIZE': '%dx%d' % SIZES.get(shot, SIZE),
+                    'SITE_SHOT_SIZE': '%dx%d' % size,
+                    'SITE_SHOT_SCALE': str(STORE_SCALE if store else 1),
+                    'SITE_SHOT_STAGE': json.dumps(stage),
                     'SITE_SHOT_SERMON': SERMON_ID if sermon else '',
                     'SITE_SHOT_CAMEFROM': came_from,
                     'SITE_SHOT_SCROLL_YEAR': str(scroll_year or '')})
         env.pop('DISPLAY', None)
         mutter = subprocess.Popen(
             ['mutter', '--headless', '--wayland', f'--wayland-display={WAYLAND}',
-             '--virtual-monitor', '%dx%d' % tuple(v + 200 for v in SIZES.get(shot, SIZE))],
+             '--virtual-monitor', '%dx%d' % tuple(v + 600 for v in size)],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             sock = Path(env['XDG_RUNTIME_DIR'], WAYLAND)
@@ -284,16 +352,27 @@ def driver() -> int:
     app = main.BibleApp()
     out = Path(os.environ['SITE_SHOT_OUT'])
     size = tuple(int(v) for v in os.environ.get('SITE_SHOT_SIZE', '%dx%d' % SIZE).split('x'))
+    scale = int(os.environ.get('SITE_SHOT_SCALE', '1'))
+    stage = json.loads(os.environ.get('SITE_SHOT_STAGE', '{}'))
+    if 'date' in stage:
+        import datetime
+
+        class Day(datetime.date):
+            @classmethod
+            def today(cls):
+                return cls.fromisoformat(stage['date'])
+        datetime.date = Day
     result: list[str] = []
 
     def shoot(win):
         w, h = win.get_width(), win.get_height()
         snap = Gtk.Snapshot()
+        snap.scale(scale, scale)
         Gtk.WidgetPaintable.new(win).snapshot(snap, w, h)
         node = snap.to_node()
         renderer = Gsk.CairoRenderer()
         renderer.realize(None)
-        tex = renderer.render_texture(node, Graphene.Rect().init(0, 0, w, h))
+        tex = renderer.render_texture(node, Graphene.Rect().init(0, 0, w * scale, h * scale))
         tex.save_to_png(str(out))
         renderer.unrealize()
         result.append(f'{out.name} {w}x{h}')
@@ -303,7 +382,11 @@ def driver() -> int:
     target: dict = {}
 
     def first(win):
+        # GNOME's own window buttons, whatever the desktop asks for.
+        Gtk.Settings.get_default().set_property('gtk-decoration-layout', ':close')
         win.set_default_size(*size)
+        if 'date' in stage:
+            return              # any move to a passage leaves the Today page
         win.pane1.load_reference_at_verse(win.pane1.book, win.pane1.chapter,
                                           int(os.environ.get('SITE_SHOT_VERSE', '1')))
         if os.environ.get('SITE_SHOT_READING'):
@@ -325,6 +408,27 @@ def driver() -> int:
         if verse > 1:
             win.pane2.select_verse(verse)
 
+    def artifact(win):
+        if 'artifact' in stage:
+            win.pane2._archaeology.scroll_to_entry(stage['artifact'])
+
+    def place(win):
+        if 'top_line' in stage:     # start the page at a paragraph, not mid-line
+            view = win.pane1.view
+            found = view.get_buffer().get_start_iter().forward_search(
+                stage['top_line'], 0, None)
+            view.get_vadjustment().set_value(
+                view.get_iter_location(found[0]).y + view.get_top_margin() - 28)
+        if 'hymn' in stage:
+            import hymnal
+            win._on_hymnal_clicked(None)
+            target['win'] = next(w for w in Gtk.Window.list_toplevels()
+                                 if type(w).__name__ == 'HymnalWindow')
+            target['win'].unmaximize()
+            target['win'].set_default_size(*size)
+            target['win'].open_hymn(next(h for h in hymnal.hymns()
+                                         if h['title'] == stage['hymn']))
+
     def scroll(win):
         # The Family opens at 1611; the Bibles most people read are after
         # 1950, so a picture of it starts lower down.
@@ -337,13 +441,13 @@ def driver() -> int:
                 fl.year_y(int(year)) - fam._shift() - 24)
 
     def sermon(win):
-        if 'win' in target:
+        if os.environ.get('SITE_SHOT_SERMON'):
             target['win'].select_sermon(os.environ['SITE_SHOT_SERMON'])
 
     def unfocus(win):
         # Opening a sermon puts the cursor in its title, which then shows
         # as selected text; a picture of the room has no cursor in it.
-        if 'win' in target:
+        if os.environ.get('SITE_SHOT_SERMON'):
             target['win']._sermon_editor.title.select_region(0, 0)
             target['win'].set_focus(None)
 
@@ -351,6 +455,8 @@ def driver() -> int:
     steps.extend([lambda win: None] * 2)
     steps.append(select)
     steps.append(scroll)
+    # Twice: the entries above it are drawn on the first, and move it down.
+    steps.extend([artifact, lambda win: None, artifact, place])
     steps.append(sermon)
     steps.extend([lambda win: None] * 3)
     steps.append(unfocus)
@@ -406,15 +512,59 @@ def publish(out: Path, langs) -> None:
         sheet.save(out / 'site-shots.png')
 
 
+def frame(png: Path, dst: Path) -> None:
+    """The window on a clear ground, with the soft shadow a desktop gives it."""
+    from PIL import Image, ImageDraw, ImageFilter
+    win = Image.open(png).convert('RGBA')
+    # Cut to Adwaita's 15px corners: the picture holds a corner's worth of the
+    # shadow GTK draws, which would show as a square.
+    big = Image.new('L', (win.width * 4, win.height * 4))
+    ImageDraw.Draw(big).rounded_rectangle(
+        (0, 0, big.width - 1, big.height - 1), 15 * STORE_SCALE * 4, fill=255)
+    win.putalpha(big.resize(win.size, Image.Resampling.LANCZOS))
+    pad = 40 * STORE_SCALE
+    # One canvas for the set; a window that ends higher sits in its middle.
+    out = Image.new('RGBA', (win.width + 2 * pad, STORE_SIZE[1] * STORE_SCALE + 2 * pad))
+    top = (out.height - win.height) // 2
+    for drop, blur, dark in ((2, 3, 0.16), (8, 12, 0.20)):
+        shade = Image.new('L', out.size)
+        shade.paste(win.getchannel('A').point(lambda a, d=dark: round(a * d)),
+                    (pad, top + drop * STORE_SCALE))
+        layer = Image.new('RGBA', out.size)
+        layer.putalpha(shade.filter(ImageFilter.GaussianBlur(blur * STORE_SCALE)))
+        out.alpha_composite(layer)
+    out.alpha_composite(win, (pad, top))
+    out.save(dst, optimize=True)
+
+
+def store(names, sword: Path, data: Path, out: Path, home: Path) -> int:
+    failed = 0
+    for name in names:
+        shot, scheme = STORE[name]
+        line = run_one('en', shot, scheme, sword, data, out, home, store=True)
+        print(line)
+        png = out / f"en-{shot}{'' if scheme == 'light' else '-dark'}.png"
+        if 'ERROR' in line or not png.exists():
+            failed += 1
+            continue
+        frame(png, REPO_ROOT / 'data' / 'screenshots' / f'{name}.png')
+    return 1 if failed else 0
+
+
 def main_() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--sword', required=True, type=Path,
-                    help='SWORD library with the Bibles not in ~/.sword')
+    ap.add_argument('--store', action='store_true',
+                    help='render data/screenshots instead of the site')
+    ap.add_argument('--sword', type=Path,
+                    help='SWORD library with the Bibles not in ~/.sword; '
+                         'the site needs it')
     ap.add_argument('--only', default='en,es,ru', help='languages to render')
-    ap.add_argument('--shots', default=','.join(SHOTS), help='shots to render')
+    ap.add_argument('--shots', help='shots to render')
     ap.add_argument('--out', type=Path, default=Path('site-shots'),
                     help='where the raw PNGs and the contact sheet go')
     args = ap.parse_args()
+    if not (args.store or args.sword):
+        ap.error('the site shots need --sword')
     langs = args.only.split(',')
     args.out.mkdir(parents=True, exist_ok=True)
     failed = 0
@@ -422,8 +572,12 @@ def main_() -> int:
             tempfile.TemporaryDirectory(prefix='scriptura-shot-home-') as home:
         _seed_data(Path(data))
         _curated_home(Path(home))
+        if args.store:
+            names = args.shots.split(',') if args.shots else list(STORE)
+            return store(names, Path(home, '.sword'), Path(data),
+                         args.out.resolve(), Path(home))
         for lang in langs:
-            for shot in args.shots.split(','):
+            for shot in args.shots.split(',') if args.shots else SHOTS:
                 for scheme in SCHEMES:
                     line = run_one(lang, shot, scheme, args.sword.resolve(),
                                    Path(data), args.out.resolve(), Path(home))
@@ -436,4 +590,8 @@ def main_() -> int:
 if __name__ == '__main__':
     if '--driver' in sys.argv:
         sys.exit(driver())
+    # A bus of its own, so a Scriptura the reader has open is left alone.
+    if 'SITE_SHOT_BUS' not in os.environ:
+        os.environ['SITE_SHOT_BUS'] = '1'
+        os.execvp('dbus-run-session', ['dbus-run-session', '--', sys.executable, *sys.argv])
     sys.exit(main_())
