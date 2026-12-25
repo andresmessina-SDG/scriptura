@@ -18,6 +18,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **Verse numbers that open a paragraph line up** with the edge of the text. Each stood 5 to 10 px in, by a different amount once justified.
 - **Headings that wrap are not stretched** when the text is justified.
 - **Every button in a page's toolbar fits** at any width; below 424 px the last was cut off. The "…" button now comes last, so the others stay in place from one Bible to the next.
+- **A page's header comes back when you scroll up**: after a quick turn, or when the turn ended at the top of the chapter, it could stay hidden until you went down and up again.
 - **Messages no longer cover the listening controls**: they appear above them.
 - **Verse numbers in Matthew Henry**: some 1,700 stood full size in the passage printed before his notes, and are now small and raised like the rest.
 - **Strong's entries open flush**: most had lines starting with a stray space.

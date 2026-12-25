@@ -55,10 +55,13 @@ class ChromeController:
         """The chrome half of the pane's reading-scroll handler: reveal near
         the top, else accumulate directional motion past the thresholds. A
         direction reversal resets the accumulator."""
-        # Always reveal near the top of the chapter.
+        # Always reveal near the top of the chapter, but not while going
+        # down: hiding takes the toolbar's height off the scroll value, which
+        # can put a reader who just left the top back in this zone.
         if v <= self.TOP_DEADZONE:
             self._accum = 0.0
-            self.set_revealed(True)
+            if delta < 0:
+                self.set_revealed(True)
             return
         if (delta > 0) != (self._accum > 0):
             self._accum = 0.0
@@ -109,7 +112,6 @@ class ChromeController:
         start = p._lex_paned.get_margin_top()
         if start == target:
             return
-        adj = p._reading_scroll.get_vadjustment()
         last = {'m': start}
 
         def frame(value):
@@ -119,8 +121,7 @@ class ChromeController:
                 return
             last['m'] = m
             p._lex_paned.set_margin_top(m)
-            p._mark_programmatic_scroll()
-            adj.set_value(adj.get_value() + dm)
+            p._scroll.shift(dm)
 
         def done(_anim):
             self._anim = None

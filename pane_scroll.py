@@ -95,6 +95,7 @@ class ScrollKeeper:
         # Deadline for _mark_programmatic_scroll (µs, monotonic): adjustment
         # changes before it are treated as programmatic and never feed chrome.
         self._ignore_scroll_until = 0
+        self._ignore_scroll_from = 0
         # Debounce source for the post-scroll anchor re-capture, its
         # quiescence-retry counter, and the last time the reading adjustment's
         # value changed (any cause).
@@ -158,7 +159,9 @@ class ScrollKeeper:
         self._last_scroll_value = v
         now = GLib.get_monotonic_time()
         self._last_value_change = now
-        if (now < self._ignore_scroll_until
+        if abs(delta) < 0.01:
+            return   # shift() moved it, and has counted it already
+        if (self._app_is_scrolling(now)
                 or self._content_child() != 'text'
                 or not self._user_scroll_recent()):
             self._chrome.reset_accum()
@@ -202,9 +205,32 @@ class ScrollKeeper:
     def _mark_programmatic_scroll(self, ms=400):
         """Call before (or while) moving the reading scroll from code —
         renders, verse navigation, anchor restores. _on_reading_scroll
-        ignores adjustment changes until the deadline passes, so layout
-        work never flips the toolbar."""
-        self._ignore_scroll_until = GLib.get_monotonic_time() + ms * 1000
+        ignores adjustment changes until the deadline passes or the
+        reader scrolls, so layout work never flips the toolbar."""
+        self._ignore_scroll_from = GLib.get_monotonic_time()
+        self._ignore_scroll_until = self._ignore_scroll_from + ms * 1000
+
+    def _app_is_scrolling(self, now):
+        """Inside a _mark_programmatic_scroll window that the reader has not
+        scrolled in since. Their hand wins, as it does over the anchor
+        corrections: a turn upward lost here can end at the top of the
+        chapter with the toolbar hidden and nothing left to scroll."""
+        return (now < self._ignore_scroll_until
+                and not self._scrollbar_held
+                and self._last_scroll_input <= self._ignore_scroll_from)
+
+    def shift(self, dm):
+        """Move the scroll by the toolbar strip's step. Only this one change
+        is the app's: a time window here would also swallow the reader's own
+        scrolling while the strip slides, and a quick turn upward would leave
+        the toolbar hidden. Counted before the move, not flagged during it:
+        inside a scroll handler GTK tells us of the move only afterwards."""
+        adj = self._reading_scroll.get_vadjustment()
+        value = adj.get_value()
+        target = max(adj.get_lower(), min(
+            value + dm, adj.get_upper() - adj.get_page_size()))
+        self._last_scroll_value += target - value
+        adj.set_value(target)
 
     # ── Anchor capture / apply / settle / pins ───────────────────────────────
 
