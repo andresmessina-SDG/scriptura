@@ -3589,13 +3589,17 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     # calls, so the two doors can never drift apart.
 
     def _print_passage(self):
-        # In the Family Tree, print what is on screen: the poster, as its
-        # own Print button does. Aimed at the pane's hidden text, Ctrl+P
-        # used to print an empty passage.
+        # In the Family Tree and The Book of Generations, print what is on
+        # screen, as their own Print buttons do. Aimed at the pane's hidden
+        # text, Ctrl+P used to print an empty passage.
         focused = self._pane_in_view()
         if focused is not None and focused._is_family \
                 and focused._family_tree.can_print():
             focused._family_tree.print_poster()
+            return
+        if focused is not None and focused._is_genealogy \
+                and focused._genealogy.can_print():
+            focused._genealogy.print_charts()
             return
         pane = self._bible_pane_in_view()
         if pane is None:
@@ -3978,20 +3982,18 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if gallery is not None:
             gallery._archaeology.scroll_to_verse(book, chapter, verse)
 
-    def _on_open_lineage(self, source_pane, book, chapter, verse):
+    def _on_open_lineage(self, source_pane, book, chapter, verse, cid=''):
         """A lineage marker beside a Bible verse was clicked: show The Book of
         Generations in the other pane, opened at the chart that draws the
-        people this verse names."""
+        people this verse names. The double-click peek knows its man, and so
+        names the chart itself: David in Psalm 3 has no line drawn there."""
         import genealogy_bridge
         reader = self._ensure_lineage_visible(source_pane)
         if reader is None:
             return
-        people = genealogy_bridge.people_in_verse(book, chapter, verse)
-        for pid in people:
-            cid = genealogy_bridge.chart_containing(pid, book)
-            if cid:
-                reader._genealogy.open_chart(cid)
-                return
+        cid = cid or genealogy_bridge.chart_for(book, chapter, verse)
+        if cid:
+            reader._genealogy.open_chart(cid)
 
     def _ensure_lineage_visible(self, source_pane):
         """A pane showing The Book of Generations, loading it opposite the

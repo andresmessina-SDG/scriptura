@@ -54,6 +54,7 @@ class _Pane:
         self._module_type = module_type
         self._is_devotional = devotional
         self._is_family = False
+        self._is_genealogy = False
         self._visible = visible
         self.book = 'John'
         self.chapter = next(_CHAPTERS)
@@ -182,6 +183,18 @@ def test_a_door_does_not_reach_a_devotional_beside_the_family_tree(
     win = _window(family, _Pane('Lexicons / Dictionaries', devotional=True))
     getattr(win, door)()
     assert doors == [] and win.calls == []
+
+
+def test_ctrl_p_in_the_book_of_generations_prints_its_charts(doors):
+    """It printed the Bible in the other pane, or nothing at all."""
+    printed = []
+    book = _Pane('Genealogies')
+    book._is_genealogy = True
+    book._genealogy = types.SimpleNamespace(
+        can_print=lambda: True, print_charts=lambda: printed.append(1))
+    win = _window(book, _Pane('Biblical Texts'))
+    win._print_passage()
+    assert printed == [1] and doors == []
 
 
 @pytest.mark.parametrize('door', _DOORS)

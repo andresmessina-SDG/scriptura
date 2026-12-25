@@ -89,18 +89,29 @@ def collect() -> list[tuple[str, str, str]]:
         add(p['name'], 'person')
         for form in p.get('also', []):
             add(form, 'person')
+        for form in p.get('written', {}).values():
+            add(form, 'person')
         add(p.get('meaning', ''))
         add(p.get('note', ''))
+        add(p.get('reads', ''))
 
     for e in raw.get('edge', []):
         add(e.get('note', ''))
 
     for c in raw.get('chart', []):
-        for field in ('title', 'subtitle', 'intro', 'passage', 'passage_b'):
+        for field in ('title', 'subtitle', 'intro', 'more', 'passage',
+                      'passage_b', 'flag_text'):
             add(c.get(field, ''))
+        for col in c.get('columns', []):
+            add(col.get('head', ''))
+            add(col.get('sub', ''))
+        for n in c.get('nodes', []):
+            add(n.get('caption', ''))
+        for m in c.get('marks', []):
+            add(m.get('text', ''))
 
     for r in raw.get('reading', []):
-        for field in ('title', 'body', 'attribution', 'caveat'):
+        for field in ('question', 'title', 'body', 'attribution', 'caveat'):
             add(r.get(field, ''))
 
     return out

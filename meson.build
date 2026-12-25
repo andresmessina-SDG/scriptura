@@ -75,6 +75,7 @@ py_sources = files(
   'genbooks.py',
   'genealogy_bridge.py',
   'genealogy_layout.py',
+  'genealogy_paint.py',
   'genealogy_reader.py',
   'genealogy_strings.py',
   'genealogy_svg.py',

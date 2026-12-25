@@ -35,6 +35,7 @@ fetch_errors.py
 genbook_reader.py
 genealogy_bridge.py
 genealogy_layout.py
+genealogy_paint.py
 genealogy_reader.py
 genealogy_strings.py
 i18n.py

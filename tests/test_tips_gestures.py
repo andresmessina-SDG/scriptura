@@ -115,8 +115,10 @@ EXPECTED_GESTURE_SITES = {
     # The genealogy charts take a click and a motion controller each. Both
     # are VISIBLE affordances — the cursor becomes a pointer and a tooltip
     # names the target — so they teach themselves and need no Tips row, which
-    # is the whole distinction this file's anchor exists to force.
-    'genealogy_reader.py': 2,
+    # is the whole distinction this file's anchor exists to force. The third
+    # walks the names with the arrow keys and opens one with Enter; it cannot
+    # be seen, so the book's first page says it.
+    'genealogy_reader.py': 3,
     # The Family view: on each Bible a motion and a focus controller that
     # light its whole line while the pointer or keyboard is on it (seen the
     # moment it happens), and a key controller for the arrow keys that walk

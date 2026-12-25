@@ -2849,7 +2849,7 @@ button.audio-pill-close {
    Same document grammar as Scripture in Stone — sans for every structural
    voice, serif for anything read continuously — but its own class block, so
    the two can be tuned apart. The charts themselves are painted by
-   genealogy_reader from genealogy_svg.PALETTE and take no colour from here:
+   genealogy_paint from genealogy_svg.PALETTE and take no colour from here:
    a chart is a drawing, not a styled widget, and one palette is enough.
 
    The band colours a chart uses are the highlighter palette above. Those are
@@ -2920,11 +2920,32 @@ button.audio-pill-close {
     font-size: 0.85em;
     opacity: 0.7;
 }
-/* Clay, not accent: a caveat points away from the answer it qualifies. */
+/* Whose answer it is, under the question it answers. */
+.gen-answer {
+    font-weight: 600;
+}
+/* Clay, not accent: a caveat points away from the answer it qualifies.
+   Mixed with the text colour, so it reads at this size by day and night. */
 .gen-caveat {
     font-size: 0.85em;
-    color: #a9744f;
-    opacity: 0.9;
+    color: color-mix(in srgb, #a9744f 75%, @window_fg_color);
+}
+
+/* The card a name opens. The name in the chart's serif, then rows. */
+.gen-card-body {
+    padding: 8px 10px;
+}
+.gen-card-name {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
+    font-size: 1.15em;
+}
+.gen-card-note {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
+}
+.gen-card-row {
+    font-size: 0.9em;
 }
 
 /* The running foot. One chart to a page, so the book needs a way to turn:

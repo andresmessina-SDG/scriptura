@@ -15,7 +15,7 @@ import struct
 
 import cairo
 import pytest
-from gi.repository import GLib, Gdk, Gtk
+from gi.repository import Adw, GLib, Gdk, Gtk
 
 # init_check() opens the default display if there is one; it is not the test,
 # because it returns True with no display at all (GUIDANCE §4). What actually
@@ -28,15 +28,27 @@ if Gdk.Display.get_default() is None:
 
 import genealogy_bridge as gb
 import genealogy_layout as gl
+import genealogy_paint as gp
 import genealogy_reader as gr
+import settings
 from i18n import _
+from page_markup import curl_quotes
 
 WIDTH = 820
 
 
+def _area(chart_id, heard=None):
+    """A chart on its own. `heard` collects what it asks the reader for."""
+    def on(kind):
+        return lambda *a: heard.append((kind, *a)) if heard is not None \
+            else None
+    return gr.ChartArea(chart_id, on('verse'), on('person'), on('chart'),
+                        on('focus'))
+
+
 def _draw(chart_id):
     """One chart painted onto an image surface. Returns (area, surface)."""
-    area = gr.ChartArea(chart_id)
+    area = _area(chart_id)
     area._layout_width = float(WIDTH)
     area._refresh()
     height = max(1, int(area._plate.height))
@@ -49,7 +61,7 @@ def _draw(chart_id):
 def test_every_chart_paints(chart_id):
     """A chart that raises mid-paint leaves a half-drawn widget and no error
     anywhere a reader can see. Every declared chart goes through the real
-    Cairo path here, which is the only thing that exercises `_rgba`, the
+    Cairo path here, which is the only thing that exercises the
     rounded-rect helper and the hatch and dash roles at all."""
     area, surface = _draw(chart_id)
     assert area._plate is not None
@@ -75,19 +87,30 @@ def _book():
     return reader
 
 
-def _drawn_charts():
-    doc = gb.document()
-    return [c['id'] for c in doc['charts']
-            if not any(o['companion'] == c['id'] for o in doc['charts'])]
+@pytest.fixture(autouse=True)
+def _own_settings(tmp_path, monkeypatch):
+    """The reader remembers its page; not in the user's own settings."""
+    monkeypatch.setattr(settings, '_FILE', str(tmp_path / 'settings.json'))
+    monkeypatch.setattr(settings, '_cache', None, raising=False)
 
 
-def test_the_book_has_a_title_page_and_one_page_per_chart():
-    """Eight charts on one scroll made the reader do the finding. A chart is
-    a figure to be looked at, and the page is the unit."""
+def test_the_book_opens_with_the_map_and_has_a_page_for_each_family():
+    """The first page is the whole line, and every branch on it opens."""
     reader = _book()
-    assert reader._pages == [''] + _drawn_charts()
+    assert reader._pages == [c['id'] for c in gb.charts() if c['page']]
+    assert gb.chart(reader._pages[0])['structure'] == 'map'
     for cid in reader._pages:
-        assert reader._stack.get_child_by_name(cid or gr._FRONT) is not None
+        assert reader._stack.get_child_by_name(cid) is not None
+    area = reader._areas[0]
+    area._lay_out(900.0)
+    doors = [h for h in area._plate.hits if h.kind == 'chart']
+    for hit in doors:
+        reader._show(0)
+        area._open(hit)
+        assert reader._pages[reader._at] == gb.host_of(hit.payload)
+    assert {gb.host_of(h.payload) for h in doors} >= {
+        'gen5', 'nations', 'terah', 'house_jacob', 'levi', 'david', 'matthew',
+        'luke', 'witnesses'}
 
 
 def test_the_foot_turns_the_page_and_stops_at_the_ends():
@@ -117,7 +140,8 @@ def test_the_foot_says_which_page_this_is():
         'a book prints no running head on its title page'
     assert '1' in reader._foot_count.get_label()
     reader._show(1)
-    assert reader._foot_title.get_label() == _(gb.chart(reader._pages[1])['title'])
+    assert reader._foot_title.get_label() == curl_quotes(
+        _(gb.chart(reader._pages[1])['title']))
     assert '2' in reader._foot_count.get_label()
     assert str(len(reader._pages)) in reader._foot_count.get_label()
 
@@ -194,16 +218,12 @@ def test_everything_the_app_calls_on_the_reader_exists():
     assert not missing, f'the app calls {missing} on a reader that has none'
 
 
-def test_pango_measures_wider_than_the_estimator_guesses_for_some_string():
+def test_pango_and_the_estimate_are_different_measures():
     """The widget measures with Pango and the SVG plates with a per-character
-    estimate, and the estimate is NOT an upper bound on Pango — measured over
-    every string these charts draw it comes out narrower for almost all of
-    them. This checks the two are genuinely different functions, because a
-    `_measure` that quietly fell back to the estimator would make every
-    offscreen check here meaningless."""
-    area = gr.ChartArea('gen5')
+    estimate. A `measure` that quietly fell back to the estimate would make
+    every offscreen check here meaningless."""
     text = 'Mahalaleel begat Jared'
-    assert area._measure(text, 15.0, 'bold') != gl.estimate(text, 15.0, 'bold')
+    assert gp.measure(text, gl.LEAD) != gl.estimate(text, gl.LEAD)
 
 
 def test_a_name_on_the_chart_is_clickable_where_it_is_drawn():
@@ -214,24 +234,142 @@ def test_a_name_on_the_chart_is_clickable_where_it_is_drawn():
     people = [h for h in area._plate.hits if h.kind == 'person']
     assert people, 'the spine drew no clickable name'
     hit = people[0]
-    # Plate space to widget space, the way the paint does it: a chart
-    # narrower than its pane is centred, so the two stopped coinciding.
-    got = area._hit(area._ox + (hit.x + hit.w / 2) * area._scale,
+    got = area._hit((hit.x + hit.w / 2) * area._scale,
                     (hit.y + hit.h / 2) * area._scale)
     assert got is not None and got.payload == hit.payload
 
 
-def test_expanding_a_folded_run_makes_a_taller_chart():
-    """The one piece of widget state that changes the drawing. Luke folds
-    seven runs of ten; opening one has to rebuild the plate, not just repaint
-    the old one."""
-    area, _surface = _draw('luke')
-    before = area._plate.height
-    folds = [h for h in area._plate.hits if h.kind == 'expand']
-    assert folds, 'Luke drew no folded run to open'
-    area._expanded.add(int(folds[0].payload.split(':')[1]))
+def test_the_septuagint_button_redraws_the_lives_by_its_numbers():
+    area, _surface = _draw('gen5_lives')
+    before = area._plate.alt
+    area._open(next(h for h in area._plate.hits
+                    if h.kind == 'tradition' and h.payload == 'lxx'))
+    assert area._plate.alt != before and 'Septuagint' in area._plate.alt
+
+
+def test_a_redraw_keeps_the_keyboard_on_its_name():
+    """Ctrl+plus, or the other text's button, sent it back to the start."""
+    area = _area('gen5_lives')
+    area._layout_width = float(WIDTH)
     area._refresh()
-    assert area._plate.height > before
+    seth = next(h for h in area._plate.hits if h.payload == 'seth')
+    area._land(seth)
+    area.set_reading_size(20)
+    assert (area._focus.kind, area._focus.payload) == ('person', 'seth')
+    other = next(h for h in area._plate.hits if h.payload == 'lxx')
+    area._land(other)
+    area._open(other)
+    assert area._focus in area._plate.hits and area._focus.payload == 'lxx'
+
+
+def test_a_place_is_measured_on_the_page_not_the_screen():
+    """The scroller's child is GTK's viewport. Measured from that, a page
+    already scrolled sent the arrows and the jumps off the screen."""
+    reader = _book()
+    for scroll in reader._scrolls:
+        assert isinstance(reader._paper(scroll), Adw.Clamp)
+        assert not scroll.get_child().get_scroll_to_focus()
+
+
+def test_the_keyboard_walks_every_name_and_opens_one():
+    """The charts answered a pointer and nothing else."""
+    heard = []
+    area = _area('matthew', heard)
+    area._lay_out(900.0)
+    none = Gdk.ModifierType(0)
+    area._land(area._plate.hits[0])
+    column = []
+    while area._on_key(None, Gdk.KEY_Down, 0, none):
+        if area._focus.kind == 'person':
+            column.append(area._focus.payload)
+        assert len(column) < 60, 'Down went round in a circle'
+    first = [e['child'] for e in gb.chain('abraham', 'david', 'Matthew')]
+    assert [p for p in column if p in first] == first
+    before = area._focus
+    assert area._on_key(None, Gdk.KEY_Right, 0, none)
+    assert area._focus.x > before.x
+    area._land(next(h for h in area._plate.hits if h.payload == 'david'))
+    assert area._on_key(None, Gdk.KEY_Return, 0, none)
+    kind, _area_, hit = heard[-1]
+    assert (kind, hit.payload) == ('person', 'david')
+
+
+def _said(widget):
+    out = []
+    while widget is not None:
+        if isinstance(widget, Gtk.Label):
+            out.append(widget.get_text().replace('\u00a0', ' '))
+        out += _said(widget.get_first_child())
+        widget = widget.get_next_sibling()
+    return out
+
+
+def test_the_card_says_who_and_where_it_is_written():
+    reader = _book()
+    area = next(a for a in reader._areas if a._cid == 'matthew')
+    area._lay_out(900.0)
+    hit = next(h for h in area._plate.hits if h.payload == 'jesus')
+    card = '\n'.join(_said(reader._card_body(
+        area, hit, gb.fragment('jesus', 'Matthew', 1))))
+    assert 'Mother  Mary  Matthew 1:16' in card
+    assert 'Son, as was supposed, of  Joseph  Luke 3:23' in card
+
+
+def test_the_book_opens_beside_the_chapter_being_read():
+    """Else where the reader left it."""
+    class _Bible:
+        book, chapter = 'Genesis', 10
+
+        def get_visible(self):
+            return True
+
+        def _is_verse_navigable(self):
+            return True
+
+    class _Root:
+        pane1 = _Bible()
+
+    class _Pane:
+        _font_size = 0
+
+        def get_root(self):
+            return _Root
+
+    reader = gr.GenealogyReader(_Pane())
+    reader.ensure_built()
+    assert reader._pages[reader._at] == 'nations'
+    _Bible.book, _Bible.chapter = 'John', 3
+    reader.open_chart('ruth')
+    reader.start_here()
+    assert reader._pages[reader._at] == 'ruth'
+    again = gr.GenealogyReader(_Pane())
+    again.ensure_built()
+    assert again._pages[again._at] == 'ruth'
+
+
+def test_a_page_prints_one_chart_to_a_sheet():
+    reader = _book()
+    reader.open_chart('david')
+    c = gb.chart('david')
+    assert reader.can_print()
+    assert reader.build_print().get_property('n-pages') == 1 + len(c['with_'])
+
+
+@pytest.mark.parametrize('chart_id', [c['id'] for c in gb.charts()])
+def test_every_chart_fits_its_sheet(chart_id):
+    """Ink inside the margins of an A4 page, and none beyond the drawing."""
+    w, h = 523, 770
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w + 40, h + 40)
+    cr = cairo.Context(surface)
+    cr.translate(20, 20)
+    gp.paint_sheet(cr, chart_id, '', w, h)
+    data, stride = bytes(surface.get_data()), surface.get_stride()
+    assert any(data)
+    for y in range(h + 40):
+        row = data[y * stride:y * stride + (w + 40) * 4]
+        edge = row[:14 * 4] + row[-14 * 4:]
+        assert not any(edge), (chart_id, 'ink in the margin', y)
+        assert 14 <= y < h + 26 or not any(row), (chart_id, y)
 
 
 def test_the_chart_is_labelled_for_a_screen_reader():
@@ -259,7 +397,7 @@ def test_the_widget_and_the_plate_agree_on_height(tmp_path):
     out = tmp_path / 'ruth.png'
     surface.write_to_png(str(out))
     _w, h = _png_ihdr(str(out))
-    svg = gsvg.render(gl.build('ruth', area._measure, float(WIDTH)))
+    svg = gsvg.render(gl.build('ruth', gp.measure, float(WIDTH)))
     assert 'height="%d"' % round(area._plate.height) in svg
     assert abs(h - round(area._plate.height)) <= 1
 
@@ -275,23 +413,6 @@ def test_the_reading_size_scales_the_chart():
     assert area.get_content_height() > natural
 
 
-def test_the_chart_never_loses_text_to_gain_size():
-    """The cap that makes the scale safe. Growing the type lays the chart out
-    narrower, and an uncapped scale at 23pt gave each chart 446px and cut
-    sixteen captions mid-word — worse than not scaling at all."""
-    area = gr.ChartArea('matthew')
-    for pt in (12.5, 16, 19, 23, 28):
-        area._reading_pt = pt
-        for pane in (760.0, 820.0, 1040.0):
-            plate = gl.build('matthew', area._measure,
-                             max(pane / area._reading_scale(),
-                                 area.MIN_LAYOUT_PX))
-            cut = [p.text for p in plate.prims
-                   if p.kind == 'text' and p.text.endswith('\u2026')
-                   and ' \u00b7 ' not in p.text]
-            assert not cut, f'{pt}pt in {pane}px: {cut}'
-
-
 def test_a_resize_lays_the_chart_out_on_the_next_frame():
     """Not inside the allocation, which is where it used to happen.
 
@@ -301,7 +422,7 @@ def test_a_resize_lays_the_chart_out_on_the_next_frame():
     instead of passing it on, and with one chart to a page the page kept the
     height it had while the chart was empty: the chart was clipped to nothing.
     """
-    area = gr.ChartArea('gen5')
+    area = _area('gen5')
     area._on_resize(None, 800, 0)
     assert area._plate is None, 'the chart laid itself out inside the allocation'
     assert area._pending
@@ -322,7 +443,7 @@ def test_a_paint_never_shows_the_previous_width_s_chart():
     previous step's chart inside the current step's pane — for every frame of
     a window drag. And once the paint has laid the new width out, the idle
     behind it must not build the same thing again."""
-    area = gr.ChartArea('gen5')
+    area = _area('gen5')
     area._lay_out(800.0)
     stale = area._plate
     area._on_resize(None, 700, 0)
@@ -341,25 +462,23 @@ def test_a_paint_never_shows_the_previous_width_s_chart():
 
 
 def test_a_chart_that_refuses_a_narrow_pane_is_painted_down():
-    """The other half of the scale, and the one his narrow screenshots asked
-    for. A chart's columns are fixed, so a pane too narrow for them gets the
-    plate the chart needs, painted down — never a squeezed plate with the
-    verse chip on top of the name."""
-    area = gr.ChartArea('matthew')
+    """A family tree draws up only as far as its names allow. A pane narrower
+    than that gets the plate the chart needs, painted down, never a squeezed
+    one with a name on top of another."""
+    area = _area('david')
     # Wide enough that the readability floor below does not bind, narrow
     # enough that the chart still refuses it.
-    area._lay_out(620.0)
-    assert area._plate.width > 620.0, 'the chart accepted a width it cannot draw'
-    assert area._scale == pytest.approx(620.0 / area._plate.width)
+    area._lay_out(700.0)
+    assert area._plate.width > 700.0, 'the chart accepted a width it cannot draw'
+    assert area._scale == pytest.approx(700.0 / area._plate.width)
 
 
 def test_a_chart_stops_shrinking_before_it_stops_being_readable():
-    """Painting down is right up to a point. At 420px the old scale put the
-    Matthew glosses at 6.3px — past the size where shrinking is a way of
-    reading the chart at all. It stops at the floor and scrolls sideways."""
-    area = gr.ChartArea('matthew')
+    """Painting down is right up to a point: then the chart stops at the
+    floor and scrolls sideways."""
+    area = _area('david')
     area._lay_out(420.0)
-    smallest = min(p.size for p in area._plate.prims
+    smallest = min(p.face.size for p in area._plate.prims
                    if p.kind in ('text', 'chip') and p.text.strip())
     assert smallest * area._scale >= gr.ChartArea.MIN_TYPE_PX - 0.01
     # And what will not fit asks for the room it needs, so the scroller
@@ -368,21 +487,17 @@ def test_a_chart_stops_shrinking_before_it_stops_being_readable():
 
 
 def test_a_chart_narrower_than_its_pane_keeps_its_size():
-    """Genesis 5 is a 421px plate. It used to be shrunk to 74% on a 520px
-    pane it fits in twice over, because the scale was worked out from a fixed
-    700px floor before anything was built."""
-    area = gr.ChartArea('gen5')
-    area._lay_out(520.0)
-    assert area._plate.width <= 520.0
+    area = _area('gen11')
+    area._lay_out(700.0)
+    assert area._plate.width <= 700.0
     assert area._scale == pytest.approx(1.0)
-    assert area._ox > 0, 'a chart narrower than its pane is centred in it'
-    assert area.get_content_height() == int(area._plate.height * area._scale)
+    assert area.get_content_height() == int(area._plate.height)
 
 
 def test_a_chart_painted_down_is_still_clickable_where_it_is_drawn():
     """The scale is undone on the way in whichever direction it went."""
-    area = gr.ChartArea('matthew')
-    area._lay_out(520.0)
+    area = _area('david')
+    area._lay_out(620.0)
     assert area._scale < 1.0
     hit = [h for h in area._plate.hits if h.kind == 'verse'][0]
     got = area._hit((hit.x + hit.w / 2) * area._scale,
@@ -399,37 +514,20 @@ def test_a_scaled_chart_is_still_clickable_where_it_is_drawn():
     s = area._scale
     assert s > 1.0
     hit = [h for h in area._plate.hits if h.kind == 'person'][0]
-    got = area._hit(area._ox + (hit.x + hit.w / 2) * s,
+    got = area._hit((hit.x + hit.w / 2) * s,
                     (hit.y + hit.h / 2) * s)
     assert got is not None and got.payload == hit.payload
 
 
 def test_measurements_are_cached_across_rebuilds():
-    """A resize rebuilds every chart, and measuring is most of the cost: with
-    eight charts on the page an uncached rebuild was 84ms a step, which is a
-    visible hitch in a window drag."""
-    area = gr.ChartArea('luke')
-    area._layout_width = 800.0
-    area._refresh()
-    first = len(area._cache)
+    """A resize rebuilds the chart, and measuring is most of the cost: an
+    uncached rebuild is a visible hitch in a window drag."""
+    area = _area('luke')
+    area._lay_out(800.0)
+    first = len(gp._widths)
     assert first > 10
-    area._layout_width = 801.0
-    area._refresh()
-    assert len(area._cache) < first * 2, 'the cache is not being reused'
-
-
-def test_prose_captions_are_not_cut_mid_sentence():
-    """What his screenshots found and no check did: the audit asked whether
-    text stayed inside the plate, and an ellipsis always does. Thirteen of the
-    Matthew chart's strings were arriving cut mid-word, in English. Name lists
-    are exempt — a fold preview is meant to run out."""
-    area = gr.ChartArea('gen5')
-    for chart in gb.charts():
-        plate = gl.build(chart['id'], area._measure, 760.0)
-        cut = [p.text for p in plate.prims
-               if p.kind == 'text' and p.text.endswith('\u2026')
-               and ' \u00b7 ' not in p.text]
-        assert not cut, f'{chart["id"]}: {cut}'
+    area._lay_out(801.0)
+    assert len(gp._widths) == first, 'the cache is not being reused'
 
 
 def test_a_scrolling_chart_does_not_chase_its_own_allocation():
@@ -443,7 +541,7 @@ def test_a_scrolling_chart_does_not_chase_its_own_allocation():
     allocated 700 it fitted and asked for nothing, and was squeezed back to
     420. The scrollbar could not be grabbed.
     """
-    area = gr.ChartArea('matthew')
+    area = _area('david')
     area.set_viewport_width(420)
     first = (area._scale, area.get_content_width())
     assert first[1] > 420, 'a chart at the floor must ask for its own width'
@@ -460,7 +558,7 @@ def test_a_scrolling_chart_does_not_chase_its_own_allocation():
 def test_the_viewport_not_the_allocation_decides_the_scale():
     """The narrow half of the same rule: what the reader can see is what the
     chart is fitted to, whatever width the widget has been handed."""
-    area = gr.ChartArea('gen5')
+    area = _area('gen5')
     area.set_viewport_width(900)
     wide = area._scale
     area._lay_out(2000.0)          # an allocation far past the viewport
@@ -503,10 +601,11 @@ def test_a_verse_chip_and_a_name_actually_reach_the_bible_pane():
     area._on_verse(book, int(chapter), int(verse))
     assert pane.went == [(book, int(chapter), int(verse))]
 
-    name = next(h for h in area._plate.hits
-                if h.kind == 'person' and h.payload == 'peleg')
-    area._on_person(name.payload, area._cid, name.ref)
-    assert pane.went[-1] == ('Genesis', 11, 18)
+    # God, on Luke's chart, has no family to show: the verse, then.
+    luke = next(a for a in reader._areas if a._cid == 'luke')
+    luke._lay_out(700.0)
+    luke._open(next(h for h in luke._plate.hits if h.payload == 'god'))
+    assert pane.went[-1] == ('Luke', 3, 38)
 
 
 def test_the_book_opens_at_the_pane_s_reading_size():
@@ -531,12 +630,12 @@ def test_large_text_scales_the_whole_chart(monkeypatch):
     at that resolution, the type grew inside rows that stayed put: Leah's
     name ran into her note and the note into the verse chip. Type now keeps
     its planned size and the text scaling joins the chart's one scale."""
-    plain = gr.ChartArea('house_jacob')
-    width = plain._measure('Leah', 14.5, 'semibold')
+    plain = _area('house_jacob')
+    width = gp.measure('Leah', gl.NAME)
     scale = plain._reading_scale()
     monkeypatch.setattr(gr.gtk_utils, 'text_scale', lambda _w: 1.3)
-    large = gr.ChartArea('house_jacob')
-    assert large._measure('Leah', 14.5, 'semibold') == width
+    large = _area('house_jacob')
+    assert gp.measure('Leah', gl.NAME) == width
     assert abs(large._reading_scale() - 1.3 * scale) < 1e-9
 
 
@@ -544,7 +643,7 @@ def test_a_new_height_is_asked_for_again_after_the_frame(monkeypatch):
     """A height set inside an allocation or a paint goes unheard. With
     animations off no page-turn slide allocated again, and every chart in
     the book stayed 0px tall: the pages showed their prose and no chart."""
-    area = gr.ChartArea('gen5')
+    area = _area('gen5')
     asked = []
     monkeypatch.setattr(area, 'queue_resize', lambda: asked.append(1))
     area._lay_out(800.0)

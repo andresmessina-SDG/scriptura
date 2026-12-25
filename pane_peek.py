@@ -927,13 +927,10 @@ class PeekController:
             box.set_margin_top(2)
             box.set_margin_bottom(8)
 
-            def _row(label, people, muted):
-                if not people:
-                    return
+            def _row(label, people):
                 r = Gtk.Label(xalign=0)
                 r.add_css_class('peek-lineage-row')
-                if muted:
-                    r.add_css_class('dim-label')
+                r.add_css_class('dim-label')
                 names = ', '.join(GLib.markup_escape_text(n)
                                   for _pid, n, _ref in people)
                 r.set_markup('<b>%s</b>  %s'
@@ -941,11 +938,8 @@ class PeekController:
                 r.set_wrap(True)
                 box.append(r)
 
-            _row(_('Parents'), frag['parents'], True)
-            if frag['mother']:
-                _row(_('Mother'), [(frag['mother'][0], frag['mother'][1], '')],
-                     True)
-            _row(_('Children'), frag['children'], True)
+            for row in frag['rows']:
+                _row(row['label'], row['people'])
             if frag['note']:
                 nl = Gtk.Label(label=frag['note'], xalign=0)
                 nl.add_css_class('peek-lineage-note')
@@ -969,7 +963,7 @@ class PeekController:
                 link.set_halign(Gtk.Align.START)
                 link.connect('clicked', lambda *_a: self._on_open_lineage(
                     self._pane, self._book, self._chapter,
-                    self._peek_verse or 1))
+                    self._peek_verse or 1, frag['chart']))
                 box.append(link)
             return box
 

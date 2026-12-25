@@ -3,77 +3,86 @@
 Computed, never drawn. This module turns a chart id from `genealogy_bridge`
 into a flat list of primitives with absolute coordinates, plus the hit regions
 that make the live widget clickable. It imports no GTK and touches no drawing
-API, so the same geometry feeds three consumers:
+API, so the same geometry feeds four consumers: the live chart and the printed
+page (`genealogy_reader`), the SVG plate (`genealogy_svg`), and the tests.
 
-  * `genealogy_reader` — paints the primitives with Cairo, and uses the hit
-    regions for expand / focus / navigate.
-  * `genealogy_svg` — writes the same primitives out as an SVG plate, for
-    print, export and `tools/gen_genealogy.py`.
-  * the tests — assert on coordinates without a display.
+**Text is measured, never assumed.** Every layout takes a `measure(text, face)
+-> width` callable; the reader passes Pango. A translated string in a fixed
+container overflows, and this app has shipped that bug twice. Nothing here is
+ever cut short: a string that does not fit wraps, and a chart that does not
+fit drops a column.
 
-**Text is measured, never assumed.** Every layout takes a `measure(text, size,
-weight) -> width` callable. The reader passes Pango; the SVG writer passes an
-estimator. This is not decoration: a translated string in a fixed container
-overflows, and this app has shipped that bug twice — the paper chips and the
-Module Manager tabs were both broken in Spanish for weeks. A chart whose
-column widths were computed from English name lengths would break the same
-way the moment `Мафусал` is longer than `Methuselah`.
+**Every size is a pixel at scale 1, and a text's `y` is its baseline.** The
+reader paints the whole plate through one scale, so type, spacing and dots
+grow together.
 
-Roles, not colours. A primitive says what it *is* (`thread`, `omit`, `link`,
-`band2`) and each backend maps that to its own palette, so the plate follows
-the app's light/dark theme without the geometry knowing about either.
+Roles, not colours. A primitive says what it *is* (`thread`, `omit`, `link`)
+and each backend maps that to its own palette, so the plate follows the app's
+light/dark theme without the geometry knowing about either. A role that sets
+type ends in `-text` where the line of the same name is too pale to read.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Literal
 
 import genealogy_bridge as gb
-from i18n import _, C_, N_, ngettext
+from i18n import _, C_, ngettext
 
 
-def C_person(name: str) -> str:
-    """A person's name in the reader's language, by surface form."""
-    return C_('person', name)
+@dataclass(frozen=True)
+class Face:
+    size: float
+    weight: str = 'normal'      # normal | medium | semibold | bold
+    italic: bool = False
+    serif: bool = True
 
-Measure = Callable[[str, float, str], float]
 
-# ── grid ───────────────────────────────────────────────────────────────────
-# Spacing on the app's 4px grid (data/style.css: "multiples of 4"), so a chart
-# sits on the same rhythm as everything around it.
-PAD = 24
-ROW = 56              # generation pitch on a spine
-ROW_TIGHT = 32        # pitch inside a collapsed run
-SPINE_X = 128         # the thread's column
-NODE_GAP = 22         # thread to name
-NAME_GAP = 16         # name to the verse chip on its row
-CHIP_H = 20
-DOT_R = 5.5
-DOT_R_MAJOR = 7
+Measure = Callable[[str, Face], float]
+
+# Names and prose are set in the reading serif, figures and verse numbers in
+# the sans: the house rule for the rest of the app.
+NAME = Face(16.5, 'medium')
+LEAD = Face(18, 'bold')
+CAPTION = Face(13, italic=True)
+NOTE = Face(13.5)
+HEAD = Face(17, 'semibold')
+SUB = Face(12.5, serif=False)
+REF = Face(12, serif=False)
+FIGURE = Face(11, serif=False)
+CHIP = Face(12, 'semibold', serif=False)
+
+PITCH = 38              # one generation
+DOT = 4.0
+DOT_LEAD = 5.5
+COLUMN_GAP = 44
+#: How far past the pane a row of columns may run before one drops out: the
+#: reader paints the plate down by this much and no more.
+SQUEEZE = 1.25
+
+#: The names a reader looks for first, set larger.
+_LEADS = {'adam', 'noah', 'abraham', 'david', 'jesus', 'god', 'aaron',
+          'moses'}
+
+DOTS = (0.1, 5.0)       # with round ends: a dotted line
 
 
 @dataclass
 class Prim:
     """One drawable. `kind` picks the shape; `role` picks the colour."""
-    kind: Literal['line', 'poly', 'rect', 'dot', 'text', 'chip', 'band', 'hatch']
+    kind: Literal['line', 'curve', 'rect', 'dot', 'text', 'chip']
     role: str = 'ink'
     x: float = 0.0
     y: float = 0.0
-    w: float = 0.0
+    w: float = 0.0          # a box's width, or a line's thickness
     h: float = 0.0
-    x2: float = 0.0
-    y2: float = 0.0
     r: float = 0.0
     text: str = ''
-    size: float = 13.0
-    weight: str = 'normal'      # normal | semibold | bold
-    style: str = 'normal'       # normal | italic
+    face: Face = NAME
     anchor: str = 'start'       # start | middle | end
     dash: tuple[float, ...] = ()
     points: list[tuple[float, float]] = field(default_factory=list)
-    arrow: bool = False
-    serif: bool = False
 
 
 @dataclass
@@ -83,14 +92,10 @@ class Hit:
     y: float
     w: float
     h: float
-    kind: Literal['person', 'verse', 'expand', 'tradition', 'chart']
+    kind: Literal['person', 'verse', 'tradition', 'chart']
     payload: str
     label: str = ''
-    #: For a person: the verse this row cites, so a click on the name lands
-    #: where the row's own chip lands. Derived from the person instead, it
-    #: disagreed with the chip beside it — Peleg's row cites Genesis 11:18,
-    #: the verse where he begets Reu, while the edge that has him as a child
-    #: is 11:16; and Obed on the Ruth chart resolved to Matthew 1:5.
+    #: For a person: the verse of the row they stand in.
     ref: str = ''
 
 
@@ -102,1336 +107,1188 @@ class Plate:
     hits: list[Hit] = field(default_factory=list)
     title: str = ''
     subtitle: str = ''
-    #: Read aloud in place of the drawing. A tree is invisible to a screen
-    #: reader without one (§6), and this is the same text the SVG carries in
-    #: its <desc>.
+    #: Read aloud in place of the drawing: the same facts, in reading order.
     alt: str = ''
 
 
-def estimate(text: str, size: float, weight: str = 'normal') -> float:
-    """Fallback text measurement for backends with no font engine.
-
-    An average advance of 0.58em, 0.62 for bold, and **it is not an upper
-    bound**: measured against Pango over every string these charts draw, it
-    comes out narrower for essentially all of them and by as much as 68% on
-    short ones, where a glyph's own side bearings outweigh any average. It
-    was documented here as "deliberately generous", which would have made a
-    plate that passes an audit under this function safe under Pango; it is
-    not, and `tools/gen_genealogy.py` measures with Pango whenever it can
-    rather than trusting this.
-
-    What it is good for is a backend with no font engine at all — the SVG
-    writer, where the viewer picks the face anyway — and for keeping the
-    layout pure.
-    """
-    per = 0.62 if weight in ('bold', 'semibold') else 0.58
-    return len(text) * size * per
+def estimate(text: str, face: Face) -> float:
+    """Text width for a backend with no font engine. An average, and not an
+    upper bound: `tools/gen_genealogy.py` measures with Pango."""
+    wide = face.weight in ('bold', 'semibold')
+    return len(text) * face.size * (0.56 if wide else 0.5)
 
 
-# ── shared pieces ──────────────────────────────────────────────────────────
-
-def _chip(p: list[Prim], h: list[Hit], x: float, y: float, label: str,
-          role: str, measure: Measure, payload: str,
-          kind: Literal['verse', 'chart'] = 'verse') -> float:
-    """A verse chip, right-hand column. Returns its width.
-
-    Colour earns attention only on tappable chips (the house rule), so this is
-    the one place a chart is allowed a link colour."""
-    w = measure(label, 11.0, 'normal') + 20
-    p.append(Prim('chip', role, x=x, y=y, w=w, h=CHIP_H, r=CHIP_H / 2,
-                  text=label, size=11.0))
-    h.append(Hit(x, y, w, CHIP_H, kind, payload, label))
-    return w
-
-
-def _alt_for_chain(edges: list[gb.Edge], title: str) -> str:
-    """The text equivalent of a drawn chain.
-
-    Not a summary — the same information in reading order, because this is
-    what a screen-reader user gets *instead of* the picture, and a chart that
-    degrades to "a diagram of Matthew 1" has told them nothing."""
-    parts: list[str] = [title]
-    for e in edges:
-        # Child first. Every label in `gb.KIND_LABELS` reads from the younger
-        # end — "son of", "descended from", "born of" — so parent-first spelt
-        # each generation backwards: "Adam — son of — Seth" told a screen
-        # reader that Adam was Seth's son, for all 165 edges, in every
-        # language. The drawn chart still runs ancestor-downwards; only this
-        # sentence has to agree with its own preposition.
-        line = '%s — %s — %s (%s)' % (
-            gb.person_name(e['child']), gb.kind_label(e['kind']),
-            gb.person_name(e['parent']), gb.ref_label(e['ref']))
-        if e['mother']:
-            line += ', ' + _('mother: %s') % gb.person_name(e['mother'])
-        if e['kind'] == 'descends' and e['omits']:
-            line += '. ' + _('%(n)d generations omitted here; %(where)s names '
-                             'them.') % {'n': e['omits'],
-                                         'where': gb.cross_label(e['cross'])}
-        parts.append(line)
-    return '\n'.join(parts)
-
-
-# ── A · the descent spine ──────────────────────────────────────────────────
-
-#: A chain shorter than this is drawn whole. Genesis 5 is ten names and every
-#: one of them is a plain "begat", so a rule that only asked "is this run
-#: plain?" folded the entire chart into a single row reading "9 generations,
-#: collapsed" — technically true and completely useless.
-COLLAPSE_MIN_CHAIN = 15
-#: Runs shorter than this are not worth a click.
-COLLAPSE_MIN_RUN = 5
-#: Never fold the opening or closing rows: a chart has to show where it starts
-#: and where it arrives.
-COLLAPSE_KEEP_ENDS = 2
-#: One fold never swallows more than this. Luke's chain is sixty-seven plain
-#: begettings end to end, so an uncapped rule folded sixty-three of them into
-#: a single row and the chart lost its middle entirely. Chunking leaves
-#: periodic anchors the reader can navigate by.
-COLLAPSE_MAX_RUN = 10
-
-
-def _collapsible(edges: list[gb.Edge]) -> list[tuple[int, int]]:
-    """Runs of plain generations that may be drawn collapsed.
-
-    A run is collapsible only when every edge in it is an ordinary "begat"
-    with no mother, no note and no omission — collapsing anything else would
-    hide the very thing the chart exists to show."""
-    if len(edges) < COLLAPSE_MIN_CHAIN:
-        return []
-    lo, hi = COLLAPSE_KEEP_ENDS, len(edges) - COLLAPSE_KEEP_ENDS
-    runs: list[tuple[int, int]] = []
-    start = None
-    for i in range(lo, hi):
-        e = edges[i]
-        plain = (e['kind'] == 'son' and not e['mother'] and not e['note']
-                 and not e['omits'])
-        if plain and start is None:
-            start = i
-        elif not plain and start is not None:
-            runs += _chunk(start, i)
-            start = None
-    if start is not None:
-        runs += _chunk(start, hi)
-    return runs
-
-
-def _chunk(start: int, stop: int) -> list[tuple[int, int]]:
-    """Split one plain run into folds of at most COLLAPSE_MAX_RUN.
-
-    A tail shorter than COLLAPSE_MIN_RUN is drawn out rather than folded on
-    its own — a fold that hides three names costs a click and saves a row."""
-    if stop - start < COLLAPSE_MIN_RUN:
-        return []
-    out: list[tuple[int, int]] = []
-    i = start
-    while stop - i >= COLLAPSE_MIN_RUN:
-        out.append((i, min(i + COLLAPSE_MAX_RUN, stop)))
-        i = out[-1][1]
-    return out
-
-
-def spine(cid: str, measure: Measure = estimate, width: float = 720,
-          expanded: set[int] | None = None,
-          collapse: bool = True) -> Plate:
-    """Structure A. One vertical thread, generations as de-ruled rows.
-
-    Two kinds of gap, drawn differently and never conflated:
-
-      * a **collapsed run** is ours, hatched, and opens on click;
-      * a **telescoped edge** is the writer's, dashed, and can never open —
-        the names are not in this list, so the chart cites who does name them
-        instead.
-
-    A chart that drew both the same way would teach the reader that Matthew
-    left out four generations between Solomon and Rehoboam, which he did not.
-    """
-    c = gb.chart(cid)
-    if c is None:
-        return Plate(width, 0)
-    edges = gb.chain(c['root'], c['leaf'], gb.passage_book(c['passage']))
-    expanded = expanded or set()
-
-    # The left gutter holds the mother labels, and "the wife of Uriah" is
-    # wider than the 84px a fixed spine_x left for it — it ran off the plate.
-    # Measure the widest one that will actually be drawn, in whatever
-    # language this is; every translation of it is longer than the English.
-    mother_w = 0.0
-    for e in edges:
-        if e['mother']:
-            mother_w = max(mother_w,
-                           measure(gb.person_name(e['mother']), 12.5, 'normal'))
-    # A chart with no mothers to name does not reserve the column for them.
-    # `SPINE_X` was a floor for every spine, so Genesis 5, Genesis 11, Ruth
-    # and Luke each carried 128px of gutter holding nothing. It hid inside a
-    # 700px plate; once a plate is only as wide as its content it is the
-    # largest thing on the page, and it pushed the whole figure right of the
-    # prose it sits under.
-    gutter = (max(SPINE_X, PAD + mother_w + 52) if mother_w
-              else PAD + DOT_R_MAJOR)
-
-    # Matthew's register rail lives outside the verse chips; without the
-    # reservation the band labels printed straight through them. Reserved
-    # from the widest label the rail will actually draw, in this language:
-    # one specimen count string stood for all of them, and «От переселения
-    # до Христа» is 30px wider than it — in English the widest band label
-    # already overhung its own reservation by eight.
-    rail_w = (max([measure(_(lab), 10.5, 'semibold')
-                   for lab in REGISTER_LABELS]
-                  + [measure(_('%(n)d written, %(claim)d claimed')
-                             % {'n': 88, 'claim': 88}, 10.5, 'normal')]) + 27
-              if c['register'] else 0.0)
-
-    # The width this chart cannot be drawn below, measured before anything is
-    # placed. A spine has a fixed set of columns — mother, thread, name, verse
-    # chip, register rail — and narrowing the plate does not reflow them: the
-    # chip is placed from the right edge and lands on top of the name. At 700
-    # the Spanish and Russian Matthew both did exactly that, and the English
-    # cleared it by six pixels, which is the whole [[i18n-width-traps]] story
-    # over again. So the plate takes the width it needs and the reader paints
-    # it down to the pane instead of squeezing it.
-    drawn = [c['root']] + [e['child'] for e in edges]
-    refs = [e['ref'] for e in edges]
-    if edges:
-        refs.append(_own_ref(edges[-1]['child'], edges[-1]['ref']))
-    need = (gutter + NODE_GAP + NAME_GAP + PAD + rail_w
-            + max([measure(gb.person_name(pid), 16.5, 'bold')
-                   for pid in drawn] + [0.0])
-            + max([measure(gb.ref_label(r), 11.0, 'normal') + 20
-                   for r in refs] + [0.0]))
-    # …and wide enough that the mother-label cap below never binds. A name is
-    # the one thing on this chart that must not be cut.
-    width = max(width, need, gutter / 0.36)
-
-    # And no wider than the chart can use. A pane wider than the chart used
-    # to widen the chart, because the verse chips are placed from the right
-    # edge and the names from the left: on Genesis 5 at a 1040px pane the
-    # citation stood 615px from the name it belongs to, across empty paper
-    # with nothing to carry the eye. The plate stops growing where the last
-    # thing on it stops gaining — the widest a collapsed run's preview can
-    # spend, on the charts that have runs, and `need` on the charts that do
-    # not. `genealogy_reader` centres a plate narrower than its pane.
-    # `need` is a floor — the width at which nothing collides — and a chart
-    # sitting exactly on it reads as crowded: the name and its chip clear
-    # each other by one NAME_GAP and no more. The cap gets a gutter's worth
-    # of air on top, so the pair reads as a pair.
-    roomy = need + 2 * NAME_GAP
-    for s0, e0 in (_collapsible(edges) if collapse else []):
-        roomy = max(roomy, gutter + NODE_GAP + PAD + rail_w
-                    + measure(NAME_SEP.join(gb.person_name(edges[k]['child'])
-                                            for k in range(s0, e0)),
-                              12.5, 'normal'))
-    width = min(width, max(roomy, gutter / 0.36))
-
-    # Capped so a mother label long enough to need half the plate ellipsizes
-    # rather than pushing the whole chart off the right edge. The cap is the
-    # last resort, not the everyday case: «la que fue mujer de Urías» is the
-    # Reina-Valera's own phrase for Matt 1:6 and wants 187px, and the width
-    # above is chosen so it fits whole.
-    spine_x = min(gutter, width * 0.36)
-    rail_x = width - PAD - 5
-    right = width - rail_w if c['register'] else width
-    expanded = expanded or set()
-    runs = _collapsible(edges) if collapse else []
-    open_runs = {i for i, _r in enumerate(runs) if i in expanded}
-
-    p: list[Prim] = []
-    h: list[Hit] = []
-    y: float = PAD + 8
-
-    # Register bands (Matthew counts his own list; nobody else does).
-    band_rows: list[tuple[float, float, str, int]] = []
-
-    # How much taller this row grew than ROW, written by the closure and read
-    # by the caller: a two-line gloss has to push everything below it down.
-    extra = [0.0]
-
-    #: The lowest ink the last person row put on the page. The three blocks
-    #: below — a collapsed run, an omission, a non-begetting step — all start
-    #: by backing up 44px into the row above, which is right when that row is
-    #: a bare name and wrong when it carries a gloss. Opening the fold before
-    #: Joram put "Matthew jumps three generations after him." straight under
-    #: the "1 Chronicles 3:11-12" chip, in all three languages. Nothing caught
-    #: it because no check had ever built a chart with a fold OPEN.
-    row_bottom = [0.0]
-
-    def _person_row(pid: str, ref_label: str, ref_payload: str,
-                    major: bool, gloss: str, mother: str,
-                    birth_ref: str = '') -> None:
-        extra[0] = 0.0
-        p.append(Prim('dot', 'thread', x=spine_x, y=y,
-                      r=DOT_R_MAJOR if major else DOT_R))
-        name = gb.person_name(pid)
-        size = 16.5 if major else 15.5
-        p.append(Prim('text', 'ink', x=spine_x + NODE_GAP, y=y - 4,
-                      text=name, size=size,
-                      weight='bold' if major else 'semibold'))
-        nw = measure(name, size, 'bold' if major else 'semibold')
-        h.append(Hit(spine_x + NODE_GAP, y - 16, nw, 22, 'person', pid, name,
-                     ref=ref_payload))
-        if gloss:
-            # The gloss gets the whole width and up to two lines. It always
-            # was on its own line — the name sits on the chip's baseline and
-            # the gloss one under it — but its budget subtracted the chip
-            # anyway, leaving 110px for a 430px sentence: thirteen of the
-            # Matthew chart's fifty-two strings came out cut, in English,
-            # before any translation.
-            #
-            # The chip is subtracted from the FIRST line alone, which is the
-            # only one level with it. "at +14 the gloss's cap height reached
-            # into the chip's bottom edge" was the old note here, and +18
-            # cleared it by exactly nothing: measured in ink, «Left Ur for
-            # Canaan and stopped» touched the bottom of Genesis 11:26 along
-            # 91px of its length, and the Matthew and Ruth charts did the
-            # same. A caption may not run under a filled pill; the lines
-            # below it, which the pill does not reach, keep the full width.
-            avail = right - PAD - spine_x - NODE_GAP
-            lines = _wrap(gloss, avail, 13.0, measure, max_lines=3)
-            for n, line in enumerate(lines):
-                p.append(Prim('text', 'muted', x=spine_x + NODE_GAP,
-                              y=y + 23 + n * 17, text=line,
-                              size=13.0, style='italic', serif=True))
-            extra[0] = 17.0 * (len(lines) - 1)
-            row_bottom[0] = y + 27 + 17.0 * (len(lines) - 1)
+def _wrap(text: str, width: float, face: Face, measure: Measure) -> list[str]:
+    lines: list[str] = []
+    for word in text.split():
+        if lines and measure(lines[-1] + ' ' + word, face) <= width:
+            lines[-1] += ' ' + word
         else:
-            row_bottom[0] = y + 6
-        if mother:
-            mn = _ellipsize(gb.person_name(mother), spine_x - PAD - 52,
-                            12.5, measure)
-            mw = measure(mn, 12.5, 'normal')
-            p.append(Prim('line', 'omit', x=spine_x, y=y,
-                          x2=spine_x - 36, y2=y))
-            p.append(Prim('text', 'omit', x=spine_x - 44, y=y + 4,
-                          text=mn, size=12.5, anchor='end'))
-            # Her own verse, not the row's chip. A row cites where its
-            # person begets the NEXT one — Solomon's says Matthew 1:7 — and
-            # the wife of Uriah is named in 1:6, the begetting she is part of.
-            h.append(Hit(spine_x - 44 - mw, y - 10, mw, 20,
-                         'person', mother, mn,
-                         ref=birth_ref or ref_payload))
-        if ref_label:
-            cw = measure(ref_label, 11.0, 'normal') + 20
-            _chip(p, h, right - PAD - cw, y - CHIP_H / 2 - 3,
-                  ref_label, 'link', measure, ref_payload)
-
-    # The root, then one row per edge (each row is the edge's CHILD).
-    if edges:
-        first = edges[0]
-        _person_row(c['root'], gb.ref_label(first['ref']),
-                    _ref_payload(first['ref']),
-                    major=True,          # the head of the chart always is
-                    gloss=_gloss(c['root']), mother='')
-        band_rows.append((y, y, c['root'], 0))
-        y += ROW + extra[0]
-
-    run_at = {r[0]: i for i, r in enumerate(runs)}
-    i = 0
-    while i < len(edges):
-        e = edges[i]
-        ri = run_at.get(i)
-        if ri is not None and ri not in open_runs:
-            s0, e0 = runs[ri]
-            n = e0 - s0
-            top = max(y - ROW + 12, row_bottom[0] + 10)
-            p.append(Prim('line', 'thread', x=spine_x, y=top,
-                          x2=spine_x, y2=top + 60))
-            for k in range(2):
-                yy = top + 22 + k * 16
-                p.append(Prim('hatch', 'thread', x=spine_x - 8, y=yy + 4,
-                              x2=spine_x + 8, y2=yy - 2))
-            label = ngettext('%d generation, collapsed',
-                             '%d generations, collapsed', n) % n
-            p.append(Prim('text', 'muted', x=spine_x + NODE_GAP, y=top + 26,
-                          text=label, size=12.5, weight='semibold'))
-            run_names = [gb.person_name(edges[k]['child'])
-                         for k in range(s0, e0)]
-            names = NAME_SEP.join(run_names)
-            p.append(Prim('text', 'muted', x=spine_x + NODE_GAP, y=top + 44,
-                          text=_ellipsize_names(
-                              run_names, right - spine_x - NODE_GAP - PAD,
-                              12.5, measure),
-                          size=12.5, style='italic', serif=True))
-            h.append(Hit(spine_x + NODE_GAP, top + 12,
-                         max(measure(label, 12.5, 'semibold'),
-                             measure(names, 12.5, 'normal')) * 0.6 + 40, 40,
-                         'expand', '%s:%d' % (cid, ri), label))
-            y = top + 60 + ROW - 12
-            i = e0
-            continue
-
-        # A telescoped edge: the writer's own omission.
-        if e['kind'] == 'descends' and e['omits']:
-            top = max(y - ROW + 14, row_bottom[0] + 10)
-            p.append(Prim('line', 'omit', x=spine_x, y=top,
-                          x2=spine_x, y2=top + 54, dash=(5, 6)))
-            label = ngettext('%d generation omitted',
-                             '%d generations omitted', e['omits']) % e['omits']
-            # The count and the chip share the top line; the note gets the
-            # whole width under them, and wraps. Every other arrangement was
-            # worse: chip beside the note left 197px for "Ahaziah, Joash and
-            # Amaziah stand between them in Chronicles", which needs 506 and
-            # came out as "Chronicles…" — the one thing on the row a reader
-            # cannot reconstruct. The count is short in every language and the
-            # chip is a fixed reference, so those two fit together.
-            full = right - PAD - (spine_x + NODE_GAP)
-            cw = 0.0
-            cross = gb.cross_label(e['cross']) if e['cross'] else ''
-            if cross:
-                cw = measure(cross, 11.0, 'normal') + 20
-            # The count never gets cut: "3 gener…" is the one thing on this
-            # row a reader cannot reconstruct, and in a narrow pane the chip
-            # beside it was doing exactly that. If they do not both fit, the
-            # chip goes below instead.
-            beside = cw and measure(label, 12.5, 'semibold') + 12 + cw <= full
-            if cross and beside:
-                _chip(p, h, right - PAD - cw, top + 22 - CHIP_H / 2 - 3,
-                      cross, 'omit', measure, _payload_text(e['cross']))
-            p.append(Prim('text', 'omit', x=spine_x + NODE_GAP, y=top + 22,
-                          text=label, size=12.5, weight='semibold'))
-            note_lines: list[str] = []
-            if e['note']:
-                note_lines = _wrap(_(e['note']), full, 12.5, measure,
-                                   max_lines=3)
-                for n, line in enumerate(note_lines):
-                    # +47, not +42: with the cross-reference chip sitting
-                    # beside the count the note's first line passed 2.5px
-                    # under it, the same near-touch the person rows had.
-                    p.append(Prim('text', 'omit', x=spine_x + NODE_GAP,
-                                  y=top + 47 + n * 17, text=line,
-                                  size=12.5, style='italic', serif=True))
-            grown = 17 * max(0, len(note_lines) - 1)
-            if cross and not beside:
-                # Clear of the note's LAST line, not of its first: at +46 the
-                # chip was drawn through the descenders of the line above it
-                # whenever the note ran to two lines, which in Russian is
-                # every width from 700 to 900.
-                _chip(p, h, spine_x + NODE_GAP, top + 59 + grown, cross,
-                      'omit', measure, _payload_text(e['cross']))
-                grown += 34
-            y = top + 59 + ROW - 14 + grown
-        elif e['kind'] in ('husband', 'born_of', 'supposed'):
-            # Not a begetting, and the chart says so on the line itself.
-            top = max(y - ROW + 16, row_bottom[0] + 10)
-            p.append(Prim('line', 'muted', x=spine_x, y=top,
-                          x2=spine_x, y2=top + 40, dash=(2, 4)))
-            p.append(Prim('text', 'muted', x=spine_x + NODE_GAP, y=top + 24,
-                          text=gb.kind_label(e['kind']), size=12.0,
-                          style='italic', serif=True))
-            y = top + 40 + ROW - 16
-        else:
-            p.append(Prim('line', 'thread', x=spine_x, y=y - ROW,
-                          x2=spine_x, y2=y))
-
-        # A row cites the verse where this person begets the next — which is
-        # the NEXT edge's reference. The last row has no next edge, so it
-        # looks for one of its own children instead: Noah's chip read
-        # "Genesis 5:28" (Lamech begetting him) when 5:32 is the verse that
-        # has Noah doing the begetting.
-        nxt = edges[i + 1] if i + 1 < len(edges) else None
-        own = nxt['ref'] if nxt else _own_ref(e['child'], e['ref'])
-        _person_row(e['child'],
-                    gb.ref_label(own),
-                    _ref_payload(own),
-                    major=e['child'] in (c['leaf'], 'david', 'abraham'),
-                    gloss=_gloss(e['child']),
-                    mother=e['mother'],
-                    birth_ref=_ref_payload(e['ref']))
-        band_rows.append((y, y, e['child'], i))
-        y += ROW + extra[0]
-        i += 1
-
-    if c['register']:
-        _register_bands(p, h, band_rows, edges, width, measure, c['root'],
-                        rail_x)
-
-    plate = Plate(width, y - ROW + PAD + 16, p, h,
-                  title=_(c['title']), subtitle=_(c['subtitle']))
-    plate.alt = _alt_for_chain(edges, _(c['title']))
-    return plate
-
-
-def _own_ref(pid: str, fallback: gb.Ref) -> gb.Ref:
-    """A verse in which this person is the one acting, **in this book**.
-
-    Never leaves the passage the chart is drawn from. Taking any child edge
-    when the book had none put "Matthew 1:2" on the last row of a Genesis 11
-    chart and "Matthew 1:6" on the last row of Ruth 4 — the first edge the
-    table happened to hold for Abraham and for David. A chart whose whole
-    claim is that every line cites the passage in front of you cannot end by
-    citing a different book; the verse that begot him is the honest answer
-    when this book never shows him begetting anyone.
-    """
-    for e in gb.children_of(pid):
-        if e['ref']['book'] == fallback['book']:
-            return e['ref']
-    return fallback
-
-
-def _gloss(pid: str) -> str:
-    """The line under a name: what it means, or why the person matters.
-
-    Meaning first — it is the shorter of the two and the one a reader can use
-    immediately. Curated per person; most people have neither and get a bare
-    name, which is correct: a gloss on every row is a wall."""
-    doc = gb.document()
-    p = doc['people'].get(pid)
-    if not p:
-        return ''
-    if p['meaning']:
-        return _(p['meaning'])
-    return _(p['note']) if p['note'] else ''
+            lines.append(word)
+    return lines
 
 
 def _ref_payload(ref: gb.Ref) -> str:
     return '%s|%d|%d' % (ref['book'], ref['chapter'], ref['verse'])
 
 
-def _payload_text(text: str) -> str:
-    r = gb.parse_ref(text)
-    return _ref_payload(r) if r else ''
+def short_book(book: str) -> str:
+    """The book as a chart's margin names it, where the full name would push
+    the names apart."""
+    return {
+        'Genesis': C_('short book', 'Gen'), 'Exodus': C_('short book', 'Exod'),
+        'Numbers': C_('short book', 'Num'),
+        '1 Samuel': C_('short book', '1 Sam'),
+        '2 Samuel': C_('short book', '2 Sam'),
+        '1 Chronicles': C_('short book', '1 Chr'),
+    }.get(book) or gb.book_label(book)
 
 
-#: Every string this run had to cut short. Bounded by the number of distinct
-#: captions the table holds, a few hundred at most, which is why a module-level
-#: set is safe in a long-running app that never reads it.
-#: A trimmed caption is silent loss —
-#: it stays inside its box, so the overflow audit passes and the reader is the
-#: one who finds out. What makes it actionable is the comparison: a string the
-#: English fits and a translation does not is a string whose budget was set by
-#: the one language nobody had to think about. `tools/gen_genealogy.py` reads
-#: this after each language and reports the difference.
-_trimmed: set[str] = set()
+def short_ref(ref: gb.Ref, home: str = '') -> str:
+    """`5:3` on a chart of one book, `1 Chr 2:15` where books mix."""
+    place = '%d:%d' % (ref['chapter'], ref['verse'])
+    return place if ref['book'] == home else (
+        short_book(ref['book']) + ' ' + place)
 
 
-def _wrap(text: str, avail: float, size: float, measure: Measure,
-          max_lines: int = 2, first: float = 0.0) -> list[str]:
-    """Break a caption over at most `max_lines`, ellipsizing only the last.
+class Board:
+    """A drawing under way: a corner at 0,0 and the space used so far."""
 
-    `first` narrows the FIRST line alone, for a caption that starts level
-    with something solid — a verse chip — and clears it further down.
+    def __init__(self, measure: Measure):
+        self.measure = measure
+        self.prims: list[Prim] = []
+        self.hits: list[Hit] = []
+        self.right = 0.0
+        self.bottom = 0.0
 
-    One line was the whole vocabulary here, and it cost the ends of sentences:
-    "The line breaks its own grammar at her: Jesus is bor…" needs 611px and the
-    Matthew chart has 365. A caption is prose; prose wraps. Names, numbers and
-    chips stay on one line, which is why this takes a limit rather than being
-    the default everywhere.
-    """
-    if avail <= 0:
-        _trimmed.add(text)
-        return []
-    if measure(text, size, 'normal') <= (first or avail):
-        return [text]
-    words, cur = text.split(' '), ''
-    lines: list[str] = []
-    for w in words:
-        trial = (cur + ' ' + w).strip()
-        budget = first if (first and not lines) else avail
-        if cur and measure(trial, size, 'normal') > budget:
-            lines.append(cur)
-            cur = w
-            if len(lines) == max_lines:
-                break
-        else:
-            cur = trial
-    if len(lines) < max_lines:
-        lines.append(cur)
-        return lines
-    # Whatever is left over goes back onto the last line and is cut there.
-    rest = text[len(' '.join(lines)):].strip()
-    lines[-1] = _ellipsize((lines[-1] + ' ' + rest).strip(), avail, size,
-                           measure)
-    return lines
+    def text(self, x: float, y: float, text: str, face: Face,
+             role: str = 'ink', anchor: str = 'start') -> tuple[float, float]:
+        """Set one line; returns its left edge and its width."""
+        w = self.measure(text, face)
+        self.prims.append(Prim('text', role, x=x, y=y, text=text, face=face,
+                               anchor=anchor))
+        left = x - {'start': 0.0, 'middle': w / 2, 'end': w}[anchor]
+        # The last letter of an italic leans past its own width.
+        self.right = max(self.right, left + w + (3 if face.italic else 0))
+        self.bottom = max(self.bottom, y + face.size * 0.3)
+        return left, w
+
+    def lines(self, x: float, y: float, text: str, width: float, face: Face,
+              role: str = 'dim', anchor: str = 'start') -> float:
+        """Set text that may wrap; returns how far down it reached."""
+        step = round(face.size * 1.3)
+        rows = _wrap(text, width, face, self.measure)
+        for n, row in enumerate(rows):
+            self.text(x, y + n * step, row, face, role, anchor)
+        return y + step * (len(rows) - 1)
+
+    def _link(self, left: float, y: float, w: float, face: Face, kind,
+              payload: str, label: str, ref: str = '') -> None:
+        self.hits.append(Hit(left, y - face.size, w, face.size * 1.4, kind,
+                             payload, label, ref))
+
+    def person(self, x: float, y: float, pid: str, face: Face = NAME,
+               role: str = 'ink', anchor: str = 'start',
+               ref: gb.Ref | None = None, name: str = '') -> float:
+        name = name or gb.person_name(pid)
+        left, w = self.text(x, y, name, face, role, anchor)
+        self._link(left, y, w, face, 'person', pid, name.rstrip(','),
+                   _ref_payload(ref) if ref else '')
+        return w
+
+    def verse(self, x: float, y: float, ref: gb.Ref, home: str = '',
+              anchor: str = 'start') -> float:
+        left, w = self.text(x, y, short_ref(ref, home), REF, 'link', anchor)
+        self._link(left, y, w, REF, 'verse', _ref_payload(ref),
+                   gb.ref_label(ref))
+        return w
+
+    def door(self, x: float, y: float, cid: str, text: str, face: Face,
+             role: str, anchor: str = 'start') -> float:
+        left, w = self.text(x, y, text, face, role, anchor)
+        c = gb.chart(cid)
+        self._link(left, y, w, face, 'chart', cid,
+                   _(c['title']) if c else text)
+        return w
+
+    def line(self, points: list[tuple[float, float]], role: str = 'line',
+             w: float = 1.4, dash: tuple[float, ...] = ()) -> None:
+        self.prims.append(Prim('line', role, points=points, w=w, dash=dash))
+        self._reach(points)
+
+    def curve(self, points: list[tuple[float, float]], role: str = 'line',
+              w: float = 1.4, dash: tuple[float, ...] = ()) -> None:
+        """One cubic: start, two handles, end."""
+        self.prims.append(Prim('curve', role, points=points, w=w, dash=dash))
+        self._reach([points[0], points[3]])
+
+    def dot(self, x: float, y: float, r: float = DOT, role: str = 'thread',
+            hollow: bool = False) -> None:
+        self.prims.append(Prim('dot', role, x=x, y=y, r=r,
+                               w=1.6 if hollow else 0.0))
+        self._reach([(x + r, y + r)])
+
+    def rect(self, x: float, y: float, w: float, h: float, role: str,
+             r: float = 0.0) -> None:
+        self.prims.append(Prim('rect', role, x=x, y=y, w=w, h=h, r=r))
+        self._reach([(x + w, y + h)])
+
+    def _reach(self, points: list[tuple[float, float]]) -> None:
+        for x, y in points:
+            self.right = max(self.right, x)
+            self.bottom = max(self.bottom, y)
+
+    def place(self, other: 'Board', dx: float, dy: float) -> None:
+        """Copy a finished drawing in at an offset."""
+        for p in other.prims:
+            self.prims.append(replace(
+                p, x=p.x + dx, y=p.y + dy,
+                points=[(a + dx, b + dy) for a, b in p.points]))
+        for h in other.hits:
+            self.hits.append(replace(h, x=h.x + dx, y=h.y + dy))
+        self._reach([(other.right + dx, other.bottom + dy)])
+
+    def plate(self, c: gb.Chart, alt: list[str]) -> Plate:
+        # Lines first, so a name or a dot is never crossed by one, and the
+        # ruling of an axis under everything.
+        order = {'rect': 1, 'line': 2, 'curve': 2}
+        prims = sorted(self.prims, key=lambda p: 0 if p.role == 'rule'
+                       else order.get(p.kind, 3))
+        return Plate(self.right, self.bottom + 6, prims, self.hits,
+                     title=_(c['title']),
+                     subtitle=_(c['subtitle']) if c['subtitle'] else '',
+                     alt='\n'.join([_(c['title']), *alt]))
 
 
-#: What joins the names in a collapsed run's preview.
-NAME_SEP = ' · '
+#: A part of a chart that can stand beside others or under them: the width it
+#: needs, and how to draw it at a width.
+Block = tuple[float, Callable[[float], Board]]
 
 
-def _ellipsize_names(names: list[str], avail: float, size: float,
-                     measure: Measure) -> str:
-    """Join names to fit, dropping whole names — never half of one.
+def _flow(blocks: list[Block], measure: Measure, width: float,
+          most: float = 0.0) -> Board:
+    """Set blocks side by side, as many to a row as the pane holds.
 
-    `_ellipsize` trims by character, which is right for a sentence and wrong
-    for this. A chart whose whole subject is who was called what shipped
-    "Naasson" as `Naasso…`, "Cosam" as `Cosa…` and "Noah" as `N…`; in Spanish
-    `Josafa…`, in Russian `Авраа…`. Two thirds of the previews on the Matthew,
-    Luke and side-by-side charts ended mid-name, in every language and at
-    every width. A reader cannot tell a trimmed name from a misspelt one, and
-    on these charts that is the one thing they must be able to tell.
-
-    So the ellipsis stands where a name would be, not inside one. At least
-    one name is always kept: a preview reading only `…` says nothing that the
-    count above it has not already said.
-    """
-    if not names:
-        return ''
-    text = NAME_SEP.join(names)
-    if avail <= 0:
-        _trimmed.add(text)
-        return ''
-    if measure(text, size, 'normal') <= avail:
-        return text
-    _trimmed.add(text)
-    keep = 1
-    for n in range(len(names) - 1, 0, -1):
-        if measure(NAME_SEP.join(names[:n]) + NAME_SEP + '…', size,
-                   'normal') <= avail:
-            keep = n
-            break
-    return NAME_SEP.join(names[:keep]) + NAME_SEP + '…'
-
-
-def _ellipsize(text: str, avail: float, size: float, measure: Measure) -> str:
-    """Trim to fit, with an ellipsis.
-
-    A widget whose minimum nobody set collapses, and a string in a fixed
-    container overflows; this is the second case, and it is why the layout
-    takes a measure function at all.
-
-    A budget of zero or less means nothing fits, and the honest answer is to
-    draw nothing. Returning the string untouched — which this did — is how a
-    caption ended up four hundred pixels off the right edge of its own plate
-    the moment the surrounding labels got wider. Every overflow the test suite
-    found in the wide-measure pass traced back to this one line."""
-    if avail <= 0:
-        _trimmed.add(text)
-        return ''
-    if measure(text, size, 'normal') <= avail:
-        return text
-    _trimmed.add(text)
-    lo, hi = 0, len(text)
-    while lo < hi:
-        mid = (lo + hi + 1) // 2
-        if measure(text[:mid] + '…', size, 'normal') <= avail:
-            lo = mid
-        else:
-            hi = mid - 1
-    return text[:lo].rstrip(' ·') + '…'
-
-
-# ── E · the register overlay ───────────────────────────────────────────────
-
-def register_sets(root: str, edges: list[gb.Edge]) -> list[tuple[str, int]]:
-    """Matthew's three fourteens, counted the way he counts them.
-
-    Counted over the NAMES Matthew writes, not the rows this chart happens to
-    draw: the spine folds plain runs and telescopes two edges, so a count of
-    drawn rows reported nine, three and four for a list whose own author says
-    fourteen, fourteen and fourteen.
-
-    Mary is excluded. She reaches Jesus through `husband` and `born_of`, which
-    is Matthew breaking his own grammar rather than adding a generation, and
-    counting her would quietly fix the very discrepancy this band exists to
-    show."""
-    names = [root] + [e['child'] for e in edges
-                      if e['kind'] in ('son', 'descends')]
-    leaf_edges = [e for e in edges if e['kind'] == 'born_of']
-    if leaf_edges:
-        names.append(leaf_edges[-1]['child'])
-    out: list[tuple[str, int]] = []
-    start = 0
-    for marker in ('david', 'jeconiah'):
-        if marker in names:
-            i = names.index(marker)
-            out.append((marker, i - start + 1))
-            start = i + 1
-    out.append(('', len(names) - start))
+    They share one width, so columns line up from row to row. `most` is as
+    wide as one may grow: past that the verse numbers drift from the names."""
+    need = max(w for w, _draw in blocks)
+    k = len(blocks)
+    while k > 1 and k * need + (k - 1) * COLUMN_GAP > width * SQUEEZE:
+        k -= 1
+    room = (width - (k - 1) * COLUMN_GAP) / k
+    each = max(need, min(room, most or need))
+    out = Board(measure)
+    y = 0.0
+    for i in range(0, len(blocks), k):
+        for j, (_w, draw) in enumerate(blocks[i:i + k]):
+            out.place(draw(each), j * (each + COLUMN_GAP), y)
+        y = out.bottom + 34
     return out
 
 
-#: What Matthew claims for each set (Matt 1:17).
-REGISTER_CLAIM = 14
+def _say(edges: list[gb.Edge]) -> list[str]:
+    """The text equivalent of drawn lines, one to a line of speech.
 
-#: The rail's three band labels. Module-level because the spine has to
-#: reserve room for them before `_register_bands` draws them, and a copy of
-#: the list in each place is a copy that drifts.
-#:
-#: `N_`, not a marker of our own: xgettext is told `--keyword=N_` and knows
-#: nothing about any other name. A layout-local `N_ID` marked these three for
-#: a tool that never looked, so `_(labels[i])` resolved a msgid the catalogue
-#: had never heard of and Matthew's three bands stayed in English on a
-#: Spanish plate.
-REGISTER_LABELS = [N_('Abraham to David'), N_('David to the exile'),
-                   N_('The exile to the Christ')]
-
-
-def _register_bands(p: list[Prim], h: list[Hit],
-                    rows: list[tuple[float, float, str, int]],
-                    edges: list[gb.Edge], width: float,
-                    measure: Measure, root: str, rail_x: float) -> None:
-    """Matthew's own three fourteens, drawn as a rail beside his list.
-
-    Only Matthew counts himself (Matt 1:17), so this is a mode of the spine
-    rather than a structure of its own. The third band is where it earns its
-    place: Matthew asserts fourteen and the names between Jeconiah and Joseph
-    come to thirteen. The band prints the count it actually has and marks the
-    shortfall; it does not renumber to make the claim come out."""
-    sets = register_sets(root, edges)
-    by_pid = {pid: y for (y, _y2, pid, _i) in rows}
-    labels = REGISTER_LABELS
-    top = rows[0][0] if rows else 0.0
-    bottom = rows[-1][0] if rows else 0.0
-    edgesy = [top]
-    for marker, _n in sets[:-1]:
-        edgesy.append(by_pid.get(marker, bottom))
-    edgesy.append(bottom)
-
-    for i, (_marker, n) in enumerate(sets[:3]):
-        y0, y1 = edgesy[i], edgesy[i + 1]
-        short = n != REGISTER_CLAIM
-        p.append(Prim('band', 'omit' if short else 'band%d' % (i + 1),
-                      x=rail_x, y=y0 - 14, w=5,
-                      h=max(10.0, y1 - y0 + 20), r=2.5))
-        p.append(Prim('text', 'muted', x=rail_x - 10, y=y0 + 2,
-                      text=_(labels[i]), size=10.5, anchor='end',
-                      weight='semibold'))
-        p.append(Prim('text', 'omit' if short else 'muted', x=rail_x - 10,
-                      y=y0 + 18,
-                      text=(_('%(n)d written, %(claim)d claimed')
-                            % {'n': n, 'claim': REGISTER_CLAIM}) if short
-                      else ngettext('%d name', '%d names', n) % n,
-                      size=10.5, anchor='end'))
+    Child first: every label in `gb.KIND_LABELS` reads from the younger end,
+    "son of", "born of"."""
+    out: list[str] = []
+    for e in edges:
+        line = '%s — %s — %s (%s)' % (
+            gb.person_name(e['child']), gb.kind_label(e['kind']),
+            gb.person_name(e['parent']), gb.ref_label(e['ref']))
+        if e['mother']:
+            line += ', ' + _('mother: %s') % gb.person_name(e['mother'])
+        if e['omits']:
+            line += '. ' + _('%(n)d generations omitted here; %(where)s names '
+                             'them.') % {'n': e['omits'],
+                                         'where': gb.cross_label(e['cross'])}
+        out.append(line)
+    return out
 
 
-# ── B · the household ──────────────────────────────────────────────────────
+# ── columns: one line of descent ───────────────────────────────────────────
 
-def household(cid: str, measure: Measure = estimate,
-              width: float = 760) -> Plate:
-    """Structure B. Children grouped under their mothers.
-
-    Father-only, this is a list of twelve names. With the mothers it is the
-    reason the tribes are grouped as they are for the rest of the Bible, so
-    the mother band is the structure and not an ornament. The band colours are
-    the highlighter palette — *content* colours under the app's two-accent
-    law, the same standing a highlight has, so they add no chrome accent."""
-    c = gb.chart(cid)
-    if c is None:
-        return Plate(width, 0)
-    book = gb.passage_book(c['passage'])
-    kids = [e for e in gb.children_of(c['root']) if e['ref']['book'] == book]
-
-    # Group in first-appearance order; the text's own order is the answer to
-    # "which mother comes first", and re-sorting it would be an edit.
-    order: list[str] = []
-    groups: dict[str, list[gb.Edge]] = {}
-    for e in kids:
-        m = e['mother'] or ''
-        if m not in groups:
-            order.append(m)
-            groups[m] = []
-        groups[m].append(e)
-
-    # Columns sized to their widest member, so a long translated name widens
-    # its own column instead of running into the next one.
-    def _note(pid: str) -> str:
-        rec = gb.document()['people'].get(pid)
-        return _(rec['note']) if rec and rec['note'] else ''
-
-    col_w: list[float] = []
-    for m in order:
-        widest = measure(gb.person_name(m) if m else _('no mother named'),
-                         14.5, 'semibold')
-        for e in groups[m]:
-            widest = max(widest, measure(gb.person_name(e['child']), 14.5,
-                                         'normal'))
-        # The mother's note sets a floor, not the width: it is the longest
-        # string in the column and letting it drive the layout would give
-        # Leah four times Zilpah's width for a caption.
-        widest = max(widest, measure(gb.ref_label(groups[m][0]['ref']),
-                                     11.0, 'normal') + 20)
-        col_w.append(widest + 28)
-    total = sum(col_w)
-    # Sized before anything is placed, because the columns are what the plate
-    # is: squeezing four of them into a narrow pane put Reuben's verse chip on
-    # top of Simeon's. The plate takes the width its own columns need and the
-    # reader paints it down.
-    width = max(width, total + 2 * PAD)
-    avail = width - 2 * PAD
-    col_w = [w + (avail - total) / len(col_w) for w in col_w]
-
-    p: list[Prim] = []
-    h: list[Hit] = []
-
-    root_name = gb.person_name(c['root'])
-    cx = width / 2
-    p.append(Prim('text', 'ink', x=cx, y=PAD + 14, text=root_name,
-                  size=16.5, weight='bold', anchor='middle'))
-    rw = measure(root_name, 16.5, 'bold')
-    h.append(Hit(cx - rw / 2, PAD, rw, 22, 'person', c['root'], root_name))
-    # "also Israel" — one person, two names, which is the trap this table
-    # keys on ids to avoid.
-    root = gb.document()['people'].get(c['root'])
-    also = root['also'] if root else []
-    if also:
-        p.append(Prim('text', 'muted', x=cx, y=PAD + 34,
-                      text=_('also %s') % C_person(also[0]),
-                      size=12.0, style='italic', anchor='middle', serif=True))
-
-    bus_y = PAD + 60
-    p.append(Prim('line', 'muted', x=cx, y=PAD + 42, x2=cx, y2=bus_y))
-
-    x0: float = PAD
-
-    # The horizontal bus, drawn between the first and last column centres —
-    # without it the drop lines hang in the air under Jacob, connected to
-    # nothing, which is what the first render actually showed.
-    mids = []
-    xx = x0
-    for w in col_w:
-        mids.append(xx + w / 2)
-        xx += w
-    p.append(Prim('line', 'muted', x=mids[0], y=bus_y, x2=mids[-1], y2=bus_y))
-
-    # How far the chips and the sons drop so a wrapped mother's note has
-    # room. Taken across all four columns, not per column: chips at four
-    # different heights would read as a broken figure, and the cost of the
-    # uniform drop is a little air under the short notes.
-    def _note_lines(gi: int, m: str) -> list[str]:
-        return _wrap(_note(m), col_w[gi] - 28, 11.5, measure) if m else []
-
-    drop = 17 * max([len(_note_lines(gi, m)) for gi, m in enumerate(order)]
-                    + [1]) - 17
-
-    x = x0
-    for gi, m in enumerate(order):
-        w = col_w[gi]
-        mid = mids[gi]
-        p.append(Prim('line', 'muted', x=mid, y=bus_y, x2=mid, y2=bus_y + 18))
-        role = 'band%d' % (gi % 4 + 1)
-        p.append(Prim('rect', role, x=x, y=bus_y + 22, w=w - 28, h=4, r=2))
-        label = gb.person_name(m) if m else _('no mother named')
-        p.append(Prim('text', 'ink', x=x, y=bus_y + 46, text=label,
-                      size=14.5, weight='semibold'))
-        if m:
-            mw = measure(label, 14.5, 'semibold')
-            h.append(Hit(x, bus_y + 32, mw, 20, 'person', m, label,
-                         ref=_ref_payload(groups[m][0]['ref'])))
-            for n, line in enumerate(_note_lines(gi, m)):
-                p.append(Prim('text', 'muted', x=x, y=bus_y + 66 + n * 17,
-                              text=line, size=11.5))
-        # ONE chip per group, not one per child. Every child in a group is
-        # named by the same verse, so a chip on each row repeated the same
-        # citation down the column — and, at the width Leah's column got,
-        # printed it straight through her sons' names.
-        _chip(p, h, x, bus_y + 76 + drop, gb.ref_label(groups[m][0]['ref']),
-              'link', measure, _ref_payload(groups[m][0]['ref']))
-
-        yy = bus_y + 122 + drop
-        # The gold mark hangs off the right edge of Judah's wash, and its
-        # line drops two rows past it — so the wash has to clear the widest
-        # name in the column, not just his own. A guessed floor of 88 drew
-        # the line THROUGH Issachar in English (by a pixel) and through
-        # Иссахар and Завулон in Russian (by five and two), because how wide
-        # a brother's name is, is a fact about the language.
-        widest = max(measure(gb.person_name(e['child']), 14.5, 'normal')
-                     for e in groups[m])
-        for e in groups[m]:
-            nm = gb.person_name(e['child'])
-            thread = e['child'] == 'judah'      # the line the rest hangs on
-            wash_w = max(measure(nm, 14.5, 'semibold') + 24, widest + 24, 88)
-            if thread:
-                p.append(Prim('rect', 'thread-wash', x=x - 8, y=yy - 16,
-                              w=wash_w, h=22, r=6))
-            p.append(Prim('text', 'ink' if thread else 'ink-soft', x=x, y=yy,
-                          text=nm, size=14.5,
-                          weight='semibold' if thread else 'normal',
-                          serif=True))
-            nw = measure(nm, 14.5, 'normal')
-            h.append(Hit(x, yy - 16, max(nw, 40), 22, 'person', e['child'], nm))
-            if thread:
-                # The covenant thread leaves this figure through Judah; the
-                # gold says the two structures are one system.
-                dx = x + wash_w - 12
-                p.append(Prim('dot', 'thread', x=dx, y=yy - 5, r=4.5))
-                p.append(Prim('line', 'thread', x=dx, y=yy - 5, x2=dx,
-                              y2=yy + 44))
-                # Measured to the plate edge, not to Leah's column: the
-                # label hangs a row below her sixth son, where the other
-                # three columns have long run out, and `w - 40` cut it to
-                # "the line contin…" in English at any ordinary pane width.
-                room = width - PAD - (dx + 10)
-                note = _ellipsize(_('the line continues here'), room,
-                                  11.5, measure)
-                p.append(Prim('text', 'thread', x=dx + 10, y=yy + 46,
-                              text=note, size=11.5, weight='semibold'))
-                # Sized to the mark and its label. `room` is the ellipsize
-                # BUDGET — the distance to the plate edge — and using it as a
-                # width gave this one target 566px by 60: hovering the label
-                # lit a band across three of Leah's sons and half the empty
-                # paper beside them.
-                h.append(Hit(dx - 6, yy - 12,
-                             measure(note, 11.5, 'semibold') + 22, 60,
-                             'chart', gb.chart_containing('judah', 'Matthew'),
-                             _('the line continues here')))
-            yy += 26
-        x += w
-
-    bottom = (bus_y + 122 + drop
-              + max(len(g) for g in groups.values()) * 26 + 24)
-    p.append(Prim('line', 'rule', x=PAD, y=bottom, x2=width - PAD, y2=bottom))
-    foot = _('Grouping and order from %s') % _(c['passage'])
-    p.append(Prim('text', 'muted', x=PAD, y=bottom + 18, text=foot, size=11.5))
-
-    plate = Plate(width, bottom + 36, p, h,
-                  title=_(c['title']), subtitle=_(c['subtitle']))
-    lines = [_(c['title'])]
-    for m in order:
-        who = ', '.join(gb.person_name(e['child']) for e in groups[m])
-        lines.append('%s: %s' % (gb.person_name(m) if m else _('no mother named'),
-                                 who))
-    plate.alt = '\n'.join(lines)
-    return plate
+Rows = list[tuple[str, 'gb.Edge | None']]
 
 
-# ── C · the lifespan field ─────────────────────────────────────────────────
-
-def lifespan(cid: str, measure: Measure = estimate, width: float = 760,
-             tradition: str = '') -> Plate:
-    """Structure C. One bar per life on a shared axis of years from Adam.
-
-    The only structure here that shows something a list physically cannot:
-    who was alive at the same time as whom. Every figure is arithmetic on the
-    verses — the chart computes the years rather than carrying a chronology
-    from anywhere else, and it names the tradition it computed them under,
-    because the Masoretic, Septuagint and Samaritan numbers give a genuinely
-    different chart rather than a rounding difference."""
-    c = gb.chart(cid)
-    if c is None:
-        return Plate(width, 0)
-    trad = tradition or c['tradition']
-    rows = gb.lifespans(trad)
-    p: list[Prim] = []
-    h: list[Hit] = []
-
-    # Tradition chips first: no year on this plate without its source named.
-    x: float = PAD
-    y = PAD
-    for key, label, have in gb.traditions():
-        cw = measure(label, 11.5, 'semibold') + 26
-        p.append(Prim('chip', 'chip-on' if key == trad else
-                      ('chip-off' if have else 'chip-dead'),
-                      x=x, y=y, w=cw, h=22, r=11, text=label, size=11.5,
-                      weight='semibold'))
-        if have:
-            h.append(Hit(x, y, cw, 22, 'tradition', key, label))
-        x += cw + 8
-    if not all(a for _k, _l, a in gb.traditions()):
-        # Beside the chips when they leave room for it, on its own line when
-        # they do not. Three chips reading «Масоретский текст», «Септуагинта»
-        # and «Самаритянское Пятикнижие» leave 104px of a 238px note, and the
-        # note explains what the greyed chip means — cutting it to «серым:»
-        # would leave the reader with the question and none of the answer.
-        # (`_ellipsize` returns the string untouched for a non-positive
-        # budget, which once put this note 400px off the right edge.)
-        hint = _('greyed: no such text installed')
-        room = width - x - PAD - 4
-        if measure(hint, 11.5, 'normal') <= room:
-            p.append(Prim('text', 'muted', x=x + 4, y=y + 15, text=hint,
-                          size=11.5, style='italic', serif=True))
-        else:
-            y += 24
-            p.append(Prim('text', 'muted', x=PAD, y=y + 12,
-                          text=_ellipsize(hint, width - 2 * PAD, 11.5,
-                                          measure),
-                          size=11.5, style='italic', serif=True))
-
-    if not rows:
-        return Plate(width, y + 60, p, h, title=_(c['title']))
-
-    # Compute years-from-Adam by walking the begat ages in chain order.
-    order = [ls['person'] for ls in rows]
-    born: dict[str, int] = {}
-    acc = 0
-    for ls in rows:
-        born[ls['person']] = acc
-        acc += ls['begat']
-    span = max(born[ls['person']] + ls['total'] for ls in rows)
-    span = int(span * 1.02)
-
-    gutter = max(measure(gb.person_name(pid), 12.5, 'normal')
-                 for pid in order) + 16
-    x0 = PAD + gutter
-    x1 = width - PAD
-    scale = (x1 - x0) / span
-
-    top = y + 40
-    row_h = 24
-    bottom = top + len(rows) * row_h
-
-    p.append(Prim('line', 'rule', x=x0, y=top - 8, x2=x0, y2=bottom))
-    p.append(Prim('line', 'rule', x=x0, y=bottom, x2=x1, y2=bottom))
-    step = 500
-    v = 0
-    while v <= span:
-        gx = x0 + v * scale
-        if v:
-            p.append(Prim('line', 'rule-soft', x=gx, y=top - 8, x2=gx, y2=bottom))
-        p.append(Prim('text', 'muted', x=gx, y=bottom + 16,
-                      text=(_('AM %d') % v) if v == 0 else str(v),
-                      size=10.5, anchor='middle'))
-        v += step
-
-    # The flood, where the text puts it: Noah's 600th year (Gen 7:6).
-    flood = None
-    if 'noah' in born:
-        flood = born['noah'] + 600
-        fx = x0 + flood * scale
-        p.append(Prim('line', 'omit', x=fx, y=top - 14, x2=fx, y2=bottom,
-                      dash=(4, 4)))
-        # The flood line sits near the right edge by construction — it is late
-        # in the reckoning — so its label goes on whichever side has room.
-        head = _('the flood · AM %d') % flood
-        cite = gb.ref_label({'book': 'Genesis', 'chapter': 7, 'verse': 6})
-        need = max(measure(head, 11.5, 'semibold'), measure(cite, 11.0, 'normal'))
-        if fx + 6 + need <= width - PAD:
-            lx, anchor = fx + 6, 'start'
-        else:
-            lx, anchor = fx - 6, 'end'
-        p.append(Prim('text', 'omit', x=lx, y=top - 2, text=head, size=11.5,
-                      weight='semibold', anchor=anchor))
-        p.append(Prim('text', 'omit', x=lx, y=top + 12, text=cite,
-                      size=11.0, style='italic', serif=True, anchor=anchor))
-
-    thread: list[tuple[float, float]] = []
-    for i, ls in enumerate(rows):
-        pid = ls['person']
-        ry = top + i * row_h
-        b, d = born[pid], born[pid] + ls['total']
-        bx, dx = x0 + b * scale, x0 + d * scale
-        nm = gb.person_name(pid)
-        p.append(Prim('text', 'ink-soft', x=x0 - 10, y=ry + 11, text=nm,
-                      size=12.5, anchor='end'))
-        nw = measure(nm, 12.5, 'normal')
-        h.append(Hit(x0 - 10 - nw, ry, nw, row_h, 'person', pid, nm))
-        # Enoch does not die; the bar must not end like the others.
-        taken = ls['death_ref'] is None or ls['total'] == 365 and pid == 'enoch'
-        p.append(Prim('rect', 'hatch-life' if taken else 'life',
-                      x=bx, y=ry + 3, w=max(2.0, dx - bx), h=13, r=3))
-        h.append(Hit(bx, ry, max(2.0, dx - bx), row_h, 'person', pid, nm))
-        gx = x0 + (b + ls['begat']) * scale
-        thread.append((gx, ry + 9.5))
-        if flood is not None and d == flood:
-            # Put the callout on whichever side of the bar it fits. At the
-            # flood line there are barely a hundred pixels of plate left, and
-            # the first render clipped this label mid-word.
-            note = _('dies in the flood year')
-            nwid = measure(note, 11.5, 'semibold')
-            if dx + 32 + nwid <= width - PAD:
-                p.append(Prim('line', 'omit', x=dx, y=ry + 9,
-                              x2=dx + 26, y2=ry + 9))
-                p.append(Prim('text', 'omit', x=dx + 32, y=ry + 6, text=note,
-                              size=11.5, weight='semibold'))
-            else:
-                p.append(Prim('text', 'omit', x=dx - 10, y=ry + 6, text=note,
-                              size=11.5, weight='semibold', anchor='end'))
-
-    p.append(Prim('poly', 'thread', points=thread))
-    for (gx, gy) in thread:
-        p.append(Prim('dot', 'thread', x=gx, y=gy, r=3.2))
-
-    plate = Plate(width, bottom + 40, p, h,
-                  title=_(c['title']), subtitle=_(c['subtitle']))
-    lines = [_(c['title']),
-             _('Reckoned under the %s.') % dict(
-                 (k, l) for k, l, _a in gb.traditions())[trad]]
-    for ls in rows:
-        lines.append(_('%(who)s: born AM %(b)d, lived %(t)d years, '
-                       'died AM %(d)d (%(ref)s)') % {
-            'who': gb.person_name(ls['person']), 'b': born[ls['person']],
-            't': ls['total'], 'd': born[ls['person']] + ls['total'],
-            'ref': gb.ref_label(ls['ref'])})
-    plate.alt = '\n'.join(lines)
-    return plate
+def _caption(c: gb.Chart, pid: str, e: gb.Edge | None,
+             book: str) -> tuple[str, str]:
+    """The small line under a name, and its colour. One line, so the thing the
+    writer says about the step comes before how he spells the name."""
+    if pid in c['flag']:
+        return _(c['flag_text']), 'omit-text'
+    if e is not None:
+        if e['mother']:
+            return C_('mother', 'by %s') % _mother(e), 'omit-text'
+        said = {'husband': _('Joseph her husband'),
+                'born_of': _('born of Mary'),
+                'supposed': _('as was supposed'),
+                'of_god': _('the son of God'),
+                'house': _('of the sons of Ithamar')}.get(e['kind'])
+        if said:
+            return said, 'omit-text'
+    return gb.written_as(pid, book), 'dim'
 
 
-# ── D · the two witnesses ──────────────────────────────────────────────────
-
-def _tie_row(p: list[Prim], h: list[Hit], lx: float, rx: float, width: float,
-             y: float, pid: str, lseq: list[str], rseq: list[str],
-             ln: int, rn: int, measure: Measure,
-             ledges: list[gb.Edge], redges: list[gb.Edge],
-             left_c: gb.Chart, right_c: gb.Chart) -> float:
-    """One row where both witnesses name the same person.
-
-    The row also carries what each writer says *about* how he got there, and
-    that is where the honest work is: at Shealtiel the two name different
-    fathers, and at Jesus neither of them names a father at all — Matthew has
-    him born of Mary and Luke has him a son "as was supposed". A row that
-    printed "one man, two fathers" under Jesus would be stating something
-    neither Gospel says."""
-    p.append(Prim('line', 'agree', x=lx, y=y, x2=rx, y2=y))
-    for x in (lx, rx):
-        p.append(Prim('dot', 'thread', x=x, y=y, r=DOT_R))
-    nm = gb.person_name(pid)
-    nw = measure(nm, 15.0, 'bold')
-    p.append(Prim('text', 'ink', x=width / 2, y=y - 8, text=nm,
-                  size=15.0, weight='bold', anchor='middle'))
-    h.append(Hit(width / 2 - nw / 2, y - 24, nw, 20, 'person', pid, nm))
-
-    def _step(edges: list[gb.Edge]) -> tuple[str, str]:
-        for e in edges:
-            if e['child'] == pid:
-                return e['parent'], e['kind']
-        return '', ''
-
-    lp, lk = _step(ledges)
-    rp, rk = _step(redges)
-    if lp and rp and (lp != rp or lk != rk):
-        qualified = lk != 'son' or rk != 'son'
-        headline = (_('each names a different step') if qualified
-                    else _('one man, two fathers'))
-        # Relation on one line, man on the next. Concatenated — "son of" plus
-        # a bare name — Russian came out ungrammatical: «сын Иехония» needs
-        # the genitive «Иехонии», and no format string can decline a name
-        # supplied at run time. Stacked, each part stands in its own case in
-        # every language. It also halves the widest label on the plate, which
-        # was "son, as was supposed, of Joseph" and is wider in translation.
-        sides = [(lx, gb.kind_label(lk), gb.person_name(lp)),
-                 (rx, gb.kind_label(rk), gb.person_name(rp))]
-        # Clear the tie-line: at +18 the label sat ON the rule and was struck
-        # through by it.
-        for x, kind, who in sides:
-            p.append(Prim('text', 'omit', x=x, y=y + 24, text=kind,
-                          size=11.0, anchor='middle'))
-            p.append(Prim('text', 'omit', x=x, y=y + 40, text=who,
-                          size=11.5, anchor='middle', weight='semibold'))
-        # The centre note goes on its own line when the side labels are wide
-        # enough to reach it.
-        widest = max(max(measure(kind, 11.0, 'normal'),
-                         measure(who, 11.5, 'semibold'))
-                     for _x, kind, who in sides)
-        centre_w = measure(headline, 11.0, 'semibold')
-        if centre_w / 2 + widest / 2 + 16 < (rx - lx) / 2:
-            p.append(Prim('text', 'omit', x=width / 2, y=y + 32,
-                          text=headline, size=11.0, anchor='middle',
-                          weight='semibold'))
-            return y + 72
-        p.append(Prim('text', 'omit', x=width / 2, y=y + 58, text=headline,
-                      size=11.0, anchor='middle', weight='semibold'))
-        return y + 92
-    p.append(Prim('text', 'agree', x=width / 2, y=y + 20,
-                  text=_('both agree'), size=11.5, anchor='middle',
-                  weight='semibold'))
-    return y + 44
+def _mother(e: gb.Edge) -> str:
+    """Her name; but Matthew will not name Bathsheba, and neither does his
+    chart."""
+    said = gb.written_as(e['mother'], e['ref']['book'])
+    return said if ' ' in said else gb.person_name(e['mother'])
 
 
-def _rail(p: list[Prim], x: float, y0: float, y1: float,
-          role: str = 'muted') -> None:
-    """A vertical rail down a column, broken around whatever it would cross.
-
-    The two rails on the side-by-side chart were appended last and drawn as
-    single lines, so they were painted straight through the middle of every
-    label centred on their column: `Jech|onias`, `Ne|ri`, `Mar|y`, `Jos|eph`,
-    «Иехо|ния». Dark mode made it worse — the rail is lighter than the paper
-    there, so it read as a scratch across the word.
-
-    Reordering alone would not fix it. A 1.4px rule under a name still runs
-    through the name; a printed chart breaks the rule instead, which is what
-    this does. Every text centred on this column, and every band sitting on
-    it, punches a gap in the rail, and the segments between are what gets
-    drawn.
-
-    Called after the rows are laid out, because only then is it known what
-    the rail has to miss.
-    """
-    stops: list[tuple[float, float]] = []
-    for q in p:
-        if q.kind == 'text' and q.anchor == 'middle' and abs(q.x - x) <= 24:
-            # A layout is drawn with its top at `y - size`, but `size` is
-            # points and the ink is pixels: at 96dpi the em is already a
-            # third taller, and a face standing in for one that has no
-            # Cyrillic is taller still. Measured on «ещё 14 имён» at 13.5:
-            # Georgia inks 17px, Noto Serif 18px and runs 10px BELOW `y`,
-            # so a 3px skirt let the rail cross the word by 8 — on every
-            # machine without Georgia, which includes the Flatpak runtime
-            # and every CI container. The gap is proportional and generous
-            # rather than exact, because this side of the layout has widths
-            # to measure with and no ink.
-            stops.append((q.y - q.size * 1.3 - 3, q.y + q.size * 0.9 + 3))
-        elif q.kind in ('band', 'rect') and q.x - 2 <= x <= q.x + q.w + 2:
-            stops.append((q.y - 2, q.y + q.h + 2))
-    at = y0
-    for lo, hi in sorted(stops):
-        if hi <= at or lo >= y1:
-            continue
-        if lo - at > 2:
-            p.append(Prim('line', role, x=x, y=at, x2=x, y2=min(lo, y1)))
-        at = max(at, hi)
-    if y1 - at > 2:
-        p.append(Prim('line', role, x=x, y=at, x2=x, y2=y1))
+def _segment(b: Board, x: float, y0: float, y1: float,
+             e: gb.Edge | None, plain: bool) -> None:
+    """The line down from one generation to the next. Dotted where the writer
+    himself steps aside from "begat"."""
+    if e is None or e['kind'] in ('son', 'of_god'):
+        b.line([(x, y0), (x, y1)], 'line' if plain else 'thread',
+               1.8 if plain else 2.2)
+    else:
+        b.line([(x, y0), (x, y1)], 'omit', 2.0, DOTS)
 
 
-def witnesses(cid: str, measure: Measure = estimate,
-              width: float = 700) -> Plate:
-    """Structure D. Two lists of one descent, tied where they agree.
+def _count(c: gb.Chart, rows: Rows) -> tuple[str, bool]:
+    """Matthew's own count (1:17) against the names he writes. Mary is not a
+    generation of her own, and is not counted."""
+    n = sum(1 for _p, e in rows if e is None or e['kind'] != 'husband')
+    if c['claim'] and n != c['claim']:
+        return (_('%(n)d names, which Matthew counts as %(claim)d')
+                % {'n': n, 'claim': c['claim']}), True
+    return ngettext('%d name', '%d names', n) % n, False
 
-    Built for one job. Both sides are shown as their own writers give them and
-    neither is corrected; where they part, the chart says they part and stops.
-    The classical explanations are attached to the chart as readings and are
-    rendered *below* the drawing, attributed — never on it.
 
-    One honest cost is written into the plate itself: Luke's list runs upward
-    in the text, from Jesus back to Adam, so aligning the two columns reverses
-    one of them. Every chart that compares these two has done this; this one
-    says so."""
-    c = gb.chart(cid)
-    if c is None:
-        return Plate(width, 0)
-    left_c, right_c = gb.chart(c['left']), gb.chart(c['right'])
-    if left_c is None or right_c is None:
-        return Plate(width, 0)
+def _column(c: gb.Chart, i: int, rows: Rows, carries_on: bool,
+            measure: Measure) -> Block:
+    """One narrow column: number, dot, name, verse, one small line under."""
+    col = c['columns'][i]
+    books = [x.strip() for x in col['book'].split(',')]
+    home = gb.passage_book(c['passage'])
+    plain = c['id'] == 'priests'
+    x = 26.0 + DOT_LEAD if c['numbered'] else DOT_LEAD
+    nx = x + 18
+    # An empty string is the catalogue's own header, in any language but
+    # English.
+    head = _(col['head']) if col['head'] else ''
+    sub, short = (_count(c, rows) if c['numbered'] else
+                  (_(col['sub']) if col['sub'] else '', col['clay']))
 
-    lb, rb = gb.passage_book(left_c['passage']), gb.passage_book(right_c['passage'])
-    ledges = gb.chain(left_c['root'], left_c['leaf'], lb)
-    redges = gb.chain(right_c['root'], right_c['leaf'], rb)
-    lseq = [ledges[0]['parent']] + [e['child'] for e in ledges] if ledges else []
-    rseq = [redges[0]['parent']] + [e['child'] for e in redges] if redges else []
-    # Luke is written Jesus-first; both sequences are put in descent order so
-    # the columns can be aligned at all. This is the reversal named above.
-    shared = [pid for pid in lseq if pid in set(rseq)]
+    def ref_of(n: int) -> gb.Ref | None:
+        e = rows[n][1]
+        if e is None and n + 1 < len(rows):
+            e = rows[n + 1][1]
+        return e['ref'] if e else None
 
-    # The two columns sit at fixed fractions of the width, so everything on
-    # this plate is centred on a point that moves when the plate narrows —
-    # and the column labels then run into the note between them. At 700 the
-    # Spanish «20 nombres más» and «ningún nombre en común» overlapped by
-    # eleven pixels. The plate takes the width its own labels need instead.
-    # The one row with no fallback: a "n further names" count on each side and
-    # the note between them share a line. (The tie rows' headline has one —
-    # it drops to its own line when the side labels reach it — so it does not
-    # bind here.) A column label is centred at 0.28 of the width and the note
-    # at 0.5, so the air between them is 0.22 of the width less half of each.
-    counted = measure(ngettext('%d further name', '%d further names', 88)
-                      % 88, 13.5, 'normal')
-    middle = max(measure(_('no name in common'), 11.5, 'semibold'),
-                 measure(_('%d shared') % 88, 11.5, 'semibold'))
-    # Nothing centred on a column may reach the plate edge either.
-    wide = max([measure(gb.person_name(pid), 15.0, 'bold')
-                for pid in set(lseq) | set(rseq)]
-               + [measure(_(left_c['passage']), 14.0, 'bold'),
-                  measure(_(right_c['passage']), 14.0, 'bold'), counted])
-    width = max(width, (counted + middle + 32) / 0.44,
-                (wide / 2 + PAD) / 0.28)
+    need = measure(head, HEAD)
+    for n, (pid, e) in enumerate(rows):
+        face = LEAD if pid in _LEADS else NAME
+        ref = ref_of(n)
+        need = max(need, nx + measure(gb.person_name(pid), face) + 16
+                   + (measure(short_ref(ref, home), REF) if ref else 0))
+        for word in _caption(c, pid, e, books[0])[0].split():
+            need = max(need, nx + measure(word, CAPTION))
 
-    p: list[Prim] = []
-    h: list[Hit] = []
-    lx, rx = width * 0.28, width * 0.72
-    y: float = PAD + 6
-
-    head_extra = 0.0
-    for x, ch, note in ((lx, left_c, ''),
-                        (rx, right_c, _('reads upward in the text; '
-                                        'inverted here to align'))):
-        p.append(Prim('text', 'ink', x=x, y=y, text=_(ch['passage']),
-                      size=14.0, weight='bold', anchor='middle'))
-        if note:
-            # Centred on the right column, so its room is twice the distance
-            # to the plate edge — and it wraps, because it is a sentence and
-            # was coming out as "inverted here t…" in English before any
-            # translation touched it.
-            room = 2 * (width - PAD - x)
-            note_rows = _wrap(note, room, 11.5, measure)
-            for n, line in enumerate(note_rows):
-                p.append(Prim('text', 'omit', x=x, y=y + 16 + n * 15,
-                              text=line, size=11.5, anchor='middle'))
-            head_extra = 15 * (len(note_rows) - 1)
-    y += 34 + head_extra
-    p.append(Prim('line', 'rule', x=PAD, y=y, x2=width - PAD, y2=y))
-    y += 22
-
-    # Walk the two sequences together. A tied row at each shared name, a
-    # compressed "n further names" where they diverge — and a single band
-    # where they agree for a long stretch, because fourteen consecutive rows
-    # all reading "both agree" is not a comparison, it is wallpaper.
-    li = ri = 0
-    rows_top = y
-    k = 0
-    while k < len(shared):
-        pid = shared[k]
-        ln, rn = lseq.index(pid, li), rseq.index(pid, ri)
-        gap_l, gap_r = ln - li, rn - ri
-        if gap_l or gap_r:
-            for x, gap in ((lx, gap_l), (rx, gap_r)):
-                if gap:
-                    p.append(Prim('text', 'muted', x=x, y=y + 4,
-                                  text=ngettext('%d further name',
-                                                '%d further names', gap) % gap,
-                                  size=13.5, style='italic', anchor='middle',
-                                  serif=True))
-            if gap_l and gap_r:
-                common = set(lseq[li:ln]) & set(rseq[ri:rn])
-                p.append(Prim('text', 'omit' if not common else 'muted',
-                              x=width / 2, y=y + 4,
-                              text=(_('no name in common') if not common
-                                    else _('%d shared') % len(common)),
-                              size=11.5, anchor='middle', weight='semibold'))
+    def draw(w: float) -> Board:
+        b = Board(measure)
+        y = 14.0
+        if head:
+            b.text(0, y, head, HEAD)
+            if sub:
+                y = b.lines(0, y + 20, sub, w, SUB,
+                            'omit-text' if short else 'dim')
             y += 34
+        count = 0
+        above = 0.0
+        for n, (pid, e) in enumerate(rows):
+            if e is not None and e['omits'] and n:
+                # The men this writer passes over, in their places and in
+                # clay, with the verse that has them.
+                gone = [x['child'] for x in gb.chain(
+                    e['parent'], pid,
+                    gb.passage_book(e['cross']))][:-1]
+                gy = y + 1
+                gx = nx
+                for k, who in enumerate(gone):
+                    tail = ', ' if k + 1 < len(gone) else ''
+                    ww = measure(gb.person_name(who) + tail, CAPTION)
+                    if gx > nx and gx + ww > w:
+                        gx, gy = nx, gy + 17
+                    b.person(gx, gy, who, CAPTION, 'omit-text',
+                             name=gb.person_name(who) + tail.strip())
+                    gx += ww
+                first = gb.parse_ref(e['cross'].split('–')[0])
+                left, ww = b.text(nx, gy + 17, gb.cross_label(e['cross']),
+                                  REF, 'omit-text')
+                if first:
+                    b._link(left, gy + 17, ww, REF, 'verse',
+                            _ref_payload(first), gb.cross_label(e['cross']))
+                y += PITCH * (1 if gy == y + 1 else 2)
+            big = pid in _LEADS
+            if n:
+                _segment(b, x, above, y, e, plain)
+            if e is None or e['kind'] != 'husband':
+                count += 1
+                if c['numbered']:
+                    b.text(18, y + 4, str(count), FIGURE, 'dim', 'end')
+            b.dot(x, y, DOT_LEAD if big else DOT,
+                  'line' if plain else 'thread',
+                  hollow=e is not None and e['kind'] == 'husband')
+            ref = ref_of(n)
+            b.person(nx, y + 5.5, pid, LEAD if big else NAME, ref=ref)
+            if ref:
+                b.verse(w, y + 5, ref, home, 'end')
+            said, role = _caption(c, pid, e, books[0])
+            low = y
+            if said:
+                low = b.lines(nx, y + 20.5, said, w - nx, CAPTION, role)
+            above = y
+            y += PITCH if low <= y + 21 else PITCH + (low - y - 20.5)
+        if carries_on:
+            b.line([(x, above + 10), (x, above + 26)],
+                   'line' if plain else 'thread', 2.2, DOTS)
+        b.right = max(b.right, w)
+        return b
 
-        # How far does an unbroken agreement run from here?
-        run = k
-        while (run + 1 < len(shared)
-               and lseq.index(shared[run + 1], ln) == lseq.index(shared[run], ln) + 1
-               and rseq.index(shared[run + 1], rn) == rseq.index(shared[run], rn) + 1):
-            run += 1
+    return need, draw
 
-        y = _tie_row(p, h, lx, rx, width, y, pid, lseq, rseq,
-                     lseq.index(pid, li), rseq.index(pid, ri), measure,
-                     ledges, redges, left_c, right_c)
-        if run - k >= 3:
-            last = shared[run]
-            n = run - k - 1
-            p.append(Prim('band', 'agree', x=lx - 3, y=y - 24, w=6,
-                          h=46, r=3))
-            p.append(Prim('band', 'agree', x=rx - 3, y=y - 24, w=6,
-                          h=46, r=3))
-            p.append(Prim('text', 'agree', x=width / 2, y=y - 2,
-                          text=ngettext('%d more name in common',
-                                        '%d more names in common', n) % n,
-                          size=12.5, anchor='middle', weight='semibold'))
-            p.append(Prim('text', 'muted', x=width / 2, y=y + 14,
-                          text=_ellipsize_names(
-                              [gb.person_name(s0)
-                               for s0 in shared[k + 1:run]],
-                              (rx - lx) - 24, 11.5, measure),
-                          size=11.5, anchor='middle', style='italic',
-                          serif=True))
-            y += 52
-            li = lseq.index(last, li) + 1
-            ri = rseq.index(last, ri) + 1
-            y = _tie_row(p, h, lx, rx, width, y, last, lseq, rseq,
-                         lseq.index(last, 0), rseq.index(last, 0), measure,
-                         ledges, redges, left_c, right_c)
-            k = run + 1
+
+def _wide(c: gb.Chart, rows: Rows, measure: Measure) -> Block:
+    """One column with room beside it: what each name means goes on its line,
+    and what the Bible says of the man goes under."""
+    book = c['columns'][0]['book']
+    x = DOT_LEAD
+    nx = x + 20
+    people = gb.document()['people']
+
+    def draw(w: float) -> Board:
+        b = Board(measure)
+        y = 12.0
+        title = c['columns'][0]['head']
+        head = _(title) if title else ''
+        if head:
+            b.text(0, y + 2, head, HEAD)
+            y += 36
+        above = 0.0
+        for n, (pid, e) in enumerate(rows):
+            big = pid in _LEADS
+            face = LEAD if big else NAME
+            edge = e or rows[n + 1][1]
+            assert edge is not None
+            if n:
+                _segment(b, x, above, y, e, False)
+            b.dot(x, y, DOT_LEAD if big else DOT)
+            nw = b.person(nx, y + 5.5, pid, face, ref=edge['ref'])
+            vw = b.verse(w, y + 5, edge['ref'], book, 'end')
+            low = y + 5.5
+            person = people[pid]
+            mean = _(person['meaning']) if person['meaning'] else ''
+            if mean and nx + nw + 14 + measure(mean, CAPTION) + 14 \
+                    <= w - vw:
+                b.text(nx + nw + 14, low, mean, CAPTION, 'dim')
+                mean = ''
+            for said, f, role in (
+                    (gb.written_as(pid, book), CAPTION, 'dim'),
+                    (mean, CAPTION, 'dim'),
+                    (_(person['note']) if person['note'] else '', NOTE,
+                     'ink-soft')):
+                if said:
+                    low = b.lines(nx, low + 18, said, w - nx, f, role)
+            above = y
+            y = max(y + PITCH, low + 28)
+        b.right = max(b.right, w)
+        return b
+
+    return 330.0, draw
+
+
+def columns(c: gb.Chart, measure: Measure, width: float) -> Board:
+    cols = gb.column_rows(c)
+    beside = gb.chart(c['beside'])
+    if len(cols) == 1:
+        blocks = [_wide(c, cols[0], measure)]
+        if beside is not None:
+            blocks += _outlines(beside, measure, _(beside['title']))
+        return _flow(blocks, measure, width, 420 if beside else 500)
+    blocks = []
+    for i, rows in enumerate(cols):
+        on = i + 1 < len(cols) and cols[i + 1][0][1] is not None
+        blocks.append(_column(c, i, rows, on, measure))
+    return _flow(blocks, measure, width, 300)
+
+
+# ── outline: a family that spreads ─────────────────────────────────────────
+
+INDENT = 22
+
+
+def _outlines(c: gb.Chart, measure: Measure, head: str = '') -> list[Block]:
+    """Each root as a column, its descendants set in under it.
+
+    An only son stands straight under his father; brothers are set in one
+    step, on a line that comes down from him."""
+    edges = gb.chart_edges(c['id'])
+    home = gb.passage_book(c['passage'])
+    people = gb.document()['people']
+    gold = set(c['line'])
+
+    def block(root: str) -> Block:
+        rows: list[tuple[str, int, gb.Edge]] = []
+
+        def walk(pid: str, depth: int, e: gb.Edge) -> None:
+            rows.append((pid, depth, e))
+            kids = [k for k in edges if k['parent'] == pid]
+            for k in kids:
+                walk(k['child'], depth + (len(kids) > 1), k)
+
+        walk(root, 0, next(e for e in gb.parents_of(root)
+                           if e['ref']['book'] == home
+                           and e['ref']['chapter'] == gb.passage_chapter(c)))
+
+        def at(depth: int) -> float:
+            return DOT_LEAD + depth * INDENT
+
+        need = max(at(d) + 14 + measure(gb.person_name(p), NAME) + 16
+                   + measure(short_ref(e['ref'], home), REF)
+                   for p, d, e in rows)
+
+        def draw(w: float) -> Board:
+            b = Board(measure)
+            y = 14.0
+            if head:
+                b.text(0, y, head, HEAD)
+                y += 36
+            placed: dict[str, tuple[float, float]] = {}
+            trunk: dict[tuple[float, float], float] = {}
+            gilt: list[list[tuple[float, float]]] = []
+            for pid, depth, e in rows:
+                x = at(depth)
+                big = pid == root and not head
+                line = pid in gold
+                role = 'thread' if line else 'line'
+                b.person(x + 14, y + 5.5, pid, LEAD if big else NAME,
+                         ref=e['ref'])
+                b.verse(w, y + 5, e['ref'], home, 'end')
+                if e['parent'] in placed:
+                    px, py = placed[e['parent']]
+                    if line:
+                        gilt.append([(px, py), (px, y), (x, y)])
+                    else:
+                        trunk[px, py] = y
+                        if x != px:
+                            b.line([(px, y), (x, y)])
+                b.dot(x, y, DOT if not big else DOT_LEAD, role)
+                placed[pid] = (x, y)
+                low = y + 5.5
+                note = people[pid]['note']
+                for said in (C_('mother', 'by %s')
+                             % gb.person_name(e['mother'])
+                             if e['mother'] else '',
+                             _(note) if note else ''):
+                    if said:
+                        low = b.lines(x + 14, low + 17, said, w - x - 14,
+                                      CAPTION, 'dim')
+                y = max(y + 29, low + 20)
+            for (px, py), to in trunk.items():
+                b.line([(px, py), (px, to)])
+            for points in gilt:
+                b.line(points, 'thread', 2.2)
+            b.right = max(b.right, w)
+            return b
+
+        return need, draw
+
+    return [block(r) for r in c['roots']]
+
+
+# ── household: children under their mothers ────────────────────────────────
+
+def household(c: gb.Chart, measure: Measure, width: float) -> Board:
+    """The mothers are the structure: they are the reason the tribes are
+    grouped as they are for the rest of the Bible. They keep the order the
+    text gives them, and close up two by two when four do not fit."""
+    edges = gb.chart_edges(c['id'])
+    order: list[str] = []
+    for e in edges:
+        if e['mother'] not in order:
+            order.append(e['mother'])
+    marks = {m['person']: m for m in c['marks']}
+    people = gb.document()['people']
+
+    def block(n: int, m: str) -> Block:
+        kids = [e for e in edges if e['mother'] == m]
+        # On a page of its own; below another chart the card has the note.
+        note = (_(people[m]['note']) if c['page'] and people[m]['note']
+                else '')
+        need = max(
+            [measure(gb.person_name(m), LEAD) + 14
+             + measure(short_ref(kids[0]['ref'], c['book']), REF)]
+            + [18 + measure(gb.person_name(e['child']), NAME)
+               + (14 + measure(_(marks[e['child']]['text']), CAPTION)
+                  if e['child'] in marks else 0) for e in kids])
+
+        def draw(w: float) -> Board:
+            b = Board(measure)
+            b.rect(0, 0, w, 4, 'band%d' % (n % 4 + 1), 2)
+            y = 28.0
+            b.person(0, y, m, LEAD, ref=kids[0]['ref'])
+            b.verse(w, y, kids[0]['ref'], c['book'], 'end')
+            if note:
+                y = b.lines(0, y + 18, note, w, CAPTION, 'dim')
+            y += 32
+            for e in kids:
+                pid = e['child']
+                mark = marks.get(pid)
+                line = mark is not None and mark['chart'] != 'levi'
+                nw = b.person(18, y, pid, replace(NAME, weight='bold')
+                              if line else NAME, ref=e['ref'])
+                b.dot(DOT, y - 5.5, DOT, 'thread' if line else 'line')
+                if mark:
+                    b.door(18 + nw + 14, y, mark['chart'], _(mark['text']),
+                           CAPTION, 'thread-text' if line else 'dim')
+                y += 27
+            b.right = max(b.right, w)
+            return b
+
+        return need, draw
+
+    out = Board(measure)
+    root = c['root']
+    out.dot(DOT_LEAD, 12, DOT_LEAD)
+    w = out.person(DOT_LEAD + 18, 18, root, LEAD)
+    also = people[root]['also']
+    if also:
+        out.text(DOT_LEAD + 18 + w + 12, 18,
+                 _('also %s') % C_('person', also[0]), CAPTION, 'dim')
+    grid = _flow([block(n, m) for n, m in enumerate(order)], measure, width,
+                 230)
+    out.place(grid, 0, 46)
+    return out
+
+
+# ── tree: a family that marries within itself ──────────────────────────────
+
+def tree(c: gb.Chart, measure: Measure, width: float) -> Board:
+    """People where the table puts them, spread until no two names touch.
+
+    A tree does not reflow. On a narrow pane it is painted down, and then it
+    scrolls sideways."""
+    edges = gb.chart_edges(c['id'])
+    books = {e['ref']['book'] for e in edges}
+    home = books.pop() if len(books) == 1 else (
+        gb.passage_book(c['passage']) if ';' not in c['passage'] else '')
+    into = {e['child']: e for e in edges}
+    nodes = c['nodes']
+
+    says: dict[str, list[str]] = {}
+    half: dict[str, float] = {}         # of everything under a name
+    name: dict[str, float] = {}         # of the name alone
+    for n in nodes:
+        pid = n['person']
+        face = LEAD if n['line'] or pid in _LEADS else NAME
+        says[pid] = (_wrap(_(n['caption']), 150 if width > 800 else 110,
+                           CAPTION, measure)
+                     if n['caption'] else [])
+        name[pid] = measure(gb.person_name(pid), face) / 2
+        half[pid] = max(
+            [name[pid] * 2, measure(short_ref(into[pid]['ref'], home), REF)
+             if pid in into else 0.0]
+            + [measure(s, CAPTION) for s in says[pid]]) / 2
+
+    levels: dict[int, list[gb.Node]] = {}
+    for n in sorted(nodes, key=lambda n: n['x']):
+        levels.setdefault(n['row'], []).append(n)
+    wed = [m for m in gb.document()['marriages']
+           if m['a'] in half and m['b'] in half]
+    row_of = {n['person']: n['row'] for n in nodes}
+    x_of = {n['person']: n['x'] for n in nodes}
+
+    # (left, right, the least room between them)
+    pairs: list[tuple[str, str, float]] = []
+
+    def keep(a: str, b: str, need: float) -> None:
+        if x_of[a] != x_of[b]:
+            pairs.append((a, b, need) if x_of[a] < x_of[b] else (b, a, need))
+
+    # Neighbours in a generation, and a dotted line between the married.
+    couples = {frozenset((m['a'], m['b'])) for m in wed}
+    for level in levels.values():
+        for m, n in zip(level, level[1:]):
+            a, b = m['person'], n['person']
+            keep(a, b, half[a] + half[b]
+                 + (44 if frozenset((a, b)) in couples else 14))
+    for a, b in ((m['a'], m['b']) for m in wed):
+        if row_of[a] != row_of[b]:
+            keep(a, b, name[a if row_of[a] > row_of[b] else b] + 40)
+    # Two families side by side: their bars must not touch, or one man's sons
+    # would hang from another. And a long trunk stays clear of the names in
+    # the generation it passes.
+    house: dict[tuple[int, str], list[str]] = {}
+    for e in edges:
+        a, k = e['parent'], e['child']
+        house.setdefault((row_of[k], a), [a]).append(k)
+        for n in nodes:
+            if row_of[a] < n['row'] < row_of[k]:
+                keep(a, n['person'], half[n['person']] + 8)
+    spans = sorted((row, min(who, key=x_of.__getitem__),
+                    max(who, key=x_of.__getitem__))
+                   for (row, _a), who in house.items())
+    for row in levels:
+        line = sorted((s[1:] for s in spans if s[0] == row),
+                      key=lambda s: x_of[s[0]])
+        for (_l, right), (left, _r) in zip(line, line[1:]):
+            keep(right, left, 24)
+
+    grow = max([1.0, min(1.15, width / 880)]
+               + [need / (x_of[b] - x_of[a]) for a, b, need in pairs])
+    # The same places drawn up as close as the names allow. Both keep every
+    # name clear of the next, and so does any mix of the two.
+    close: dict[float, float] = {}
+    for x in sorted({n['x'] for n in nodes}):
+        close[x] = max([max(close.values(), default=0.0)]
+                       + [half[n['person']] for n in nodes if n['x'] == x]
+                       + [close[x_of[a]] + need for a, b, need in pairs
+                          if x_of[b] == x])
+
+    def spread(t: float) -> dict[str, float]:
+        at = {n['person']: n['x'] * grow * (1 - t) + close[n['x']] * t
+              for n in nodes}
+        shift = min(at[p] - half[p] for p in at)
+        return {p: x - shift for p, x in at.items()}
+
+    def across(at: dict[str, float]) -> float:
+        return max(at[p] + half[p] for p in at)
+
+    open_, shut = across(spread(0)), across(spread(1))
+    t = ((open_ - width) / (open_ - shut) if open_ > shut else 0.0)
+    at_x = spread(min(1.0, max(0.0, t)))
+
+    out = Board(measure)
+    at_y: dict[str, float] = {}
+    low: dict[str, float] = {}
+    y = 16.0
+    for row in sorted(levels):
+        for n in levels[row]:
+            pid = n['person']
+            face = LEAD if n['line'] or pid in _LEADS else NAME
+            at_y[pid] = y
+            ref = into[pid]['ref'] if pid in into else None
+            out.person(at_x[pid], y, pid, face, anchor='middle', ref=ref)
+            under = y
+            if ref:
+                under += 17
+                out.verse(at_x[pid], under, ref, home, 'middle')
+            for said in says[pid]:
+                under += 17
+                out.text(at_x[pid], under, said, CAPTION, 'dim', 'middle')
+            low[pid] = under + 7
+        y = max(low[n['person']] for n in levels[row]) + 44
+
+    gold = {n['person'] for n in nodes if n['line']}
+    # One trunk and one bar to a family, each drawn once; then the gold,
+    # over the part it shares.
+    families: dict[tuple[str, float], list[str]] = {}
+    for e in edges:
+        k = e['child']
+        families.setdefault((e['parent'], at_y[k] - 32), []).append(k)
+    for (a, bar), kids in families.items():
+        xs = [at_x[a], *(at_x[k] for k in kids)]
+        out.line([(at_x[a], low[a]), (at_x[a], bar)])
+        if min(xs) < max(xs):
+            out.line([(min(xs), bar), (max(xs), bar)])
+        for k in kids:
+            out.line([(at_x[k], bar), (at_x[k], at_y[k] - 19)])
+    for (a, bar), kids in families.items():
+        for k in kids:
+            if a in gold and k in gold:
+                out.line([(at_x[a], low[a]), (at_x[a], bar), (at_x[k], bar),
+                          (at_x[k], at_y[k] - 19)], 'thread', 2.4)
+
+    for a, k in ((m['a'], m['b']) for m in wed):
+        if at_x[a] > at_x[k] and row_of[a] == row_of[k] \
+                or row_of[a] > row_of[k]:
+            a, k = k, a
+        if row_of[a] == row_of[k]:
+            between = any(at_x[a] < at_x[n['person']] < at_x[k]
+                          for n in levels[row_of[a]])
+            if between:
+                deep = max(low[n['person']] for n in levels[row_of[a]]) + 12
+                out.line([(at_x[a], low[a] + 2), (at_x[a], deep),
+                          (at_x[k], deep), (at_x[k], low[k] + 2)],
+                         'omit', 2.0, DOTS)
+            else:
+                out.line([(at_x[a] + name[a] + 8, at_y[a] - 5),
+                          (at_x[k] - name[k] - 8, at_y[a] - 5)],
+                         'omit', 2.0, DOTS)
+        else:
+            side = 1 if at_x[k] > at_x[a] else -1
+            x0, y0 = at_x[a] + side * 12, low[a] + 2
+            x1, y1 = at_x[k] - side * (name[k] + 8), at_y[k] - 5
+            out.curve([(x0, y0), (x0, y0 + (y1 - y0) * 0.7),
+                       (x1 - side * (x1 - x0) * side * 0.5, y1), (x1, y1)],
+                      'omit', 2.0, DOTS)
+    if wed:
+        y = out.bottom + 26
+        out.line([(0, y - 4), (30, y - 4)], 'omit', 2.0, DOTS)
+        out.text(38, y, _('married'), CAPTION, 'dim')
+    return out
+
+
+# ── lifespan: who lived at the same time ───────────────────────────────────
+
+def lifespan(c: gb.Chart, measure: Measure, width: float,
+             tradition: str) -> tuple[Board, list[str]]:
+    """One bar per life on a shared axis of years.
+
+    The only chart here that shows what a list cannot: who was alive at the
+    same time as whom. Every figure is arithmetic on the verses, and the chart
+    names the text it reckons by, because the Hebrew and the Greek give
+    different numbers."""
+    trad = tradition or 'mt'
+    rows = gb.lifespans(c['id'], trad)
+    from_flood = c['axis'] == 'flood'
+    out = Board(measure)
+    x = 0.0
+    for key, label in gb.traditions():
+        cw = measure(label, CHIP) + 24
+        out.prims.append(Prim('chip', 'chip-on' if key == trad else 'chip-off',
+                              x=x, y=0, w=cw, h=24, r=12, text=label,
+                              face=CHIP))
+        out.hits.append(Hit(x, 0, cw, 24, 'tradition', key, label))
+        x += cw + 8
+
+    # (person, birth, life, whether this is the second reckoning)
+    bars: list[tuple[gb.Lifespan, int, bool]] = []
+    year = -98 if from_flood else 0      # Shem was 100 two years after it
+    for ls in rows:
+        bars.append((ls, year, False))
+        year += ls['begat']
+    if from_flood:
+        terah = next(b for ls, b, _s in bars if ls['person'] == 'terah')
+        # Genesis 11:26 against 12:4 and Acts 7:4: Terah at 70, or at 130.
+        bars.append((rows[-1], terah + 130, True))
+        flood = 0
+    else:
+        flood = bars[-1][1] + 600        # Genesis 7:6
+
+    first = min(b for _l, b, _s in bars)
+    last = max(b + ls['total'] for ls, b, _s in bars)
+    gutter = max(measure(gb.person_name(ls['person']), NAME)
+                 for ls, _b, _s in bars) + 14
+    tail = max(measure(str(ls['total']), FIGURE) for ls, _b, _s in bars) + 8
+    wide = max(460.0, min(width, 860.0))
+    scale = (wide - gutter - tail) / (last - first)
+
+    def at(v: float) -> float:
+        return gutter + (v - first) * scale
+
+    top = 68.0
+    pitch = 28.0
+    bottom = top + pitch * len(bars)
+    # As many years marked as there is room to print.
+    step = next(s for s in (100, 200, 500, 1000)
+                if s * scale > measure('0000', FIGURE) + 12)
+    v = -(-first // step) * step
+    while v <= last:
+        out.line([(at(v), top - 6), (at(v), bottom)], 'rule', 1.0)
+        out.text(at(v), bottom + 15, str(v), FIGURE, 'dim', 'middle')
+        v += step
+    out.text(gutter, bottom + 33, _('years from the flood') if from_flood
+             else _('years from Adam'), CAPTION, 'dim')
+
+    # The flood has a row of its own above the bars.
+    seven: gb.Ref = {'book': 'Genesis', 'chapter': 7, 'verse': 6}
+    out.line([(at(flood), top - 12), (at(flood), bottom)], 'omit', 2.0, DOTS)
+    head = _('the flood')
+    vw = measure(short_ref(seven, 'Genesis'), REF)
+    hw = measure(head, CAPTION)
+    hx = min(at(flood) - hw / 2, wide - hw - 8 - vw)
+    out.text(hx, top - 18, head, CAPTION, 'omit-text')
+    out.verse(hx + hw + 8, top - 18, seven, 'Genesis')
+
+    alt = [_('Reckoned under the %s.') % dict(gb.traditions())[trad]]
+    thread: list[tuple[float, float]] = []
+    for i, (ls, born, second) in enumerate(bars):
+        pid = ls['person']
+        y = top + i * pitch
+        out.person(0, y + 15, pid, NAME, ref=ls['ref'])
+        died = born + ls['total']
+        role = ('life-open' if second else
+                'hatch-life' if pid == 'enoch' else 'life')
+        out.rect(at(born), y + 3, at(died) - at(born), 14, role, 3)
+        out.hits.append(Hit(at(born), y, at(died) - at(born), pitch - 4,
+                            'verse', _ref_payload(ls['death_ref']),
+                            gb.ref_label(ls['death_ref'])))
+        nx = at(died) + 6
+        if nx - 3 < at(flood) < nx + tail:
+            nx = at(flood) + 6
+        out.text(nx, y + 14, str(ls['total']), FIGURE, 'dim')
+        if not second:
+            thread.append((at(born), y + 10))
+        alt.append(_('%(who)s: born in year %(b)d, lived %(t)d years, died in '
+                     'year %(d)d (%(ref)s)') % {
+            'who': gb.person_name(pid), 'b': born, 't': ls['total'],
+            'd': died, 'ref': gb.ref_label(ls['ref'])})
+    # Down from each birth to the next: the line of descent itself.
+    for (ax, ay), (bx, by) in zip(thread, thread[1:]):
+        out.line([(bx, ay), (bx, by)], 'thread', 2.0)
+        out.dot(bx, ay, 3.0)
+    out.dot(*thread[0], 3.0)
+
+    foot: list[str] = []
+    if from_flood:
+        foot.append(_('Abraham is drawn twice: born when Terah was 70, and, '
+                      'in outline, when he was 130.'))
+    else:
+        died = next(b + ls['total'] for ls, b, _s in bars
+                    if ls['person'] == 'methuselah')
+        foot.append(_('Methuselah dies in the year of the flood.')
+                    if died == flood else
+                    ngettext('By these numbers Methuselah dies %d year after '
+                             'the flood. The chart leaves them as they stand.',
+                             'By these numbers Methuselah dies %d years after '
+                             'the flood. The chart leaves them as they stand.',
+                             died - flood) % (died - flood))
+        foot.append(_('Enoch’s bar is hatched: “he was not; for God took '
+                      'him.”'))
+    y = bottom + 58
+    for said in foot:
+        y = out.lines(0, y, said, wide, NOTE, 'ink-soft') + 20
+    return out, alt + foot
+
+
+# ── witnesses: two lists of one descent ────────────────────────────────────
+
+def witnesses(c: gb.Chart, measure: Measure,
+              width: float) -> tuple[Board, list[str]]:
+    """The two lists as one line that parts and meets.
+
+    Both are shown as their writers give them and neither is corrected. Where
+    they part, every name is printed on its own side; where they share a man
+    but not his father, the chart says so and stops. The old answers stand
+    below the drawing, each with its author, never on it."""
+    left, right = gb.chart(c['left']), gb.chart(c['right'])
+    assert left is not None and right is not None
+    lrows = [r for col in gb.column_rows(left) for r in col]
+    rrows = [r for col in gb.column_rows(right) for r in col]
+    lseq, rseq = [p for p, _e in lrows], [p for p, _e in rrows]
+    lkind = {p: e for p, e in lrows}
+    rkind = {p: e for p, e in rrows}
+    shared = [p for p in lseq if p in rseq]
+
+    wide = max(520.0, min(width, 820.0))
+    mid = wide / 2
+    bulge = min(120.0, wide * 0.15)
+    room = mid - bulge - 22
+    out = Board(measure)
+    out.text(0, 14, _(left['title']), HEAD)
+    out.text(wide, 14, _(right['title']), HEAD, anchor='end')
+    for x, text, anchor in ((0.0, c['passage'], 'start'),
+                            (wide, c['passage_b'], 'end')):
+        at, w = out.text(x, 34, _(text), REF, 'link', anchor)
+        first = gb.parse_ref(text.split('–')[0])
+        assert first is not None
+        out._link(at, 34, w, REF, 'verse', _ref_payload(first), _(text))
+    y = 62.0
+
+    def names(ids: list[str]) -> str:
+        return ', '.join(gb.person_name(p) for p in ids)
+
+    def side(own: gb.Chart, y0: float, ids: list[str]) -> float:
+        """One writer's own names, in his order, wrapped down his side. The
+        block opens his chart."""
+        x, anchor = (0.0, 'start') if own is left else (wide, 'end')
+        n = len(ids) - ('god' in ids)
+        out.text(x, y0, ngettext('%d name', '%d names', n) % n, SUB, 'dim',
+                 anchor)
+        low = out.lines(x, y0 + 20, names(ids), room, NOTE, 'ink-soft',
+                        anchor)
+        out.hits.append(Hit(0 if own is left else wide - room, y0 - 14, room,
+                            low - y0 + 20, 'chart', own['id'],
+                            _(own['title'])))
+        return low
+
+    alt: list[str] = []
+    before = rseq[:rseq.index(shared[0])]
+    end = side(right, y + 8, before)
+    down = end + 34
+    out.curve([(mid + bulge, y), (mid + bulge, (y + down) / 2),
+               (mid, (y + down) / 2), (mid, down)], 'thread', 2.4)
+    y = down
+
+    def meet(pid: str, y: float) -> float:
+        """A man both writers name, and what each says of the step to him."""
+        out.dot(mid, y, DOT_LEAD)
+        out.person(mid + 14, y + 6, pid, LEAD)
+        le, re_ = lkind[pid], rkind[pid]
+        if le is None or re_ is None:
+            return y
+        if le['kind'] == re_['kind'] == 'son':
+            if le['parent'] != re_['parent']:
+                out.text(mid + 14, y + 24, _('one man, two fathers'), CAPTION,
+                         'omit-text')
+                alt.append('%s: %s. %s; %s' % (
+                    gb.person_name(pid), _('one man, two fathers'),
+                    gb.person_name(le['parent']),
+                    gb.person_name(re_['parent'])))
+            return y
+        out.text(mid - 14, y + 24, _('born of Mary'), CAPTION, 'omit-text',
+                 'end')
+        out.text(mid + 14, y + 24, _('as was supposed'), CAPTION, 'omit-text')
+        return y
+
+    meet(shared[0], y)
+    i = 0
+    while i + 1 < len(shared):
+        a, b = shared[i], shared[i + 1]
+        ls = lseq[lseq.index(a) + 1:lseq.index(b)]
+        rs = rseq[rseq.index(a) + 1:rseq.index(b)]
+        if not ls and not rs:
+            # As far as the two run on together.
+            j = i + 1
+            while j + 1 < len(shared) \
+                    and lseq.index(shared[j + 1]) == lseq.index(shared[j]) + 1 \
+                    and rseq.index(shared[j + 1]) == rseq.index(shared[j]) + 1:
+                j += 1
+            same = shared[i + 1:j]
+            down = y + 62
+            if same:
+                out.text(mid + 18, y + 40,
+                         ngettext('%d name in common', '%d names in common',
+                                  len(same)) % len(same), SUB, 'agree-text')
+                down = out.lines(mid + 18, y + 60, names(same), mid - 18,
+                                 NOTE, 'ink-soft') + 34
+            out.line([(mid, y), (mid, down)], 'thread', 2.4)
+            y = meet(shared[j], down)
+            i = j
             continue
-        li, ri = lseq.index(pid, li) + 1, rseq.index(pid, ri) + 1
-        k += 1
+        if ls == ['mary']:
+            down = y + 74
+            out.line([(mid, y), (mid, down)], 'omit', 2.0, DOTS)
+            y = meet(b, down)
+            i += 1
+            continue
+        top = y + 44
+        low = max(side(left, top, ls), side(right, top, rs))
+        down = max(low + 34, y + 150)
+        for s in (-1, 1):
+            x = mid + s * bulge
+            out.curve([(mid, y), (mid, y + 34), (x, y + 24), (x, y + 62)],
+                      'thread', 2.4)
+            out.line([(x, y + 62), (x, down - 62)], 'thread', 2.4)
+            out.curve([(x, down - 62), (x, down - 24), (mid, down - 34),
+                       (mid, down)], 'thread', 2.4)
+        out.lines(mid, (y + down) / 2 - 2, _('no name in common'),
+                  2 * bulge - 24, CAPTION, 'omit-text', 'middle')
+        alt.append('%s–%s: %s' % (gb.person_name(a), gb.person_name(b),
+                                  _('no name in common')))
+        y = meet(b, down)
+        i += 1
+    alt.insert(0, _('%(a)s and %(b)s trace the same descent and agree at '
+                    '%(n)d names: %(who)s. Everywhere else they differ, and '
+                    'this chart does not resolve the difference.') % {
+        'a': _(left['passage']), 'b': _(right['passage']), 'n': len(shared),
+        'who': names(shared)})
+    out.right = max(out.right, wide)
+    return out, alt
 
-    _rail(p, lx, rows_top - 8, y - 30)
-    _rail(p, rx, rows_top - 8, y - 30)
 
-    plate = Plate(width, y + 12, p, h,
-                  title=_(c['title']), subtitle=_(c['subtitle']))
-    plate.alt = '\n'.join([
-        _(c['title']),
-        _('%(a)s and %(b)s trace the same descent and agree at %(n)d names: '
-          '%(who)s. Everywhere else they differ, and this chart does not '
-          'resolve the difference.') % {
-              'a': _(left_c['passage']), 'b': _(right_c['passage']),
-              'n': len(shared),
-              'who': ', '.join(gb.person_name(s) for s in shared)}])
-    return plate
+# ── the map of the whole line ──────────────────────────────────────────────
+
+def _stops() -> list[tuple[str, list[str], str]]:
+    """`(person, families that leave the line there, the chart of the stretch
+    after)`, from Adam to David."""
+    return [('adam', ['cain'], 'gen5'), ('noah', ['nations'], 'gen11'),
+            ('abraham', ['terah'], ''),
+            ('jacob', ['house_jacob', 'levi'], 'ruth'),
+            ('david', ['david'], '')]
+
+
+def whole(measure: Measure, width: float) -> Board:
+    """One line from Adam to Jesus and the families that leave it. Every name
+    on it opens a page; it is the book's contents, drawn."""
+    return (_whole_across if width >= 700 else _whole_down)(measure, width)
+
+
+def _title(cid: str) -> str:
+    c = gb.chart(cid)
+    assert c is not None
+    return _(c['title'])
+
+
+def _passage(cid: str) -> str:
+    c = gb.chart(cid)
+    assert c is not None
+    return gb.passages(c)
+
+
+def _whole_across(measure: Measure, width: float) -> Board:
+    out = Board(measure)
+    title = replace(HEAD, size=15.5)
+    wide = min(width, 940.0)
+    stops = _stops()
+
+    def label_w(cid: str) -> float:
+        return max(measure(_title(cid), title), measure(_passage(cid), REF))
+
+    # Each stretch is as long as what has to stand over it or under it.
+    def named(pid: str) -> float:
+        return measure(gb.person_name(pid), LEAD)
+
+    need = []
+    for (pid, off, after), (nxt, noff, _n) in zip(stops, stops[1:]):
+        gap = [(named(pid) + named(nxt)) / 2 + 14, label_w(off[0]) + 22]
+        if after:
+            gap.append(measure(_passage(after), REF) + 44)
+        if len(noff) > 1 or nxt == 'david':
+            gap.append(label_w(noff[-1]) + (30 if nxt == 'david' else 0))
+        need.append(max(gap))
+    kings, nathan = _('Solomon and the kings'), gb.person_name('nathan')
+    loop1 = max(measure(kings, CAPTION), measure(nathan, CAPTION), 70) + 34
+    loop2 = max(measure(_title('matthew'), CAPTION),
+                measure(_title('luke'), CAPTION), 70) + 20
+    x0 = max(DOT_LEAD, named('adam') / 2)
+    total = x0 + sum(need) + loop1 + loop2 + named('jesus') / 2
+    spare = max(0.0, wide - total) / 6
+    y = 118.0
+
+    xs = [x0]
+    for n in need:
+        xs.append(xs[-1] + n + spare)
+    david = xs[-1]
+    zer = david + loop1 + spare
+    end = zer + loop2 + spare
+    out.line([(x0, y), (david, y)], 'thread', 3.0)
+    for (pid, off, after), x, nx in zip(stops, xs, [*xs[1:], david]):
+        for n, cid in enumerate(off):
+            up = n == 0 and pid != 'david'
+            s = -1 if up else 1
+            t = 1 if up else -1
+            out.curve([(x, y), (x, y + 40 * s), (x + 18 * t, y + 56 * s),
+                       (x + 40 * t, y + 58 * s)], 'line', 1.6)
+            tx, anchor = (x, 'start') if up else (x + 4, 'end')
+            ty = y - 88 if up else y + 80
+            out.door(tx, ty, cid, _title(cid), title, 'ink', anchor)
+            out.door(tx, ty + 17, cid, _passage(cid), REF, 'dim', anchor)
+        if after:
+            out.door((x + nx) / 2, y - 11, after, _passage(after), REF, 'dim',
+                     'middle')
+    for a, b, high, top, low in ((david, zer, 44, ('kings', kings),
+                                  ('luke', nathan)),
+                                 (zer, end, 36,
+                                  ('matthew', _title('matthew')),
+                                  ('luke', _title('luke')))):
+        m = (a + b) / 2
+        for s, (cid, said) in ((-1, top), (1, low)):
+            h = y + high * s
+            out.curve([(a, y), (a + (m - a) * 0.55, y),
+                       (a + (m - a) * 0.45, h), (m, h)], 'thread', 3.0)
+            out.curve([(m, h), (b - (b - m) * 0.45, h),
+                       (b - (b - m) * 0.55, y), (b, y)], 'thread', 3.0)
+            out.door(m, h + (-10 if s < 0 else 20), cid, said, CAPTION, 'dim',
+                     'middle')
+    out.line([(zer, y + 8), (zer, y + 74)], 'line', 1.6, DOTS)
+    out.text(zer, y + 92, '%s, %s' % (gb.person_name('shealtiel'),
+                                      gb.person_name('zerubbabel')),
+             replace(NAME, size=15), anchor='middle')
+    out.door(zer, y + 110, 'witnesses', _title('witnesses'), CAPTION, 'dim',
+             'middle')
+    for (pid, _o, _a), x in zip(stops, xs):
+        big = pid in ('adam', 'abraham', 'david')
+        out.dot(x, y, 7 if big else 5)
+        out.person(x if pid not in ('jacob', 'david') else x - 6, y + 27, pid,
+                   LEAD if big else NAME, anchor='middle' if pid not in
+                   ('jacob', 'david') else 'end')
+    out.dot(zer, y, 5)
+    out.dot(end, y, 7)
+    out.person(end + named('jesus') / 2 - 6, y + 27, 'jesus', LEAD,
+               anchor='middle')
+    return out
+
+
+def _whole_down(measure: Measure, width: float) -> Board:
+    out = Board(measure)
+    title = replace(HEAD, size=15.5)
+    x = 16.0
+    tx = 40.0
+    y = 14.0
+    start = y
+
+    def door(cid: str, y: float, role: str) -> None:
+        w = out.door(tx + 28, y + 5, cid, _title(cid), title, role)
+        if tx + 28 + w + 12 + measure(_passage(cid), REF) <= width:
+            out.door(tx + 28 + w + 12, y + 5, cid, _passage(cid), REF, 'dim')
+
+    marks: list[tuple[str, float]] = []
+    for pid, off, after in _stops():
+        marks.append((pid, y))
+        y += 30
+        for cid in off:
+            out.curve([(x, y - 22), (x, y - 4), (x + 14, y), (tx + 18, y)],
+                      'line', 1.6)
+            door(cid, y, 'ink')
+            y += 28
+        if after:
+            out.line([(x, y), (tx + 18, y)], 'thread', 1.6)
+            door(after, y, 'ink')
+            y += 28
+        y += 10
+    out.line([(x, start), (x, marks[-1][1])], 'thread', 3.0)
+    top = marks[-1][1]
+    for cids, after in ((('kings',), 'zerubbabel'),
+                        (('matthew', 'luke', 'witnesses'), 'jesus')):
+        for cid in cids:
+            door(cid, y, 'ink')
+            y += 28
+        y += 10
+        for bow in (-9.0, 9.0):
+            m = (top + y) / 2
+            out.curve([(x, top), (x, top + 14), (x + bow, top + 10),
+                       (x + bow, m)], 'thread', 3.0)
+            out.curve([(x + bow, m), (x + bow, y - 10), (x, y - 14),
+                       (x, y)], 'thread', 3.0)
+        marks.append((after, y))
+        top = y
+        y += 34
+    for pid, my in marks:
+        big = pid in ('adam', 'abraham', 'david', 'jesus')
+        out.dot(x, my, 7 if big else 5)
+        out.person(tx, my + 6, pid, LEAD if big else NAME)
+    return out
 
 
 # ── entry point ────────────────────────────────────────────────────────────
 
 def build(cid: str, measure: Measure = estimate, width: float = 760,
-          expanded: set[int] | None = None, tradition: str = '') -> Plate:
+          tradition: str = '') -> Plate:
     """The plate for a chart, whichever structure it declares."""
     c = gb.chart(cid)
     if c is None:
         return Plate(width, 0)
+    edges = gb.chart_edges(cid)
+    if c['structure'] == 'columns':
+        first = gb.column_rows(c)
+        beside = gb.chart_edges(c['beside']) if c['beside'] else []
+        return columns(c, measure, width).plate(
+            c, _say([e for col in first for _p, e in col if e] + beside))
+    if c['structure'] == 'outline':
+        return _flow(_outlines(c, measure), measure, width, 290).plate(
+            c, _say(edges))
     if c['structure'] == 'household':
-        return household(cid, measure, width)
+        return household(c, measure, width).plate(c, _say(edges))
+    if c['structure'] == 'tree':
+        wed = [_('%(a)s and %(b)s married (%(ref)s)') % {
+            'a': gb.person_name(m['a']), 'b': gb.person_name(m['b']),
+            'ref': gb.ref_label(m['ref'])}
+            for m in gb.document()['marriages']
+            if {m['a'], m['b']} <= {n['person'] for n in c['nodes']}]
+        return tree(c, measure, width).plate(c, _say(edges) + wed)
     if c['structure'] == 'lifespan':
-        return lifespan(cid, measure, width, tradition)
-    if c['structure'] == 'witnesses':
-        return witnesses(cid, measure, width)
-    return spine(cid, measure, width, expanded)
+        board, alt = lifespan(c, measure, width, tradition)
+        return board.plate(c, alt)
+    if c['structure'] == 'map':
+        return whole(measure, width).plate(
+            c, ['%s, %s' % (_title(x['id']), gb.passages(x))
+                for x in gb.charts()
+                if x['page'] and x['structure'] != 'map'])
+    board, alt = witnesses(c, measure, width)
+    return board.plate(c, alt)

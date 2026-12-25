@@ -422,6 +422,7 @@ def test_compare_settles_its_header_before_it_is_shown(display, monkeypatch):
 class _ShortcutPane:
     def __init__(self, family, visible=True, poster=False):
         self._is_family = family
+        self._is_genealogy = False
         self._visible = visible
         self.book = 'John'
         self._on_toast = None

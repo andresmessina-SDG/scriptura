@@ -290,6 +290,20 @@ def test_a_kind_of_mark_is_a_noun(catalogue):
         assert noun and noun != verbs.get(word), (
             f'{lang}: the mark {word!r} reads {noun!r}, the same as the verb')
 
+def test_a_quoted_author_is_not_made_to_speak_another_language(catalogue):
+    """Calvin and Henry are quoted from English books. In Spanish and
+    Russian the words in the quotation marks are ours, and it says so."""
+    import genealogy_bridge
+    lang, path = catalogue
+    have = {msgid: strs[0] for msgid, _p, strs in _parse_po(path) if strs}
+    says = {'es': 'Traducción nuestra', 'ru': 'Наш перевод'}[lang]
+    quoted = [r for r in genealogy_bridge.document()['readings']
+              if r['body'].startswith('“')]
+    assert quoted
+    for r in quoted:
+        assert says in have[r['attribution']], r['title']
+
+
 def test_every_book_name_is_translated(catalogue):
     """Book names are the one string set a reader meets on every screen, and
     they are dual-role — English stays the key, this is only the display
