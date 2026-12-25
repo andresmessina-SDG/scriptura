@@ -189,6 +189,50 @@ msgstr "Ежедневное чтение"
 msgid "Commentary"
 msgstr "Комментарий"
 
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
+msgid "Every page of the app looks like the page you read, and the commentaries are mended."
+msgstr "Все страницы приложения выглядят как страница, которую вы читаете, а комментарии исправлены."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:173
+msgid "All the study pages now sit on the paper you read on, where some stood on grey."
+msgstr "Все страницы для изучения теперь на той же бумаге, что и чтение; некоторые были на сером фоне."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:174
+msgid "Text beside the Bible looks as large as the Bible, and Bible words use your font everywhere."
+msgstr "Текст рядом с Библией выглядит таким же крупным, а слова Библии везде набраны вашим шрифтом."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
+msgid "Definitions, the interlinear, notes and sermons grow with the reading size."
+msgstr "Определения, подстрочник, заметки и проповеди растут вместе с размером текста для чтения."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:176
+msgid "Menus share one look, work from the keyboard, and show what is on."
+msgstr "Меню выглядят одинаково, работают с клавиатуры и показывают, что включено."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:177
+msgid "In a reading plan, Reset progress and Catch up can be undone."
+msgstr "В плане чтения «Сбросить ход» и «Догнать до сегодня» можно отменить."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:178
+msgid "Clearer icons for bookmarks, tags, annotations and sharing."
+msgstr "Более понятные значки закладок, меток, пометок и отправки."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:179
+msgid "Commentaries are set in clean paragraphs, and thousands of their references now open the right passage."
+msgstr "Комментарии набраны ровными абзацами, а тысячи ссылок в них теперь открывают нужное место."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:180
+msgid "Young's Literal Translation shows its paragraphs, and its added words in italic."
+msgstr "В Young's Literal Translation видны абзацы, а добавленные слова выделены курсивом."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:181
+msgid "A page's header always comes back when you scroll up."
+msgstr "Заголовок страницы всегда возвращается при прокрутке вверх."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:182
+msgid "Today turns to the new day when you leave the app open."
+msgstr "Страница «Сегодня» переходит на новый день, если оставить приложение открытым."
+
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
 msgid "A small fix for the Today page."
 msgstr "Небольшое исправление страницы «Сегодня»."
