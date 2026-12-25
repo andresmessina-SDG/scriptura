@@ -1010,7 +1010,7 @@ class PeekController:
                 body.append(_headword_title(word))
                 body.append(frag)
                 return
-            _status('scriptura-dialog-information-symbolic',
+            _status('scriptura-accessories-dictionary-symbolic',
                     _('No dictionaries installed'),
                     # Named two English dictionaries by name, which is the
                     # wrong advice for a reader who reads in Spanish.

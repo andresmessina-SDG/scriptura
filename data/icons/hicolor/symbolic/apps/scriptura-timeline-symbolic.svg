@@ -1,29 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
   <!--
-    Timeline glyph for the "Scripture in Stone" date axis — a baseline with
-    staggered stems and dot markers, mirroring the timeline view itself. Kept
-    distinct from document-open-recent (the "Recent Passages" clock) it used to
-    borrow. Bundled, fill-only (#222) so GTK4 recolors it to @accent_color,
-    matching the artifact / imagery / commentary / globe symbolics alongside it.
-  
-    Weight pass 2026-07-17: stems 0.8 → 1.4, baseline 0.9 → 1.5, dots +0.1,
-    toward the GNOME 2px symbolic norm.
-  
-    Weight pass 2026-07-27: stems and baseline 1.5 → 2.0, dots to r1.7, and
-    the axis run out to the full 14px ink box (was 12.8 wide).
+    Timeline glyph for "Scripture in Stone": a baseline with staggered stems
+    and dots, as the timeline view draws them. Stems and baseline are 2px on
+    whole pixels, so none of them blurs at 16px. Drawn for this app;
+    fill-only (#222) so GTK4 recolors it.
   -->
-
   <g fill="#222">
-    <!-- baseline axis -->
-    <path d="M1 10.6 H15 V12.6 H1 Z"/>
-    <!-- stems -->
-    <path d="M3.1 6.6 H5.1 V10.6 H3.1 Z"/>
-    <path d="M7 4.3 H9 V10.6 H7 Z"/>
-    <path d="M10.9 7.4 H12.9 V10.6 H10.9 Z"/>
-    <!-- dot markers -->
-    <circle cx="4.1" cy="5.4" r="1.7"/>
-    <circle cx="8.0" cy="3.2" r="1.7"/>
-    <circle cx="11.9" cy="6.2" r="1.7"/>
+    <rect x="1" y="12" width="14" height="2"/>
+    <rect x="2" y="7" width="2" height="5"/>
+    <rect x="7" y="3" width="2" height="9"/>
+    <rect x="12" y="9" width="2" height="3"/>
+    <circle cx="3" cy="6" r="2"/>
+    <circle cx="8" cy="3" r="2"/>
+    <circle cx="13" cy="8" r="2"/>
   </g>
 </svg>

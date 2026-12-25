@@ -11,6 +11,8 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **A quieter header**: its buttons are 34 px, as they were meant to be, where they drew 42, and the pages gain the 6 px. A reading tool that is off now looks lighter than one that is on.
 - **Less bold**: cross-reference chips are in medium weight and the study menu's rows in regular.
 - **Compare sets its verses in the reading face**, as the verse peeks do.
+- **Icons that say what they mean**: module details have an ⓘ where they had a light bulb, Share an arrow leaving a tray, and importing a module an open folder. Bookmarks use a ribbon throughout, with a bin to remove one. Annotations is a highlighter, tags look like tags, and the Scripture in Stone amphora has its handles.
+- **Sharper small icons**: Justified, Timeline and Sermons no longer blur, and The Book of Generations, the Bible Family Tree and Voices of the Church are as strong as the icons beside them.
 
 ### Fixed
 - **Verse numbers that open a paragraph line up** with the edge of the text. Each stood 5 to 10 px in, by a different amount once justified.

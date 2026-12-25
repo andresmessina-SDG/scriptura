@@ -217,7 +217,7 @@ class ArchaeologyReader:
         self._root.connect('realize', self._on_realize)
         self._root.connect('unrealize', self._on_unrealize)
         self._contents_btn = Gtk.MenuButton(
-            icon_name='scriptura-view-list-symbolic', tooltip_text=_('Contents'))
+            icon_name='scriptura-view-list-bullet-symbolic', tooltip_text=_('Contents'))
         self._contents_btn.add_css_class('flat')
         # Icon-only buttons need an explicit accessible name — a tooltip is
         # not a reliable AT-SPI label for Orca/screen readers.

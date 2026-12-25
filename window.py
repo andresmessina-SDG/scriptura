@@ -614,7 +614,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self.harmony_toggle.connect('toggled', self._on_harmony_toggle)
 
         # ── Right: search + bookmarks + view toggle ────────────────────────────
-        self._bookmark_btn = Gtk.Button(icon_name='scriptura-bookmark-new-symbolic')
+        self._bookmark_btn = Gtk.Button(icon_name='scriptura-user-bookmarks-symbolic')
         self._bookmark_btn.add_css_class('flat')
         self._bookmark_btn.add_css_class('header-action')
         self._bookmark_btn.set_tooltip_text(_('Bookmarks'))
@@ -1821,7 +1821,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         book    = self.nav_books()[self.book_drop.get_selected()]
         chapter = self.chapter_drop.get_selected() + 1
         add_content = Adw.ButtonContent(
-            icon_name='scriptura-starred-symbolic',
+            icon_name='scriptura-bookmark-new-symbolic',
             label=_('Add {ref}').format(ref=f'{book_label(book)} {chapter}'))
         add_content.set_halign(Gtk.Align.START)
         add_btn = Gtk.Button(child=add_content)
@@ -1854,7 +1854,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 lbl.set_margin_top(6)
                 lbl.set_margin_bottom(6)
                 rb.append(lbl)
-                del_btn = Gtk.Button(icon_name='scriptura-edit-delete-symbolic')
+                del_btn = Gtk.Button(icon_name='scriptura-user-trash-symbolic')
                 del_btn.add_css_class('flat')
                 del_btn.add_css_class('bookmark-del')
                 del_btn.set_valign(Gtk.Align.CENTER)
@@ -3201,7 +3201,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             hm_row.get_child().append(
                 Gtk.Image.new_from_icon_name('scriptura-object-select-symbolic'))
 
-        row(Gtk.Image.new_from_icon_name('scriptura-bookmark-new-symbolic'),
+        row(Gtk.Image.new_from_icon_name('scriptura-user-bookmarks-symbolic'),
             _('Bookmarks'), lambda: self._show_bookmarks(self._overflow_btn))
 
         if self._btn_split.get_active():

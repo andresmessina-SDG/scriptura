@@ -560,7 +560,7 @@ class ModuleManagerWindow(Adw.Window):
         header = Adw.HeaderBar()
         toolbar_view.add_top_bar(header)
 
-        self._import_btn = Gtk.Button(icon_name='scriptura-folder-download-symbolic')
+        self._import_btn = Gtk.Button(icon_name='scriptura-document-open-symbolic')
         self._import_btn.set_tooltip_text(_('Import module from file'))
         set_accessible_label(self._import_btn, _('Import module from file'))
         self._import_btn.connect('clicked', self._on_import_clicked)

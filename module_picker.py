@@ -429,7 +429,7 @@ class ModulePicker:
         return row
 
     def _info_button(self, name):
-        btn = Gtk.Button(icon_name='scriptura-dialog-information-symbolic')
+        btn = Gtk.Button(icon_name='scriptura-help-about-symbolic')
         btn.add_css_class('flat')
         btn.add_css_class('circular')
         # Ghosted until the row is hovered/focused (see CSS) so the list

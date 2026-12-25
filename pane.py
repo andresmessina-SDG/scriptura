@@ -2141,7 +2141,7 @@ class BiblePane(Gtk.Box):
 
     def _display_unsupported_module(self):
         self._show_status_page(
-            'scriptura-dialog-information-symbolic', self._module,
+            'scriptura-help-about-symbolic', self._module,
             _('This module isn’t organized by book and chapter, so it can’t be '
               'read in this pane. Pick a Bible or commentary to read here.'),
             action=(_('Choose another module'),
@@ -2182,7 +2182,7 @@ class BiblePane(Gtk.Box):
                      'only the Old or New Testament — pick a Bible with full '
                      'coverage.').format(module=self._module)
         self._show_status_page(
-            'scriptura-dialog-information-symbolic', f'{book_label(book)} {chapter}',
+            'scriptura-help-about-symbolic', f'{book_label(book)} {chapter}',
             body,
             action=(_('Choose another module'),
                     lambda: self._picker.menu_button.popup()))

@@ -101,7 +101,7 @@ class FamilyTree:
         # history beside the drawing; a reader who wants the lines alone
         # can put them away.
         self._notes_btn = Gtk.ToggleButton(
-            icon_name='scriptura-format-text-quote-symbolic')
+            icon_name='scriptura-margin-notes-symbolic')
         self._notes_btn.add_css_class('flat')
         self._notes_btn.set_tooltip_text(_('Show the margin notes'))
         set_accessible_label(self._notes_btn, _('Show the margin notes'))

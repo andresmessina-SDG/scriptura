@@ -3,7 +3,8 @@ Bundled icons
 
 `hicolor/symbolic/apps/scriptura-*.svg` are this app's own icon set. Most are
 copied unchanged from the GNOME Adwaita icon theme and renamed with a
-`scriptura-` prefix; a handful were drawn for this app.
+`scriptura-` prefix; the rest were drawn for this app. A drawing of ours says
+so, or says why it was drawn, in a comment inside the file.
 
 Why they are copied rather than looked up by their usual names: an icon name
 like `starred-symbolic` resolves out of whatever icon theme the user happens
@@ -25,6 +26,8 @@ Source:  GNOME adwaita-icon-theme
 Licence: LGPL-3.0-only OR CC-BY-SA-3.0
 
 This application is GPL-3.0-or-later, with which LGPL-3.0-only is compatible.
-The icons are unmodified but for their filenames.
+The icons are unmodified but for their filenames, except `sidebar-show`, whose
+sidebar is solid. `format-text-bold` and `format-text-italic` keep GNOME's
+names but are our own letters.
 
 Upstream: https://gitlab.gnome.org/GNOME/adwaita-icon-theme
