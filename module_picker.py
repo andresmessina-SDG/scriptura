@@ -64,7 +64,7 @@ class ModulePicker:
     def _build(self):
         self._button = Gtk.MenuButton()
         self._button.set_hexpand(False)
-        self._button.set_size_request(120, -1)
+        self._button.set_size_request(90, -1)
         self._button.add_css_class('flat')
         self._button.add_css_class('pane-module-button')
         self._label = Gtk.Label(

@@ -111,6 +111,22 @@ def _paper_inks(paper, ink, dark, target):
     return muted, link
 
 
+#: What a page drawn in the desktop's ink asks of the reader's paper. At 9:1
+#: its small print, set at 72% of that ink, keeps about 4.5:1.
+_PAGE_CONTRAST = 9.0
+
+
+def takes_desktop_ink(paper, dark):
+    """Whether the desktop's own text colour reads well on `paper`.
+
+    The Creeds, Scripture in Stone, the lexicon and the reference tray write
+    in that colour, not the paper's. Every preset passes under its own theme;
+    a custom paper may not, nor one kept from the other theme."""
+    # @window_fg_color: 80% near-black in light, white in dark.
+    ink = '#ffffff' if dark else _mix(paper, '#000006', 0.8)
+    return contrast_ratio(ink, paper) >= _PAGE_CONTRAST
+
+
 def auto_reading_ink(paper_hex):
     """Derive a comfortable reading ink for a paper colour. Dark papers get a
     warm off-white; light papers get a warm dark ink that *shares the paper's

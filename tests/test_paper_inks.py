@@ -9,7 +9,7 @@ import pytest
 
 from inks import (
     HIGH_CONTRAST, SMALL_TEXT_CONTRAST, auto_reading_ink, contrast_ratio,
-    is_dark_paper, paper_inks, theme_ink)
+    is_dark_paper, paper_inks, takes_desktop_ink, theme_ink)
 
 PAPERS = ['#f7f4ee', '#fbfbfb', '#f8f1e3', '#dce8d0',   # the light presets
           '#1e1e1e', '#2a2622', '#000000',              # the dark presets
@@ -59,3 +59,18 @@ def test_muted_differs_from_every_other_theme_colour():
     for dark in (False, True):
         cols = [v for k, v in theme_ink(dark).items() if k != '_ink_dropcap']
         assert len(cols) == len(set(cols))
+
+
+def test_every_preset_paper_takes_the_desktop_s_ink_in_its_own_theme():
+    """The Creeds and the pages like it follow the paper only then."""
+    for paper in ('#f7f4ee', '#fbfbfb', '#f8f1e3', '#dce8d0'):
+        assert takes_desktop_ink(paper, dark=False), paper
+        assert not takes_desktop_ink(paper, dark=True), paper
+    for paper in ('#1e1e1e', '#2a2622', '#000000'):
+        assert takes_desktop_ink(paper, dark=True), paper
+        assert not takes_desktop_ink(paper, dark=False), paper
+
+
+def test_a_middling_paper_does_not():
+    assert not takes_desktop_ink('#a08860', dark=False)
+    assert not takes_desktop_ink('#606060', dark=True)

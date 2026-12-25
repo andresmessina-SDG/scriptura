@@ -358,3 +358,33 @@ def test_a_reference_the_program_always_misread_opens_what_it_prints():
 
 def test_a_note_on_the_apocrypha_keeps_its_links():
     assert opened(('Ps.6.1', 'v. 1'), place=('Tobit', 1)) == ['Ps.6.1']
+
+
+def raised(source):
+    return [run.text.strip() for run in typeset(source).runs
+            if 'sup' in run.styles]
+
+
+def test_a_plain_verse_number_between_raised_ones_is_raised():
+    sup = '<hi type="super">%d</hi>'
+    assert raised(f'{sup % 5} Jesus answered. 6 That which is born of the '
+                  f'flesh. {sup % 7} Marvel not.') == ['5', '6', '7']
+
+
+def test_the_numbers_after_the_last_raised_one_are_raised():
+    """As far as the passage's own paragraph goes, not into the notes."""
+    sup = '<hi type="super">%d</hi>'
+    assert raised(f'<p>{sup % 26} And God said. 27 So God created. '
+                  '28 And God blessed.</p><p>We have here 29 Things.</p>'
+                  ) == ['26', '27', '28']
+
+
+def test_a_book_s_number_is_not_a_verse_s():
+    sup = '<hi type="super">%d</hi>'
+    assert raised(f'{sup % 1} See 2 Tim. ii. 5 and 2 Cor. v. 1. '
+                  f'{sup % 3} For this man.') == ['1', '3']
+
+
+def test_a_number_out_of_sequence_stays_plain():
+    sup = '<hi type="super">%d</hi>'
+    assert raised(f'{sup % 5} He had 12 Men. {sup % 6} And so.') == ['5', '6']

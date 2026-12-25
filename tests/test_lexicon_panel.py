@@ -62,3 +62,9 @@ def test_the_two_extractors_agree():
     import pane
     assert pane._extract_segments(SPA_VERSE) == _extract_segments(SPA_VERSE)
     assert pane._extract_segments(VERSE) == _extract_segments(VERSE)
+
+
+def test_a_line_opens_without_a_stray_space_but_keeps_its_indent():
+    from lexicon_panel import _html_to_markup
+    assert _html_to_markup('<b>head</b> \n [in LXX]\n \u20031. sense', False) \
+        == '<b>head</b> \n[in LXX]\n\u20031. sense'

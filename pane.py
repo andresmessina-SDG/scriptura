@@ -941,7 +941,6 @@ class BiblePane(Gtk.Box):
         self._passage_btn.set_tooltip_text(_('Passage actions'))
         set_accessible_label(self._passage_btn, _('Passage actions'))
         self._passage_btn.connect('clicked', self._on_passage_actions)
-        toolbar.append(self._passage_btn)
 
         # The chapter on screen, read aloud. Two sources feed this one
         # control: the Berean Standard Bible's own public-domain reading,
@@ -957,6 +956,8 @@ class BiblePane(Gtk.Box):
         # It builds its headphones into this toolbar; the pane keeps only the
         # pill's placement, in the chrome overlay below.
         self._audio = ReadingAudio(self, toolbar)
+        # Last, so the icons before it stand still when the headphones go.
+        toolbar.append(self._passage_btn)
 
         # Generic Books: prev / next sibling navigation + TOC popover.
         # Visible only when the pane's current module is type
@@ -1692,6 +1693,7 @@ class BiblePane(Gtk.Box):
                     f"{{ background-color: {surface}; }}")
         self._css_provider.load_from_data(css.encode())
         styles.set_reading_size(self._font_size)
+        styles.set_reading_paper(surface, dark)
         # The muted ink and the link blue are worked out from this paper;
         # carry a new paper onto the spans already drawn. The first call
         # comes from __init__, before there is a buffer or anything drawn.
@@ -2563,8 +2565,8 @@ class BiblePane(Gtk.Box):
             # inside that range makes the heading part of the verse. That put
             # the current-verse indicator on the heading's first characters,
             # would paint a highlight band across it, and threw
-            # _verse_ranges' offsets (vtext_start lands len(str(v))+2 chars
-            # in, i.e. inside the heading text).
+            # _verse_ranges' offsets (vtext_start is counted from the start
+            # of the range, i.e. inside the heading text).
             # Headings always go in, whatever the setting says: the
             # headings-off state is _HEADING_TAG's `invisible`, not their
             # absence, so the toggle need not re-render. Keeping them in the
@@ -2593,7 +2595,11 @@ class BiblePane(Gtk.Box):
             else:
                 if vnum_tags is None:
                     vnum_tags = self._vnum_tags(dark)
-                buf.insert_with_tags(end(), b.label, *vnum_tags)
+                # The space before a number parts it from the verse it
+                # follows. At the start of a line it would push the number in,
+                # and by a different amount each time once justified.
+                label = b.label.lstrip() if end().starts_line() else b.label
+                buf.insert_with_tags(end(), label, *vnum_tags)
                 b.text_mark = buf.create_mark(None, end(), True)
                 try:
                     buf.insert_markup(end(), b.markup, -1)
@@ -2605,6 +2611,8 @@ class BiblePane(Gtk.Box):
                     b.fn_markers, b.poetry_lines, b.cap_index = [], {}, None
                 if '\n' in b.markup:
                     self._halve_blank_lines(b.text_mark)
+            if b.inline_title:
+                self._set_titles_left(b.text_mark)
 
             # Every mark this verse wears, in one declarative pass.
             self._decorate_verse(b)
@@ -3017,7 +3025,9 @@ class BiblePane(Gtk.Box):
         table = self._buffer.get_tag_table()
         tag = table.lookup(_HEADING_TAG)
         if tag is None:
-            tag = self._buffer.create_tag(_HEADING_TAG)
+            # Justified, a heading that wraps opens wide gaps between words.
+            tag = self._buffer.create_tag(
+                _HEADING_TAG, justification=Gtk.Justification.LEFT)
         tag.set_property('invisible', not self._show_headings)
         return tag
 
@@ -3144,6 +3154,21 @@ class BiblePane(Gtk.Box):
             nxt.forward_line()
             if it.ends_line() and not nxt.is_end():
                 self._buffer.apply_tag(self._poetry_tags[0], it, nxt)
+            it = nxt
+
+    def _set_titles_left(self, from_mark):
+        """Keep the headings a block's own markup carries out of justified
+        text, as `_heading_tag` does for the ones set above it. They are the
+        lines tracked at 800, which nothing else in a page is."""
+        table = self._buffer.get_tag_table()
+        left = table.lookup('_title_left') or self._buffer.create_tag(
+            '_title_left', justification=Gtk.Justification.LEFT)
+        it = self._buffer.get_iter_at_mark(from_mark)
+        while not it.is_end():
+            nxt = it.copy()
+            nxt.forward_line()
+            if any(t.props.letter_spacing == 800 for t in it.get_tags()):
+                self._buffer.apply_tag(left, it, nxt)
             it = nxt
 
     def _insert_scripture_title(self, osis, dark):
@@ -3821,9 +3846,10 @@ class BiblePane(Gtk.Box):
         in the current buffer, or None if the verse isn't applied here.
 
         The verse number span is rendered as " {N} " (leading space, digits,
-        trailing space, N as printed) — so vtext_start is len(str(N))+2 chars past
-        vnum_start. This lets highlight/underline tags target the verse
-        text only, leaving the gray verse number untouched."""
+        trailing space, N as printed), without the leading space where it
+        starts a line; vtext_start is past all of it. This lets
+        highlight/underline tags target the verse text only, leaving the
+        gray verse number untouched."""
         tag = self._buffer.get_tag_table().lookup(f'vnum_{verse_num}')
         if not tag:
             return None
@@ -3834,8 +3860,9 @@ class BiblePane(Gtk.Box):
         vtext_end = vnum_start.copy()
         vtext_end.forward_to_tag_toggle(tag)
         vtext_start = vnum_start.copy()
+        lead = 1 if vnum_start.get_char() == ' ' else 0
         vtext_start.forward_chars(
-            len(str(self._numerals.get(verse_num, verse_num))) + 2)
+            lead + len(str(self._numerals.get(verse_num, verse_num))) + 1)
         return vnum_start, vtext_start, vtext_end
 
     def _apply_anno_tags(self, verse_num, anno, fresh=False):

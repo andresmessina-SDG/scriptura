@@ -1133,6 +1133,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _assemble_layout(self, toolbar_view, overlay):
         """Nest the overlays into the window, one edge per split view."""
         self._toast_overlay = Adw.ToastOverlay()
+        self._toast_overlay.add_css_class('over-reading')
+        self._toast_css = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(
+            self.get_display(), self._toast_css,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         self._toast_overlay.set_child(overlay)
 
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -1893,14 +1898,32 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         t.set_button_label(_('Undo'))
         t.connect('button-clicked',
                   lambda _t: bookmarks.restore(index, removed))
-        self._toast_overlay.add_toast(t)
+        self._add_toast(t)
+
+    def _add_toast(self, toast):
+        """Show a toast over the reading, clear of the pills at its foot: it
+        would land on the listening pill's pause button."""
+        pills = (self.pane1._audio.pill, self.pane2._audio.pill,
+                 self._plan_pill)
+        # A widget's measure takes in its margin, so this is the pill's top.
+        top = max((p.measure(Gtk.Orientation.VERTICAL, -1)[1]
+                   for p in pills if p.is_shown() and p.get_mapped()),
+                  default=0)
+        self._toast_css.load_from_string(
+            f'.over-reading toast {{ margin-bottom: {top + 6}px; }}'
+            if top else '')
+        self._toast_overlay.add_toast(toast)
 
     def _toast(self, message):
         t = Adw.Toast.new(message)
         t.set_timeout(2)
         # A backup or restore started from Preferences reports there; the
         # window's overlay is under the dialog, dimmed.
-        (getattr(self, '_prefs_dialog', None) or self._toast_overlay).add_toast(t)
+        dialog = getattr(self, '_prefs_dialog', None)
+        if dialog is not None:
+            dialog.add_toast(t)
+        else:
+            self._add_toast(t)
 
     def _open_preferences(self, *_a):
         if getattr(self, '_prefs_dialog', None) is not None:
@@ -1922,7 +1945,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         t.set_timeout(6)
         t.set_button_label(_('Tips'))
         t.connect('button-clicked', lambda _t: self._open_tips_dialog())
-        self._toast_overlay.add_toast(t)
+        self._add_toast(t)
 
     def _open_tips_dialog(self, *_args):
         onboarding.build_tips_dialog(
@@ -2058,7 +2081,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         t.set_button_label(_('Edit Key'))
         t.connect('button-clicked', lambda _t: self._show_edit_cipher_key(module))
         t.connect('dismissed', lambda _t: self._cipher_toasting.discard(module))
-        self._toast_overlay.add_toast(t)
+        self._add_toast(t)
 
     def _show_edit_cipher_key(self, module):
         dialog = Adw.AlertDialog(
@@ -2923,7 +2946,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         the second pane, rather than staying on screen dimmed."""
         self._swap_btn.set_visible(split and not self._header_narrow)
         for pane in (self.pane1, self.pane2):
-            pane.set_alone(not split)
+            pane.set_alone(self._panes_narrow or not split)
 
     def _set_pane_visible(self, pane, visible):
         """Show or hide a pane, stopping its audio on a visible→hidden
@@ -2963,6 +2986,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if narrow == self._header_narrow:
             return
         self._header_narrow = narrow
+        if narrow:
+            self.add_css_class('narrow')
+        else:
+            self.remove_css_class('narrow')
         for w in (self._study_box, self._bookmark_btn):
             w.set_visible(not narrow)
         self._swap_btn.set_visible(
@@ -2980,6 +3007,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # the chips aren't squeezed down to one clipped reference.
         self._crossref_panel.set_compact(narrow)
         split = self._btn_split.get_active()
+        for pane in (self.pane1, self.pane2):
+            pane.set_alone(narrow or not split)
         if narrow:
             self._view_box.set_visible(False)
             self._narrow_switch_box.set_visible(split)
@@ -4281,7 +4310,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         toast.connect('button-clicked', lambda _t: self._relaunch_now())
         # From the Preferences dialog the toast goes on the dialog: the
         # window's own overlay sits under it, dimmed.
-        (toast_to or self._toast_overlay).add_toast(toast)
+        if toast_to is not None:
+            toast_to.add_toast(toast)
+        else:
+            self._add_toast(toast)
 
     def _relaunch_now(self):
         import main as _main

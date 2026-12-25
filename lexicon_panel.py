@@ -102,6 +102,7 @@ _TAG_STRIP_RE = re.compile(r'<[^>]+>')
 _ITALIC_RE = re.compile(r'<i[^>]*>(.*?)</i>', re.DOTALL)
 _BOLD_RE = re.compile(r'<b[^>]*>(.*?)</b>', re.DOTALL)
 _MULTI_NL_RE = re.compile(r'\n{3,}')
+_LINE_LEAD_RE = re.compile(r'^ +', re.MULTILINE)
 
 
 def _make_verse_markup(html, target_strong):
@@ -173,6 +174,9 @@ def _html_to_markup(html, dark):
     html = GLib.markup_escape_text(html)
     html = html.replace('[[I_S]]', '<i>').replace('[[I_E]]', '</i>')
     html = html.replace('[[B_S]]', '<b>').replace('[[B_E]]', '</b>')
+    # Entries leave a stray space at the start of a line. The em space that
+    # indents a sense is deliberate and stays.
+    html = _LINE_LEAD_RE.sub('', html)
     html = _MULTI_NL_RE.sub('\n\n', html)
     return html.strip()
 
