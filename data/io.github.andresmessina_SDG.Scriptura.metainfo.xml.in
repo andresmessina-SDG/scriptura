@@ -166,6 +166,23 @@
          Every note is translated: add each line to po/es.po and po/ru.po,
          or tests/test_translations.py fails, then rebuild the site with
          tools/build-site.py so What's new shows it in all three languages. -->
+    <release version="1.15.0" date="2026-12-25">
+      <description>
+        <p>Every page of the app looks like the page you read, and the commentaries are mended.</p>
+        <ul>
+          <li>All the study pages now sit on the paper you read on, where some stood on grey.</li>
+          <li>Text beside the Bible looks as large as the Bible, and Bible words use your font everywhere.</li>
+          <li>Definitions, the interlinear, notes and sermons grow with the reading size.</li>
+          <li>Menus share one look, work from the keyboard, and show what is on.</li>
+          <li>In a reading plan, Reset progress and Catch up can be undone.</li>
+          <li>Clearer icons for bookmarks, tags, annotations and sharing.</li>
+          <li>Commentaries are set in clean paragraphs, and thousands of their references now open the right passage.</li>
+          <li>Young's Literal Translation shows its paragraphs, and its added words in italic.</li>
+          <li>A page's header always comes back when you scroll up.</li>
+          <li>Today turns to the new day when you leave the app open.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.14.1" date="2026-12-17">
       <description>
         <p>A small fix for the Today page.</p>

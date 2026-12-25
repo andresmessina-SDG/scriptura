@@ -191,6 +191,50 @@ msgstr "Devocional"
 msgid "Commentary"
 msgstr "Comentario"
 
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
+msgid "Every page of the app looks like the page you read, and the commentaries are mended."
+msgstr "Todas las páginas de la aplicación se ven como la página que lee, y los comentarios están corregidos."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:173
+msgid "All the study pages now sit on the paper you read on, where some stood on grey."
+msgstr "Todas las páginas de estudio están ahora sobre el papel en que usted lee; algunas estaban sobre gris."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:174
+msgid "Text beside the Bible looks as large as the Bible, and Bible words use your font everywhere."
+msgstr "El texto junto a la Biblia se ve tan grande como la Biblia, y las palabras bíblicas usan su letra en todas partes."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
+msgid "Definitions, the interlinear, notes and sermons grow with the reading size."
+msgstr "Las definiciones, el interlineal, las notas y los sermones crecen con el tamaño de lectura."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:176
+msgid "Menus share one look, work from the keyboard, and show what is on."
+msgstr "Los menús tienen un mismo aspecto, funcionan con el teclado y muestran lo que está activado."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:177
+msgid "In a reading plan, Reset progress and Catch up can be undone."
+msgstr "En un plan de lectura, Reiniciar el avance y Ponerse al día se pueden deshacer."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:178
+msgid "Clearer icons for bookmarks, tags, annotations and sharing."
+msgstr "Iconos más claros para marcadores, etiquetas, anotaciones y compartir."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:179
+msgid "Commentaries are set in clean paragraphs, and thousands of their references now open the right passage."
+msgstr "Los comentarios se leen en párrafos limpios, y miles de sus referencias abren ahora el pasaje correcto."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:180
+msgid "Young's Literal Translation shows its paragraphs, and its added words in italic."
+msgstr "La Young's Literal Translation muestra sus párrafos, y en cursiva las palabras añadidas."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:181
+msgid "A page's header always comes back when you scroll up."
+msgstr "El encabezado de una página siempre vuelve al desplazarse hacia arriba."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:182
+msgid "Today turns to the new day when you leave the app open."
+msgstr "La página Hoy pasa al nuevo día si deja la aplicación abierta."
+
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
 msgid "A small fix for the Today page."
 msgstr "Una pequeña corrección para la página Hoy."

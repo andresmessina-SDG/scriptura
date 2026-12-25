@@ -6,6 +6,8 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+## [1.15.0] — 2026-12-25
+
 ### Changed
 - **One paper for every page**: The Creeds, Scripture in Stone, Scripture in Art, Voices of the Church, the Book of Generations, the Bible Family Tree, the Gospel Harmony, the lexicon and the cross-reference tray sit on the paper you read on, where they stood on grey. A custom paper too close to the text's colour for small print keeps those pages on the default one.
 - **A quieter header**: its buttons are 34 px, as they were meant to be, where they drew 42, and the pages gain the 6 px. A reading tool that is off now looks lighter than one that is on.

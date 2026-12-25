@@ -585,8 +585,9 @@ FONTS = [
      {'wdth': 100, 'wght': 400}),
 ]
 # Phone-sized crops of two screenshots: the part that matters, at a size a
-# phone can read. (left, top, right, bottom) in the 1366 x 733 shot.
-PHONE_CROPS = {'voices': (696, 84, 1366, 733), 'writing': (600, 250, 1200, 690)}
+# phone can read. (left, top, right, bottom) in the window, which
+# tools/render-site-shots.py draws at two pixels to a point.
+PHONE_CROPS = {'voices': (600, 80, 1200, 742), 'writing': (425, 257, 1095, 702)}
 
 
 def build_assets():
@@ -641,13 +642,18 @@ def build_assets():
     stale = os.path.join(out, 'OFL.txt')
     if os.path.exists(stale):
         os.remove(stale)
+    cut_phone_shots()
+
+
+def cut_phone_shots():
+    from PIL import Image
     for lang in LANGS:
         for name, box in PHONE_CROPS.items():
             for dark in ('', '-dark'):
                 img = os.path.join(DOCS, 'assets', 'img', lang, name + dark + '.webp')
-                Image.open(img).crop(box).save(
+                Image.open(img).crop([2 * v for v in box]).save(
                     os.path.join(DOCS, 'assets', 'img', lang, f'{name}-phone{dark}.webp'),
-                    quality=86, method=6)
+                    quality=82, method=6)
 
 
 # ── the pages ─────────────────────────────────────────────────────────────
@@ -1010,6 +1016,8 @@ def main():
         help='the Voices of the Church pack')
     ap.add_argument('--assets', action='store_true',
                     help='re-cut the fonts, icons and phone crops')
+    ap.add_argument('--crops', action='store_true',
+                    help='re-cut only the phone crops, after new screenshots')
     ap.add_argument('--demos', metavar='SWORD_DIR',
                     help="rebuild the demos' data from this SWORD library")
     ap.add_argument('--imagery', default=os.path.expanduser(
@@ -1024,6 +1032,8 @@ def main():
                     args.imagery)
     if args.assets:
         build_assets()
+    elif args.crops:
+        cut_phone_shots()
     build_pages()
     print('docs/ written')
 
