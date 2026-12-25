@@ -21,7 +21,8 @@ What it asserts (exit 1 if any fail):
   1. the Today page builds and allocates a non-zero size;
   2. the Daily Strength "Listen" control is OFFERED from a seeded, entirely
      offline episode — proving the audio-index → control wiring without
-     touching the network;
+     touching the network. Where GStreamer cannot play an MP3 (the Fedora 44
+     container) the app must not offer it, and that is what is checked;
   3. pressing play through the app's own handler reaches a playing state,
      the progress advances, and stopping silences it — the real GStreamer
      pipeline, in-app, through the GLib loop;
@@ -179,6 +180,7 @@ def run_driver() -> int:
     gi.require_version('Adw', '1')
     from gi.repository import Gio, GLib
 
+    import devotional_audio
     import main
 
     have_audio = os.environ.get('SCRIPTURA_TODAY_HAVE_AUDIO') == '1'
@@ -228,16 +230,21 @@ def run_driver() -> int:
             listen = tv is not None and tv._listen_btn.get_visible()
             S['tries'] += 1
             # Ready when the page is laid out and the listen control has been
-            # offered — or give up after the cap and judge what we have.
-            if (allocated and listen) or S['tries'] * POLL_MS >= WAIT_CAP_MS:
+            # offered, or the app has found it cannot play — or give up after
+            # the cap and judge what we have.
+            can_play = devotional_audio._available
+            if (allocated and (listen or can_play is False)) or S['tries'] * POLL_MS >= WAIT_CAP_MS:
                 add('Today page builds and allocates',
                     tv is not None and tv.get_width() > 0
                     and tv.get_height() > 0,
                     width=(tv.get_width() if tv else None),
                     height=(tv.get_height() if tv else None))
-                add('Daily Strength listen offered (offline episode)',
-                    listen, today_listen_set=bool(
-                        getattr(win, '_today_listen', None)))
+                if can_play is False:
+                    add('no listen door where nothing can play', not listen)
+                else:
+                    add('Daily Strength listen offered (offline episode)',
+                        listen, today_listen_set=bool(
+                            getattr(win, '_today_listen', None)))
                 measure_geometry(tv)
                 start_playback()
                 return GLib.SOURCE_REMOVE
@@ -263,9 +270,9 @@ def run_driver() -> int:
 
     # ── playback: press play, watch it reach playing + advance, stop ──────
     def start_playback():
-        if not have_audio:
+        if not have_audio or devotional_audio._available is False:
             add('playback (press play → plays → stops)', True,
-                skipped='no MP3 encoder (lamemp3enc) available')
+                skipped='no MP3 encoder (lamemp3enc) or decoder available')
             GLib.timeout_add(200, lambda: finish('done-no-audio'))
             return
         try:

@@ -718,6 +718,10 @@ class TodayView(Gtk.Box):
         self.is_lords_day = False
         self.is_office = False
         self._baptist = False
+        #: the Bible Begin opens in, when the day names one (the Mass)
+        self._begin_module: str | None = None
+        #: the card's text before its red initial, which follows the theme
+        self._card_text = ''
         # (book, chapter, verse) for the plan day; verse 0 is the chapter's top
         self._begin_target: tuple[str, int, int] | None = None
         self._continue_target = None   # (book, chapter) for last position
@@ -740,6 +744,7 @@ class TodayView(Gtk.Box):
         self._card_cap = _CARD_HEIGHTS[0]
         self._more_wanted = False
         self._more_kept = False
+        self._more_offer = False
         self._surface = '#ffffff'
         self._sheet = None          # the ground, struck once and kept
         self._sheet_for = None      # what it was struck for
@@ -1264,14 +1269,14 @@ class TodayView(Gtk.Box):
             return
         self._apply_spacing(0)
         self._set_card_cap(_CARD_NATURAL)
-        self._card_more.set_visible(self._more_wanted)
+        self._show_more(self._more_wanted)
         has_hero = bool(self._hero_parts and self._passage.get_visible())
         if has_hero:
             self._set_hero(_HERO_PX[self._mode])
         if self._fits_viewport(width, height):
             return
         if self._more_wanted and not self._more_kept:
-            self._card_more.set_visible(False)
+            self._show_more(False)
             if self._fits_viewport(width, height):
                 return
         sizes = {p for p in _HERO_PX.values() if p < _HERO_PX[self._mode]}
@@ -1306,6 +1311,12 @@ class TodayView(Gtk.Box):
         # Final fallback for very short windows (e.g. narrow split with a
         # long collect): drop the purely decorative headpiece before scrolling.
         self._apply_spacing(len(_SPACING_TIERS) - 1, ornaments=False)
+
+    def _show_more(self, shown: bool) -> None:
+        """The card's second section, with the door it may end on."""
+        self._card_more.set_visible(shown)
+        if self._more_offer:
+            self._card_add.set_visible(shown)
 
     def _dress(self, widget):
         """Give `widget` the ink provider (see set_appearance)."""
@@ -1498,6 +1509,12 @@ class TodayView(Gtk.Box):
     def _on_proof_link(self, label, uri):
         if uri == 'add-bible':
             if self._on_add_bible is not None:
+                # The offer turns to its progress, so it cannot be pressed
+                # again; populate() sets the line afresh when it is done.
+                label.set_markup(re.sub(
+                    '<a href="add-bible">.*?</a>',
+                    html.escape(_('Adding the Douay-Rheims…')),
+                    label.get_label()))
                 self._on_add_bible()
             return True
         proofs = getattr(label, '_proofs', [])
@@ -1587,6 +1604,7 @@ class TodayView(Gtk.Box):
         self._baptist = baptist
         self.is_lords_day = lords_day = baptist and today.weekday() == 6
         self.is_office = office is not None
+        self._begin_module = None
         if baptist:
             week_line = _week_line(today)
             for strip, line in ((self._week_strip, self._week_line),
@@ -1716,7 +1734,6 @@ class TodayView(Gtk.Box):
         """Morning or Evening Prayer in the plan's place: the psalms as the
         title, the lessons as a line of links under it, a door to the first
         psalm, and the plan kept on the quiet line."""
-        self._begin_module = None
         if office.get('mass'):
             self._set_mass(office, plan_running, anchor)
             return
@@ -1806,11 +1823,10 @@ class TodayView(Gtk.Box):
             self._more_heading.set_text(more.heading)
             self._fill_section(more, self._more_lead, self._more_body,
                                self._more_proofs, self._more_source)
-            if more.offer:
-                self._card_add.set_visible(True)
         self._more_wanted = more is not None
         self._more_kept = card.keep_then
-        self._card_more.set_visible(self._more_wanted)
+        self._more_offer = more is not None and more.offer
+        self._show_more(self._more_wanted)
         self._card_scroll.get_vadjustment().set_value(0)
         self._card.set_visible(True)
         self._fit_hero()
@@ -1821,6 +1837,7 @@ class TodayView(Gtk.Box):
         lead.set_visible(bool(card.lead))
         body = '\n\n'.join(card.body)
         if body and initial:
+            self._card_text = body
             body = self._initial(body)
         body_label.set_markup(body)
         body_label.set_attributes(_mark_safe_attrs(body))
@@ -1923,7 +1940,7 @@ class TodayView(Gtk.Box):
         self._card_body.set_text('')
         self._card_source.set_text('')
         self._card_proofs.set_text('')
-        self._more_wanted = False
+        self._more_wanted = self._more_offer = False
         self._card_more.set_visible(False)
         self._fit_hero()
 
@@ -1933,8 +1950,11 @@ class TodayView(Gtk.Box):
         """Mirror the reading pane's paper / ink / serif (already
         evening-blended by the caller — see pane.reading_appearance)."""
         from inks import is_dark_paper
+        was = self._rubric
         self._rubric = (_RUBRIC_DARK if is_dark_paper(appearance['surface'])
                         else _RUBRIC_LIGHT)
+        if self._rubric != was and self._card_body.get_text():
+            self._card_body.set_markup(self._initial(self._card_text))
         self._css.load_from_data((
             '.today-view {{ background-color: {surface}; color: {ink}; }}'
             .format(**appearance)).encode())
