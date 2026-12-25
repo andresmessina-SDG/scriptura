@@ -242,6 +242,8 @@ class GenbookReader:
         self._next_btn: Gtk.Button | None = None
         self._toc_btn: Gtk.MenuButton | None = None
         self._toc_pop: Gtk.Popover | None = None
+        #: The open entry's row in the contents, as last built.
+        self._toc_here: Gtk.ListBoxRow | None = None
 
     @property
     def entry(self) -> str | None:
@@ -281,7 +283,9 @@ class GenbookReader:
         self._toc_pop = Gtk.Popover()
         self._toc_pop.set_has_arrow(True)
         self._toc_btn.set_popover(self._toc_pop)
-        self._toc_pop.connect('show', lambda _p: self._build_toc())
+        # Filled before it opens, not as it opens: see menu_rows.fill_on_open.
+        self._toc_btn.set_create_popup_func(lambda _b: self._build_toc())
+        self._toc_pop.connect('show', lambda _p: self._focus_toc_here())
         toolbar.append(self._toc_btn)
 
     def set_module(self, module: str | None, is_genbook: bool) -> None:
@@ -815,6 +819,7 @@ class GenbookReader:
         assert self._toc_pop is not None
         pop = pop if pop is not None else self._toc_pop
         entries: list[Entry] = genbooks.list_genbook_entries(self._pane.module)
+        self._toc_here = None
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -873,10 +878,20 @@ class GenbookReader:
                 lbl.set_margin_end(12)
                 lbl.set_margin_top(4)
                 lbl.set_margin_bottom(4)
-                if path == self._entry_path:
-                    lbl.add_css_class('accent')
-                    current_row = row
-                row.set_child(lbl)
+                if path != self._entry_path:
+                    row.set_child(lbl)
+                else:
+                    lbl.set_hexpand(True)
+                    line = Gtk.Box()
+                    line.append(lbl)
+                    tick = Gtk.Image.new_from_icon_name(
+                        'scriptura-object-select-symbolic')
+                    tick.set_margin_end(12)
+                    line.append(tick)
+                    row.set_child(line)
+                    # SELECTED is a tristate: GTK reads it as an int.
+                    row.update_state([Gtk.AccessibleState.SELECTED], [1])
+                    self._toc_here = current_row = row
                 listbox.append(row)
             def chosen(lb: Gtk.ListBox, row: Any) -> None:
                 parent_pop = row.get_ancestor(Gtk.Popover)
@@ -909,6 +924,13 @@ class GenbookReader:
 
         scroll.set_child(listbox)
         pop.set_child(scroll)
+        if pop.get_mapped():        # the header's passage popover fills late
+            self._focus_toc_here()
+
+    def _focus_toc_here(self) -> None:
+        """Start the keyboard on the open entry."""
+        if self._toc_here is not None:
+            self._toc_here.grab_focus()
 
     def _on_entry_chosen(self, _lb: Gtk.ListBox, row: Any) -> None:
         if not hasattr(row, '_path'):

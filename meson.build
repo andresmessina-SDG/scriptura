@@ -111,6 +111,7 @@ py_sources = files(
   'module_store.py',
   'motion.py',
   'mpris.py',
+  'menu_rows.py',
   'navigation.py',
   'night_light.py',
   'onboarding.py',

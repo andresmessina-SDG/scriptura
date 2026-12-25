@@ -1330,12 +1330,8 @@ msgstr "Versículo {v}"
 msgid "Verses {first}–{last}"
 msgstr "Versículos {first}-{last}"
 
-#: annotation_dialogs.py:139
-msgid "Clear Highlight"
-msgstr "Quitar el resaltado"
-
 #: annotation_dialogs.py:146
-msgid "Remove Underline"
+msgid "Remove underline"
 msgstr "Quitar el subrayado"
 
 #: annotation_dialogs.py:146 study_journal.py:483 study_journal.py:805
@@ -1344,11 +1340,11 @@ msgid "Underline"
 msgstr "Subrayar"
 
 #: annotation_dialogs.py:160
-msgid "Edit Note & Tags"
+msgid "Edit note & tags"
 msgstr "Editar la nota y las etiquetas"
 
 #: annotation_dialogs.py:160
-msgid "Note & Tags"
+msgid "Note & tags"
 msgstr "Nota y etiquetas"
 
 #: annotation_dialogs.py:166
@@ -1512,7 +1508,7 @@ msgid "Copy"
 msgstr "Copiar"
 
 #: archaeology_reader.py:212
-msgid "Select All"
+msgid "Select all"
 msgstr "Seleccionar todo"
 
 #: archaeology_reader.py:341 archaeology_reader.py:602
@@ -8496,7 +8492,7 @@ msgid "Swapped: {a} ↔ {b}"
 msgstr "Intercambiados: {a} ↔ {b}"
 
 #: window.py:2850
-msgid "Open in Pane 1"
+msgid "Open in pane 1"
 msgstr "Abrir en el panel 1"
 
 #: window.py:2854
@@ -8504,11 +8500,11 @@ msgid "Pane 1 is not showing a Bible or commentary"
 msgstr "El panel 1 no está mostrando una Biblia ni un comentario"
 
 #: window.py:2860
-msgid "Open in Pane 2"
+msgid "Open in pane 2"
 msgstr "Abrir en el panel 2"
 
 #: window.py:2864
-msgid "Switch to split view to use Pane 2"
+msgid "Switch to split view to use pane 2"
 msgstr "Cambie a la vista dividida para usar el panel 2"
 
 #: window.py:2867
@@ -9418,10 +9414,6 @@ msgstr "entrada"
 #: annotations_window.py
 msgid "Export and import"
 msgstr "Exportar e importar"
-
-#: annotations_window.py
-msgid "Export {page}…"
-msgstr "Exportar {page}…"
 
 #: annotations_window.py
 msgid "Export this entry…"
@@ -12217,3 +12209,279 @@ msgstr "No se pudo añadir la Biblia Douay-Rheims"
 #: window.py
 msgid "Could not add Daily Light"
 msgstr "No se pudo añadir Daily Light"
+
+#: module_manager.py
+msgid "Azerbaijani"
+msgstr "Azerbaiyano"
+
+#: module_manager.py
+msgid "South Azerbaijani"
+msgstr "Azerbaiyano del sur"
+
+#: module_manager.py
+msgid "Belarusian"
+msgstr "Bielorruso"
+
+#: module_manager.py
+msgid "Beaver"
+msgstr "Beaver"
+
+#: module_manager.py
+msgid "Breton"
+msgstr "Bretón"
+
+#: module_manager.py
+msgid "Cebuano"
+msgstr "Cebuano"
+
+#: module_manager.py
+msgid "Cherokee"
+msgstr "Cheroqui"
+
+#: module_manager.py
+msgid "Coptic"
+msgstr "Copto"
+
+#: module_manager.py
+msgid "Sahidic Coptic"
+msgstr "Copto sahídico"
+
+#: module_manager.py
+msgid "Church Slavonic"
+msgstr "Eslavo eclesiástico"
+
+#: module_manager.py
+msgid "Welsh"
+msgstr "Galés"
+
+#: module_manager.py
+msgid "Esperanto"
+msgstr "Esperanto"
+
+#: module_manager.py
+msgid "Estonian"
+msgstr "Estonio"
+
+#: module_manager.py
+msgid "Basque"
+msgstr "Euskera"
+
+#: module_manager.py
+msgid "Irish"
+msgstr "Irlandés"
+
+#: module_manager.py
+msgid "Scottish Gaelic"
+msgstr "Gaélico escocés"
+
+#: module_manager.py
+msgid "Ge'ez"
+msgstr "Ge'ez"
+
+#: module_manager.py
+msgid "Gothic"
+msgstr "Gótico"
+
+#: module_manager.py
+msgid "Ancient Greek"
+msgstr "Griego antiguo"
+
+#: module_manager.py
+msgid "Manx"
+msgstr "Manés"
+
+#: module_manager.py
+msgid "Ancient Hebrew"
+msgstr "Hebreo antiguo"
+
+#: module_manager.py
+msgid "Hindi"
+msgstr "Hindi"
+
+#: module_manager.py
+msgid "Haitian Creole"
+msgstr "Criollo haitiano"
+
+#: module_manager.py
+msgid "Armenian"
+msgstr "Armenio"
+
+#: module_manager.py
+msgid "Q'eqchi'"
+msgstr "Q'eqchi'"
+
+#: module_manager.py
+msgid "Kazakh"
+msgstr "Kazajo"
+
+#: module_manager.py
+msgid "Khmer"
+msgstr "Jemer"
+
+#: module_manager.py
+msgid "Kapingamarangi"
+msgstr "Kapingamarangi"
+
+#: module_manager.py
+msgid "S'gaw Karen"
+msgstr "Karen s'gaw"
+
+#: module_manager.py
+msgid "Kituba"
+msgstr "Kituba"
+
+#: module_manager.py
+msgid "Lingala"
+msgstr "Lingala"
+
+#: module_manager.py
+msgid "Lithuanian"
+msgstr "Lituano"
+
+#: module_manager.py
+msgid "Latvian"
+msgstr "Letón"
+
+#: module_manager.py
+msgid "Classical Chinese"
+msgstr "Chino clásico"
+
+#: module_manager.py
+msgid "Malagasy"
+msgstr "Malgache"
+
+#: module_manager.py
+msgid "Maori"
+msgstr "Maorí"
+
+#: module_manager.py
+msgid "Malayalam"
+msgstr "Malayalam"
+
+#: module_manager.py
+msgid "Mongolian"
+msgstr "Mongol"
+
+#: module_manager.py
+msgid "Burmese"
+msgstr "Birmano"
+
+#: module_manager.py
+msgid "Norwegian Bokmål"
+msgstr "Noruego bokmål"
+
+#: module_manager.py
+msgid "North Ndebele"
+msgstr "Ndebele del norte"
+
+#: module_manager.py
+msgid "Norwegian Nynorsk"
+msgstr "Noruego nynorsk"
+
+#: module_manager.py
+msgid "Pohnpeian"
+msgstr "Pohnpeiano"
+
+#: module_manager.py
+msgid "Potawatomi"
+msgstr "Potawatomi"
+
+#: module_manager.py
+msgid "Uma"
+msgstr "Uma"
+
+#: module_manager.py
+msgid "Dari"
+msgstr "Darí"
+
+#: module_manager.py
+msgid "Caló"
+msgstr "Caló"
+
+#: module_manager.py
+msgid "Slovenian"
+msgstr "Esloveno"
+
+#: module_manager.py
+msgid "Central Sama"
+msgstr "Sama central"
+
+#: module_manager.py
+msgid "Shona"
+msgstr "Shona"
+
+#: module_manager.py
+msgid "Somali"
+msgstr "Somalí"
+
+#: module_manager.py
+msgid "Albanian"
+msgstr "Albanés"
+
+#: module_manager.py
+msgid "Syriac"
+msgstr "Siríaco"
+
+#: module_manager.py
+msgid "Thai"
+msgstr "Tailandés"
+
+#: module_manager.py
+msgid "Klingon"
+msgstr "Klingon"
+
+#: module_manager.py
+msgid "Tok Pisin"
+msgstr "Tok pisin"
+
+#: module_manager.py
+msgid "Tausug"
+msgstr "Tausug"
+
+#: module_manager.py
+msgid "Uyghur"
+msgstr "Uigur"
+
+#: module_manager.py
+msgid "Urdu"
+msgstr "Urdu"
+
+#: module_manager.py
+msgid "West Flemish"
+msgstr "Flamenco occidental"
+
+#: module_manager.py
+msgid "Simplified Chinese"
+msgstr "Chino simplificado"
+
+#: module_manager.py
+msgid "Traditional Chinese"
+msgstr "Chino tradicional"
+
+#: module_manager.py
+msgid "No language"
+msgstr "Sin idioma"
+
+#: module_manager.py
+msgid "Unknown language"
+msgstr "Idioma desconocido"
+
+#: window.py
+msgid "Days marked read"
+msgstr "Días marcados"
+
+#: window.py
+msgid "Progress reset"
+msgstr "Avance reiniciado"
+
+#: annotations_window.py
+msgid "Export sermons…"
+msgstr "Exportar sermones…"
+
+#: annotations_window.py
+msgid "Export journal…"
+msgstr "Exportar el diario…"
+
+#: annotations_window.py
+msgid "Export annotations…"
+msgstr "Exportar anotaciones…"

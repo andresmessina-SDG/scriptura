@@ -269,11 +269,13 @@ class NavigationController:
         settings.put('recent_passages', cur[:10])
 
     def _build_recent_popover_content(self):
+        """Fill the Recent popover; returns its first passage's row, if any."""
+        first = None
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         outer.set_size_request(220, -1)
 
         header_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        header_box.set_margin_start(10)
+        header_box.set_margin_start(16)     # the rows' own left edge
         header_box.set_margin_end(6)
         header_box.set_margin_top(8)
         header_box.set_margin_bottom(6)
@@ -295,7 +297,8 @@ class NavigationController:
         entries = [(e[0], e[1]) for e in raw_entries
                    if isinstance(e, list) and len(e) >= 2
                    and e[0] in valid_books
-                   and type(e[1]) is int and e[1] >= 1]
+                   and type(e[1]) is int and e[1] >= 1
+                   and (e[0], e[1]) != self._current_loc]
 
         if not entries:
             empty = Gtk.Label(
@@ -318,12 +321,13 @@ class NavigationController:
                 row = Gtk.ListBoxRow()
                 row._passage = (book, ch)
                 lbl = Gtk.Label(label=f'{book_label(book)} {ch}', xalign=0)
-                lbl.set_margin_start(12)
+                lbl.set_margin_start(2)
                 lbl.set_margin_end(12)
                 lbl.set_margin_top(6)
                 lbl.set_margin_bottom(6)
                 row.set_child(lbl)
                 listbox.append(row)
+            first = listbox.get_row_at_index(0)
             listbox.connect('row-activated', self._on_recent_row_activated)
             scroll.set_child(listbox)
             outer.append(scroll)
@@ -332,12 +336,16 @@ class NavigationController:
         self._recent_pop.set_child(outer)
         if old is not None:
             release_tree(old)       # rebuilt on every open
+        return first
 
     def _on_back_history(self, gesture, *_args):
         # Right-click / long-press on the back arrow opens recent passages.
         # Claim the sequence so a long-press doesn't also fire back navigation.
         gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        first = self._build_recent_popover_content()
         self._recent_pop.popup()
+        if first is not None:
+            first.grab_focus()      # not Clear, which comes first in the box
 
     def _on_recent_row_activated(self, _lb, row):
         if not hasattr(row, '_passage'):

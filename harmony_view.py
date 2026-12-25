@@ -395,6 +395,7 @@ class HarmonyPage:
     def _on_outline_open(self, _pop):
         btn = self._rows.get(self._sel or '')
         if btn is not None:
+            btn.grab_focus()        # so Down goes on from here, not from 1
             self._schedule_keep(btn)
 
     def show_section(self, sid: str):

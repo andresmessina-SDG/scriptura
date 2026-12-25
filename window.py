@@ -18,6 +18,8 @@ import sword_bridge
 import word_morphology
 import settings
 import updates
+from menu_rows import (fill_on_open, menu_page, menu_popover, menu_row,
+                       menu_separator, menu_title, set_checked, short_title)
 import mpris
 import tasks
 import motion
@@ -500,8 +502,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._recent_pop.set_has_arrow(True)
         self._recent_pop.set_position(Gtk.PositionType.BOTTOM)
         self._recent_pop.set_parent(self._back_btn)
-        self._recent_pop.connect(
-            'show', lambda _p: self._build_recent_popover_content())
         self._back_btn.set_tooltip_text(
             _('Go back (Alt+[) · right-click or hold for recent passages'))
 
@@ -631,11 +631,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._overflow_btn.add_css_class('header-action')
         self._overflow_btn.set_tooltip_text(_('More'))
         set_accessible_label(self._overflow_btn, _('More actions'))
-        self._overflow_pop = Gtk.Popover()
-        self._overflow_btn.set_popover(self._overflow_pop)
-        self._overflow_pop.connect(
-            'show', lambda _p: self._overflow_pop.set_child(
-                self._build_overflow_content()))
+        self._overflow_pop = menu_popover()
+        fill_on_open(self._overflow_btn, self._overflow_pop,
+                     self._build_overflow_content)
         self._overflow_btn.set_visible(False)
         header.pack_end(self._overflow_btn)
 
@@ -1026,7 +1024,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._crossref_panel = CrossRefPanel(
             on_ref_clicked=self._on_crossref_clicked,
             on_close=self._hide_crossref,
-            on_ref_right_clicked=self._on_crossref_right_clicked,
+            on_ref_menu=self._show_crossref_menu,
         )
         self._crossref_revealer = Gtk.Revealer()
         self._crossref_revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_UP)
@@ -1585,9 +1583,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _build_ref_popover_content(self):
         self._nav._build_ref_popover_content()
 
-    def _build_recent_popover_content(self):
-        self._nav._build_recent_popover_content()
-
     def _on_back_history(self, gesture, *args):
         self._nav._on_back_history(gesture, *args)
 
@@ -1814,8 +1809,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # (title + flat list, no separator rule).
         header = Gtk.Label(label=_('Bookmarks'), xalign=0)
         header.add_css_class('heading')
-        header.set_margin_start(12)
-        header.set_margin_end(12)
+        # 16, and 6 and 2 below: the heading, the Add row's mark and the
+        # places start at one x, which is where a menu's rows start theirs.
+        header.set_margin_start(16)
+        header.set_margin_end(16)
         header.set_margin_top(8)
         header.set_margin_bottom(6)
         box.append(header)
@@ -1829,6 +1826,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         add_btn = Gtk.Button(child=add_content)
         add_btn.add_css_class('flat')
         add_btn.add_css_class('bookmark-add')
+        add_btn.set_margin_start(6)
+        add_btn.set_margin_end(6)
         add_btn.connect('clicked', self._add_bookmark, book, chapter, popover)
         box.append(add_btn)
 
@@ -1852,7 +1851,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 disp = book_label(bm['book']) + f" {bm['chapter']}" + (
                     f":{bm['verse']}" if bm.get('verse') else '')
                 lbl = Gtk.Label(label=disp, xalign=0, hexpand=True)
-                lbl.set_margin_start(12)
+                lbl.set_margin_start(2)
                 lbl.set_margin_top(6)
                 lbl.set_margin_bottom(6)
                 rb.append(lbl)
@@ -3127,97 +3126,74 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         """Popover body for the header overflow ⋯ menu: the secondary controls
         that don't fit a narrow header, as flat rows that delegate to the same
         handlers and then dismiss."""
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        box.add_css_class('overflow-menu')
+        box = menu_page()
 
-        def row(leading, label, handler, sensitive=True):
-            btn = Gtk.Button()
-            btn.add_css_class('flat')
+        def row(mark, label, handler, sensitive=True, checked=None,
+                radio=False):
+            btn = menu_row(mark, label, checked=checked, radio=radio)
             btn.set_sensitive(sensitive)
-            inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            inner.append(leading)
-            lbl = Gtk.Label(label=label, xalign=0, hexpand=True)
-            inner.append(lbl)
-            btn.set_child(inner)
 
             def on_click(_b, h=handler):
                 self._overflow_pop.popdown()
                 h()
             btn.connect('clicked', on_click)
             box.append(btn)
-            return btn
+
+        def icon(name):
+            return Gtk.Image.new_from_icon_name(name)
+
+        def glyph(markup):
+            lbl = Gtk.Label()
+            lbl.set_markup(markup)
+            return lbl
+
+        def toggle(mark, label, button):
+            row(mark, label, lambda: button.set_active(not button.get_active()),
+                sensitive=button.get_sensitive(), checked=button.get_active())
 
         # Ultra-narrow: nav + search fold in here too (they stay in the header
         # at the wider narrow band).
         if self._ultra_narrow:
-            row(Gtk.Image.new_from_icon_name('scriptura-go-previous-symbolic'),
+            row(icon('scriptura-go-previous-symbolic'),
                 _('Go back'), lambda: self._on_nav_back(None),
                 sensitive=bool(self._nav_back))
-            row(Gtk.Image.new_from_icon_name('scriptura-go-next-symbolic'),
+            row(icon('scriptura-go-next-symbolic'),
                 _('Go forward'), lambda: self._on_nav_fwd(None),
                 sensitive=bool(self._nav_fwd))
-            row(Gtk.Image.new_from_icon_name('scriptura-system-search-symbolic'),
+            row(icon('scriptura-system-search-symbolic'),
                 _('Search'), lambda: self._on_search_clicked(None))
+            box.append(menu_separator())
 
-        # Lexicon — leading glyph mirrors the header toggle (אΩ); a check marks
-        # it when the lexicon is currently on.
-        lex_glyph = Gtk.Label()
-        lex_glyph.set_markup(
-            '<span size="large">‎א</span><span size="small">Ω</span>')
-        lex_row = row(lex_glyph, _('Greek / Hebrew lexicon'),
-                      lambda: self.lex_toggle.set_active(
-                          not self.lex_toggle.get_active()))
-        if self.lex_toggle.get_active():
-            lex_row.get_child().append(
-                Gtk.Image.new_from_icon_name('scriptura-object-select-symbolic'))
+        # The reading tools, each under its header toggle's own mark.
+        toggle(glyph('<span size="large">‎א</span><span size="small">Ω</span>'),
+               _('Greek / Hebrew lexicon'), self.lex_toggle)
+        toggle(glyph('<span size="large"><i>f</i></span>'
+                     '<span size="small">*</span>'),
+               _('Footnotes'), self.fnote_toggle)
+        toggle(glyph('<span size="large">※</span>'),
+               _('Cross-references'), self.xref_toggle)
+        arcade = Gtk.DrawingArea(content_width=15, content_height=18)
+        arcade.set_valign(Gtk.Align.CENTER)
+        arcade.set_draw_func(_draw_harmony_glyph)
+        toggle(arcade, _('Gospel parallels'), self.harmony_toggle)
+        box.append(menu_separator())
 
-        fn_glyph = Gtk.Label()
-        # Same italic-f + asterisk as the header toggle, a step smaller to
-        # sit in the overflow row (mirrors the lex row's smaller אΩ).
-        fn_glyph.set_markup('<span size="large"><i>f</i></span>'
-                            '<span size="small">*</span>')
-        fn_row = row(fn_glyph, _('Footnotes'),
-                     lambda: self.fnote_toggle.set_active(
-                         not self.fnote_toggle.get_active()),
-                     sensitive=self.fnote_toggle.get_sensitive())
-        if self.fnote_toggle.get_active():
-            fn_row.get_child().append(
-                Gtk.Image.new_from_icon_name('scriptura-object-select-symbolic'))
-
-        xr_glyph = Gtk.Label()
-        xr_glyph.set_markup('<span size="large">※</span>')
-        xr_row = row(xr_glyph, _('Cross-references'),
-                     lambda: self.xref_toggle.set_active(
-                         not self.xref_toggle.get_active()))
-        if self.xref_toggle.get_active():
-            xr_row.get_child().append(
-                Gtk.Image.new_from_icon_name('scriptura-object-select-symbolic'))
-
-        hm_glyph = Gtk.DrawingArea(content_width=15, content_height=18)
-        hm_glyph.set_valign(Gtk.Align.CENTER)
-        hm_glyph.set_draw_func(_draw_harmony_glyph)
-        hm_row = row(hm_glyph, _('Gospel parallels'),
-                     lambda: self.harmony_toggle.set_active(
-                         not self.harmony_toggle.get_active()))
-        if self.harmony_toggle.get_active():
-            hm_row.get_child().append(
-                Gtk.Image.new_from_icon_name('scriptura-object-select-symbolic'))
-
-        row(Gtk.Image.new_from_icon_name('scriptura-user-bookmarks-symbolic'),
+        row(icon('scriptura-user-bookmarks-symbolic'),
             _('Bookmarks'), lambda: self._show_bookmarks(self._overflow_btn))
 
         if self._btn_split.get_active():
-            row(Gtk.Image.new_from_icon_name(
-                    'scriptura-object-flip-horizontal-symbolic'),
+            row(icon('scriptura-object-flip-horizontal-symbolic'),
                 _('Swap pane modules'), lambda: self._on_swap_clicked(None))
 
         # Ultra-narrow: the 1/2 pane switcher folds in here too (it's hidden
         # from the header at this width).
         if self._ultra_narrow and self._btn_split.get_active():
-            row(Gtk.Label(label='1'), _('Show pane 1'),
-                lambda: self._select_narrow_pane(1))
-            row(Gtk.Label(label='2'), _('Show pane 2'),
-                lambda: self._select_narrow_pane(2))
+            row(glyph('1'), _('Show pane 1'),
+                lambda: self._select_narrow_pane(1),
+                checked=self._narrow_pane == 1, radio=True)
+            row(glyph('2'), _('Show pane 2'),
+                lambda: self._select_narrow_pane(2),
+                checked=self._narrow_pane == 2, radio=True)
         return box
 
     def _on_swap_clicked(self, _btn):
@@ -3394,48 +3370,34 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             return
         target.force_navigate(book, chapter, verse)
 
-    def _on_crossref_right_clicked(self, book, chapter, verse, widget):
+    def _show_crossref_menu(self, book, chapter, verse, widget):
         if book not in BOOKS:
             return
-        popover = Gtk.Popover()
+        popover = menu_popover()
         popover.set_parent(widget)
         free_when_closed(popover)
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        box.set_margin_start(8)
-        box.set_margin_end(8)
-        box.set_margin_top(8)
-        box.set_margin_bottom(8)
+        box = menu_page()
+        box.append(menu_title(f'{book_label(book)} {chapter}:{verse}'))
 
-        ref_lbl = Gtk.Label(label=f'{book_label(book)} {chapter}:{verse}', xalign=0)
-        ref_lbl.add_css_class('dim-label')
-        ref_lbl.add_css_class('caption')
-        ref_lbl.set_margin_bottom(4)
-        box.append(ref_lbl)
-        box.append(Gtk.Separator())
+        def add(mark, label, act, refused=None):
+            row = menu_row(mark, label)
+            if refused:
+                row.set_sensitive(False)
+                row.set_tooltip_text(refused)
+            row.connect('clicked', lambda _b: (popover.popdown(), act()))
+            box.append(row)
 
-        btn1 = Gtk.Button(label=_('Open in Pane 1'))
-        btn1.add_css_class('flat')
-        if not self.pane1._is_verse_navigable():
-            btn1.set_sensitive(False)
-            btn1.set_tooltip_text(_('Pane 1 is not showing a Bible or commentary'))
-        else:
-            btn1.connect('clicked', lambda _: (popover.popdown(),
-                                               self.pane1.force_navigate(book, chapter, verse)))
-        box.append(btn1)
-
-        btn2 = Gtk.Button(label=_('Open in Pane 2'))
-        btn2.add_css_class('flat')
-        if not self.pane2.get_visible():
-            btn2.set_sensitive(False)
-            btn2.set_tooltip_text(_('Switch to split view to use Pane 2'))
-        elif not self.pane2._is_verse_navigable():
-            btn2.set_sensitive(False)
-            btn2.set_tooltip_text(_('Pane 2 is not showing a Bible or commentary'))
-        else:
-            btn2.connect('clicked', lambda _: (popover.popdown(),
-                                               self.pane2.force_navigate(book, chapter, verse)))
-        box.append(btn2)
+        add(Gtk.Label(label='1'), _('Open in pane 1'),
+            lambda: self.pane1.force_navigate(book, chapter, verse),
+            None if self.pane1._is_verse_navigable()
+            else _('Pane 1 is not showing a Bible or commentary'))
+        add(Gtk.Label(label='2'), _('Open in pane 2'),
+            lambda: self.pane2.force_navigate(book, chapter, verse),
+            _('Switch to split view to use pane 2')
+            if not self.pane2.get_visible()
+            else None if self.pane2._is_verse_navigable()
+            else _('Pane 2 is not showing a Bible or commentary'))
 
         # Into the sermon being written, when there is one. A cross-reference
         # is the commonest thing to want in a manuscript and the slowest to
@@ -3444,14 +3406,12 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         import sermons
         target = sermons.most_recent()
         if target is not None:
-            title = target['title'] or _('Untitled sermon')
-            add = Gtk.Button(label=_('Add to “{title}”').format(title=title))
-            add.add_css_class('flat')
-            add.connect('clicked', lambda _b: (
-                popover.popdown(),
-                self._collect_reference(target['id'], book, chapter, verse)))
-            box.append(Gtk.Separator())
-            box.append(add)
+            box.append(menu_separator())
+            add(Gtk.Image.new_from_icon_name('scriptura-sermons-symbolic'),
+                _('Add to “{title}”').format(
+                    title=short_title(target['title']) or _('Untitled sermon')),
+                lambda: self._collect_reference(target['id'], book, chapter,
+                                                verse))
 
         popover.set_child(box)
         popover.popup()
@@ -4223,7 +4183,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._menu_stack.add_named(self._menu_scroll, 'menu')
         self._appear_scroll = _scroller(self._build_appearance_page())
         self._menu_stack.add_named(self._appear_scroll, 'appearance')
-        panel.append(self._menu_stack)
+        # Its own messages: a narrow window is all menu, and one over the
+        # reading would sit behind it.
+        self._menu_toasts = Adw.ToastOverlay(child=self._menu_stack)
+        panel.append(self._menu_toasts)
 
         panel.append(self._build_menu_footer())
         return panel
@@ -4383,27 +4346,17 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._plan_menu_btn.set_halign(Gtk.Align.END)
         self._plan_menu_btn.set_tooltip_text(_('Reading plan options'))
         set_accessible_label(self._plan_menu_btn, _('Reading plan options'))
-        self._plan_menu_pop = Gtk.Popover()
-        _reset_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        _reset_box.set_margin_start(4)
-        _reset_box.set_margin_end(4)
-        _reset_box.set_margin_top(4)
-        _reset_box.set_margin_bottom(4)
+        self._plan_menu_pop = menu_popover()
+        _reset_box = menu_page()
         # Offered only once the schedule has run out with days unread.
-        self._plan_restart_btn = Gtk.Button(label=_('Begin again from today'))
-        self._plan_restart_btn.add_css_class('flat')
-        self._plan_restart_btn.get_child().set_xalign(0)
+        self._plan_restart_btn = menu_row(None, _('Begin again from today'))
         self._plan_restart_btn.connect('clicked', self._on_plan_begin_again)
         _reset_box.append(self._plan_restart_btn)
-        self._plan_catchup_btn = Gtk.Button(label=_('Catch up to today'))
-        self._plan_catchup_btn.add_css_class('flat')
-        self._plan_catchup_btn.get_child().set_xalign(0)
+        self._plan_catchup_btn = menu_row(None, _('Catch up to today'))
         self._plan_catchup_btn.connect('clicked', self._on_plan_catch_up)
         _reset_box.append(self._plan_catchup_btn)
-        _reset_box.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
-        self._plan_reset_btn = Gtk.Button(label=_('Reset progress'))
-        self._plan_reset_btn.add_css_class('flat')
-        self._plan_reset_btn.get_child().set_xalign(0)
+        _reset_box.append(menu_separator())
+        self._plan_reset_btn = menu_row(None, _('Reset progress'))
         self._plan_reset_btn.connect('clicked', self._on_plan_reset)
         _reset_box.append(self._plan_reset_btn)
         self._plan_menu_pop.set_child(_reset_box)
@@ -4543,17 +4496,16 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # be, three glyphs a reader had to hover to decode.
         self._menu_footer_labels: list[Any] = []
 
-        def _labelled(icon, text, track=False):
+        def _labelled(icon, text):
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             box.append(Gtk.Image.new_from_icon_name(icon))
             lbl = Gtk.Label(label=text)
-            if track:
-                self._menu_footer_labels.append(lbl)
+            self._menu_footer_labels.append(lbl)
             box.append(lbl)
             return box
 
         prefs_btn = Gtk.Button(child=_labelled(
-            'scriptura-emblem-system-symbolic', _('Preferences'), track=True))
+            'scriptura-emblem-system-symbolic', _('Preferences')))
         prefs_btn.add_css_class('flat')
         prefs_btn.add_css_class('menu-utility-action')
         prefs_btn.set_tooltip_text(_('Preferences (Ctrl+,)'))
@@ -4562,11 +4514,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
         # Help folds the three reference doors into one short list.
         help_btn = Gtk.MenuButton(child=_labelled(
-            'scriptura-help-browser-symbolic', _('Help'), track=True))
+            'scriptura-help-browser-symbolic', _('Help')))
         help_btn.add_css_class('flat')
         help_btn.add_css_class('menu-utility-action')
-        help_pop = Gtk.Popover()
-        help_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        help_pop = menu_popover()
+        help_list = menu_page()
         # Each item keeps the icon it had as a bare footer button, so the
         # welcome window's Tips line still shows the mark a reader will find.
         for icon, label, handler in (
@@ -4576,8 +4528,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                  self._on_hotkeys_clicked),
                 ('scriptura-help-about-symbolic', _('About Scriptura'),
                  self._on_about_clicked)):
-            item = Gtk.Button(child=_labelled(icon, label))
-            item.add_css_class('flat')
+            item = menu_row(icon, label)
 
             def _go(_b, h=handler):
                 help_pop.popdown()
@@ -4791,27 +4742,24 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             passages=reading_plans.format_passages(self._plan_days[idx]))
 
     def _on_plan_dot_clicked(self, cell, idx):
-        pop = Gtk.Popover()
+        pop = menu_popover()
         pop.set_parent(cell)
         pop.set_has_arrow(True)
         free_when_closed(pop)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        box.set_margin_start(8)
-        box.set_margin_end(8)
-        box.set_margin_top(8)
-        box.set_margin_bottom(8)
-        eyebrow = Gtk.Label(label=_('Day {n}').format(n=idx + 1), xalign=0)
-        eyebrow.add_css_class('caption')
-        eyebrow.add_css_class('dim-label')
-        box.append(eyebrow)
+        box = menu_page()
+        box.append(menu_title(_('Day {n}').format(n=idx + 1)))
         # One tappable row per passage — opens it and closes the menu.
         self._append_plan_passages(box, pop, idx)
-        done_chk = Gtk.CheckButton(label=_('Mark done'))
-        done_chk.set_margin_top(4)
-        done_chk.set_active(idx in self._plan_completed)
-        done_chk.connect(
-            'toggled', lambda b, i=idx: self._set_plan_day_done(i, b.get_active()))
-        box.append(done_chk)
+        box.append(menu_separator())
+        done = menu_row(None, _('Mark done'),
+                        checked=idx in self._plan_completed)
+
+        def on_done(_b):
+            now = idx not in self._plan_completed
+            self._set_plan_day_done(idx, now)
+            set_checked(done, now)
+        done.connect('clicked', on_done)
+        box.append(done)
         pop.set_child(box)
         pop.popup()
 
@@ -4849,15 +4797,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             return
         # Multi-passage day, or one with a door to the harmony: let the
         # user pick which to open.
-        pop = Gtk.Popover()
+        pop = menu_popover()
         pop.set_parent(anchor)
         pop.set_has_arrow(True)
         free_when_closed(pop)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        box.set_margin_start(6)
-        box.set_margin_end(6)
-        box.set_margin_top(6)
-        box.set_margin_bottom(6)
+        box = menu_page()
         self._append_plan_passages(box, pop, idx)
         pop.set_child(box)
         pop.popup()
@@ -4866,20 +4810,14 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         """A plan day's rows: one per passage, then, for a day built from the
         harmony, one opening its sections on the harmony page beside."""
         for i, p in enumerate(reading_plans.passages(self._plan_days[idx])):
-            btn = Gtk.Button(label=reading_plans.passage_text(p, book_label(p[0])))
-            btn.add_css_class('flat')
-            btn.set_halign(Gtk.Align.FILL)
-            btn.get_child().set_xalign(0)
+            btn = menu_row(None, reading_plans.passage_text(p, book_label(p[0])))
             btn.connect('clicked', self._on_plan_passage_clicked, pop, idx, i)
             box.append(btn)
         sections = reading_plans.day_sections(self._plan_id, idx)
         if sections:
             span = (sections[0] if len(sections) == 1
                     else f'{sections[0]}–{sections[-1]}')
-            btn = Gtk.Button(label=_('The Harmony, § {n}').format(n=span))
-            btn.add_css_class('flat')
-            btn.set_halign(Gtk.Align.FILL)
-            btn.get_child().set_xalign(0)
+            btn = menu_row(None, _('The Harmony, § {n}').format(n=span))
             btn.connect('clicked', self._on_plan_harmony_clicked, pop, sections[0])
             box.append(btn)
 
@@ -4907,6 +4845,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         last = min(self._plan_today_idx, self._plan_total - 1)
         if last < 0:
             return
+        saved = reading_plans.progress(self._plan_id)
         self._plan_completed = reading_plans.mark_done_through(self._plan_id, last)
         for idx, cell in self._plan_cells.items():
             self._style_plan_cell(cell, idx)
@@ -4914,6 +4853,19 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._plan_today_check.set_active(self._plan_anchor in self._plan_completed)
         self._plan_today_check.handler_unblock(self._plan_today_check_handler)
         self._update_plan_progress()
+        if self._plan_completed != set(saved[1]):
+            self._offer_plan_undo(_('Days marked read'),
+                                  self._plan_id, saved)
+
+    def _offer_plan_undo(self, message, plan_id, saved):
+        """Say what one click did to a plan's days, with a way back."""
+        def undo(_t):
+            reading_plans.restore_progress(plan_id, saved)
+            self._refresh_plan_ui()
+        t = Adw.Toast.new(message)
+        t.set_button_label(_('Undo'))
+        t.connect('button-clicked', undo)
+        self._menu_toasts.add_toast(t)
 
     def _on_plan_begin_again(self, _btn):
         self._plan_menu_pop.popdown()
@@ -4923,8 +4875,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _on_plan_reset(self, _btn):
         self._plan_menu_pop.popdown()
         sel_id = self._plan_ids[self._plan_drop.get_selected()]
+        saved = reading_plans.progress(sel_id)
         reading_plans.reset_progress(sel_id)
         self._refresh_plan_ui()
+        self._offer_plan_undo(_('Progress reset'), sel_id, saved)
 
     def _on_plan_passage_clicked(self, _btn, pop, day, index):
         pop.popdown()

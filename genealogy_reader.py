@@ -32,6 +32,7 @@ import a11y                              # noqa: E402
 import genealogy_bridge as gb            # noqa: E402
 import genealogy_layout as gl            # noqa: E402
 import gtk_utils                         # noqa: E402
+from menu_rows import menu_page, menu_popover  # noqa: E402
 import motion                            # noqa: E402
 import styles                            # noqa: E402
 from genealogy_svg import PALETTE        # noqa: E402
@@ -579,7 +580,7 @@ class GenealogyReader:
         self._pages: list[str] = []
         self._titles: list[str] = []
         self._scrolls: list[Gtk.ScrolledWindow] = []
-        self._toc_rows: list[Gtk.Widget] = []
+        self._toc_rows: list[Gtk.Button] = []
         self._at = 0
         self._font_pt = 0
         self._prose_pt = 0.0
@@ -726,11 +727,7 @@ class GenealogyReader:
 
         The title page does not list itself, and the numbering counts it —
         page 2 is the second page of the book, not the second chart."""
-        menu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        menu.set_margin_top(6)
-        menu.set_margin_bottom(6)
-        menu.set_margin_start(6)
-        menu.set_margin_end(6)
+        menu = menu_page()
         self._toc_rows = []
         for i, cid in enumerate(self._pages):
             if not cid:
@@ -738,13 +735,11 @@ class GenealogyReader:
             c = gb.chart(cid)
             row = Gtk.Button()
             row.add_css_class('flat')
-            row.add_css_class('gen-toc')
-            row.set_halign(Gtk.Align.FILL)
+            row.add_css_class('menu-row')
             line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
             names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
             names.set_hexpand(True)
             t = Gtk.Label(label=self._titles[i], xalign=0)
-            t.add_css_class('gen-toc-title')
             names.append(t)
             if c is not None and c['passage']:
                 sub = Gtk.Label(label=_(c['passage']), xalign=0)
@@ -756,12 +751,20 @@ class GenealogyReader:
             n.set_valign(Gtk.Align.CENTER)
             line.append(n)
             row.set_child(line)
+            a11y.set_role(row, Gtk.AccessibleRole.MENU_ITEM_RADIO)
             row.connect('clicked', lambda _b, k=i: self._pick(k))
             menu.append(row)
             self._toc_rows.append(row)
-        pop = Gtk.Popover()
+        pop = menu_popover()
         pop.set_child(menu)
+        pop.connect('show', self._focus_page_row)
         return pop
+
+    def _focus_page_row(self, _pop) -> None:
+        """Start the keyboard on the page being read; the title page has no
+        row, and leaves it on the first."""
+        if self._at:
+            self._toc_rows[self._at - 1].grab_focus()
 
     @staticmethod
     def _is_companion(cid: str, doc) -> bool:
@@ -943,6 +946,8 @@ class GenealogyReader:
                 row.add_css_class('gen-toc-current')
             else:
                 row.remove_css_class('gen-toc-current')
+            # CHECKED is a tristate: GTK reads it as an int, not a bool.
+            row.update_state([Gtk.AccessibleState.CHECKED], [int(i == index)])
 
     def open_chart(self, cid: str) -> None:
         """Turn to the page that draws this chart, at its top.

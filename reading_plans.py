@@ -359,6 +359,24 @@ def reset_progress(plan_id: str) -> None:
     _save(d)
 
 
+def progress(plan_id: str) -> tuple[str | None, list[int]]:
+    """A plan's start date and completed days, for `restore_progress`."""
+    d = _load()
+    return (d.get('start_dates', {}).get(plan_id),
+            list(d.get('completed', {}).get(plan_id, [])))
+
+
+def restore_progress(plan_id: str,
+                     saved: tuple[str | None, list[int]]) -> None:
+    """Put a plan back as `progress` found it."""
+    start, completed = saved
+    d = _load()
+    if start is not None:
+        d.setdefault('start_dates', {})[plan_id] = start
+    d.setdefault('completed', {})[plan_id] = completed
+    _save(d)
+
+
 def get_completed(plan_id: str) -> set[int]:
     return set(_load().get('completed', {}).get(plan_id, []))
 

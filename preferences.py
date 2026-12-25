@@ -16,6 +16,7 @@ import backup
 import night_light
 import settings
 from a11y import set_accessible_label
+from gtk_utils import show_whole_names
 from i18n import _, ngettext
 
 
@@ -70,6 +71,7 @@ def _general_page(win, dialog):
                 _('Orthodox (New Calendar)'), _('Orthodox (Old Calendar)')]
     church = Adw.ComboRow(title=_('Tradition'),
                           model=Gtk.StringList.new(editions))
+    show_whole_names(church)
     cur = settings.get('church_calendar')
     church.set_selected(values.index(cur) if cur in values else 0)
     church.connect('notify::selected',

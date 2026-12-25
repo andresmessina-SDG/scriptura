@@ -11,6 +11,7 @@ never dead-end a search.
 """
 import logging
 import math
+from collections import defaultdict
 from datetime import datetime
 from typing import Any
 import gi
@@ -37,7 +38,7 @@ import updates
 from module_details import ModuleDetails, split_byline
 from family_card import (FamilyCard, paint_track, place_sentences,
                          redraw_on_contrast)
-from i18n import _, ngettext, N_
+from i18n import _, ngettext, N_, alphabetical
 
 _log = logging.getLogger('scriptura.modules')
 
@@ -179,6 +180,33 @@ _LANG_NAMES = {
     'uk': N_('Ukrainian'), 'bg': N_('Bulgarian'), 'hr': N_('Croatian'), 'sr': N_('Serbian'),
     'af': N_('Afrikaans'), 'fa': N_('Persian'), 'tr': N_('Turkish'), 'vi': N_('Vietnamese'),
     'id': N_('Indonesian'), 'sw': N_('Swahili'), 'tl': N_('Tagalog'),
+    # The rest of what the SWORD catalogue offers. `mlf` and `kpl` are named
+    # for the modules that carry them, a Malayalam Bible and a Kapingamarangi
+    # New Testament, and not for what ISO 639 gives those two codes to.
+    'az': N_('Azerbaijani'), 'azb': N_('South Azerbaijani'),
+    'be': N_('Belarusian'), 'bea': N_('Beaver'), 'br': N_('Breton'),
+    'ceb': N_('Cebuano'), 'chr': N_('Cherokee'), 'cop': N_('Coptic'),
+    'cop-sa': N_('Sahidic Coptic'), 'cu': N_('Church Slavonic'),
+    'cy': N_('Welsh'), 'enm': N_('Middle English'), 'eo': N_('Esperanto'),
+    'et': N_('Estonian'), 'eu': N_('Basque'), 'ga': N_('Irish'),
+    'gd': N_('Scottish Gaelic'), 'gez': N_("Ge'ez"), 'got': N_('Gothic'),
+    'grc': N_('Ancient Greek'), 'gv': N_('Manx'), 'hbo': N_('Ancient Hebrew'),
+    'hi': N_('Hindi'), 'ht': N_('Haitian Creole'), 'hy': N_('Armenian'),
+    'kek': N_("Q'eqchi'"), 'kk': N_('Kazakh'), 'km': N_('Khmer'),
+    'kpl': N_('Kapingamarangi'), 'ksw': N_("S'gaw Karen"), 'ktu': N_('Kituba'),
+    'ln': N_('Lingala'), 'lt': N_('Lithuanian'), 'lv': N_('Latvian'),
+    'lzh': N_('Classical Chinese'), 'mg': N_('Malagasy'), 'mi': N_('Maori'),
+    'mlf': N_('Malayalam'), 'mn': N_('Mongolian'), 'my': N_('Burmese'),
+    'nb': N_('Norwegian Bokmål'), 'nd': N_('North Ndebele'),
+    'nn': N_('Norwegian Nynorsk'), 'pon': N_('Pohnpeian'),
+    'pot': N_('Potawatomi'), 'ppk': N_('Uma'), 'prs': N_('Dari'),
+    'rmq': N_('Caló'), 'sl': N_('Slovenian'), 'sml': N_('Central Sama'),
+    'sn': N_('Shona'), 'so': N_('Somali'), 'sq': N_('Albanian'),
+    'syr': N_('Syriac'), 'th': N_('Thai'), 'tlh': N_('Klingon'),
+    'tpi': N_('Tok Pisin'), 'tsg': N_('Tausug'), 'ug': N_('Uyghur'),
+    'ur': N_('Urdu'), 'vls': N_('West Flemish'),
+    'zh-hans': N_('Simplified Chinese'), 'zh-hant': N_('Traditional Chinese'),
+    'zxx': N_('No language'), 'und': N_('Unknown language'),
 }
 
 def _norm_lang(code):
@@ -188,10 +216,11 @@ def _norm_lang(code):
     return content.normalise_language(code)
 
 
-def _lang_label(code):
+def _lang_label(code, others=None):
+    """'Welsh (cy)'. `others` names, by code, languages outside our table."""
     raw = _LANG_NAMES.get(code.lower(), '')
     # Guard the empty case: _('') returns the .po metadata header, not ''.
-    name = _(raw) if raw else ''
+    name = _(raw) if raw else (others or {}).get(code, '')
     return f'{name} ({code})' if name else code
 
 
@@ -424,6 +453,7 @@ class ModuleManagerWindow(Adw.Window):
         self._index_sig = None      # (id(_all_modules), id(_eb_catalog))
         self._sword_by_tab = {}     # (tab_id, installed) -> precomputed tuples
         self._eb_downloadable = []  # precomputed downloadable eBible tuples
+        self._eb_lang_names = {}    # language code -> eBible's English name
         self._eb_installed_ids = set()
         self._catalog_ts = None
         self._check_job: Any = None  # the check this window started itself
@@ -863,6 +893,7 @@ class ModuleManagerWindow(Adw.Window):
         self._sword_by_tab = sword_by_tab
 
         eb_down = []
+        names = defaultdict(set)
         for entry in self._eb_catalog:
             if entry.get('downloadable', '').strip() != 'True':
                 continue
@@ -875,7 +906,15 @@ class ModuleManagerWindow(Adw.Window):
             eb_down.append((
                 tid, title, title.lower(), lang_code, _norm_lang(lang_code),
                 lang_name, lang_name.lower(), tid.lower(), entry))
+            english = entry.get('languageNameInEnglish', '').strip()
+            if english:
+                names[_norm_lang(lang_code)].add(english)
         self._eb_downloadable = eb_down
+        # One code can carry several spellings, a few of them not English:
+        # the shortest in Latin letters is the plain name.
+        self._eb_lang_names = {
+            code: min(found, key=lambda n: (not n.isascii(), len(n), n))
+            for code, found in names.items()}
         self._index_sig = (id(self._all_modules), id(self._eb_catalog))
 
     def _ensure_index(self):
@@ -1155,6 +1194,9 @@ class ModuleManagerWindow(Adw.Window):
                 out.append(m)
         return out
 
+    def _lang_text(self, code):
+        return _lang_label(code, self._eb_lang_names)
+
     def _rebuild_lang_options(self, t):
         self._ensure_index()
         tab_id = t['spec']['id']
@@ -1163,11 +1205,18 @@ class ModuleManagerWindow(Adw.Window):
         if t['spec']['ebible']:
             langs |= {norm for _tid, _ti, _til, _lc, norm, _ln, _lnl, _tl, _e
                       in self._eb_downloadable if norm}
-        codes = sorted(langs, key=lambda c: _lang_label(c))
+        # eBible names most of its languages in English only, and a Russian
+        # reader's own names would all sort below those thousand.
+        ui = _ui_lang()
+        latin = _lang_label(ui)[0].isascii()
+
+        def order(code):
+            text = self._lang_text(code)
+            return (text[0].isascii() and not latin, alphabetical(text))
+        codes = sorted(langs, key=order)
         # The UI language is the one privileged row, pinned right under
         # "All languages"; the rest stay alphabetical and reachable by the
         # type-to-filter above the list.
-        ui = _ui_lang()
         if ui in codes:
             codes.remove(ui)
             codes.insert(0, ui)
@@ -1196,7 +1245,7 @@ class ModuleManagerWindow(Adw.Window):
         t['lang_rows'] = []
         sel_row = None
         for code in t['lang_codes']:
-            text = _('All languages') if not code else _lang_label(code)
+            text = _('All languages') if not code else self._lang_text(code)
             lbl = Gtk.Label(label=text, xalign=0, hexpand=True)
             # Ellipsize long entries so one outlier can't force the whole
             # popover wide; full text on hover.
@@ -1297,7 +1346,7 @@ class ModuleManagerWindow(Adw.Window):
 
     def _sync_chip(self, t):
         active = bool(t['lang_sel'])
-        t['chip'].set_label(_lang_label(t['lang_sel']) if active
+        t['chip'].set_label(self._lang_text(t['lang_sel']) if active
                             else _('All languages'))
         t['chip_clear'].set_visible(active)
         if active:

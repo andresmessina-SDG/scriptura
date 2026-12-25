@@ -34,6 +34,8 @@ from gi.repository import Gtk, Adw, GLib, Gio, Gdk, Graphene
 import archaeology_bridge
 import motion
 from i18n import _, ngettext, N_
+from menu_rows import (menu_page, menu_popover, menu_row, menu_separator,
+                       set_checked)
 from page_markup import curl_quotes
 import styles
 
@@ -227,7 +229,8 @@ class ArchaeologyReader:
         # not a reliable AT-SPI label for Orca/screen readers.
         self._contents_btn.update_property(
             [Gtk.AccessibleProperty.LABEL], [_('Contents')])
-        self._contents_pop = Gtk.Popover()
+        self._contents_pop = menu_popover()
+        self._contents_pop.connect('show', self._mark_place)
         self._contents_btn.set_popover(self._contents_pop)
         self._timeline_btn = Gtk.Button(
             icon_name='scriptura-timeline-symbolic',
@@ -278,7 +281,7 @@ class ArchaeologyReader:
         # Trimmed right-click menu for the read-only prose. GtkLabel's stock
         # selection menu carries inert Cut/Paste/Delete items and can't be
         # pruned via public API, so we suppress it (claim the secondary click)
-        # and show our own Copy / Select All popover, wired to the label.
+        # and show our own Copy / Select all popover, wired to the label.
         self._menu_target: Gtk.Label | None = None
         actions = Gio.SimpleActionGroup()
         a_copy = Gio.SimpleAction.new('copy', None)
@@ -290,7 +293,7 @@ class ArchaeologyReader:
         self._root.insert_action_group('stonetext', actions)
         model = Gio.Menu()
         model.append(_('Copy'), 'stonetext.copy')
-        model.append(_('Select All'), 'stonetext.select-all')
+        model.append(_('Select all'), 'stonetext.select-all')
         self._text_menu = Gtk.PopoverMenu.new_from_model(model)
         self._text_menu.set_has_arrow(False)
 
@@ -368,7 +371,7 @@ class ArchaeologyReader:
                 self._pane.attach_dict_to_label(lbl)
         return lbl
 
-    # ── trimmed Copy / Select All menu ─────────────────────────────────────────
+    # ── trimmed Copy / Select all menu ─────────────────────────────────────────
     def _on_label_secondary(self, gesture, _n, x, y, label):
         # Claim the secondary click so GtkLabel's stock menu never opens, then
         # show our own at the cursor.
@@ -960,29 +963,48 @@ class ArchaeologyReader:
 
     # ── contents jump ─────────────────────────────────────────────────────────
     def _build_contents(self, doc):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.add_css_class('stone-contents')
+        box = menu_page()
+        self._contents_rows: dict[str, Gtk.Button] = {}
+
+        def row(cid, title):
+            btn = menu_row(None, title, checked=False, radio=True)
+            btn.connect('clicked', lambda _b: self._jump(cid))
+            box.append(btn)
+            self._contents_rows[cid] = btn
+
         for chap in doc['chapters']:
-            if not chap['entries']:
-                continue
-            btn = Gtk.Button(label=chap['title'])
-            btn.add_css_class('flat')
-            btn.set_halign(Gtk.Align.FILL)
-            btn.get_child().set_xalign(0)
-            btn.connect('clicked', lambda _b, cid=chap['id']: self._jump(cid))
-            box.append(btn)
-        for cid, title in (('_glossary', _('Glossary')),
-                           ('_reading', _('Sources & further reading'))):
-            if cid not in self._chapter_anchors:
-                continue
-            btn = Gtk.Button(label=title)
-            btn.add_css_class('flat')
-            btn.add_css_class('stone-contents-apx')
-            btn.set_halign(Gtk.Align.FILL)
-            btn.get_child().set_xalign(0)
-            btn.connect('clicked', lambda _b, c=cid: self._jump(c))
-            box.append(btn)
+            if chap['entries']:
+                row(chap['id'], chap['title'])
+        back = [(cid, title) for cid, title in (
+            ('_glossary', _('Glossary')),
+            ('_reading', _('Sources & further reading')))
+            if cid in self._chapter_anchors]
+        if back:
+            box.append(menu_separator())
+        for cid, title in back:
+            row(cid, title)
         self._contents_pop.set_child(box)
+
+    def _chapter_in_view(self) -> str | None:
+        """The last chapter whose heading is above the top third of the
+        page: the one being read."""
+        adj = self._scroller.get_vadjustment()
+        line = adj.get_value() + adj.get_page_size() / 3
+        here = None
+        for cid in self._contents_rows:
+            anchor = self._chapter_anchors[cid]
+            ok, rect = anchor.compute_bounds(self._page)
+            if ok and anchor.get_mapped() and rect.get_y() <= line:
+                here = cid
+        return here
+
+    def _mark_place(self, _pop):
+        """Check the chapter being read and start the keyboard there."""
+        here = self._chapter_in_view()
+        for cid, row in self._contents_rows.items():
+            set_checked(row, cid == here)
+        if here is not None:
+            self._contents_rows[here].grab_focus()
 
     # ── viewport virtualization & off-thread photograph decoding ──────────
     def _on_adj_changed(self, *_args):

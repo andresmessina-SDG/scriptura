@@ -428,3 +428,21 @@ def test_beginning_again_makes_today_the_first_unread_day(isolated_plans):
     assert reading_plans.get_completed('psalms_30_days') == {0, 1, 5}
     assert reading_plans.plan_anchor('psalms_30_days', start, 30) == (2, False)
     assert not reading_plans.lapsed('psalms_30_days', start, 30)
+
+
+# ── Undo ─────────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('act', [
+    lambda pid: reading_plans.reset_progress(pid),
+    lambda pid: reading_plans.mark_done_through(pid, 9)])
+def test_a_plan_comes_back_as_it_was(isolated_plans, act):
+    pid = 'psalms_30_days'
+    reading_plans.set_start_date(pid, _days_ago(9))
+    for day in (0, 2):
+        reading_plans.set_day_done(pid, day, True)
+    saved = reading_plans.progress(pid)
+    act(pid)
+    assert reading_plans.progress(pid) != saved
+    reading_plans.restore_progress(pid, saved)
+    reading_plans._cache = None             # as a next launch reads it
+    assert reading_plans.progress(pid) == (_days_ago(9), [0, 2])

@@ -30,11 +30,11 @@ def _set_names():
 
 
 class CrossRefPanel(Gtk.Box):
-    def __init__(self, on_ref_clicked, on_close, on_ref_right_clicked=None, **kwargs):
+    def __init__(self, on_ref_clicked, on_close, on_ref_menu=None, **kwargs):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0, **kwargs)
         self._on_ref_clicked = on_ref_clicked
         self._on_close = on_close
-        self._on_ref_right_clicked = on_ref_right_clicked
+        self._on_ref_menu = on_ref_menu
         self._build_ui()
 
     def _build_ui(self):
@@ -70,6 +70,7 @@ class CrossRefPanel(Gtk.Box):
         set_pop = Gtk.Popover()
         set_pop.set_has_arrow(True)
         self._set_popover = set_pop
+        set_pop.connect('show', self._focus_active_set)
         self._set_list = Gtk.ListBox()
         self._set_list.set_selection_mode(Gtk.SelectionMode.NONE)
         self._set_list.add_css_class('navigation-sidebar')
@@ -248,6 +249,11 @@ class CrossRefPanel(Gtk.Box):
                              [int(set_id == self._active_set)])
             self._set_list.append(row)
 
+    def _focus_active_set(self, _pop):
+        for i, set_id in enumerate(self._sets):
+            if set_id == self._active_set:
+                self._set_list.get_row_at_index(i).grab_focus()
+
     def _on_set_row_activated(self, _listbox, row):
         self._set_popover.popdown()
         if row._set_id == self._active_set:
@@ -332,12 +338,8 @@ class CrossRefPanel(Gtk.Box):
                     btn = Gtk.Button(label=label)
                 btn.add_css_class('xref-chip')
                 btn.connect('clicked', self._make_handler(ref_book, ref_ch, ref_v))
-                if self._on_ref_right_clicked:
-                    rc = Gtk.GestureClick.new()
-                    rc.set_button(3)
-                    rc.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-                    rc.connect('pressed', self._make_right_handler(btn, ref_book, ref_ch, ref_v))
-                    btn.add_controller(rc)
+                if self._on_ref_menu:
+                    self._add_menu(btn, ref_book, ref_ch, ref_v)
                 self._ref_box.append(btn)
         return GLib.SOURCE_REMOVE
 
@@ -431,8 +433,22 @@ class CrossRefPanel(Gtk.Box):
     def _make_handler(self, book, chapter, verse):
         return lambda _: self._on_ref_clicked(book, chapter, verse)
 
-    def _make_right_handler(self, widget, book, chapter, verse):
-        def handler(gesture, n_press, x, y):
+    def _add_menu(self, chip, book, chapter, verse):
+        """The chip's menu: right-click, a long press, or the Menu key."""
+        def on_press(gesture, *_args):
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
-            self._on_ref_right_clicked(book, chapter, verse, widget)
-        return handler
+            self._on_ref_menu(book, chapter, verse, chip)
+
+        def on_key(*_args):
+            self._on_ref_menu(book, chapter, verse, chip)
+            return True
+        click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
+        for gesture in (click, Gtk.GestureLongPress()):
+            gesture.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+            gesture.connect('pressed', on_press)
+            chip.add_controller(gesture)
+        keys = Gtk.ShortcutController()
+        keys.add_shortcut(Gtk.Shortcut(
+            trigger=Gtk.ShortcutTrigger.parse_string('Menu|<Shift>F10'),
+            action=Gtk.CallbackAction.new(on_key)))
+        chip.add_controller(keys)

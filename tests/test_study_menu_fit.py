@@ -178,10 +178,10 @@ def test_the_menu_is_the_same_shape_a_year_in(stores):
 
     # Two rows are added — `Add to “…”` and the recall submenu — and they
     # are the LAST two, so nothing a reader was aiming at has moved. The
-    # note row is allowed to say `Edit Note & Tags` once there is a note: a
+    # note row is allowed to say `Edit note & tags` once there is a note: a
     # label that changes in place moves nothing.
     def same(labels):
-        return [t.removeprefix('Edit ') for t in labels]
+        return [t.replace('Edit note', 'Note') for t in labels]
 
     assert same(full[:len(bare)]) == same(bare), (bare, full)
     assert len(full) - len(bare) == 2

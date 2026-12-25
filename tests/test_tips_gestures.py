@@ -97,7 +97,9 @@ EXPECTED_GESTURE_SITES = {
     # not a gesture: the Keyboard Shortcuts window lists it under Writing.
     'annotation_editors.py': 8,
     'archaeology_reader.py': 6,
-    'crossref_panel.py': 2,
+    # The wheel over the chips, and a chip's menu by right-click or a long
+    # press: one menu, two ways in.
+    'crossref_panel.py': 3,
     # The Creeds: a motion controller on each line that lights its threads
     # while the pointer is on it (seen the moment it happens); a key
     # controller for Up and Down, which walk the lines; and Esc, which puts
