@@ -49,7 +49,9 @@ MAX_SEARCH_RESULTS = 5000  # cap result count so a common word can't flood the U
 # module stays valid and no one else pays for a rebuild.
 # v5: the deuterocanon a module carries is indexed too (Tobit was readable
 # and never found). Again only the modules that carry it rebuild.
-_FTS_INDEX_VERSION = 5
+# v6: The Fourfold Gospel (TFG) without its codes ("#Mr 14:3|"). It alone
+# rebuilds.
+_FTS_INDEX_VERSION = 6
 
 
 def _get_index_path(module_name: str) -> str:
@@ -73,8 +75,13 @@ def _index_is_valid(idx_path: str, module_name: str) -> bool:
     except sqlite3.Error:
         return False
     # An older index stays valid wherever what the newer ones index is the
-    # same: v4 changed only mapped psalters, v5 only the appendix books.
+    # same: v4 changed only mapped psalters, v5 only the appendix books, v6
+    # only TFG.
     if ver == _FTS_INDEX_VERSION:
+        return True
+    if module_name == 'TFG':
+        return False
+    if ver == 5:
         return True
     if ver not in (3, 4) or sword_bridge.module_books(module_name):
         return False
