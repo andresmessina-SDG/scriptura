@@ -273,9 +273,7 @@ def reading_size_css(reading_pt: float, ui_pt: float,
 #: size. Each is also in data/style.css, which this sheet overrides.
 _CONSULTED = (
     ('.definition', 1.0, 'em'),
-    ('.stone-meta', 0.95, 'em'),
-    ('.stone-note', 0.92, 'em'),
-    ('.stone-prov', 0.88, 'em'),
+    ('.stone-small', 0.93, 'em'),
     ('.harmony-target', 1.05, 'em'),
     ('.harmony-quote', 1.0, 'em'),
     ('.creeds-phrase', 1.35, 'em'),

@@ -2025,217 +2025,230 @@ button.catena-chip-place {
 }
 
 /* ── Scripture in Stone (archaeology module) ──────────────────────────────
-   A read-as-a-book document: frontispiece, era dividers, artifact plates.
-   Serif headings echo the chapter headings / dict headword; restrained,
-   generous margins, Apple-Books-ish reading rhythm. */
+   A read-as-a-book document: a front page, chapters, and a plate for each
+   object. Everything on a plate stands on one left edge. The titles and the
+   reading text are serif; there is one small size, `.stone-small`, for all
+   the rest. Blue goes to the Bible, clay stays within the gallery. */
 .stone-topbar {
     padding: 10px 14px 4px;
 }
+.stone-search {
+    margin-right: 6px;
+}
 .stone-page {
-    padding: 8px 20px 40px;
+    padding: 8px 20px 64px;
 }
 .stone-front {
     margin: 12px 0 8px;
 }
 /* The titles are serif, as the Creeds' are: the two content pages read as
    one family (his call, 2026-09-30). */
-.stone-front-title {
+.stone-front-title,
+.stone-front-sub,
+.stone-era-title,
+.stone-title,
+.stone-card-title,
+.stone-time-chapter,
+.stone-front-body,
+.stone-era-intro,
+.stone-fact,
+.stone-quote,
+.stone-note,
+.stone-verse,
+.stone-term-def,
+.stone-read-note {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
                  'Iowan Old Style', 'Georgia', serif;
+}
+.stone-front-title {
     font-size: 1.9em;
     font-weight: 600;
     letter-spacing: -0.01em;
     margin-bottom: 2px;
 }
 .stone-front-sub {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
     font-size: 1.2em;
-    opacity: 0.6;
+    opacity: 0.75;
     line-height: 1.60;   /* ~1.70em on Newsreader */
     margin-bottom: 14px;
 }
-.stone-front-body {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
+.stone-front-body,
+.stone-fact,
+.stone-quote,
+.stone-note,
+.stone-verse {
     line-height: 1.45;   /* ~1.55em on Newsreader */
-    margin-bottom: 10px;
 }
+/* The chapters, each a photograph and its dates, to press and enter. */
+.stone-cards {
+    margin: 24px 0 32px;
+}
+button.stone-card,
+button.stone-photo {
+    padding: 0;
+    min-height: 0;
+    min-width: 0;
+    border-radius: 10px;
+    background: none;
+    font-weight: inherit;
+}
+button.stone-card:hover .stone-pic,
+button.stone-photo:hover {
+    filter: brightness(1.05);
+}
+.stone-card-title {
+    font-size: 1.12em;
+    font-weight: 600;
+    margin: 8px 0 0;
+}
+.stone-pic {
+    border-radius: 10px;
+    /* A pale photograph on pale paper still has an edge. */
+    outline: 1px solid alpha(@window_fg_color, 0.08);
+    outline-offset: -1px;
+}
+/* About twice as much space above a chapter as above an object. */
 .stone-era {
-    margin: 32px 0 8px;
+    margin: 104px 0 0;
 }
-/* Ink, not accent: the accent means "goes to the Bible", and a chapter
-   title goes nowhere. */
 .stone-era-title {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
     font-size: 1.5em;
     font-weight: 600;
-    margin-bottom: 4px;
 }
 .stone-era-intro {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
-    font-style: italic;
-    font-size: 1.02em;
-    opacity: 0.72;
     line-height: 1.50;   /* ~1.58em on Newsreader */
     margin-top: 8px;
+    opacity: 0.85;
 }
+/* The flash when a Bible 'related artifact' marker lands here: the Bible
+   pane's numbers (motion.FLASH_HOLD_MS, then DURATION_EMPHASIZED linear).
+   On at once, so the arriving state has no transition; the base carries the
+   fade for when the class comes off. */
 .stone-plate {
-    margin: 44px 0 10px;
+    margin: 64px 0 0;
+    transition: background 280ms linear;
+    border-radius: 10px;
 }
-/* The plate band is a fixed-height strip the photo CONTAIN-fits into, so a
-   portrait plate leaves empty flanks. The shade backing turns that empty
-   space into a museum mat — a deliberate mount, not a failed fill. */
-.stone-pic {
-    border-radius: 8px;
-    margin-bottom: 12px;
-    background-color: @shade_color;
-    box-shadow: inset 0 0 0 1px alpha(@window_fg_color, 0.05);
+.stone-plate.stone-flash {
+    background: alpha(@accent_color, 0.13);
+    transition: none;
 }
 .stone-title {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
     font-size: 1.6em;
     font-weight: 600;
     letter-spacing: -0.01em;
+    margin-bottom: 4px;
 }
-/* Header block (title · byline · provenance) sits tight as one sans unit; the
-   serif body opens below it with a clear gap — the font switch and the space
-   together signal "header ended, reading begins" (Apple News article anatomy). */
-.stone-meta {
-    opacity: 0.65;
-    font-size: 0.95em;
-    margin-top: 2px;
-    margin-bottom: 2px;
+.stone-small {
+    font-size: 0.93em;
+    opacity: 0.78;
 }
-.stone-caption,
 .stone-fact {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
-    line-height: 1.45;   /* ~1.55em on Newsreader */
-    margin-top: 14px;
-}
-/* A rewritten plate: the stone's own words, each with its source; short
-   notes; the verses it bears on, each with what kind of link it is. */
-.stone-quotation {
     margin-top: 12px;
+}
+/* The sources' words: upright, a little in from the edge, the source once at
+   the end. Where our translation stands under it, the English steps back. */
+.stone-quotations {
+    margin: 0 0 4px 24px;
 }
 .stone-quote {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
-    font-style: italic;
-    line-height: 1.45;   /* ~1.55em on Newsreader */
+    margin-top: 14px;
 }
-.stone-cite {
-    font-size: 0.82em;
-    opacity: 0.7;
+.stone-quote.stone-original {
+    opacity: 0.78;
 }
-.stone-notes {
-    margin-top: 12px;
-    padding-left: 10px;
-    border-left: 2px dotted alpha(@window_fg_color, 0.25);
+.stone-original + .stone-quote {
+    margin-top: 4px;
 }
+.stone-quotations .stone-small {
+    margin-top: 4px;
+}
+/* Our own short notes. */
 .stone-note {
-    font-size: 0.92em;
+    font-style: italic;
     opacity: 0.85;
-}
-.stone-flag {
-    font-size: 0.75em;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    padding: 3px 9px;
-    border-radius: 9999px;
-    background: alpha(@window_fg_color, 0.08);
+    margin-top: 12px;
 }
 .stone-scripture {
-    margin-top: 14px;
-    margin-bottom: 10px;
+    margin: 28px 0 24px;
 }
-.stone-kind {
-    font-size: 0.78em;
-    opacity: 0.6;
-}
-.stone-verse {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
-    line-height: 1.45;   /* ~1.55em on Newsreader */
-    opacity: 0.9;
-}
-.stone-chips {
-    margin-top: 16px;
-}
-.stone-chips-lead {
-    opacity: 0.55;
-    font-size: 0.8em;
-    letter-spacing: 0.04em;
-    margin-right: 4px;
-}
-/* Outline chips matching .xref-chip — transparent fill, 1px tinted border,
-   colour-coded: accent verse chips leave to the Bible, clay 'see also' chips
-   (.stone-chip-rel) jump within the gallery. */
-button.stone-chip {
-    min-height: 0;
-    /* 3px vertical clears the 24px hit floor (24px measured, was 22) —
-       matching .catena-chip, the same capsule grammar. */
-    padding: 3px 12px;
-    margin-right: 6px;
-    border-radius: 999px;
-    font-size: 0.9em;
+/* A reference: plain blue, on the plate's own left edge. */
+button.stone-ref {
+    min-height: 24px;
+    padding: 0;
+    background: none;
+    font-weight: 500;
     color: var(--accent-color);
-    border: 1px solid alpha(@accent_color, 0.5);
-    background-image: none;
-    background-color: transparent;
-    box-shadow: none;
 }
-button.stone-chip:hover  { background-color: alpha(@window_fg_color, 0.06); }
-button.stone-chip:active { background-color: alpha(@window_fg_color, 0.10); }
+button.stone-ref:hover label {
+    text-decoration: underline;
+}
+/* Names that go to another object. */
+.stone-links {
+    margin-top: 2px;
+    opacity: 1;
+}
+.stone-links link,
+button.stone-name {
+    color: color-mix(in srgb, #a9744f 72%, @window_fg_color);
+}
+.stone-links link:hover,
+.stone-credit link:hover,
+button.stone-name:hover label {
+    text-decoration: underline;
+}
+/* The credit is the lowest line on a plate: it shows that it is a link only
+   under the pointer. */
 .stone-credit {
-    opacity: 0.5;
-    font-size: 0.8em;
-    margin-top: 8px;
+    margin-top: 6px;
 }
-/* The credit is the lowest-priority line on a plate, so it stays quiet gray
-   and only reveals it's a link — clay — on hover, rather than shouting in
-   colour at rest. GtkLabel links are `link` nodes ("a" never matched), and
-   Pango owns the underline (suppressed in the reader's markup). */
 .stone-credit link {
     color: @window_fg_color;
 }
-.stone-credit link:hover {
-    color: #a9744f;          /* clay, matching the artifact marker */
-}
-/* Instruction, not a control (the clickable image + pointer + tooltip are the
-   real affordance) — so quiet gray, leaving clay/blue for the tappable chips. */
-.stone-views {
-    font-size: 0.82em;
-    opacity: 0.55;
-    margin-top: 6px;
-}
 .stone-zoom-caption {
-    margin: 8px 16px 14px;
-    opacity: 0.85;
+    padding: 10px 18px 14px;
 }
-/* Provenance line — how the object is known (excavated in situ vs market). */
-.stone-prov {
-    opacity: 0.6;
-    font-size: 0.88em;
-    margin-bottom: 2px;
+/* The map's list: a place, and its objects under it. */
+.stone-places {
+    padding: 4px 8px 16px;
 }
-/* 'See also' cross-link chips — clay-toned, to set them apart from the blue
-   verse chips (those leave for the Bible; these jump within the gallery). */
-.stone-seealso {
-    margin-top: 8px;
-    margin-bottom: 2px;
+.stone-place {
+    margin-bottom: 6px;
 }
-.stone-seealso > flowboxchild {
-    padding: 0;
-    min-height: 0;
+button.stone-place-name {
+    min-height: 24px;
+    padding: 2px 10px;
+    font-weight: 600;
 }
-button.stone-chip-rel {
-    color: #a9744f;
-    border-color: alpha(#a9744f, 0.55);
+button.stone-name {
+    min-height: 24px;
+    padding: 0 10px;
+    font-weight: normal;
+}
+.stone-place-rest {
+    margin: 12px 10px 4px;
+}
+/* The timeline: a row for each chapter over the lines of the centuries. */
+.stone-time {
+    padding: 0 24px 24px;
+}
+.stone-time-dates {
+    margin: 0 24px;
+    min-height: 1.8em;
+    font-size: 0.86em;
+    color: alpha(@window_fg_color, 0.78);
+}
+.stone-time-chapter {
+    font-size: 1.12em;
+    font-weight: 600;
+    margin: 14px 0 2px;
+}
+.stone-time-row button.stone-name {
+    padding: 0 8px 0 18px;
+    color: @window_fg_color;
+}
+.stone-time-row button.stone-name.stone-here {
+    font-weight: 700;
 }
 /* Closing reference sections: glossary + further reading. */
 .stone-apparatus {
@@ -2251,28 +2264,11 @@ button.stone-chip-rel {
 }
 .stone-term-def,
 .stone-read-note {
-    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
-                 'Iowan Old Style', 'Georgia', serif;
-    opacity: 0.75;
+    opacity: 0.8;
     line-height: 1.55;   /* ~1.62em on Newsreader */
 }
 .stone-read-title {
     font-style: italic;
-}
-.stone-search {
-    margin-right: 6px;
-}
-/* Flash when a Bible 'related artifact' marker scrolls here: the Bible
-   pane's numbers (motion.FLASH_HOLD_MS, then DURATION_EMPHASIZED linear).
-   On at once, so the arriving state has no transition; the base carries the
-   fade for when the class comes off. */
-.stone-plate {
-    transition: background 280ms linear;
-    border-radius: 10px;
-}
-.stone-plate.stone-flash {
-    background: alpha(@accent_color, 0.13);
-    transition: none;
 }
 
 /* The inline 'related artifact' icon embedded beside a Bible verse — small,

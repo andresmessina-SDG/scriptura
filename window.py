@@ -2929,12 +2929,18 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         """Everything the window re-derives when a pane changes module."""
         self._update_fnote_sensitivity()
         self._sync_nav_books()
-        # A Line or Harmony beside it reads from the Bible in the other pane.
+        self._read_from_beside()
+
+    def _read_from_beside(self):
+        """A Line, a Harmony or the gallery reads from the Bible in the other
+        pane: have each see which that is now."""
         for pane in (self.pane1, self.pane2):
             if getattr(pane, '_is_family', False):
                 pane._family_tree.render()
             elif getattr(pane, '_is_harmony', False):
                 pane._harmony.render()
+            elif getattr(pane, '_is_archaeology', False):
+                pane._archaeology.render()
 
     def _update_fnote_sensitivity(self):
         """Enable the f* toggle only when a loaded module can actually show
@@ -2963,6 +2969,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             return
         self._set_pane_visible(self.pane2, split)
         self._show_split_controls(split)
+        if split:
+            self._read_from_beside()
 
     def _show_split_controls(self, split):
         """Controls that only mean something with two panes go away with
@@ -3975,12 +3983,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if self.pane2._sync_btn.get_active():
             self.pane2._sync_btn.set_active(False)
 
-    def _on_open_artifact(self, source_pane, book, chapter, verse):
+    def _on_open_artifact(self, source_pane, image):
         """A 'related artifact' marker beside a Bible verse was clicked: show
         Scripture in Stone in the other pane and scroll it to that artifact."""
-        gallery = self._ensure_artifacts_visible(source_pane)
-        if gallery is not None:
-            gallery._archaeology.scroll_to_verse(book, chapter, verse)
+        self._ensure_artifacts_visible(source_pane)._archaeology.scroll_to_entry(image)
 
     def _on_open_lineage(self, source_pane, book, chapter, verse, cid=''):
         """A lineage marker beside a Bible verse was clicked: show The Book of

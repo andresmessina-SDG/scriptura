@@ -31,7 +31,6 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
-import content
 import harmony
 import settings
 import module_labels
@@ -43,6 +42,7 @@ from creeds_view import (THREAD_MS, _MARK, _THREAD, _bezier_length, _label,
 from family_card import high_contrast, lift
 from gtk_utils import clear_children
 from i18n import _, book_label, ngettext, N_
+from pane_content import reading_module
 
 #: Below this width the outline moves into a popover; below the second the
 #: page is a phone's.
@@ -358,7 +358,7 @@ class HarmonyPage:
         """Show the page (called when a pane turns to the harmony)."""
         if not self._built:
             self._build()
-        elif self._reading_module() != self._module:
+        elif reading_module(self._pane) != self._module:
             self._show()
 
     def invalidate_texts(self):
@@ -519,21 +519,6 @@ class HarmonyPage:
 
     # ── the page ─────────────────────────────────────────────────────────
 
-    def _reading_module(self) -> str | None:
-        """The Bible the accounts are read in: the one beside the page, else
-        the one this pane showed before, else the first Bible there is."""
-        pane = self._pane
-        root = pane.get_root() if pane is not None else None
-        for other in (getattr(root, 'pane1', None), getattr(root, 'pane2', None)):
-            if (other is not None and other is not pane and other.get_visible()
-                    and content.is_text_bible(other.module)):
-                return str(other.module)
-        came = getattr(pane, '_came_from', None)
-        if came and content.is_text_bible(came):
-            return str(came)
-        first = getattr(root, '_first_bible_module', None)
-        return first() if first is not None else 'KJV'
-
     def _show(self):
         for sid, btn in self._rows.items():
             if sid == self._sel:
@@ -546,7 +531,7 @@ class HarmonyPage:
         self._cells = []
         self._grid = None
         self._account_rows = None
-        self._module = self._reading_module()
+        self._module = reading_module(self._pane)
         if self._sel is None:
             self._content.append(self._opening())
             return

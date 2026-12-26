@@ -3,88 +3,169 @@
 # each mapped to the verse(s) it touches. Read as a document; clicking a verse
 # opens that passage in the Bible pane.
 #
-# EDITORIAL RULES (keep captions to this standard):
+# EDITORIAL RULES (keep facts and notes to this standard):
 #  - Measured and scholarly. Describe what the object *is* and what it *attests*
 #    ("names Pontius Pilate as prefect of Judea"), never "proves the Bible".
 #  - No forgeries or high-doubt objects. Where reputable scholars genuinely
-#    disagree, state the doubt plainly in the caption (see Mesha, Shebna, Caiaphas).
+#    disagree, state the doubt plainly in a note (see Mesha, Shebna, Caiaphas).
 #  - `credit` carries photographer + licence (the images are CC-BY-SA/CC0/PD
 #    photos of public-domain ancient objects).
 
 [intro]
 title = "Scripture in Stone"
 subtitle = "The Bible and the archaeological record"
-body = """
-Scripture was written in a real world of kings, empires, and cities, and that world left traces in the ground. This gallery gathers artifacts that touch the people, places, and events named in the Bible: a victory stele that mentions the house of David, an Assyrian monument that pictures a king of Israel, a Persian cylinder, a stone bearing Pilate's name.
-
-A note on method. The aim here is evidence, not argument. Each entry describes what the object is and what it attests, and stops there; an inscription can confirm that a king reigned or a governor held office without settling everything the Bible says about him. Objects of doubtful authenticity are left out, and where serious scholars disagree, the disagreement is named. Read in this spirit, these stones are not proofs but witnesses: fragments of the historical ground on which the text stands.
-"""
+lead = "Scripture was written in a real world of kings, empires, and cities. These are some of the traces it left in the ground."
+method = "A note on method. The aim here is evidence, not argument. Each entry describes what the object is and what it attests, and stops there; an inscription can confirm that a king reigned or a governor held office without settling everything the Bible says about him. Objects of doubtful authenticity are left out, and where serious scholars disagree, the disagreement is named. Read in this spirit, these stones are not proofs but witnesses: fragments of the historical ground on which the text stands."
 
 # ── Chapters (era spine; rendered in this order) ─────────────────────────────
 [[chapter]]
 id = "before-israel"
+dates = "Before 1000 BC"
+image = "jericho.jpg"
 title = "Before the Kingdom"
 intro = "Before Israel appears in any record, its neighbours were already writing, and a few of their texts bear on its earliest story."
 
 [[chapter]]
 id = "united-monarchy"
+dates = "c. 1000–930 BC"
+image = "megiddo.jpg"
 title = "The United Monarchy"
 intro = "From the centuries the Bible assigns to Saul, David, and Solomon: the first inscriptions, and the first monumental stones of a kingdom."
 
 [[chapter]]
 id = "divided"
+dates = "c. 930–720 BC"
+image = "nimrud_ivory.jpg"
 title = "The Kingdom Divided"
 intro = "One kingdom had become two, Israel and Judah, as the great powers to the east began to write their names into the record."
 
 [[chapter]]
 id = "judah"
+dates = "c. 720–605 BC"
+image = "lachish.jpg"
 title = "Judah, Assyria, and Nineveh"
 intro = "Judah stands alone now, under the growing power of Assyria: a war of empires and a besieged city, recorded by both sides."
 
 [[chapter]]
 id = "exile"
+dates = "c. 605–539 BC"
+image = "ishtar_gate.jpg"
 title = "The Fall and the Exile"
 intro = "Babylon's rise and Jerusalem's fall, and the long captivity by the rivers of a foreign land."
 
 [[chapter]]
 id = "return"
+dates = "539–c. 430 BC"
+image = "cyrus_cylinder.jpg"
 title = "Return under Persia"
 intro = "Under the kings of Persia, the road home, and the royal policy that let a scattered people return to rebuild."
 
 [[chapter]]
 id = "between"
+dates = "4th–1st century BC"
+image = "isaiah_scroll.jpg"
 title = "Between the Testaments"
 intro = "The centuries between the Testaments, which were not silent at all: Greek kings, the Maccabees, and the scrolls of a waiting people."
 
 [[chapter]]
 id = "jesus"
+dates = "1st century AD"
+image = "caiaphas_ossuary.jpg"
 title = "The World of Jesus"
 intro = "The Judea of the Gospels in what it left behind: a governor's name, a high priest's family tomb, the pools and pavements of the city."
 
 [[chapter]]
 id = "apostolic"
+dates = "c. AD 30–65"
+image = "ephesus_theatre.jpg"
 title = "The Apostolic World"
 intro = "Out from Jerusalem into the wider world: the cities, courts, and crowds the apostles met across the Roman East."
 
 [[chapter]]
 id = "ad70"
+dates = "AD 66–81"
+image = "arch_titus.jpg"
 title = "The Fall of Jerusalem"
 intro = "The great revolt and its end, and the monuments Rome itself raised over the destruction of Jerusalem in AD 70."
 
 [[chapter]]
 id = "everyday"
+dates = "All periods"
+image = "herodian_lamp.jpg"
 title = "Everyday Life"
 intro = "Beneath the kings and the empires lay the ordinary world the Bible takes for granted: its homes and lamps, its presses and weights, its household gods."
 
-# ── Before the Kingdom ───────────────────────────────────────────────────────
+# ── Before the Kingdom ────────────────────────────────────────────────────────
+[[entry]]
+chapter = "before-israel"
+image = "flood_tablet.jpg"
+provenance = "Excavated in the library of Ashurbanipal, Nineveh"
+site = "Nineveh"
+lat = 36.36
+lon = 43.15
+source = "https://commons.wikimedia.org/wiki/File:British_Museum_Flood_Tablet.jpg"
+title = "The Flood Tablet"
+short = "Flood Tablet"
+place = "Nineveh"
+date = "7th century BC"
+holding = "British Museum, London"
+credit = "photo Andrew West · CC0"
+fact = "The eleventh tablet of the Epic of Gilgamesh, with the Babylonian story of a great flood."
+refs = [
+  { book = "Genesis", chapter = 6, verse = 17, kind = "account" },
+  { book = "Genesis", chapter = 8, verse = 9, kind = "account" },
+  { book = "Genesis", chapter = 8, verse = 21, kind = "account" },
+]
+notes = [
+  "Here many gods send the flood, then cower at it. In Genesis one God judges, and keeps Noah.",
+  "Scholars differ on how the two accounts are related.",
+]
+
+[[entry.quote]]
+source = "rogers"
+cite = "The Epic of Gilgamesh, tablet XI, tr. R. W. Rogers, Cuneiform Parallels to the Old Testament (1912)"
+text = "I sent forth a dove and let her go. The dove flew away and came back, for there was no resting place and she returned."
+pieces = [ "I sent forth a dove and let her go.", "The dove flew away and came back,", "For there was no resting place and she returned." ]
+
+[[entry.quote]]
+source = "rogers"
+cite = "The Epic of Gilgamesh, tablet XI, tr. R. W. Rogers, Cuneiform Parallels to the Old Testament (1912)"
+text = "The gods smelt the savor, the gods smelt the sweet savor, the gods gathered like flies over the sacrificer."
+pieces = [ "The gods smelt the savor,", "The gods smelt the sweet savor,", "The gods gathered like flies over the sacrificer." ]
+
+[[entry]]
+chapter = "before-israel"
+image = "jericho.jpg"
+provenance = "Tower excavated by Kathleen Kenyon, 1952–58"
+site = "Jericho"
+lat = 31.87
+lon = 35.44
+source = "https://commons.wikimedia.org/wiki/File:Tower_of_Jericho_2018.jpg"
+title = "Ancient Jericho"
+short = "Jericho"
+place = "Tell es-Sultan, Jericho"
+date = "tower c. 8000 BC"
+holding = "in situ"
+credit = "photo Immanuelle · CC BY-SA 4.0"
+fact = "The mound of ancient Jericho, among the oldest towns on earth; its stone tower is millennia older than Joshua."
+refs = [
+  { book = "Joshua", chapter = 6, verse = 20, kind = "event" },
+  { book = "1 Kings", chapter = 16, verse = 34, kind = "event" },
+]
+notes = [
+  "The dating of its fallen walls is much debated: Garstang placed them about 1400 BC, Kenyon about 1550.",
+]
+
 [[entry]]
 chapter = "before-israel"
 image = "amarna.jpg"
 provenance = "Found at Tell el-Amarna, 1887"
+site = "Tell el-Amarna"
 lat = 27.65
 lon = 30.9
 source = "https://commons.wikimedia.org/wiki/File:One_of_the_Amarna_letters._A_letter_from_Abdi-Heba_of_Jerusalem_to_the_Egyptian_Pharaoh_Amenhotep_III._1st_half_of_the_14th_century_BCE._From_Tell_el-Amarna%2C_Egypt._Vorderasiatisches_Museum%2C_Berlin.jpg"
 title = "The Amarna Letter of Abdi-Heba"
+short = "Letter of Abdi-Heba"
 place = "Tell el-Amarna, Egypt"
 date = "14th century BC"
 holding = "Vorderasiatisches Museum, Berlin"
@@ -94,33 +175,56 @@ refs = [
   { book = "Joshua", chapter = 10, verse = 1, kind = "place" },
 ]
 notes = [
-  "He writes the city's name Urusalim.",
+  "In his letters the city's name is Urusalim.",
 ]
 
 [[entry.quote]]
 source = "rogers"
-cite = "A letter of Abdi-Khiba of Jerusalem, tr. R. W. Rogers, Cuneiform Parallels to the Old Testament (1912)"
-text = "Behold this land of Jerusalem, — neither my father nor my mother gave it to me; the strong arm of the king gave it to me."
+cite = "This letter (EA 288), tr. R. W. Rogers, Cuneiform Parallels to the Old Testament (1912)"
+text = "Neither my father nor my mother, but the strong arm of the king established me in the house of my father."
+
+[[entry]]
+chapter = "before-israel"
+image = "hazor.jpg"
+provenance = "Excavated by Yigael Yadin, 1955–58; digs continue"
+related = [ "gezer_gate.jpg", "megiddo.jpg" ]
+site = "Hazor"
+lat = 33.02
+lon = 35.57
+source = "https://commons.wikimedia.org/wiki/File:Tel-Hazor-1965.jpg"
+title = "Tel Hazor"
+short = "Hazor"
+place = "Tel Hazor"
+date = "Bronze–Iron Age"
+holding = "in situ"
+credit = "photo Bukvoed · CC BY 4.0"
+fact = "Hazor, the largest mound in the land, with a burnt Canaanite city beneath an Israelite one."
+refs = [
+  { book = "Joshua", chapter = 11, verse = 10, kind = "place" },
+  { book = "Joshua", chapter = 11, verse = 11, kind = "event" },
+  { book = "1 Kings", chapter = 9, verse = 15, kind = "event" },
+]
 
 [[entry]]
 chapter = "before-israel"
 image = "merneptah.jpg"
 provenance = "Excavated at Thebes by Flinders Petrie, 1896"
+site = "Thebes"
 lat = 25.72
 lon = 32.61
-source = "https://commons.wikimedia.org/wiki/File:Merenptah_Israel_Stele_Cairo.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Kairo_Museum_Merenptah-Stele_01.jpg"
 title = "The Merneptah Stele"
+short = "Merneptah Stele"
 place = "Thebes, Egypt"
 date = "c. 1208 BC"
 holding = "Egyptian Museum, Cairo"
-credit = "photo Webscribe · CC BY-SA 3.0"
+credit = "photo Olaf Tausch, cropped · CC BY 3.0"
 fact = "Pharaoh Merneptah's victory hymn, about 1208 BC, naming Israel among the peoples of Canaan."
 refs = [
   { book = "Judges", chapter = 1, verse = 18, kind = "place" },
   { book = "Judges", chapter = 1, verse = 29, kind = "place" },
 ]
 
-# ── The United Monarchy ──────────────────────────────────────────────────────
 notes = [
   "The sign written with “Israel” marks a people, not a place: the earliest mention of Israel outside the Bible.",
 ]
@@ -131,40 +235,17 @@ cite = "The Merneptah Stele, tr. J. H. Breasted, Ancient Records of Egypt III (1
 text = "Carried off is Askalon. Seized upon is Gezer, Yenoam is made as a thing not existing. Israel is desolated, his seed is not; Palestine has become a widow for Egypt."
 pieces = [ "Carried off is Askalon", "Seized upon is Gezer", "Yenoam", "is made as a thing not existing", "Israel", "is desolated, his seed is not", "Palestine", "has become a widow" ]
 
-[[entry]]
-chapter = "united-monarchy"
-image = "tel_dan.jpg"
-provenance = "Excavated in situ at Tel Dan, 1993–94"
-related = [ "mesha.jpg" ]
-lat = 33.25
-lon = 35.65
-source = "https://commons.wikimedia.org/wiki/File:JRSLM_300116_Tel_Dan_Stele_01.jpg"
-title = "The Tel Dan Stele"
-place = "Tel Dan, northern Israel"
-date = "9th century BC"
-holding = "Israel Museum, Jerusalem"
-credit = "photo Oren Rozen · CC BY-SA 4.0"
-fact = "An Aramaic victory stele, most likely of Hazael of Damascus, naming a king of the “House of David” (bytdwd)."
-refs = [
-  { book = "2 Samuel", chapter = 7, verse = 16, kind = "person" },
-  { book = "1 Kings", chapter = 15, verse = 20, kind = "place" },
-  { book = "2 Kings", chapter = 8, verse = 28, kind = "person" },
-  { book = "2 Kings", chapter = 9, verse = 24, kind = "event" },
-]
-contested = true
-notes = [
-  "Some read bytdwd as a place name, since a word divider would usually stand between “house” and “David”.",
-  "Its restored lines claim the deaths of Joram and Ahaziah, which 2 Kings 9 gives to Jehu.",
-]
-
+# ── The United Monarchy ───────────────────────────────────────────────────────
 [[entry]]
 chapter = "united-monarchy"
 image = "eshbaal_jar.jpg"
 provenance = "Excavated at Khirbet Qeiyafa, 2012"
+site = "Khirbet Qeiyafa"
 lat = 31.7
 lon = 34.96
 source = "https://commons.wikimedia.org/wiki/File:Ishbaal_son_of_Beda%2C_storage_jar_inscription_from_Khirbet_Qeiyafa%2C_10th_c_BC.jpg"
 title = "The Eshbaal Inscription"
+short = "Eshbaal jar"
 place = "Khirbet Qeiyafa, Judah"
 date = "c. 1000 BC"
 holding = "Israel Antiquities Authority"
@@ -180,12 +261,14 @@ notes = [
 [[entry]]
 chapter = "united-monarchy"
 image = "gezer_gate.jpg"
-provenance = "Excavated in situ at Gezer"
+provenance = "Excavated at Gezer"
 related = [ "hazor.jpg", "megiddo.jpg" ]
+site = "Gezer"
 lat = 31.86
 lon = 34.92
 source = "https://commons.wikimedia.org/wiki/File:Six-chambered_gate_at_Tel_Gezer_%285751793235%29.jpg"
 title = "The Six-Chambered Gate at Gezer"
+short = "Gate of Gezer"
 place = "Tel Gezer"
 date = "10th century BC (debated)"
 holding = "in situ"
@@ -194,19 +277,45 @@ fact = "A six-chambered city gate at Gezer, one of three alike, with Hazor's and
 refs = [
   { book = "1 Kings", chapter = 9, verse = 15, kind = "event" },
 ]
-contested = true
 notes = [
   "Some date the three gates a century after Solomon.",
 ]
 
 [[entry]]
 chapter = "united-monarchy"
+image = "megiddo.jpg"
+provenance = "Excavated by the Oriental Institute of Chicago, 1925–39; digs continue"
+related = [ "gezer_gate.jpg", "hazor.jpg" ]
+site = "Megiddo"
+lat = 32.58
+lon = 35.18
+source = "https://commons.wikimedia.org/wiki/File:Outer_opening_of_the_chambered_gate_at_Megiddo_%2820531458520%29.jpg"
+title = "The Gate of Megiddo"
+short = "Gate of Megiddo"
+place = "Tel Megiddo"
+date = "10th c. BC and later"
+holding = "in situ"
+credit = "photo Ian Scott, cropped · CC BY-SA 2.0"
+fact = "The chambered gate of Megiddo, the fortress guarding the pass into the Jezreel Valley."
+refs = [
+  { book = "1 Kings", chapter = 9, verse = 15, kind = "place" },
+  { book = "2 Kings", chapter = 23, verse = 29, kind = "event" },
+  { book = "Revelation", chapter = 16, verse = 16, kind = "place" },
+]
+notes = [
+  "Whether the gate is Solomon's is debated. The hill, Har Megiddo, gives Armageddon its name.",
+]
+
+[[entry]]
+chapter = "united-monarchy"
 image = "gezer_calendar.jpg"
 provenance = "Excavated at Gezer, 1908"
+site = "Gezer"
 lat = 31.86
 lon = 34.92
 source = "https://commons.wikimedia.org/wiki/File:Gezer_tablet_-_orig.frontal.jpg"
 title = "The Gezer Calendar"
+short = "Gezer Calendar"
 place = "Gezer"
 date = "10th century BC"
 holding = "Istanbul Archaeology Museums"
@@ -218,25 +327,25 @@ refs = [
   { book = "1 Kings", chapter = 9, verse = 17, kind = "place" },
 ]
 
-# ── The Kingdom Divided ──────────────────────────────────────────────────────
-
 [[entry.quote]]
 source = "macalister2"
 cite = "The Gezer Calendar, tr. R. A. S. Macalister, The Excavation of Gezer (1912)"
 text = "Month of the fruit-harvest — Month of the sowing — Month of the after-grass — Month of the flax-harvest — Month of the barley-harvest — Month of the harvest of all [the rest] — Month of the pruning of vine-plants — Month of the fig-harvest —"
 
+# ── The Kingdom Divided ───────────────────────────────────────────────────────
 [[entry]]
 chapter = "divided"
 image = "shishak.jpg"
 provenance = "Standing temple relief, Karnak"
+site = "Thebes"
 lat = 25.72
 lon = 32.66
-source = "https://commons.wikimedia.org/wiki/File:Karnak_Sheshonq_I.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Karnak_Tempel_19.jpg"
 title = "The Campaign Relief of Shishak"
+short = "Shishak's list"
 place = "Karnak, Egypt"
 date = "c. 925 BC"
-holding = "in situ"
-credit = "photo Neithsabes · CC BY-SA 3.0"
+credit = "photo Olaf Tausch, cropped · CC BY 3.0"
 fact = "Pharaoh Sheshonq I's relief at Karnak, about 925 BC, listing the towns his army claimed in Canaan."
 refs = [
   { book = "Joshua", chapter = 17, verse = 11, kind = "place" },
@@ -254,57 +363,18 @@ text = "…the list then proceeds with towns of Israel in the Kishon valley and 
 
 [[entry]]
 chapter = "divided"
-image = "mesha.jpg"
-provenance = "Found at Dhiban, 1868; broken up soon after, its text partly preserved in a paper squeeze"
-related = [ "tel_dan.jpg" ]
-lat = 31.51
-lon = 35.78
-source = "https://commons.wikimedia.org/wiki/File:F4171_Louvre_stele_de_Mesha_AO5066_rwk.jpg"
-title = "The Mesha Stele"
-place = "Dibon, Moab"
-date = "c. 840 BC"
-holding = "Louvre, Paris"
-credit = "photo Mbzt · CC BY-SA 4.0"
-fact = "Mesha, king of Moab, tells of his revolt against Israel, naming Omri king of Israel and the God of Israel."
-refs = [
-  { book = "Numbers", chapter = 32, verse = 34, kind = "place" },
-  { book = "1 Kings", chapter = 16, verse = 23, kind = "person" },
-  { book = "2 Kings", chapter = 3, verse = 4, kind = "person" },
-  { book = "2 Kings", chapter = 3, verse = 5, kind = "event" },
-]
-contested = true
-notes = [
-  "A later reading (Lemaire, 1994) finds “House of David” in line 31, where this 1919 translation has a gap.",
-]
-
-[[entry.quote]]
-source = "compston_mesha"
-cite = "The Mesha Stele, lines 4–6, tr. H. F. B. Compston (1919)"
-text = "ʿOmrî was king of Yisrāʾēl, and he afflicted Mōʾāḇ days many, for Kemôš was angry with his land. And his son succeeded him, and he too said I will afflict Mōʾāḇ."
-
-[[entry.quote]]
-source = "compston_mesha"
-cite = "The Mesha Stele, line 10, tr. Compston"
-text = "Now the men of Gaḏ had dwelt in the land of ʿǎṭarôṯ from of old…"
-
-[[entry.quote]]
-source = "compston_mesha"
-cite = "The Mesha Stele, lines 14 and 17–18, tr. Compston"
-text = "And Kemôš said unto me Go, seize Neḇôh against Yisrāʾēl… And I took from thence the [vessels] of Yahweh, and dragged them before Kemôš."
-pieces = [ "And Kemôš said unto me Go, seize Neḇôh against Yisrāʾēl", "And I took from thence the [ves-]", "sels of Yahweh, and dragged them before Kemôš." ]
-
-[[entry]]
-chapter = "divided"
 image = "kurkh.jpg"
 provenance = "Found at Üçtepe, 1861"
+site = "Üçtepe"
 lat = 37.91
 lon = 40.74
 source = "https://commons.wikimedia.org/wiki/File:Kurkh_stele_of_Shalmaneser_III._From_Diyarbak%C4%B1r%2C_southern_Turkey._British_Museum.jpg"
 title = "The Kurkh Monolith of Shalmaneser III"
+short = "Kurkh Monolith"
 place = "Üçtepe (Diyarbakır), Turkey"
 date = "c. 853 BC"
 holding = "British Museum, London"
-credit = "photo Osama S. M. Amin · CC BY-SA 4.0"
+credit = "photo Osama S. M. Amin, cropped · CC BY-SA 4.0"
 fact = "Shalmaneser III's monument of the battle of Qarqar, 853 BC, naming Ahab among the allied kings."
 refs = [
   { book = "1 Kings", chapter = 16, verse = 29, kind = "person" },
@@ -318,12 +388,83 @@ text = "…two thousand chariots, ten thousand men of Ahab, the Israelite…"
 
 [[entry]]
 chapter = "divided"
+image = "mesha.jpg"
+provenance = "Found at Dhiban, 1868; broken up soon after, its text partly preserved in a paper squeeze"
+related = [ "tel_dan.jpg" ]
+site = "Dibon"
+lat = 31.51
+lon = 35.78
+source = "https://commons.wikimedia.org/wiki/File:F4171_Louvre_stele_de_Mesha_AO5066_rwk.jpg"
+title = "The Mesha Stele"
+short = "Mesha Stele"
+place = "Dibon, Moab"
+date = "c. 840 BC"
+holding = "Louvre, Paris"
+credit = "photo Mbzt · CC BY-SA 4.0"
+fact = "Mesha, king of Moab, tells of his revolt against Israel, naming Omri king of Israel and the God of Israel."
+refs = [
+  { book = "Numbers", chapter = 32, verse = 34, kind = "place" },
+  { book = "1 Kings", chapter = 16, verse = 23, kind = "person" },
+  { book = "2 Kings", chapter = 3, verse = 4, kind = "person" },
+  { book = "2 Kings", chapter = 3, verse = 5, kind = "event" },
+]
+notes = [
+  "A later reading (Lemaire, 1994) finds “House of David” in line 31, where this 1919 translation has a gap.",
+]
+
+[[entry.quote]]
+source = "compston_mesha"
+cite = "The Mesha Stele, lines 4–6, 10, 14 and 17–18, tr. H. F. B. Compston (1919)"
+text = "ʿOmrî was king of Yisrāʾēl, and he afflicted Mōʾāḇ days many, for Kemôš was angry with his land. And his son succeeded him, and he too said I will afflict Mōʾāḇ."
+
+[[entry.quote]]
+source = "compston_mesha"
+cite = "The Mesha Stele, lines 4–6, 10, 14 and 17–18, tr. H. F. B. Compston (1919)"
+text = "Now the men of Gaḏ had dwelt in the land of ʿǎṭarôṯ from of old…"
+
+[[entry.quote]]
+source = "compston_mesha"
+cite = "The Mesha Stele, lines 4–6, 10, 14 and 17–18, tr. H. F. B. Compston (1919)"
+text = "And Kemôš said unto me Go, seize Neḇôh against Yisrāʾēl… And I took from thence the [vessels] of Yahweh, and dragged them before Kemôš."
+pieces = [ "And Kemôš said unto me Go, seize Neḇôh against Yisrāʾēl", "And I took from thence the [ves-]", "sels of Yahweh, and dragged them before Kemôš." ]
+
+[[entry]]
+chapter = "divided"
+image = "tel_dan.jpg"
+provenance = "Excavated in situ at Tel Dan, 1993–94"
+related = [ "mesha.jpg" ]
+site = "Tel Dan"
+lat = 33.25
+lon = 35.65
+source = "https://commons.wikimedia.org/wiki/File:JRSLM_300116_Tel_Dan_Stele_01.jpg"
+title = "The Tel Dan Stele"
+short = "Tel Dan Stele"
+place = "Tel Dan, northern Israel"
+date = "9th century BC"
+holding = "Israel Museum, Jerusalem"
+credit = "photo Oren Rozen · CC BY-SA 4.0"
+fact = "An Aramaic victory stele, most likely of Hazael of Damascus, naming a king of the “House of David” (bytdwd)."
+refs = [
+  { book = "2 Samuel", chapter = 7, verse = 16, kind = "person" },
+  { book = "1 Kings", chapter = 15, verse = 20, kind = "place" },
+  { book = "2 Kings", chapter = 8, verse = 28, kind = "person" },
+  { book = "2 Kings", chapter = 9, verse = 24, kind = "event" },
+]
+notes = [
+  "Some read bytdwd as a place name, since a word divider would usually stand between “house” and “David”.",
+  "Its restored lines claim the deaths of Joram and Ahaziah, which 2 Kings 9 gives to Jehu.",
+]
+
+[[entry]]
+chapter = "divided"
 image = "nimrud_ivory.jpg"
 provenance = "Excavated at Nimrud"
+site = "Nimrud"
 lat = 36.1
 lon = 43.33
 source = "https://commons.wikimedia.org/wiki/File:Phoenician-style_Nimrud_ivory_of_two_sphinxes_flanking_a_cartouche.jpg"
 title = "A Nimrud Ivory"
+short = "Nimrud ivory"
 place = "Nimrud (Kalhu), Assyria"
 date = "9th–8th century BC"
 holding = "Metropolitan Museum of Art"
@@ -340,10 +481,12 @@ chapter = "divided"
 image = "black_obelisk.jpg"
 provenance = "Excavated at Nimrud by Layard, 1846"
 related = [ "nineveh_lamassu.jpg", "sargon.jpg", "lachish.jpg", "taylor_prism.jpg" ]
+site = "Nimrud"
 lat = 36.1
 lon = 43.33
 source = "https://commons.wikimedia.org/wiki/File:Neo-Assyrian_Black_Limestone_Obelisk_of_Shalmaneser_III,_Nimrud,_825_BC.jpg"
 title = "The Black Obelisk of Shalmaneser III"
+short = "Black Obelisk"
 place = "Nimrud (Kalhu), Assyria"
 date = "c. 825 BC"
 holding = "British Museum, London"
@@ -354,7 +497,6 @@ refs = [
   { book = "2 Kings", chapter = 10, verse = 11, kind = "event" },
 ]
 
-# ── Judah, Assyria, and Nineveh ──────────────────────────────────────────────
 notes = [
   "It calls him “of the land of Omri”: Jehu was no son of Omri, whose line he ended.",
 ]
@@ -364,20 +506,26 @@ source = "rogers"
 cite = "The Black Obelisk, the legend above the relief, tr. R. W. Rogers, Cuneiform Parallels to the Old Testament (1912)"
 text = "Tribute of Jehu, of the land of Omri: silver (and) gold, a bowl (?) of gold, a basin (?) of gold, cups (?) of gold, pails of gold, bars of lead…"
 
+# ── Judah, Assyria, and Nineveh ───────────────────────────────────────────────
 [[entry]]
 chapter = "judah"
 image = "nineveh_lamassu.jpg"
-provenance = "Excavated in situ at Nineveh"
+provenance = "Excavated by Layard, mid-19th century; rebuilt in the 20th"
 related = [ "sargon.jpg", "lachish.jpg", "black_obelisk.jpg", "taylor_prism.jpg" ]
+site = "Nineveh"
 lat = 36.36
 lon = 43.15
 source = "https://commons.wikimedia.org/wiki/File:%D8%A8%D9%88%D8%A7%D8%A8%D8%A9_%D9%86%D8%B1%D9%83%D8%A7%D9%84.jpg"
 title = "The Gate of Nineveh"
+short = "Gate of Nineveh"
 place = "Nineveh (Mosul), Iraq"
 date = "8th–7th century BC"
-holding = "in situ (destroyed 2016)"
+holding = "in situ"
 credit = "photo Photonashwan · CC BY-SA 4.0"
-fact = "A reconstructed gate of Nineveh with its winged bulls, as they stood before their destruction in 2016."
+fact = "The Nergal Gate of Nineveh, rebuilt in modern times where the ancient gate had stood."
+notes = [
+  "The winged bulls that flanked it were broken in 2015. Reports differ on how much of the gate still stands.",
+]
 refs = [
   { book = "Jonah", chapter = 3, verse = 3, kind = "place" },
   { book = "Nahum", chapter = 3, verse = 1, kind = "place" },
@@ -388,10 +536,12 @@ chapter = "judah"
 image = "sargon.jpg"
 provenance = "Excavated at Khorsabad, 1840s"
 related = [ "nineveh_lamassu.jpg", "lachish.jpg", "black_obelisk.jpg", "taylor_prism.jpg" ]
+site = "Khorsabad"
 lat = 36.51
 lon = 43.23
 source = "https://commons.wikimedia.org/wiki/File:Alabaster_bas-relief_from_Khorsabad%2C_Iraq._Sargon_II_in_his_war_chariot._Iraq_Museum%2C_Baghdad%2C_Iraq.jpg"
 title = "Sargon II in His Chariot"
+short = "Sargon II"
 place = "Khorsabad (Dur-Sharrukin)"
 date = "c. 710 BC"
 holding = "Iraq Museum, Baghdad"
@@ -415,10 +565,12 @@ chapter = "judah"
 image = "lachish.jpg"
 provenance = "Excavated at Nineveh by Layard, 1840s"
 related = [ "taylor_prism.jpg", "siloam_inscription.jpg", "hezekiah_bulla.jpg", "shebna.jpg" ]
+site = "Nineveh"
 lat = 36.36
 lon = 43.15
 source = "https://commons.wikimedia.org/wiki/File:The_fall_of_Lachish%2C_King_Sennacherib_reviews_Judaean_prisoners..JPG"
 title = "The Lachish Reliefs"
+short = "Lachish Reliefs"
 place = "Palace of Sennacherib, Nineveh"
 date = "c. 700–692 BC"
 holding = "British Museum, London"
@@ -435,10 +587,12 @@ chapter = "judah"
 image = "taylor_prism.jpg"
 provenance = "Acquired at Nineveh, 1830"
 related = [ "lachish.jpg", "siloam_inscription.jpg", "hezekiah_bulla.jpg", "shebna.jpg" ]
+site = "Nineveh"
 lat = 36.36
 lon = 43.15
 source = "https://commons.wikimedia.org/wiki/File:Taylor_Prism-1.jpg"
 title = "The Taylor Prism of Sennacherib"
+short = "Taylor Prism"
 place = "Nineveh"
 date = "c. 691 BC"
 holding = "British Museum, London"
@@ -462,12 +616,12 @@ text = "And of Hezekiah, the Judaean, who had not submitted to my yoke, forty-si
 
 [[entry.quote]]
 source = "rogers"
-cite = "The Taylor Prism, col. III, tr. Rogers"
+cite = "The Taylor Prism, col. III, tr. R. W. Rogers, Cuneiform Parallels to the Old Testament (1912)"
 text = "[Hezekiah] himself I shut up like a caged bird within Jerusalem, his royal city."
 
 [[entry.quote]]
 source = "rogers"
-cite = "The Taylor Prism, col. III, tr. Rogers"
+cite = "The Taylor Prism, col. III, tr. R. W. Rogers, Cuneiform Parallels to the Old Testament (1912)"
 text = "With thirty talents of gold [and] eight hundred talents of silver … he despatched after me to Nineveh, my capital city."
 
 [[entry]]
@@ -475,14 +629,16 @@ chapter = "judah"
 image = "siloam_inscription.jpg"
 provenance = "Found in situ in the Siloam tunnel, 1880"
 related = [ "lachish.jpg", "taylor_prism.jpg", "hezekiah_bulla.jpg", "shebna.jpg" ]
+site = "Jerusalem"
 lat = 31.77
 lon = 35.24
-source = "https://commons.wikimedia.org/wiki/File:Various_subjects_of_archaeological_interest._The_Siloam_inscription._Removed_from_Hezekiah%27s_tunnel%3B_%28Inscription_on_stone%29._LOC_matpc.03009.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Siloam_Inscription_from_Hezekiahs_Tunnel_Istanbul_Archaeology_Museums.jpg"
 title = "The Siloam Inscription"
+short = "Siloam Inscription"
 place = "Jerusalem (Siloam tunnel)"
 date = "c. 701 BC"
 holding = "Istanbul Archaeology Museums"
-credit = "Matson Collection (Library of Congress) · public domain"
+credit = "photo Yong Woo Park · CC0"
 fact = "The inscription in Hezekiah's tunnel, telling how its two crews of diggers met."
 refs = [
   { book = "2 Kings", chapter = 20, verse = 20, kind = "event" },
@@ -500,15 +656,19 @@ chapter = "judah"
 image = "hezekiah_bulla.jpg"
 provenance = "Excavated at the Ophel, Jerusalem, 2009"
 related = [ "lachish.jpg", "taylor_prism.jpg", "siloam_inscription.jpg", "shebna.jpg" ]
+site = "Jerusalem"
 lat = 31.77
 lon = 35.23
 source = "https://commons.wikimedia.org/wiki/File:%D7%98%D7%91%D7%99%D7%A2%D7%AA_%D7%97%D7%95%D7%AA%D7%9D_%D7%94%D7%9E%D7%9C%D7%9A_%D7%97%D7%96%D7%A7%D7%99%D7%94%D7%95.jpg"
 title = "The Bulla of Hezekiah"
+short = "Seal of Hezekiah"
 place = "Jerusalem (Ophel)"
 date = "c. 700 BC"
-holding = "Israel Museum, Jerusalem"
 credit = "photo Tamir Zegman · CC BY-SA 4.0"
 fact = "A clay sealing stamped with King Hezekiah's seal, from the Ophel dig by the Temple Mount, published in 2015."
+notes = [
+  "The picture shows another impression of the seal, in a private collection; where that one was found is not known.",
+]
 refs = [
   { book = "2 Kings", chapter = 18, verse = 1, kind = "person" },
 ]
@@ -523,10 +683,12 @@ chapter = "judah"
 image = "shebna.jpg"
 provenance = "Found in situ at Silwan, 1870"
 related = [ "lachish.jpg", "taylor_prism.jpg", "siloam_inscription.jpg", "hezekiah_bulla.jpg" ]
+site = "Jerusalem"
 lat = 31.77
 lon = 35.24
 source = "https://commons.wikimedia.org/wiki/File:Silwan-inscr.jpg"
 title = "The Royal Steward Inscription"
+short = "Royal Steward"
 place = "Silwan, Jerusalem"
 date = "c. 700 BC"
 holding = "British Museum, London"
@@ -537,21 +699,44 @@ refs = [
   { book = "Isaiah", chapter = 22, verse = 16, kind = "custom" },
 ]
 
-# ── The Fall and the Exile ───────────────────────────────────────────────────
-contested = true
 notes = [
   "The name is broken: “…yahu”. His title on the lintel, “over the house”, is the one Isaiah gives Shebna.",
 ]
 
 [[entry]]
+chapter = "judah"
+image = "tel_arad.jpg"
+provenance = "Excavated by Yohanan Aharoni, 1962–67"
+site = "Arad"
+lat = 31.28
+lon = 35.13
+source = "https://commons.wikimedia.org/wiki/File:Tel_Arad_-_Israelite_shrine.JPG"
+title = "The Sanctuary at Arad"
+short = "Shrine at Arad"
+place = "Tel Arad"
+date = "Iron Age"
+holding = "in situ"
+credit = "photo Chamberi, cropped · CC BY-SA 3.0"
+fact = "The shrine in the desert fortress of Arad, its altar in front: one of the very few Israelite shrines yet excavated."
+refs = [
+  { book = "2 Kings", chapter = 18, verse = 4, kind = "event" },
+]
+notes = [
+  "Its altar seems to have gone out of use in a reform like Hezekiah's.",
+]
+
+# ── The Fall and the Exile ────────────────────────────────────────────────────
+[[entry]]
 chapter = "exile"
 image = "ketef_hinnom.jpg"
 provenance = "Excavated in a burial cave at Ketef Hinnom by Gabriel Barkay, 1979"
 related = [ "isaiah_scroll.jpg" ]
+site = "Jerusalem"
 lat = 31.77
 lon = 35.22
 source = "https://commons.wikimedia.org/wiki/File:Ketef_hinom_scrolls.JPG"
 title = "The Ketef Hinnom Silver Scrolls"
+short = "Silver Scrolls"
 place = "Ketef Hinnom, Jerusalem"
 date = "c. 600 BC"
 holding = "Israel Museum, Jerusalem"
@@ -570,15 +755,17 @@ notes = [
 chapter = "exile"
 image = "babylonian_chronicle.jpg"
 provenance = "Acquired from Babylonia (unprovenanced)"
-related = [ "lachish_letter.jpg", "ishtar_gate.jpg", "nabonidus.jpg", "cyrus_cylinder.jpg" ]
+related = [ "jehoiachin.jpg", "lachish_letter.jpg", "ishtar_gate.jpg", "nabonidus.jpg", "cyrus_cylinder.jpg" ]
+site = "Babylon"
 lat = 32.54
 lon = 44.42
-source = "https://commons.wikimedia.org/wiki/File:Tablets_with_cuneiform_texts_in_the_British_Museum.jpg"
+source = "https://commons.wikimedia.org/wiki/File:The_cuneiform_inscription_highlights_the_conquest_of_Jerusalem_and_the_surrender_of_Jehoiakim%2C_king_of_Judah%2C_in_597_BCE._From_Babylon%2C_Iraq.jpg"
 title = "The Babylonian Chronicle"
+short = "Babylonian Chronicle"
 place = "Babylon"
-date = "c. 550 BC"
+date = "c. 550–400 BC"
 holding = "British Museum, London"
-credit = "British Museum · CC BY-SA 4.0"
+credit = "photo Osama S. M. Amin, cropped · CC BY-SA 4.0"
 fact = "A tablet of the Babylonian Chronicle recording Nebuchadnezzar's capture of “the city of Judah” in 597 BC."
 refs = [
   { book = "2 Kings", chapter = 24, verse = 10, kind = "event" },
@@ -594,10 +781,12 @@ chapter = "exile"
 image = "lachish_letter.jpg"
 provenance = "Excavated in the gate-room at Lachish by J. L. Starkey, 1935"
 related = [ "lachish.jpg", "babylonian_chronicle.jpg" ]
+site = "Lachish"
 lat = 31.56
 lon = 34.85
 source = "https://commons.wikimedia.org/wiki/File:Lachish,Tell_ed_Duweir,_Letter_4_Wellcome_L0005980.jpg"
 title = "The Lachish Letters"
+short = "Lachish Letters"
 place = "Lachish, Judah"
 date = "c. 588 BC"
 holding = "British Museum, London"
@@ -614,11 +803,13 @@ notes = [
 chapter = "exile"
 image = "ishtar_gate.jpg"
 provenance = "Excavated at Babylon by Koldewey, 1902–14"
-related = [ "babylonian_chronicle.jpg", "nabonidus.jpg", "cyrus_cylinder.jpg" ]
+related = [ "babylonian_chronicle.jpg", "jehoiachin.jpg", "nabonidus.jpg", "cyrus_cylinder.jpg" ]
+site = "Babylon"
 lat = 32.54
 lon = 44.42
 source = "https://commons.wikimedia.org/wiki/File:One_dragon_of_the_Ishtar_Gate_of_Babylon%2C_Iraq%2C_colored_glazed_and_molded_bricks%2C_6th_century_BCE._Pergamon_Museum_in_Berlin.jpg"
 title = "The Ishtar Gate of Babylon"
+short = "Ishtar Gate"
 place = "Babylon"
 date = "6th century BC"
 holding = "Pergamon Museum, Berlin"
@@ -631,13 +822,40 @@ refs = [
 
 [[entry]]
 chapter = "exile"
+image = "jehoiachin.jpg"
+provenance = "Excavated at Babylon by Koldewey, near the Ishtar Gate, 1899–1917"
+related = [ "babylonian_chronicle.jpg", "ishtar_gate.jpg", "nabonidus.jpg" ]
+site = "Babylon"
+lat = 32.54
+lon = 44.42
+source = "https://commons.wikimedia.org/wiki/File:Jehoiachin_Ration_Tablet.JPG"
+title = "The Rations of Jehoiachin"
+short = "Jehoiachin's rations"
+place = "Babylon"
+date = "c. 595–570 BC"
+holding = "Vorderasiatisches Museum, Berlin"
+credit = "photo Scallaham, cropped · CC BY-SA 4.0"
+fact = "A list of oil given out each month in Babylon, with shares for “Ya'u-kinu, king of the land of Yahudu”, Jehoiachin of Judah, and five sons of the king."
+refs = [
+  { book = "2 Kings", chapter = 24, verse = 15, kind = "event" },
+  { book = "2 Kings", chapter = 25, verse = 27, kind = "person" },
+  { book = "2 Kings", chapter = 25, verse = 30, kind = "custom" },
+]
+notes = [
+  "Eight more men of Judah have a share in the same list.",
+]
+
+[[entry]]
+chapter = "exile"
 image = "nabonidus.jpg"
 provenance = "Excavated at Ur"
 related = [ "babylonian_chronicle.jpg", "ishtar_gate.jpg", "cyrus_cylinder.jpg" ]
+site = "Ur"
 lat = 30.96
 lon = 46.1
 source = "https://commons.wikimedia.org/wiki/File:Cylinder_Nabonidus_BM_WA91128.jpg"
 title = "The Nabonidus Cylinder"
+short = "Nabonidus Cylinder"
 place = "Ur"
 date = "c. 540 BC"
 holding = "British Museum, London"
@@ -648,7 +866,6 @@ refs = [
   { book = "Daniel", chapter = 5, verse = 29, kind = "event" },
 ]
 
-# ── Return under Persia ──────────────────────────────────────────────────────
 notes = [
   "Belshazzar ruled for his absent father, which may be why Daniel could be made only third ruler.",
 ]
@@ -658,15 +875,18 @@ source = "rogers"
 cite = "The Nabonidus Cylinder, tr. R. W. Rogers, Cuneiform Parallels to the Old Testament (1912)"
 text = "And as for Belshazzar, the first-born son, the issue of my body, do thou implant in his heart the fear of thy great divinity."
 
+# ── Return under Persia ───────────────────────────────────────────────────────
 [[entry]]
 chapter = "return"
 image = "cyrus_cylinder.jpg"
 provenance = "Excavated at Babylon by Rassam, 1879"
 related = [ "babylonian_chronicle.jpg", "ishtar_gate.jpg", "nabonidus.jpg", "behistun.jpg" ]
+site = "Babylon"
 lat = 32.54
 lon = 44.42
 source = "https://commons.wikimedia.org/wiki/File:Cyrus_Cylinder.jpg"
 title = "The Cyrus Cylinder"
+short = "Cyrus Cylinder"
 place = "Babylon"
 date = "after 539 BC"
 holding = "British Museum, London"
@@ -691,13 +911,14 @@ chapter = "return"
 image = "behistun.jpg"
 provenance = "Standing cliff monument, Iran"
 related = [ "cyrus_cylinder.jpg" ]
+site = "Behistun"
 lat = 34.39
 lon = 47.44
 source = "https://commons.wikimedia.org/wiki/File:Behistun_Darius_the_Great.jpg"
 title = "The Behistun Inscription"
+short = "Behistun"
 place = "Behistun, Iran"
 date = "c. 520 BC"
-holding = "in situ"
 credit = "photo Leen van Dorp · CC0"
 fact = "Darius the Great's record of his rise, carved on a cliff in Iran in three languages."
 refs = [
@@ -706,25 +927,26 @@ refs = [
   { book = "Haggai", chapter = 1, verse = 1, kind = "person" },
 ]
 
-# ── Between the Testaments ───────────────────────────────────────────────────
-
 [[entry.quote]]
 source = "behistun"
 cite = "The Behistun Inscription, col. I, tr. L. W. King and R. C. Thompson (1907)"
 text = "I am Darius, the great king, the king of kings, the king of Persia, the king of the provinces, the son of Hystaspes, the grandson of Arsames, the Achaemenian."
 
+# ── Between the Testaments ────────────────────────────────────────────────────
 [[entry]]
 chapter = "between"
 image = "heliodorus.jpg"
 provenance = "Unprovenanced; matched to fragments excavated at Maresha"
+site = "Maresha"
 lat = 31.59
 lon = 34.9
 source = "https://commons.wikimedia.org/wiki/File:Limestone_Stele_with_Greek_Inscription_of_Correspondence_Between_Seleucus_IV_and_His_Viceroy_Heliodoros%2C_178_BC_%2842499187134%29.jpg"
 title = "The Heliodorus Stele"
+short = "Heliodorus Stele"
 place = "Maresha, Israel"
 date = "178 BC"
 holding = "Israel Museum, Jerusalem"
-credit = "photo Gary Todd · CC0"
+credit = "photo Gary Todd · public domain"
 fact = "A stele with letters of Seleucus IV and his minister Heliodorus, 178 BC."
 refs = [
   { book = "2 Maccabees", chapter = 3, verse = 7, kind = "person" },
@@ -735,16 +957,15 @@ notes = [
 
 [[entry]]
 chapter = "between"
-image = "hyrcanus_coin.jpg"
+image = "hyrcanus_coin.png"
 provenance = "Hasmonean coinage (many examples known)"
-lat = 31.78
-lon = 35.23
 source = "https://commons.wikimedia.org/wiki/File:John_Hyrcanus.jpg"
 title = "A Coin of John Hyrcanus"
+short = "Coin of Hyrcanus"
 place = "Judea"
 date = "135–104 BC"
 holding = "many collections"
-credit = "Classical Numismatic Group · CC BY-SA 3.0"
+credit = "photo Classical Numismatic Group, cut out · CC BY-SA 3.0"
 fact = "A small bronze coin of John Hyrcanus, the Hasmonean priest-ruler, 135–104 BC."
 refs = [
   { book = "1 Maccabees", chapter = 16, verse = 23, kind = "person" },
@@ -759,10 +980,12 @@ text = "Yehohanan the High Priest and the Council of the Jews"
 chapter = "between"
 image = "isaiah_scroll.jpg"
 provenance = "Found at Qumran, Cave 1, 1947"
+site = "Qumran"
 lat = 31.74
 lon = 35.46
 source = "https://commons.wikimedia.org/wiki/File:Great_Isaiah_Scroll_Ch53.jpg"
 title = "The Great Isaiah Scroll"
+short = "Isaiah Scroll"
 place = "Qumran, Cave 1"
 date = "c. 125 BC"
 holding = "Israel Museum, Jerusalem"
@@ -773,23 +996,25 @@ refs = [
   { book = "Isaiah", chapter = 53, verse = 5, kind = "words" },
 ]
 
-# ── The World of Jesus ───────────────────────────────────────────────────────
 notes = [
   "It is a thousand years older than the oldest Hebrew copies of Isaiah known before 1947.",
 ]
 
+# ── The World of Jesus ────────────────────────────────────────────────────────
 [[entry]]
 chapter = "jesus"
 image = "pilate_stone.jpg"
 provenance = "Excavated in situ at Caesarea, 1961"
+site = "Caesarea"
 lat = 32.5
 lon = 34.89
-source = "https://commons.wikimedia.org/wiki/File:Pilate_Inscription.JPG"
+source = "https://commons.wikimedia.org/wiki/File:Limestone_Inscription_with_Name_of_Pontius_Pilate%2C_Caesarea%2C_26-36_AD_%2842500903014%29.jpg"
 title = "The Pilate Stone"
+short = "Pilate Stone"
 place = "Caesarea Maritima"
 date = "c. AD 26–36"
 holding = "Israel Museum, Jerusalem"
-credit = "photo Marion Doss · CC BY-SA 2.0"
+credit = "photo Gary Todd · CC0"
 fact = "A dedication from Caesarea that names Pontius Pilate, prefect of Judea."
 refs = [
   { book = "Matthew", chapter = 27, verse = 2, kind = "person" },
@@ -802,6 +1027,7 @@ notes = [
 [[entry.quote]]
 source = "wikipedia_pilate"
 cite = "The inscription, with the conjectured letters in brackets"
+latin = true
 text = "[DIS AUGUSTI]S TIBERIÉUM\n[...PONTI]US PILATUS\n[...PRAEF]ECTUS IUDA[EA]E\n[...FECIT D]E[DICAVIT]"
 pieces = [ "[DIS AUGUSTI]S TIBERIÉUM", "[...PONTI]US PILATUS", "[...PRAEF]ECTUS IUDA[EA]E", "[...FECIT D]E[DICAVIT]" ]
 
@@ -809,10 +1035,12 @@ pieces = [ "[DIS AUGUSTI]S TIBERIÉUM", "[...PONTI]US PILATUS", "[...PRAEF]ECTUS
 chapter = "jesus"
 image = "caiaphas_ossuary.jpg"
 provenance = "Excavated in a Jerusalem tomb, 1990"
+site = "Jerusalem"
 lat = 31.77
 lon = 35.23
 source = "https://commons.wikimedia.org/wiki/File:Ossuary_of_the_high_priest_Joseph_Caiaphas_P1180839.JPG"
 title = "The Caiaphas Ossuary"
+short = "Caiaphas Ossuary"
 place = "Jerusalem"
 date = "1st century AD"
 holding = "Israel Museum, Jerusalem"
@@ -823,7 +1051,6 @@ refs = [
   { book = "Luke", chapter = 3, verse = 2, kind = "person" },
   { book = "John", chapter = 18, verse = 13, kind = "person" },
 ]
-contested = true
 notes = [
   "A few question the identification; the name and the priestly family are not in doubt.",
 ]
@@ -836,21 +1063,22 @@ text = "Joseph, son of Caiaphas"
 [[entry]]
 chapter = "jesus"
 image = "bethesda.jpg"
-provenance = "Excavated in situ, Jerusalem"
+provenance = "Excavated in Jerusalem"
 related = [ "western_wall.jpg", "soreg.jpg", "siloam_pool.jpg" ]
+site = "Jerusalem"
 lat = 31.78
 lon = 35.23
-source = "https://commons.wikimedia.org/wiki/File:The_pool_of_Betheshda_%D7%91%D7%A8%D7%99%D7%9B%D7%95%D7%AA_%D7%91%D7%99%D7%AA_%D7%97%D7%A1%D7%93%D7%90.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Bethesda_Pool_ruins_2265_%28516907989%29.jpg"
 title = "The Pool of Bethesda"
+short = "Bethesda"
 place = "Jerusalem"
 date = "1st century AD"
 holding = "in situ"
-credit = "photo Alzbeta · CC BY-SA 3.0"
+credit = "photo James Emery · CC BY 2.0"
 fact = "The excavated twin pool north of the Temple area, once ringed with porticoes."
 refs = [
   { book = "John", chapter = 5, verse = 2, kind = "place" },
 ]
-contested = true
 notes = [
   "Scholars still debate how its layout matches John's five porches.",
 ]
@@ -863,12 +1091,14 @@ text = "Further in the city are twin pools (piscinae gemellares), with five port
 [[entry]]
 chapter = "jesus"
 image = "siloam_pool.jpg"
-provenance = "Excavated in situ, Jerusalem, 2004"
+provenance = "Excavated in Jerusalem, 2004"
 related = [ "western_wall.jpg", "soreg.jpg", "bethesda.jpg" ]
+site = "Jerusalem"
 lat = 31.77
 lon = 35.24
 source = "https://commons.wikimedia.org/wiki/File:Pool_of_Siloam_%2830260%29.jpg"
 title = "The Pool of Siloam"
+short = "Pool of Siloam"
 place = "Jerusalem (City of David)"
 date = "1st century AD"
 holding = "in situ"
@@ -891,10 +1121,12 @@ chapter = "jesus"
 image = "soreg.jpg"
 provenance = "Found in Jerusalem, 1871"
 related = [ "western_wall.jpg", "bethesda.jpg", "siloam_pool.jpg" ]
+site = "Jerusalem"
 lat = 31.78
 lon = 35.24
 source = "https://commons.wikimedia.org/wiki/File:Soreg_inscription.jpg"
 title = "The Temple Warning Inscription"
+short = "Temple warning"
 place = "Jerusalem (Temple Mount)"
 date = "1st century BC–AD"
 holding = "Istanbul Archaeology Museums"
@@ -924,10 +1156,9 @@ text = "…upon it stood pillars, at equal distances from one another, declaring
 chapter = "jesus"
 image = "tribute_penny.jpg"
 provenance = "Roman imperial coinage (many examples known)"
-lat = 31.78
-lon = 35.23
 source = "https://commons.wikimedia.org/wiki/File:Emperor_Tiberius_Denarius_-_Tribute_Penny.jpg"
 title = "The Tribute Penny"
+short = "Tribute penny"
 place = "Lugdunum (Lyon) mint"
 date = "AD 14–37"
 holding = "many collections"
@@ -939,286 +1170,8 @@ refs = [
   { book = "Luke", chapter = 20, verse = 24, kind = "custom" },
 ]
 
-# ── The Fall of Jerusalem ────────────────────────────────────────────────────
 notes = [
   "Some think the coin shown Jesus more likely a local tetradrachm with Tiberius' head.",
-]
-
-[[entry]]
-chapter = "ad70"
-image = "arch_titus.jpg"
-provenance = "Standing monument, Rome"
-related = [ "judaea_capta.jpg", "western_wall.jpg" ]
-lat = 41.89
-lon = 12.49
-source = "https://commons.wikimedia.org/wiki/File:Carrying_off_the_Menorah_from_the_Temple_in_Jerusalem_depicted_on_a_frieze_on_the_Arch_of_Titus_in_the_Forum_Romanum.JPG"
-title = "The Arch of Titus"
-place = "Rome (Forum)"
-date = "c. AD 81"
-holding = "in situ"
-credit = "photo Laurel Lodged · public domain"
-fact = "Rome's arch to Titus, with a relief of the Temple's spoils carried in his triumph after AD 70."
-refs = [
-  { book = "Exodus", chapter = 25, verse = 31, kind = "custom" },
-  { book = "Luke", chapter = 21, verse = 6, kind = "event" },
-]
-
-[[entry.quote]]
-source = "wikipedia_arch_titus"
-cite = "The inscription on the arch's east side"
-text = "SENATVS\nPOPVLVSQVE⸱ROMANVS\nDIVO⸱TITO⸱DIVI⸱VESPASIANI⸱F[ILIO]\nVESPASIANO⸱AVGVSTO"
-pieces = [ "SENATVS", "POPVLVSQVE⸱ROMANVS", "DIVO⸱TITO⸱DIVI⸱VESPASIANI⸱F[ILIO]", "VESPASIANO⸱AVGVSTO" ]
-
-[[entry.quote]]
-source = "josephus_war"
-cite = "Josephus, The Jewish War 7.5.5, tr. William Whiston"
-text = "But for those that were taken in the temple of Jerusalem, they made the greatest figure of them all; that is, the golden table, of the weight of many talents; the candlestick also, that was made of gold…"
-
-[[entry]]
-chapter = "ad70"
-image = "judaea_capta.jpg"
-provenance = "Roman imperial coinage (many examples known)"
-related = [ "arch_titus.jpg", "western_wall.jpg" ]
-lat = 41.89
-lon = 12.49
-source = "https://commons.wikimedia.org/wiki/File:Iudaea_capta_reverse_of_Vespasian_sestertius.jpg"
-title = "The Judaea Capta Coinage"
-place = "Rome"
-date = "AD 71"
-holding = "many collections"
-credit = "Classical Numismatic Group · CC BY-SA 2.5"
-fact = "A Roman coin struck across the empire after AD 70 to mark the fall of Judea."
-refs = [
-  { book = "Matthew", chapter = 24, verse = 2, kind = "event" },
-  { book = "Luke", chapter = 21, verse = 24, kind = "event" },
-]
-
-
-# ── Additions: apostolic world + sites (2026-06-02) ──────────────────────────
-notes = [
-  "Its legend means “Judea captured”.",
-]
-
-[[entry.quote]]
-source = "wikipedia_judaea_capta"
-cite = "The coin's legend"
-text = "IVDAEA CAPTA"
-
-[[entry]]
-chapter = "apostolic"
-image = "philippi.jpg"
-provenance = "Excavated by the French School at Athens, from 1914"
-related = [ "areopagus.jpg", "corinth_bema.jpg", "ephesus_theatre.jpg", "artemis.jpg" ]
-lat = 41.01
-lon = 24.29
-source = "https://commons.wikimedia.org/wiki/File:Archaeological_site_of_Philippi_BW_2017-10-05_12-47-21.jpg"
-title = "The Forum of Philippi"
-place = "Philippi, Macedonia"
-date = "Roman era"
-holding = "in situ"
-credit = "photo Berthold Werner · CC BY-SA 3.0"
-fact = "The forum of Philippi, the Roman colony where Paul founded his first church in Europe."
-refs = [
-  { book = "Acts", chapter = 16, verse = 12, kind = "place" },
-  { book = "Philippians", chapter = 1, verse = 1, kind = "place" },
-]
-
-[[entry]]
-chapter = "apostolic"
-image = "areopagus.jpg"
-provenance = "Standing site, Athens"
-related = [ "philippi.jpg", "corinth_bema.jpg", "ephesus_theatre.jpg", "artemis.jpg" ]
-lat = 37.97
-lon = 23.72
-source = "https://commons.wikimedia.org/wiki/File:Mars_Hill.jpg"
-title = "The Areopagus (Mars Hill)"
-place = "Athens"
-date = "Paul's visit c. AD 50"
-holding = "in situ"
-credit = "photo Sings83 · CC BY 4.0"
-fact = "Mars Hill, below the Acropolis of Athens, where the city's council met."
-refs = [
-  { book = "Acts", chapter = 17, verse = 19, kind = "place" },
-  { book = "Acts", chapter = 17, verse = 22, kind = "place" },
-]
-
-[[entry.quote]]
-source = "pausanias1"
-cite = "Pausanias, Description of Greece 1.28.5, tr. W. H. S. Jones (1918)"
-text = "There is also the Hill of Ares, so named because Ares was the first to be tried here…"
-
-[[entry]]
-chapter = "apostolic"
-image = "corinth_bema.jpg"
-provenance = "Excavated by the American School of Classical Studies, from 1896"
-related = [ "erastus.jpg", "philippi.jpg", "areopagus.jpg", "ephesus_theatre.jpg" ]
-lat = 37.91
-lon = 22.88
-source = "https://commons.wikimedia.org/wiki/File:View_of_the_historical_seat_of_the_Metropolis_of_Corinth_in_the_Roman_Forum_of_Ancient_Corinth_on_6_April_2019.jpg"
-title = "The Bema at Corinth"
-place = "Ancient Corinth"
-date = "1st century AD"
-holding = "in situ"
-credit = "photo George E. Koronaios · CC0"
-fact = "The raised platform in Corinth's forum from which Roman officials gave judgment."
-refs = [
-  { book = "Acts", chapter = 18, verse = 12, kind = "place" },
-]
-notes = [
-  "An inscription at Delphi dates Gallio's office: the firmest date in Paul's journeys.",
-]
-
-[[entry]]
-chapter = "apostolic"
-image = "ephesus_theatre.jpg"
-provenance = "Excavated by the Austrian Archaeological Institute, from 1895"
-related = [ "philippi.jpg", "areopagus.jpg", "corinth_bema.jpg", "artemis.jpg" ]
-lat = 37.94
-lon = 27.34
-source = "https://commons.wikimedia.org/wiki/File:For_it%27s_time%2C_the_amphitheatre_was_massive%21_%2816129207397%29.jpg"
-title = "The Great Theatre of Ephesus"
-place = "Ephesus"
-date = "Roman era"
-holding = "in situ"
-credit = "photo shankar s. · CC BY 2.0"
-fact = "The great theatre of Ephesus, which held some 25,000 people."
-refs = [
-  { book = "Acts", chapter = 19, verse = 29, kind = "place" },
-  { book = "Acts", chapter = 19, verse = 34, kind = "event" },
-]
-
-[[entry]]
-chapter = "apostolic"
-image = "artemis.jpg"
-provenance = "Site located by John Turtle Wood, 1869"
-related = [ "philippi.jpg", "areopagus.jpg", "corinth_bema.jpg", "ephesus_theatre.jpg" ]
-lat = 37.95
-lon = 27.36
-source = "https://commons.wikimedia.org/wiki/File:TR.IZ.Selcuk_Ephesus_2011-10-04_Temple-of-Artemis_07_3x2-R_5K.jpg"
-title = "The Temple of Artemis"
-place = "Ephesus"
-date = "rebuilt after 356 BC"
-holding = "in situ"
-credit = "photo Roy Egloff · CC BY-SA 4.0"
-fact = "One re-erected column marks the Temple of Artemis at Ephesus, a wonder of the ancient world."
-refs = [
-  { book = "Acts", chapter = 19, verse = 27, kind = "place" },
-  { book = "Acts", chapter = 19, verse = 35, kind = "place" },
-]
-
-[[entry.quote]]
-source = "pliny36"
-cite = "Pliny, Natural History 36.21, tr. J. Bostock and H. T. Riley (1855)"
-text = "The most wonderful monument of Græcian magnificence, and one that merits our genuine admiration, is the Temple of Diana at Ephesus, which took one hundred and twenty years in building, a work in which all Asia joined."
-pieces = [ "The most wonderful monument of Græcian magnificence, and one that merits our genuine admiration, is the Temple of Diana at Ephesus, which took one hundred and twenty years in building, a work in which all Asia", "joined" ]
-
-[[entry]]
-chapter = "apostolic"
-image = "erastus.jpg"
-provenance = "Excavated in situ at Corinth"
-related = [ "corinth_bema.jpg" ]
-lat = 37.91
-lon = 22.88
-source = "https://commons.wikimedia.org/wiki/File:Erastus_stone_at_Theater_of_Corinth.jpg"
-title = "The Erastus Inscription"
-place = "Ancient Corinth"
-date = "1st century AD"
-holding = "in situ"
-credit = "photo Rduncan2 · CC BY-SA 4.0"
-fact = "A paving stone by Corinth's theatre naming Erastus, who laid it at his own expense as aedile."
-refs = [
-  { book = "Romans", chapter = 16, verse = 23, kind = "person" },
-  { book = "2 Timothy", chapter = 4, verse = 20, kind = "person" },
-]
-contested = true
-notes = [
-  "Its date is disputed, and so is whether this Erastus is Paul's.",
-]
-
-[[entry]]
-chapter = "before-israel"
-image = "jericho.jpg"
-provenance = "Tower excavated by Kathleen Kenyon, 1952–58"
-lat = 31.87
-lon = 35.44
-source = "https://commons.wikimedia.org/wiki/File:Tower_of_Jericho_2018.jpg"
-title = "Ancient Jericho"
-place = "Tell es-Sultan, Jericho"
-date = "tower c. 8000 BC"
-holding = "in situ"
-credit = "photo Immanuelle · CC BY-SA 4.0"
-fact = "The mound of ancient Jericho, among the oldest towns on earth; its stone tower is millennia older than Joshua."
-refs = [
-  { book = "Joshua", chapter = 6, verse = 20, kind = "event" },
-  { book = "1 Kings", chapter = 16, verse = 34, kind = "event" },
-]
-contested = true
-notes = [
-  "The dating of its fallen walls is much debated: Garstang placed them about 1400 BC, Kenyon about 1550.",
-]
-
-[[entry]]
-chapter = "before-israel"
-image = "hazor.jpg"
-provenance = "Excavated by Yigael Yadin, 1955–58; digs continue"
-related = [ "gezer_gate.jpg", "megiddo.jpg" ]
-lat = 33.02
-lon = 35.57
-source = "https://commons.wikimedia.org/wiki/File:Tel-Hazor-1965.jpg"
-title = "Tel Hazor"
-place = "Tel Hazor"
-date = "Bronze–Iron Age"
-holding = "in situ"
-credit = "photo Bukvoed · CC BY 4.0"
-fact = "Hazor, the largest mound in the land, with a burnt Canaanite city beneath an Israelite one."
-refs = [
-  { book = "Joshua", chapter = 11, verse = 10, kind = "place" },
-  { book = "Joshua", chapter = 11, verse = 11, kind = "event" },
-  { book = "1 Kings", chapter = 9, verse = 15, kind = "event" },
-]
-
-[[entry]]
-chapter = "judah"
-image = "megiddo.jpg"
-provenance = "Excavated by the Oriental Institute of Chicago, 1925–39; digs continue"
-related = [ "gezer_gate.jpg", "hazor.jpg" ]
-lat = 32.58
-lon = 35.18
-source = "https://commons.wikimedia.org/wiki/File:Chambered_Gate_of_Megiddo_%2820726303061%29.jpg"
-title = "The Gate of Megiddo"
-place = "Tel Megiddo"
-date = "10th c. BC and later"
-holding = "in situ"
-credit = "photo Ian Scott · CC BY-SA 2.0"
-fact = "The chambered gate of Megiddo, the fortress guarding the pass into the Jezreel Valley."
-refs = [
-  { book = "1 Kings", chapter = 9, verse = 15, kind = "place" },
-  { book = "2 Kings", chapter = 23, verse = 29, kind = "event" },
-  { book = "Revelation", chapter = 16, verse = 16, kind = "place" },
-]
-contested = true
-notes = [
-  "Whether the gate is Solomon's is debated. The hill, Har Megiddo, gives Armageddon its name.",
-]
-
-[[entry]]
-chapter = "judah"
-image = "tel_arad.jpg"
-provenance = "Excavated by Yohanan Aharoni, 1962–67"
-lat = 31.28
-lon = 35.13
-source = "https://commons.wikimedia.org/wiki/File:Tel-Arad-865.jpg"
-title = "The Sanctuary at Arad"
-place = "Tel Arad"
-date = "Iron Age"
-holding = "in situ"
-credit = "photo Bukvoed · CC BY 4.0"
-fact = "The desert fortress of Arad, with one of the very few Israelite shrines yet excavated."
-refs = [
-  { book = "2 Kings", chapter = 18, verse = 4, kind = "event" },
-]
-notes = [
-  "Its altar seems to have gone out of use in a reform like Hezekiah's.",
 ]
 
 [[entry]]
@@ -1226,13 +1179,14 @@ chapter = "jesus"
 image = "western_wall.jpg"
 provenance = "Standing site, Jerusalem"
 related = [ "soreg.jpg", "bethesda.jpg", "siloam_pool.jpg", "arch_titus.jpg" ]
+site = "Jerusalem"
 lat = 31.78
 lon = 35.23
 source = "https://commons.wikimedia.org/wiki/File:Western_Wall_stones%2C_closeup.jpg"
 title = "The Herodian Temple Stones"
+short = "Temple stones"
 place = "Jerusalem (Temple Mount)"
 date = "1st century BC"
-holding = "in situ"
 credit = "photo Daniel Rosehill · CC BY 4.0"
 fact = "Herodian stones of the Western Wall, part of Herod's retaining wall for the Temple platform."
 refs = [
@@ -1249,11 +1203,14 @@ text = "Now the temple was built of stones that were white and strong, and each 
 [[entry]]
 chapter = "jesus"
 image = "capernaum.jpg"
-provenance = "Excavated in situ, Capernaum"
+provenance = "Excavated at Capernaum"
+related = [ "galilee_boat.jpg" ]
+site = "Capernaum"
 lat = 32.88
 lon = 35.57
 source = "https://commons.wikimedia.org/wiki/File:Capernaum_byzantine_synagogue%2C_Israel%2C_2017_01.jpg"
 title = "The Synagogue at Capernaum"
+short = "Synagogue at Capernaum"
 place = "Capernaum, Galilee"
 date = "synagogue 4th–5th c. AD"
 holding = "in situ"
@@ -1264,13 +1221,432 @@ refs = [
   { book = "Luke", chapter = 7, verse = 5, kind = "place" },
 ]
 
-
-# ── Detail closeups (carousel in the zoom view) ─────────────────────────────
-contested = true
 notes = [
   "Whether the basalt foundations are the synagogue of Jesus' day is debated.",
 ]
 
+[[entry]]
+chapter = "jesus"
+image = "galilee_boat.jpg"
+provenance = "Found in the lake bed near Ginosar in the drought of 1986"
+related = [ "capernaum.jpg" ]
+site = "Ginosar"
+lat = 32.85
+lon = 35.52
+source = "https://commons.wikimedia.org/wiki/File:2%2C000_year-old_Galilee_Boat_%2825258474614%29.jpg"
+title = "The Galilee Boat"
+short = "Galilee Boat"
+place = "Ginosar, Sea of Galilee"
+date = "1st century BC–AD"
+holding = "Yigal Allon Museum, Ginosar"
+credit = "photo Konrad Summers, cropped · CC BY-SA 2.0"
+fact = "A fishing boat some eight metres long, from about the time of Jesus."
+refs = [
+  { book = "Matthew", chapter = 4, verse = 21, kind = "custom" },
+  { book = "Mark", chapter = 4, verse = 37, kind = "custom" },
+  { book = "Luke", chapter = 5, verse = 3, kind = "custom" },
+]
+notes = [
+  "Nothing ties it to Jesus or his disciples. It shows the kind of boat they used.",
+]
+
+# ── The Apostolic World ───────────────────────────────────────────────────────
+[[entry]]
+chapter = "apostolic"
+image = "philippi.jpg"
+provenance = "Excavated by the French School at Athens, from 1914"
+related = [ "areopagus.jpg", "corinth_bema.jpg", "ephesus_theatre.jpg", "artemis.jpg" ]
+site = "Philippi"
+lat = 41.01
+lon = 24.29
+source = "https://commons.wikimedia.org/wiki/File:Archaeological_site_of_Philippi_BW_2017-10-05_12-47-21.jpg"
+title = "The Forum of Philippi"
+short = "Philippi"
+place = "Philippi, Macedonia"
+date = "Roman era"
+holding = "in situ"
+credit = "photo Berthold Werner · CC BY-SA 3.0"
+fact = "The forum of Philippi, the Roman colony where Paul founded his first church in Europe."
+refs = [
+  { book = "Acts", chapter = 16, verse = 12, kind = "place" },
+  { book = "Philippians", chapter = 1, verse = 1, kind = "place" },
+]
+
+[[entry]]
+chapter = "apostolic"
+image = "areopagus.jpg"
+provenance = "Standing site, Athens"
+related = [ "philippi.jpg", "corinth_bema.jpg", "ephesus_theatre.jpg", "artemis.jpg" ]
+site = "Athens"
+lat = 37.97
+lon = 23.72
+source = "https://commons.wikimedia.org/wiki/File:Areopagus_hill_Saint_Paul_from_Acropolis_Athens.jpg"
+title = "The Areopagus (Mars Hill)"
+short = "Areopagus"
+place = "Athens"
+date = "Paul's visit c. AD 50"
+credit = "photo Jebulon · CC0"
+fact = "Mars Hill, below the Acropolis of Athens, where the city's council met."
+refs = [
+  { book = "Acts", chapter = 17, verse = 19, kind = "place" },
+  { book = "Acts", chapter = 17, verse = 22, kind = "place" },
+]
+
+[[entry.quote]]
+source = "pausanias1"
+cite = "Pausanias, Description of Greece 1.28.5, tr. W. H. S. Jones (1918)"
+text = "There is also the Hill of Ares, so named because Ares was the first to be tried here…"
+
+[[entry]]
+chapter = "apostolic"
+image = "corinth_bema.jpg"
+provenance = "Excavated by the American School of Classical Studies, from 1896"
+related = [ "gallio.jpg", "erastus.jpg", "philippi.jpg", "areopagus.jpg", "ephesus_theatre.jpg" ]
+site = "Corinth"
+lat = 37.91
+lon = 22.88
+source = "https://commons.wikimedia.org/wiki/File:View_of_the_historical_seat_of_the_Metropolis_of_Corinth_in_the_Roman_Forum_of_Ancient_Corinth_on_6_April_2019.jpg"
+title = "The Bema at Corinth"
+short = "Bema at Corinth"
+place = "Ancient Corinth"
+date = "1st century AD"
+holding = "in situ"
+credit = "photo George E. Koronaios · CC0"
+fact = "The raised platform in Corinth's forum from which Roman officials gave judgment."
+refs = [
+  { book = "Acts", chapter = 18, verse = 12, kind = "place" },
+]
+notes = [
+  "An inscription at Delphi dates Gallio's office: the firmest date in Paul's journeys.",
+]
+
+[[entry]]
+chapter = "apostolic"
+image = "gallio.jpg"
+provenance = "Found at Delphi, by the temple of Apollo"
+related = [ "corinth_bema.jpg", "erastus.jpg" ]
+site = "Delphi"
+lat = 38.48
+lon = 22.5
+source = "https://commons.wikimedia.org/wiki/File:Delphes_Gallion.jpg"
+title = "The Gallio Inscription"
+short = "Gallio"
+place = "Delphi"
+date = "AD 52"
+holding = "Delphi Archaeological Museum"
+credit = "photo Gérard · CC BY-SA 4.0"
+fact = "A letter of the emperor Claudius cut in stone at Delphi, naming Gallio, proconsul of Achaia."
+refs = [
+  { book = "Acts", chapter = 18, verse = 12, kind = "person" },
+  { book = "Acts", chapter = 18, verse = 14, kind = "person" },
+]
+notes = [
+  "It puts Gallio in office about AD 51–52, and so dates Paul's stay in Corinth.",
+  "The thin frame drawn on the photograph marks his name.",
+]
+
+[[entry.quote]]
+source = "wikipedia_delphi"
+cite = "The inscription, in translation, the lost letters in brackets"
+text = "[L. Jun]ius Gallio, my fri[end] an[d procon]sul"
+
+[[entry]]
+chapter = "apostolic"
+image = "erastus.jpg"
+provenance = "Excavated at Corinth"
+related = [ "corinth_bema.jpg" ]
+site = "Corinth"
+lat = 37.91
+lon = 22.88
+source = "https://commons.wikimedia.org/wiki/File:Erastus_stone_at_Theater_of_Corinth.jpg"
+title = "The Erastus Inscription"
+short = "Erastus"
+place = "Ancient Corinth"
+date = "1st century AD"
+holding = "in situ"
+credit = "photo Rduncan2, cropped · CC BY-SA 4.0"
+fact = "A paving stone by Corinth's theatre naming Erastus, who laid it at his own expense as aedile."
+refs = [
+  { book = "Romans", chapter = 16, verse = 23, kind = "person" },
+  { book = "2 Timothy", chapter = 4, verse = 20, kind = "person" },
+]
+notes = [
+  "Its date is disputed, and so is whether this Erastus is Paul's.",
+]
+
+[[entry]]
+chapter = "apostolic"
+image = "ephesus_theatre.jpg"
+provenance = "Excavated by the Austrian Archaeological Institute, from 1895"
+related = [ "philippi.jpg", "areopagus.jpg", "corinth_bema.jpg", "artemis.jpg" ]
+site = "Ephesus"
+lat = 37.94
+lon = 27.34
+source = "https://commons.wikimedia.org/wiki/File:For_it%27s_time%2C_the_amphitheatre_was_massive%21_%2816129207397%29.jpg"
+title = "The Great Theatre of Ephesus"
+short = "Theatre of Ephesus"
+place = "Ephesus"
+date = "Roman era"
+holding = "in situ"
+credit = "photo shankar s. · CC BY 2.0"
+fact = "The great theatre of Ephesus, which held some 25,000 people."
+refs = [
+  { book = "Acts", chapter = 19, verse = 29, kind = "place" },
+  { book = "Acts", chapter = 19, verse = 34, kind = "event" },
+]
+
+[[entry]]
+chapter = "apostolic"
+image = "artemis.jpg"
+provenance = "Site located by John Turtle Wood, 1869"
+related = [ "philippi.jpg", "areopagus.jpg", "corinth_bema.jpg", "ephesus_theatre.jpg" ]
+site = "Ephesus"
+lat = 37.95
+lon = 27.36
+source = "https://commons.wikimedia.org/wiki/File:TR.IZ.Selcuk_Ephesus_2011-10-04_Temple-of-Artemis_07_3x2-R_5K.jpg"
+title = "The Temple of Artemis"
+short = "Temple of Artemis"
+place = "Ephesus"
+date = "rebuilt after 356 BC"
+holding = "in situ"
+credit = "photo Roy Egloff · CC BY-SA 4.0"
+fact = "One re-erected column marks the Temple of Artemis at Ephesus, a wonder of the ancient world."
+refs = [
+  { book = "Acts", chapter = 19, verse = 27, kind = "place" },
+  { book = "Acts", chapter = 19, verse = 35, kind = "place" },
+]
+
+[[entry.quote]]
+source = "pliny36"
+cite = "Pliny, Natural History 36.21, tr. J. Bostock and H. T. Riley (1855)"
+text = "The most wonderful monument of Græcian magnificence, and one that merits our genuine admiration, is the Temple of Diana at Ephesus, which took one hundred and twenty years in building, a work in which all Asia joined."
+pieces = [ "The most wonderful monument of Græcian magnificence, and one that merits our genuine admiration, is the Temple of Diana at Ephesus, which took one hundred and twenty years in building, a work in which all Asia", "joined" ]
+
+# ── The Fall of Jerusalem ─────────────────────────────────────────────────────
+[[entry]]
+chapter = "ad70"
+image = "arch_titus.jpg"
+provenance = "Standing monument, Rome"
+related = [ "judaea_capta.png", "western_wall.jpg" ]
+site = "Rome"
+lat = 41.89
+lon = 12.49
+source = "https://commons.wikimedia.org/wiki/File:Carrying_off_the_Menorah_from_the_Temple_in_Jerusalem_depicted_on_a_frieze_on_the_Arch_of_Titus_in_the_Forum_Romanum.JPG"
+title = "The Arch of Titus"
+short = "Arch of Titus"
+place = "Rome (Forum)"
+date = "c. AD 81"
+credit = "photo Laurel Lodged · public domain"
+fact = "Rome's arch to Titus, with a relief of the Temple's spoils carried in his triumph after AD 70."
+refs = [
+  { book = "Exodus", chapter = 25, verse = 31, kind = "custom" },
+  { book = "Luke", chapter = 21, verse = 6, kind = "event" },
+]
+
+[[entry.quote]]
+source = "wikipedia_arch_titus"
+cite = "The inscription on the arch's east side"
+latin = true
+text = "SENATVS\nPOPVLVSQVE⸱ROMANVS\nDIVO⸱TITO⸱DIVI⸱VESPASIANI⸱F[ILIO]\nVESPASIANO⸱AVGVSTO"
+pieces = [ "SENATVS", "POPVLVSQVE⸱ROMANVS", "DIVO⸱TITO⸱DIVI⸱VESPASIANI⸱F[ILIO]", "VESPASIANO⸱AVGVSTO" ]
+
+[[entry.quote]]
+source = "josephus_war"
+cite = "Josephus, The Jewish War 7.5.5, tr. William Whiston"
+text = "But for those that were taken in the temple of Jerusalem, they made the greatest figure of them all; that is, the golden table, of the weight of many talents; the candlestick also, that was made of gold…"
+
+[[entry]]
+chapter = "ad70"
+image = "judaea_capta.png"
+provenance = "Roman imperial coinage (many examples known)"
+related = [ "arch_titus.jpg", "western_wall.jpg" ]
+source = "https://commons.wikimedia.org/wiki/File:Impero%2C_vespasiano%2C_sesterzio_in_oricalco_%28roma%29%2C_71_dc.JPG"
+title = "The Judaea Capta Coinage"
+short = "Judaea Capta"
+place = "Rome"
+date = "AD 71"
+holding = "Bibliothèque nationale de France, Paris"
+credit = "photo Sailko, cut out · CC BY-SA 3.0"
+fact = "A Roman coin struck across the empire after AD 70 to mark the fall of Judea."
+refs = [
+  { book = "Matthew", chapter = 24, verse = 2, kind = "event" },
+  { book = "Luke", chapter = 21, verse = 24, kind = "event" },
+]
+
+notes = [
+  "Its legend means “Judea captured”.",
+]
+
+[[entry.quote]]
+source = "wikipedia_judaea_capta"
+cite = "The coin's legend"
+latin = true
+text = "IVDAEA CAPTA"
+
+# ── Everyday Life ─────────────────────────────────────────────────────────────
+[[entry]]
+chapter = "everyday"
+image = "pillar_figurine.jpg"
+provenance = "Excavated; common in Judahite homes"
+related = [ "tel_arad.jpg" ]
+source = "https://commons.wikimedia.org/wiki/File:Judaean%20female%20figurines%20-%20Israel%20Museum%2C%20Jerusalem.jpg"
+title = "A Judean Pillar Figurine"
+short = "Pillar figurine"
+place = "Judah"
+date = "8th–7th century BC"
+holding = "Israel Museum, Jerusalem"
+credit = "photo Chamberi · CC BY-SA 3.0"
+fact = "A clay figurine of a woman, of a kind found by hundreds in Judahite houses, 8th–7th century BC."
+refs = [
+  { book = "Jeremiah", chapter = 7, verse = 18, kind = "custom" },
+  { book = "Jeremiah", chapter = 44, verse = 19, kind = "custom" },
+]
+notes = [
+  "Their meaning is debated: fertility, protection, or a goddess.",
+]
+
+[[entry]]
+chapter = "everyday"
+image = "oil_lamp.png"
+provenance = "Findspot unrecorded; acquired in 1934"
+related = [ "herodian_lamp.jpg" ]
+source = "https://commons.wikimedia.org/wiki/File:Lamp%20MET%20me34%20126%2061.jpg"
+title = "An Israelite Oil Lamp"
+short = "Israelite lamp"
+place = "Levant"
+date = "late 8th–7th century BC"
+holding = "Metropolitan Museum of Art"
+credit = "Metropolitan Museum of Art · CC0"
+fact = "A wheel-made saucer lamp with one edge pinched for the wick, late 8th or 7th century BC."
+refs = [
+  { book = "Psalms", chapter = 119, verse = 105, kind = "custom" },
+  { book = "Proverbs", chapter = 31, verse = 18, kind = "custom" },
+]
+
+[[entry]]
+chapter = "everyday"
+image = "four_room_house.jpg"
+provenance = "Modern full-scale reconstruction"
+source = "https://commons.wikimedia.org/wiki/File:Israelite%20house%20mockup%2C%20Iron%20Age%2C%201200-586%20BC%20-%20Harvard%20Semitic%20Museum%20-%20Cambridge%2C%20MA%20-%20DSC06022.jpg"
+title = "The Four-Room House"
+short = "Four-room house"
+place = "(modern reconstruction)"
+date = "Iron Age type"
+holding = "Harvard Museum of the Ancient Near East"
+credit = "photo Daderot · CC0"
+fact = "A full-size reconstruction of the four-room house, the common Israelite dwelling."
+refs = [
+  { book = "Deuteronomy", chapter = 6, verse = 9, kind = "custom" },
+  { book = "Deuteronomy", chapter = 22, verse = 8, kind = "custom" },
+]
+
+[[entry]]
+chapter = "everyday"
+image = "winepress.jpg"
+provenance = "Rock-cut installation, Judean hills"
+related = [ "gezer_calendar.jpg" ]
+source = "https://commons.wikimedia.org/wiki/File:Ancient%20winepress%20near%20Jerusalem%2C%20Israel.jpg"
+title = "A Rock-Cut Winepress"
+short = "Winepress"
+place = "Judean hills, near Jerusalem"
+date = "Iron Age–Roman"
+holding = "in situ"
+credit = "photo Tombah · CC BY-SA 4.0"
+site = "Judean hills"
+lat = 31.78
+lon = 35.13
+fact = "A winepress cut in the bedrock: a floor for treading above, a vat below."
+refs = [
+  { book = "Judges", chapter = 6, verse = 11, kind = "custom" },
+  { book = "Isaiah", chapter = 5, verse = 2, kind = "custom" },
+  { book = "Isaiah", chapter = 63, verse = 3, kind = "custom" },
+]
+
+[[entry]]
+chapter = "everyday"
+image = "stone_weights.jpg"
+provenance = "Excavated, Judahite sites"
+related = [ "lmlk.jpg" ]
+source = "https://commons.wikimedia.org/wiki/File:Judaean%20weights.%20Israel%20Museum%2C%20Jerusalem.JPG"
+title = "Judean Scale Weights"
+short = "Scale weights"
+place = "Judah"
+date = "8th–7th century BC"
+holding = "Israel Museum, Jerusalem"
+credit = "photo Chamberi · CC BY-SA 3.0"
+fact = "A graded set of limestone balance weights, some inscribed with their value."
+refs = [
+  { book = "Exodus", chapter = 38, verse = 26, kind = "custom" },
+  { book = "1 Samuel", chapter = 13, verse = 21, kind = "custom" },
+  { book = "Proverbs", chapter = 11, verse = 1, kind = "custom" },
+]
+notes = [
+  "The pim weight explains 1 Samuel 13:21, where the KJV, not knowing the word, has “a file”.",
+]
+
+[[entry]]
+chapter = "everyday"
+image = "collared_jar.jpg"
+provenance = "Excavated at Shiloh"
+related = [ "eshbaal_jar.jpg" ]
+source = "https://commons.wikimedia.org/wiki/File:Shiloh-606.jpg"
+title = "A Collared-Rim Storage Jar"
+short = "Shiloh jar"
+place = "Shiloh"
+date = "12th–11th century BC"
+holding = "on display at ancient Shiloh"
+credit = "photo Bukvoed · CC BY 4.0"
+site = "Shiloh"
+lat = 32.06
+lon = 35.29
+fact = "A collared-rim storage jar from Shiloh, of the early Iron Age."
+refs = [
+  { book = "Joshua", chapter = 18, verse = 1, kind = "place" },
+  { book = "1 Samuel", chapter = 1, verse = 9, kind = "place" },
+]
+
+[[entry]]
+chapter = "everyday"
+image = "lmlk.jpg"
+provenance = "Excavated; thousands known across Judah"
+related = [ "hezekiah_bulla.jpg", "taylor_prism.jpg", "stone_weights.jpg" ]
+source = "https://commons.wikimedia.org/wiki/File:Lmlk-seal%20impression-h2d-gg22%202003-02-21.jpg"
+title = "An LMLK Seal Impression"
+short = "LMLK seal"
+place = "Judah"
+date = "c. 700 BC"
+holding = "many collections"
+credit = "photo Funhistory · public domain"
+fact = "A jar handle stamped with the royal LMLK seal and a town's name, about 700 BC."
+refs = [
+  { book = "2 Chronicles", chapter = 32, verse = 28, kind = "custom" },
+]
+
+[[entry.quote]]
+source = "wikipedia_lmlk"
+cite = "The four letters l-m-l-k, in translation"
+text = "[belonging] to the king"
+
+[[entry]]
+chapter = "everyday"
+image = "herodian_lamp.jpg"
+provenance = "Common Herodian-period type"
+related = [ "oil_lamp.png" ]
+source = "https://commons.wikimedia.org/wiki/File:Oil%20Lamps%2C%20-9-10%20Hellenistic%3B%20-11%20%22Herodian%22%20%2810450650274%29.jpg"
+title = "A Herodian Oil Lamp"
+short = "Herodian lamp"
+place = "Judea"
+date = "1st century BC–AD"
+holding = "Michael C. Carlos Museum, Atlanta"
+credit = "photo Gary Todd · CC0"
+fact = "The small wheel-made lamp of the New Testament age."
+refs = [
+  { book = "Matthew", chapter = 5, verse = 15, kind = "custom" },
+  { book = "Matthew", chapter = 25, verse = 1, kind = "custom" },
+  { book = "Luke", chapter = 15, verse = 8, kind = "custom" },
+]
+
+# ── Detail closeups, shown when a photograph is enlarged ──────────────────
 [[detail]]
 parent = "tel_dan.jpg"
 image = "tel_dan_detail.png"
@@ -1287,7 +1663,7 @@ caption = "A closeup of line 27, where the hieroglyphs spell out the name 'Israe
 parent = "black_obelisk.jpg"
 image = "black_obelisk_jehu.jpg"
 source = "https://commons.wikimedia.org/wiki/File:Jehu_of_the_House_of_Omri_bows_before_the_Assyrian_king_Shalmaneser_III%2C_The_Black_Obelisk..JPG"
-caption = "The tribute panel up close: the figure prostrate before Shalmaneser is labelled 'Jehu, son of Omri,' the only contemporary image of a king of Israel."
+caption = "The tribute panel up close: the man bowed to the ground before Shalmaneser is Jehu, or his envoy. If it is Jehu, no other picture of a king of Israel made in his lifetime is known."
 
 [[detail]]
 parent = "mesha.jpg"
@@ -1307,171 +1683,7 @@ image = "erastus_detail.jpg"
 source = "https://commons.wikimedia.org/wiki/File:Erastus_stone_at_Theater_of_Corinth_%28cropped%29.jpg"
 caption = "The letters read closely: '[E]RASTVS PRO AED[ILITATE] S[VA] P[ECVNIA] STRAVIT,' Erastus paving it at his own expense."
 
-
-# ── Everyday Life (everyday material culture, 2026-06-03) ────────────────────
-
-[[entry]]
-chapter = "everyday"
-image = "pillar_figurine.jpg"
-provenance = "Excavated; common in Judahite homes"
-related = [ "tel_arad.jpg" ]
-source = "https://commons.wikimedia.org/wiki/File:Judaean%20female%20figurines%20-%20Israel%20Museum%2C%20Jerusalem.jpg"
-title = "A Judean Pillar Figurine"
-place = "Judah"
-date = "8th–7th century BC"
-holding = "Israel Museum, Jerusalem"
-credit = "photo Chamberi · CC BY-SA 3.0"
-lat = 31.7
-lon = 35.1
-fact = "A clay figurine of a woman, of a kind found by hundreds in Judahite houses, 8th–7th century BC."
-refs = [
-  { book = "Jeremiah", chapter = 7, verse = 18, kind = "custom" },
-  { book = "Jeremiah", chapter = 44, verse = 19, kind = "custom" },
-]
-contested = true
-notes = [
-  "Their meaning is debated: fertility, protection, or a goddess.",
-]
-
-[[entry]]
-chapter = "everyday"
-image = "oil_lamp.jpg"
-provenance = "Metropolitan Museum (acc. 1934); findspot unrecorded"
-related = [ "herodian_lamp.jpg" ]
-source = "https://commons.wikimedia.org/wiki/File:Lamp%20MET%20me34%20126%2061.jpg"
-title = "An Israelite Oil Lamp"
-place = "Levant"
-date = "c. 900 BC"
-holding = "Metropolitan Museum of Art"
-credit = "Metropolitan Museum of Art · CC0"
-fact = "A wheel-made saucer lamp with one edge pinched for the wick, about 900 BC."
-refs = [
-  { book = "Psalms", chapter = 119, verse = 105, kind = "custom" },
-  { book = "Proverbs", chapter = 31, verse = 18, kind = "custom" },
-]
-
-[[entry]]
-chapter = "everyday"
-image = "four_room_house.jpg"
-provenance = "Modern full-scale reconstruction (Harvard Semitic Museum)"
-source = "https://commons.wikimedia.org/wiki/File:Israelite%20house%20mockup%2C%20Iron%20Age%2C%201200-586%20BC%20-%20Harvard%20Semitic%20Museum%20-%20Cambridge%2C%20MA%20-%20DSC06022.jpg"
-title = "The Four-Room House"
-place = "(modern reconstruction)"
-date = "Iron Age type"
-holding = "Harvard Semitic Museum"
-credit = "photo Daderot · CC0"
-fact = "A full-size reconstruction of the four-room house, the common Israelite dwelling."
-refs = [
-  { book = "Deuteronomy", chapter = 6, verse = 9, kind = "custom" },
-  { book = "Deuteronomy", chapter = 22, verse = 8, kind = "custom" },
-]
-
-[[entry]]
-chapter = "everyday"
-image = "winepress.jpg"
-provenance = "Rock-cut installation, Judean hills"
-related = [ "gezer_calendar.jpg" ]
-source = "https://commons.wikimedia.org/wiki/File:Ancient%20winepress%20near%20Jerusalem%2C%20Israel.jpg"
-title = "A Rock-Cut Winepress"
-place = "Judean hills, near Jerusalem"
-date = "Iron Age–Roman"
-holding = "in situ"
-credit = "photo Tombah · CC BY-SA 4.0"
-lat = 31.78
-lon = 35.13
-fact = "A winepress cut in the bedrock: a floor for treading above, a vat below."
-refs = [
-  { book = "Judges", chapter = 6, verse = 11, kind = "custom" },
-  { book = "Isaiah", chapter = 5, verse = 2, kind = "custom" },
-  { book = "Isaiah", chapter = 63, verse = 3, kind = "custom" },
-]
-
-[[entry]]
-chapter = "everyday"
-image = "stone_weights.jpg"
-provenance = "Excavated, Judahite sites"
-related = [ "lmlk.jpg" ]
-source = "https://commons.wikimedia.org/wiki/File:Judaean%20weights.%20Israel%20Museum%2C%20Jerusalem.JPG"
-title = "Judean Scale Weights"
-place = "Judah"
-date = "8th–7th century BC"
-holding = "Israel Museum, Jerusalem"
-credit = "photo Chamberi · CC BY-SA 3.0"
-lat = 31.78
-lon = 35.0
-fact = "A graded set of limestone balance weights, some inscribed with their value."
-refs = [
-  { book = "Exodus", chapter = 38, verse = 26, kind = "custom" },
-  { book = "1 Samuel", chapter = 13, verse = 21, kind = "custom" },
-  { book = "Proverbs", chapter = 11, verse = 1, kind = "custom" },
-]
-notes = [
-  "The pim weight explains 1 Samuel 13:21, where the KJV, not knowing the word, has “a file”.",
-]
-
-[[entry]]
-chapter = "everyday"
-image = "collared_jar.jpg"
-provenance = "Excavated at Shiloh"
-related = [ "eshbaal_jar.jpg" ]
-source = "https://commons.wikimedia.org/wiki/File:Shiloh-606.jpg"
-title = "A Collared-Rim Storage Jar"
-place = "Shiloh"
-date = "12th–11th century BC"
-holding = "on display at ancient Shiloh"
-credit = "photo Bukvoed · CC BY 4.0"
-lat = 32.06
-lon = 35.29
-fact = "A collared-rim storage jar from Shiloh, of the early Iron Age."
-refs = [
-  { book = "Joshua", chapter = 18, verse = 1, kind = "place" },
-  { book = "1 Samuel", chapter = 1, verse = 9, kind = "place" },
-]
-
-[[entry]]
-chapter = "everyday"
-image = "lmlk.jpg"
-provenance = "Excavated; thousands known across Judah"
-related = [ "hezekiah_bulla.jpg", "taylor_prism.jpg", "stone_weights.jpg" ]
-source = "https://commons.wikimedia.org/wiki/File:Lmlk-seal%20impression-h2d-gg22%202003-02-21.jpg"
-title = "An LMLK Seal Impression"
-place = "Judah"
-date = "c. 700 BC"
-holding = "many collections"
-credit = "photo Funhistory · public domain"
-lat = 31.6
-lon = 34.9
-fact = "A jar handle stamped with the royal LMLK seal and a town's name, about 700 BC."
-refs = [
-  { book = "2 Chronicles", chapter = 32, verse = 28, kind = "custom" },
-]
-
-[[entry.quote]]
-source = "wikipedia_lmlk"
-cite = "The four letters l-m-l-k, in translation"
-text = "[belonging] to the king"
-
-[[entry]]
-chapter = "everyday"
-image = "herodian_lamp.jpg"
-provenance = "Common Herodian-period type"
-related = [ "oil_lamp.jpg" ]
-source = "https://commons.wikimedia.org/wiki/File:Oil%20Lamps%2C%20-9-10%20Hellenistic%3B%20-11%20%22Herodian%22%20%2810450650274%29.jpg"
-title = "A Herodian Oil Lamp"
-place = "Judea"
-date = "1st century BC–AD"
-holding = "Michael C. Carlos Museum, Atlanta"
-credit = "photo Gary Todd · CC0"
-fact = "The small wheel-made lamp of the New Testament age."
-refs = [
-  { book = "Matthew", chapter = 5, verse = 15, kind = "custom" },
-  { book = "Matthew", chapter = 25, verse = 1, kind = "custom" },
-  { book = "Luke", chapter = 15, verse = 8, kind = "custom" },
-]
-
-
-# ── Glossary (closing reference section) ─────────────────────────────────────
-
+# ── Glossary ──────────────────────────────────────────────────────────────────
 [[term]]
 term = "Tell (tel)"
 definition = "A mound built up over centuries as a town was rebuilt on its own ruins, layer upon layer: the characteristic site of Near Eastern archaeology."
@@ -1532,7 +1744,7 @@ definition = "A raised platform from which a Roman magistrate gave public judgme
 term = "Squeeze"
 definition = "A paper impression pressed onto an inscription to record its text. The Mesha Stele is partly known from a squeeze taken before the stone was broken."
 
-# ── Sources & further reading (closing section) ──────────────────────────────
+# ── Sources & further reading ─────────────────────────────────────────────────
 [[reading]]
 title = "James B. Pritchard, ed., Ancient Near Eastern Texts Relating to the Old Testament (ANET)"
 note = "The standard sourcebook: the inscriptions gathered here, in scholarly translation."

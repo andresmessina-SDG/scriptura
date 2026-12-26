@@ -36,6 +36,8 @@ py_sources = files(
   'annotations_window.py',
   'appearance_page.py',
   'archaeology_bridge.py',
+  'archaeology_charts.py',
+  'archaeology_layout.py',
   'archaeology_reader.py',
   'archaeology_strings.py',
   'audio_pill.py',

@@ -190,7 +190,7 @@ def present_place_dialog(root, place):
     dialog.present(root)
 
 
-class _ZoomViewer(Gtk.ScrolledWindow):
+class ZoomViewer(Gtk.ScrolledWindow):
     """Scroll-/button-to-zoom, drag-to-pan image view for the zoom dialog.
 
     Starts fitted to the viewport; zooming past fit sizes the picture
@@ -496,15 +496,36 @@ class _ZoomViewer(Gtk.ScrolledWindow):
 
     # ── controls ─────────────────────────────────────────────────────────────
 
+    def _zoom_at(self, factor, x, y):
+        """Zoom by `factor`, keeping what is under (x, y) where it is."""
+        fx, fy = self._content_fraction_at(x, y)
+        self._zoom_to(self._eff() * factor, (fx, fy, x, y))
+
     def zoom_in(self):
-        vw, vh = self.get_width(), self.get_height()
-        fx, fy = self._content_fraction_at(vw / 2, vh / 2)
-        self._zoom_to(self._eff() * self._STEP, (fx, fy, vw / 2, vh / 2))
+        self._zoom_at(self._STEP, self.get_width() / 2, self.get_height() / 2)
 
     def zoom_out(self):
-        vw, vh = self.get_width(), self.get_height()
-        fx, fy = self._content_fraction_at(vw / 2, vh / 2)
-        self._zoom_to(self._eff() / self._STEP, (fx, fy, vw / 2, vh / 2))
+        self._zoom_at(1 / self._STEP, self.get_width() / 2, self.get_height() / 2)
+
+    def zoom_on_wheel(self):
+        """Let a mouse's wheel zoom at the pointer. Two fingers on a touchpad
+        still move the picture."""
+        at = [0.0, 0.0]
+        motion_ctrl = Gtk.EventControllerMotion()
+        motion_ctrl.connect('motion', lambda _c, x, y: at.__setitem__(slice(None), (x, y)))
+        self.add_controller(motion_ctrl)
+        wheel = Gtk.EventControllerScroll(
+            flags=Gtk.EventControllerScrollFlags.VERTICAL,
+            propagation_phase=Gtk.PropagationPhase.CAPTURE)
+
+        def turned(ctrl, _dx, dy):
+            if ctrl.get_unit() != Gdk.ScrollUnit.WHEEL:
+                return False
+            self._zoom_at(self._STEP ** -dy, *at)
+            return True
+
+        wheel.connect('scroll', turned)
+        self.add_controller(wheel)
 
     def reset(self):
         self._scale = None
@@ -534,6 +555,28 @@ class _ZoomViewer(Gtk.ScrolledWindow):
         h0, v0 = self._pan0
         self.get_hadjustment().set_value(h0 - ox)
         self.get_vadjustment().set_value(v0 - oy)
+
+
+def zoom_buttons(viewer):
+    """The three buttons a viewer's header carries: out, in, and fit."""
+    buttons = []
+    for icon, label, act in (
+            ('scriptura-zoom-out-symbolic', _('Zoom out'), viewer.zoom_out),
+            ('scriptura-zoom-in-symbolic', _('Zoom in'), viewer.zoom_in),
+            ('scriptura-zoom-fit-best-symbolic', _('Fit to window'), viewer.reset)):
+        btn = Gtk.Button(icon_name=icon, tooltip_text=label)
+        set_accessible_label(btn, label)
+        btn.connect('clicked', lambda _b, act=act: act())
+        buttons.append(btn)
+    out_btn, in_btn, fit_btn = buttons
+
+    def sync():
+        in_btn.set_sensitive(viewer.can_zoom_in())
+        out_btn.set_sensitive(viewer.can_zoom_out())
+        fit_btn.set_sensitive(viewer.can_zoom_out())
+    viewer.set_changed_cb(sync)
+    sync()
+    return buttons
 
 
 class ImageryReader:
@@ -941,7 +984,7 @@ class ImageryReader:
             return
 
         is_svg = item['path'].lower().endswith('.svg')
-        viewer = _ZoomViewer(
+        viewer = ZoomViewer(
             texture, vector_path=item['path'] if is_svg else None)
 
         if modern_path is not None:
@@ -969,29 +1012,8 @@ class ImageryReader:
             header.pack_end(era_btn)
             dialog.connect('closed', lambda *_a: era_textures.clear())
 
-        out_btn = Gtk.Button(icon_name='scriptura-zoom-out-symbolic')
-        out_btn.set_tooltip_text(_('Zoom out'))
-        set_accessible_label(out_btn, _('Zoom out'))
-        in_btn = Gtk.Button(icon_name='scriptura-zoom-in-symbolic')
-        in_btn.set_tooltip_text(_('Zoom in'))
-        set_accessible_label(in_btn, _('Zoom in'))
-        fit_btn = Gtk.Button(icon_name='scriptura-zoom-fit-best-symbolic')
-        fit_btn.set_tooltip_text(_('Fit to window'))
-        set_accessible_label(fit_btn, _('Fit to window'))
-        out_btn.connect('clicked', lambda *_a: viewer.zoom_out())
-        in_btn.connect('clicked', lambda *_a: viewer.zoom_in())
-        fit_btn.connect('clicked', lambda *_a: viewer.reset())
-
-        def _sync():
-            in_btn.set_sensitive(viewer.can_zoom_in())
-            out_btn.set_sensitive(viewer.can_zoom_out())
-            fit_btn.set_sensitive(viewer.can_zoom_out())
-        viewer.set_changed_cb(_sync)
-        _sync()
-
-        header.pack_start(out_btn)
-        header.pack_start(in_btn)
-        header.pack_start(fit_btn)
+        for btn in zoom_buttons(viewer):
+            header.pack_start(btn)
         view.add_top_bar(header)
         # The crisp SVG layer renders exactly the visible window, so it pins
         # to the viewport (an overlay), not to the scrolling content.

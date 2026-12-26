@@ -1,91 +1,68 @@
 """archaeology_reader.py — the "Scripture in Stone" pane subsystem.
 
 Renders the bundled archaeology gallery (archaeology_bridge) as a short
-illustrated book: a frontispiece, then artifacts grouped into era "chapters"
-in biblical sequence. Each artifact is a plate (image · title · provenance ·
-caption) followed by tappable verse chips; clicking a chip drives the Bible
-pane to that passage via the pane's word-study navigation callback (the same
-channel a Strong's link uses → window._go_to).
+illustrated book: a front page with a picture for each chapter, then the
+artifacts, grouped by chapter in biblical sequence. Each is a plate: its
+photograph, what it is, the source's own words, and the verses it touches in
+the reader's own Bible. A reference drives the Bible pane to its passage via
+the pane's word-study navigation callback (the same channel a Strong's link
+uses → window._go_to).
 
-Layout is magazine-style: a comfortable narrow measure for text, with images
-allowed to run wider — so a wide / single pane reads like long-form rather
-than a thin centred column. Prose is selectable (native right-click Copy), and
-the document scales with the app's reading font size (the .stone-* sizes are
-em-relative, so one base size on .stone-page scales the whole thing).
+Everything on a plate stands on one left edge, in one reading measure
+(archaeology_layout says how a photograph and its words share it). Prose is
+selectable (native right-click Copy), and the reading text follows the app's
+reading size.
 
 Unlike the imagery/catena readers it is NOT verse-keyed — it's a standalone
-document you open and read, so it ignores the partnered Bible's navigation and
-renders once. A Contents button jumps between chapters.
+document you open and read, so it renders once. It opens at the object for the
+chapter beside it, or else where the reader left it.
 """
 
 from collections import OrderedDict, deque
 from concurrent.futures import ThreadPoolExecutor
 import functools
 import logging
-import math
-import re
 
-import cairo
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Gtk, Adw, GLib, Gio, Gdk, Graphene
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import Gtk, Adw, GLib, Gio, Gdk, GdkPixbuf, Graphene
 
 import archaeology_bridge
+from archaeology_charts import PlacesMap, Timeline
+from archaeology_layout import CardLayout, PhotoLayout, VerseLayout
+import family_read
+from gtk_utils import links_label
+from imagery_reader import ZoomViewer, zoom_buttons
+import module_labels
 import motion
-from i18n import _, ngettext, N_
+from empty_state import compact_empty_state
+from i18n import _
 from menu_rows import (menu_page, menu_popover, menu_row, menu_separator,
                        set_checked)
 from page_markup import curl_quotes
+from pane_content import reading_module
+import settings
 import styles
 
 _log = logging.getLogger('scriptura.archaeology')
 
-# Cairo font-face slant/weight aliases for the map's text overlays.
-cairo_normal = cairo.FONT_SLANT_NORMAL
-cairo_italic = cairo.FONT_SLANT_ITALIC
-cairo_book = cairo.FONT_WEIGHT_NORMAL
-cairo_bold = cairo.FONT_WEIGHT_BOLD
-
 _TEXT_W = 680    # comfortable reading measure
 #: The labels that are reading text, and follow the reading size; the rest
 #: of the page is chrome.
-_READING = frozenset(('stone-front-body', 'stone-era-intro', 'stone-caption',
-                      'stone-fact', 'stone-quote'))
-#: Titles keep their rank above the reading text, whatever its size.
+_READING = frozenset(('stone-front-body', 'stone-era-intro', 'stone-fact',
+                      'stone-quote'))
+#: Titles and notes keep their rank beside the reading text, whatever its
+#: size.
 _TITLES = {'stone-front-title': 1.6, 'stone-era-title': 1.35,
-           'stone-title': 1.25, 'stone-front-sub': 1.1}
-_IMG_W = 920     # images run wider than the text
-
-# Bounds of the bundled biblical-world base map (the crop in build/data).
-#: How wide the timeline window opens.
-_TL_WIDTH = 1080
-_MAP_BOUNDS = (11.0, 50.0, 24.0, 43.0)   # lon_min, lon_max, lat_min, lat_max
-
-# Faint orientation labels on the find-spot map (lat, lon, text). Seas are set
-# in italic, land regions in spaced uppercase, key cities in plain small caps —
-# enough to read the geography at a glance without competing with the markers.
-# Marked here and translated at draw time: a module-level constant is built
-# once, before the language is known, and the map is redrawn on every frame.
-_SEA_LABELS = [
-    (34.0, 18.5, N_('Mediterranean Sea')),
-    (25.6, 35.2, N_('Red Sea')),
-    (28.4, 48.6, N_('Persian Gulf')),
-]
-_REGION_LABELS = [
-    (27.2, 30.0, N_('EGYPT')),
-    (25.8, 44.0, N_('ARABIA')),
-    (39.2, 32.5, N_('ASIA  MINOR')),
-    (39.6, 21.8, N_('GREECE')),
-    (35.6, 41.2, N_('MESOPOTAMIA')),
-]
-# The three cities are also find-spots in the gallery, so they share their
-# msgids with the `place` field rather than adding three of their own.
-_CITY_LABELS = [
-    (31.78, 35.23, N_('Jerusalem')),
-    (36.36, 43.15, N_('Nineveh')),
-    (32.54, 44.42, N_('Babylon')),
-]
+           'stone-title': 1.25, 'stone-front-sub': 1.1, 'stone-note': 0.84}
+#: A photograph is decoded no larger than this on the page; enlarged, whole.
+_PAGE_PX = 1360
+_CARD_PX = 560
+#: The empty space the style sheet puts above a chapter's title, less a margin:
+#: a jump to the chapter leaves it above the page.
+_ERA_LEAD = 80
 
 
 #: How far outside the viewport a photograph is worth decoding, and how far
@@ -101,30 +78,31 @@ _TEX_CACHE_MAX_BYTES = 24 * 1024 * 1024
 _MAX_CONCURRENT_DECODES = 2
 
 
+@functools.lru_cache(maxsize=None)
+def _shape(path):
+    """(a photograph's width over its height, its width), from its file's
+    first bytes."""
+    _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
+    return w / h, w
+
+
 def _estimate_plate_height(entry):
-    """Conservative height estimate for an unmaterialized plate shell so the
-    scrollbar reflects the document's true length before plates are visited."""
-    h = 600
-    if entry.get('provenance'):
-        h += 32
-    if entry.get('fact'):
-        h += max(36, len(entry['fact']) // 3)
-        for q in entry.get('quotes', []):
-            h += 48 + max(32, len(q['text']) // 3)
-        h += 28 * len(entry.get('notes', []))
-        if entry.get('refs'):
-            h += 28
-            for r in entry['refs']:
-                h += 46 + max(28, len(r.get('text', '')) // 3)
-    else:
-        h += max(70, len(entry.get('caption', '')) // 2)
-        if entry.get('refs'):
-            h += 46
-    if any(r.get('apocrypha') for r in entry.get('refs', [])):
+    """What an unbuilt plate is taken to measure, so the scrollbar reflects
+    the document's true length before plates are visited."""
+    def lines(text, chars):
+        return 26 * (len(text) // chars + 1)
+
+    _w, photo, beside = PhotoLayout(
+        *_shape(archaeology_bridge.image_path(entry['image']))).size(_TEXT_W)
+    words = 100 + lines(entry['fact'], 38 if beside else 74)
+    h = 40 + (max(photo, words) if beside else photo + words)
+    for q in entry['quotes']:
+        h += 14 + lines(q['text'], 70) + (lines(q['ours'], 70) if q['ours'] else 0)
+    h += sum(10 + lines(n, 74) for n in entry['notes'])
+    h += 50 + sum(16 + max(44, lines(ref['text'], 52)) for ref in entry['refs'])
+    if any(ref['apocrypha'] for ref in entry['refs']):
         h += 240
-    if entry.get('related'):
-        h += 46
-    return h
+    return round(h + (46 if entry['related'] else 0))
 
 
 def _band(y0, y1, top, page):
@@ -146,10 +124,8 @@ class ArchaeologyReader:
         self._pane = pane
         self._built = False
         self._chapter_anchors: dict[str, Gtk.Widget] = {}
-        self._verse_anchors: dict[tuple, Gtk.Widget] = {}
         self._entry_anchors: dict[str, Gtk.Widget] = {}
         self._sections: list[tuple] = []     # (divider, [(plate, search_text)])
-        self._lazy: list[tuple] = []         # (plate, picture, image path)
         self._shells: list[tuple] = []       # (container, kind, state dict)
         self._shell_by_widget: dict[Gtk.Widget, tuple] = {}
         self._chapter_first_plates: dict[str, list[Gtk.Widget]] = {}
@@ -167,9 +143,13 @@ class ArchaeologyReader:
         self._flash_timer = 0
         self._flash_widget: Gtk.Widget | None = None
         self._apparatus: list[Gtk.Widget] = []  # glossary / further-reading
-        self._front = None
+        self._front: Gtk.Widget | None = None
+        self._cards: list[tuple] = []        # (picture, image path)
+        self._module: str | None = None      # the Bible the verses are from
+        self._place = settings.get('stone_place')
         self._apocrypha: list = []          # what the Apocrypha is, quoted
         self._scroll_target = None
+        self._scroll_flash = True
         self._scroll_tries = 0
         self._scroll_timer = 0
         self._hold: tuple | None = None     # (widget, gap above it)
@@ -179,26 +159,6 @@ class ArchaeologyReader:
         self._scope_class = f'stone-page-{id(self)}'
         self._provider_display: Gdk.Display | None = None
         self._pointer_cursor: Gdk.Cursor | None = None
-        self._map_points: list = []
-        self._map_screen: list = []
-        self._map_pts_raw: list = []
-        self._map_src: tuple | None = None
-        self._map_base_surf = None
-        self._map_base_key = None
-        self._map_here_pos = None
-        self._map_dialog = None
-        self._map_area = None
-        self._map_hover = None      # entry under the cursor (hover-to-identify)
-        self._map_here = None       # entry being read when the map was opened
-        self._map_tick = 0          # frame-clock tick for the "you are here" pulse
-        self._tl_dialog = None
-        self._tl_area = None
-        self._tl_points: list = []
-        self._tl_screen: list = []
-        self._tl_hover = None
-        self._tl_base_surf = None
-        self._tl_base_key = None
-        self._tl_dark_handler = 0
         self._build_widget()
 
     @property
@@ -209,13 +169,18 @@ class ArchaeologyReader:
     def _build_widget(self):
         self._root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 
-        # Slim top bar with a Contents jump menu (the "book" affordance).
+        # Contents in words at the left, as on the genealogies and the Harmony.
         bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         bar.add_css_class('stone-topbar')
+        self._contents_btn = Gtk.MenuButton(label=_('Contents'))
+        self._contents_btn.add_css_class('flat')
+        self._contents_pop = menu_popover()
+        self._contents_pop.connect('show', self._mark_place)
+        self._contents_btn.set_popover(self._contents_pop)
         self._search = Gtk.SearchEntry(placeholder_text=_('Search artifacts'))
         self._search.add_css_class('stone-search')
         self._search.set_hexpand(False)
-        self._search.set_max_width_chars(28)
+        self._search.set_max_width_chars(24)
         self._search.connect('search-changed', self._on_search)
         # When the page appears, GTK hands the focus on from the hidden
         # reading view to the first field it finds: this one, so every visit
@@ -224,23 +189,6 @@ class ArchaeologyReader:
         self._root.connect('unmap', self._on_unmap)
         self._root.connect('realize', self._on_realize)
         self._root.connect('unrealize', self._on_unrealize)
-        self._contents_btn = Gtk.MenuButton(
-            icon_name='scriptura-view-list-bullet-symbolic', tooltip_text=_('Contents'))
-        self._contents_btn.add_css_class('flat')
-        # Icon-only buttons need an explicit accessible name — a tooltip is
-        # not a reliable AT-SPI label for Orca/screen readers.
-        self._contents_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], [_('Contents')])
-        self._contents_pop = menu_popover()
-        self._contents_pop.connect('show', self._mark_place)
-        self._contents_btn.set_popover(self._contents_pop)
-        self._timeline_btn = Gtk.Button(
-            icon_name='scriptura-timeline-symbolic',
-            tooltip_text=_('Timeline: when they date from'))
-        self._timeline_btn.add_css_class('flat')
-        self._timeline_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], [_('Timeline')])
-        self._timeline_btn.connect('clicked', lambda *_a: self._open_timeline())
         self._map_btn = Gtk.Button(
             icon_name='scriptura-mark-location-symbolic',
             tooltip_text=_('Map: where these were found'))
@@ -248,11 +196,18 @@ class ArchaeologyReader:
         self._map_btn.update_property(
             [Gtk.AccessibleProperty.LABEL], [_('Map')])
         self._map_btn.connect('clicked', lambda *_a: self._open_map())
-        bar.append(self._search)
-        bar.append(Gtk.Box(hexpand=True))
-        bar.append(self._timeline_btn)
-        bar.append(self._map_btn)
+        self._timeline_btn = Gtk.Button(
+            icon_name='scriptura-timeline-symbolic',
+            tooltip_text=_('Timeline: when they date from'))
+        self._timeline_btn.add_css_class('flat')
+        self._timeline_btn.update_property(
+            [Gtk.AccessibleProperty.LABEL], [_('Timeline')])
+        self._timeline_btn.connect('clicked', lambda *_a: self._open_timeline())
         bar.append(self._contents_btn)
+        bar.append(Gtk.Box(hexpand=True))
+        bar.append(self._search)
+        bar.append(self._map_btn)
+        bar.append(self._timeline_btn)
         self._root.append(bar)
 
         self._scroller = Gtk.ScrolledWindow(
@@ -414,7 +369,8 @@ class ArchaeologyReader:
 
     # ── rendering ─────────────────────────────────────────────────────────────
     def render(self):
-        """Build the document once (idempotent).
+        """Build the document once; after that, see that its verses are from
+        the Bible now beside it.
 
         Only lightweight plate/apparatus shells are attached up front; each
         shell populates its ~34 widgets as it nears the viewport and evicts
@@ -423,12 +379,17 @@ class ArchaeologyReader:
         screen instead of all 2,078 widgets across the 64,000px page.
         """
         if self._built:
+            self._refresh_verses()
             return
+        self._module = reading_module(self._pane)
         doc = archaeology_bridge.document()
         self._apocrypha = doc.get('apocrypha', [])
 
         self._front = self._clamp(self._frontispiece(doc), _TEXT_W)
+        self._chapter_anchors['_front'] = self._front
         self._page.append(self._front)
+        self._none = self._no_result()
+        self._page.append(self._none)
         for chap in doc['chapters']:
             if not chap['entries']:
                 continue
@@ -443,12 +404,11 @@ class ArchaeologyReader:
                 plate.add_css_class('stone-plate')
                 est_h = _estimate_plate_height(entry)
                 plate.set_size_request(-1, est_h)
-                pic = self._make_picture(entry)
-                path = archaeology_bridge.image_path(entry['image'])
-                self._lazy.append((plate, pic, path))
+                photo = self._make_photo(entry)
                 state = {
-                    'built': False, 'h': est_h,
-                    'entry': entry, 'pic': pic, 'path': path,
+                    'built': False, 'h': est_h, 'entry': entry,
+                    'photo': photo, 'pic': photo.get_child(),
+                    'path': archaeology_bridge.image_path(entry['image']),
                 }
                 shell = (plate, 'plate', state)
                 self._shells.append(shell)
@@ -458,12 +418,6 @@ class ArchaeologyReader:
                 plates.append((plate, self._search_text(entry)))
                 if len(first_plates) < 2:
                     first_plates.append(plate)
-                # Map each referenced verse to the first plate that attests it,
-                # matching archaeology_bridge._ensure_index() so the Bible
-                # pane's tooltip and jump target always agree.
-                for r in entry['refs']:
-                    self._verse_anchors.setdefault(
-                        (r['book'], r['chapter'], r['verse']), plate)
             self._chapter_first_plates[chap['id']] = first_plates
             self._sections.append((divider, plates))
 
@@ -504,6 +458,48 @@ class ArchaeologyReader:
         # reader rendered into a pane that is already laid out, where nothing
         # about the scroller is about to change.
         self._schedule_pump()
+        image = self._beside() or self._place
+        if image:
+            self.scroll_to_entry(image, flash=False)
+
+    def start_here(self):
+        """The pane has just turned to this page: go to the object for the
+        chapter beside it. A chapter with none leaves the page where it was."""
+        image = self._beside() if self._built else ''
+        if image:
+            self.scroll_to_entry(image, flash=False)
+
+    def _beside(self) -> str:
+        """The object for the chapter in the other pane, if any."""
+        root = self._pane.get_root() if self._pane is not None else None
+        for other in (getattr(root, 'pane1', None), getattr(root, 'pane2', None)):
+            if (other is not None and other is not self._pane
+                    and other.get_visible() and other._is_verse_navigable()
+                    and other.book):
+                return archaeology_bridge.artifact_for(
+                    other.book, other.chapter, other.current_verse())
+        return ''
+
+    def _refresh_verses(self):
+        """Set the plates on screen again when another Bible is beside them,
+        with the one being read held where it is."""
+        module = reading_module(self._pane)
+        if module == self._module:
+            return
+        self._module = module
+        plate = self._entry_anchors.get(self._current_image())
+        # Neither keeps a plate, and its old verses, from going.
+        self._clear_flash()
+        self._menu_target = None
+        for container, kind, state in self._shells:
+            if kind == 'plate':
+                self._evict(container, kind, state)
+        if plate is not None:
+            self._materialize_widget(plate)
+            ok, rect = plate.compute_bounds(self._scroller)
+            if ok:
+                self._hold_at(plate, rect.get_y())
+        self._schedule_pump()
 
     def _frontispiece(self, doc):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -512,10 +508,46 @@ class ArchaeologyReader:
         if doc['subtitle']:
             box.append(self._label(doc['subtitle'], 'stone-front-sub',
                                    selectable=True))
-        if doc['body']:
-            for para in doc['body'].split('\n\n'):
-                box.append(self._label(para.strip(), 'stone-front-body',
-                                       selectable=True))
+        box.append(self._label(doc['lead'], 'stone-front-body', selectable=True))
+        cards = Gtk.Box()
+        cards.set_layout_manager(CardLayout())
+        cards.add_css_class('stone-cards')
+        for chap in doc['chapters']:
+            cards.append(self._chapter_card(chap))
+        box.append(cards)
+        method = self._label(doc['method'], 'stone-front-body', selectable=True)
+        box.append(method)
+        return box
+
+    def _chapter_card(self, chap):
+        """A chapter on the front page: one photograph, its name and dates."""
+        pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True)
+        pic.set_size_request(-1, 132)
+        pic.set_overflow(Gtk.Overflow.HIDDEN)
+        pic.add_css_class('stone-pic')
+        self._cards.append((pic, archaeology_bridge.image_path(chap['image'])))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(pic)
+        box.append(self._label(chap['title'], 'stone-card-title'))
+        box.append(self._label(chap['dates'], 'stone-small'))
+        btn = Gtk.Button(child=box)
+        btn.add_css_class('flat')
+        btn.add_css_class('stone-card')
+        btn.set_cursor(self._pointer())
+        btn.update_property([Gtk.AccessibleProperty.LABEL],
+                            [f"{chap['title']}, {chap['dates']}"])
+        btn.connect('clicked', lambda _b, cid=chap['id']: self._jump(cid))
+        return btn
+
+    def _no_result(self):
+        """What stands on the page when a search finds nothing."""
+        box = compact_empty_state(
+            'scriptura-system-search-symbolic', _('No objects found'),
+            _('Try a name, a place or a verse.'))
+        clear = Gtk.Button(label=_('Clear search'), halign=Gtk.Align.CENTER)
+        clear.connect('clicked', lambda _b: self._search.set_text(''))
+        box.append(clear)
+        box.set_visible(False)
         return box
 
     def _era_divider(self, title, intro=''):
@@ -555,116 +587,67 @@ class ArchaeologyReader:
             box.append(row)
         return box
 
-    def _make_picture(self, entry):
-        pic = Gtk.Picture()
-        pic.set_content_fit(Gtk.ContentFit.CONTAIN)
-        pic.set_can_shrink(True)
-        pic.set_hexpand(True)
-        pic.set_size_request(-1, 420)          # uniform plate band
+    def _make_photo(self, entry):
+        """The photograph, as a button that enlarges it."""
+        pic = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN, can_shrink=True)
         pic.set_alternative_text(entry['title'])
-        pic.add_css_class('stone-pic')
-        # Click to zoom — inscriptions and reliefs reward a closer look.
-        click = Gtk.GestureClick()
-        click.connect('released', lambda *_a, e=entry: self._zoom(e))
-        pic.add_controller(click)
-        pic.set_cursor(self._pointer())
-        n_views = 1 + len(entry.get('details', []))
-        pic.set_tooltip_text(
-            _('Click to enlarge') if n_views == 1
-            else ngettext('Click to enlarge ({n} view)',
-                          'Click to enlarge ({n} views)', n_views).format(n=n_views))
-        return pic
+        pic.set_overflow(Gtk.Overflow.HIDDEN)
+        # An object cut out of its background lies on the page; a photograph
+        # has corners and an edge.
+        if not entry['image'].endswith('.png'):
+            pic.add_css_class('stone-pic')
+        btn = Gtk.Button(child=pic)
+        btn.add_css_class('flat')
+        btn.add_css_class('stone-photo')
+        btn.set_cursor(self._pointer())
+        btn.set_tooltip_text(_('Click to enlarge'))
+        btn.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            [_('Enlarge: {title}').format(title=entry['title'])])
+        btn.connect('clicked', lambda _b: self._zoom(entry))
+        return btn
 
-    def _populate_plate(self, plate, entry, pic):
-        plate.append(self._clamp(pic, _IMG_W))
-        txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        txt.append(self._label(entry['title'], 'stone-title', selectable=True))
+    def _populate_plate(self, plate, state):
+        entry = state['entry']
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        top = Gtk.Box()
+        top.set_layout_manager(PhotoLayout(*_shape(state['path'])))
+        top.append(state['photo'])
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        words.append(self._label(entry['title'], 'stone-title', selectable=True))
+        # Where and when; then how it was found and where it is kept, which
+        # is what earns an object its place here.
+        for line in (' · '.join(b for b in (entry['place'], entry['date']) if b),
+                     '. '.join(b[:1].upper() + b[1:] for b in
+                               (entry['provenance'], entry['holding']) if b) + '.'):
+            words.append(self._label(line, 'stone-small', selectable=True))
+        if entry['details']:
+            words.append(links_label(
+                [('1', _('See it closer'))],
+                lambda at: self._zoom(entry, int(at)), css='stone-links stone-small'))
+        words.append(self._label(entry['fact'], 'stone-fact', selectable=True))
+        top.append(words)
+        page.append(top)
 
-        meta_bits = [b for b in (entry['place'], entry['date'],
-                                 entry['holding']) if b]
-        if meta_bits:
-            txt.append(self._label(' · '.join(meta_bits), 'stone-meta',
-                                   selectable=True))
-
-        if entry.get('provenance'):
-            # How the object is known — excavated in context vs. market-bought —
-            # is the field's whole point: it shows why a piece earns its place.
-            # The lead word is set as a small-caps eyebrow so the line reads as
-            # a labelled field, not a second meta line.
-            prov = self._label('', 'stone-prov', selectable=True)
-            prov.set_markup(
-                '<span variant="smallcaps" letter_spacing="1024">{lead}</span>'
-                ' · {text}'.format(
-                    lead=GLib.markup_escape_text(_('Provenance')),
-                    text=GLib.markup_escape_text(entry['provenance'])))
-            txt.append(prov)
-
-        if entry.get('fact'):
-            # A rewritten entry speaks in its sources' words: one line of
-            # fact, then the stone's own words, then short notes.
-            txt.append(self._label(entry['fact'], 'stone-fact', selectable=True))
-            for q in entry['quotes']:
-                txt.append(self._quotation(q))
-            if entry['contested'] or entry['notes']:
-                notes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-                notes.add_css_class('stone-notes')
-                if entry['contested']:
-                    flag = Gtk.Label(label=_('Contested'))
-                    flag.add_css_class('stone-flag')
-                    flag.set_halign(Gtk.Align.START)
-                    notes.append(flag)
-                for n in entry['notes']:
-                    notes.append(self._label(n, 'stone-note', selectable=True))
-                txt.append(notes)
-        else:
-            txt.append(self._label(entry['caption'], 'stone-caption',
-                                   selectable=True))
-
-        if entry.get('details'):
-            n = len(entry['details'])
-            hint = self._label(
-                ngettext('{n} detail closeup · click the image to view',
-                         '{n} detail closeups · click the image to view',
-                         n).format(n=n),
-                'stone-views')
-            txt.append(hint)
-
-        if entry['refs'] and entry.get('fact'):
-            txt.append(self._scripture(entry['refs']))
-        elif entry['refs']:
-            # WrapBox (not a plain HBox): the chip row wraps to new lines on a
-            # narrow pane instead of summing every chip's width into one wide
-            # min that would clip the whole document.
-            chips = Adw.WrapBox(child_spacing=0, line_spacing=6)
-            chips.add_css_class('stone-chips')
-            lead = self._label(_('Attests'), 'stone-chips-lead')
-            lead.set_valign(Gtk.Align.CENTER)
-            chips.append(lead)
-            for ref in entry['refs']:
-                chips.append(self._verse_chip(ref))
-            txt.append(chips)
-
-        if any(r.get('apocrypha') for r in entry['refs']) and self._apocrypha:
+        if entry['quotes']:
+            page.append(self._quotations(entry['quotes']))
+        for n in entry['notes']:
+            page.append(self._label(n, 'stone-note', selectable=True))
+        if entry['refs']:
+            page.append(self._scripture(entry['refs']))
+        if any(ref['apocrypha'] for ref in entry['refs']):
             # What those books are, in the words of the confessions.
-            txt.append(self._label(_('On the Apocrypha'), 'stone-chips-lead'))
-            for q in self._apocrypha:
-                txt.append(self._quotation(q))
-
-        if entry.get('related'):
-            # "See also" — jump to a thematically related artifact in the gallery
-            # (a wrapping flow, since titles are long). Turns the list into a web.
-            flow = Adw.WrapBox(child_spacing=0, line_spacing=6)
-            flow.add_css_class('stone-seealso')
-            lead = self._label(_('See also'), 'stone-chips-lead')
-            lead.set_valign(Gtk.Align.CENTER)
-            flow.append(lead)
-            for r in entry['related']:
-                flow.append(self._related_chip(r))
-            txt.append(flow)
-
+            page.append(self._label(_('On the Apocrypha'), 'stone-small'))
+            page.append(self._quotations(self._apocrypha))
+        if entry['related']:
+            page.append(links_label(
+                [(rel['image'], curl_quotes(rel['title']))
+                 for rel in entry['related']],
+                self.scroll_to_entry, css='stone-links stone-small',
+                lead=_('See also') + '\u2002'))
         if entry['credit']:
-            txt.append(self._credit(entry))
-        plate.append(self._clamp(txt, _TEXT_W))
+            page.append(self._credit(entry))
+        plate.append(self._clamp(page, _TEXT_W))
 
     def _materialize(self, container, kind, state, *, anchor=True):
         """Populate a shell's widgets on demand, keeping the viewport pinned
@@ -688,7 +671,7 @@ class ArchaeologyReader:
                 above = (rect.get_y() + rect.get_height()) <= top + 1.0
         container.set_size_request(-1, -1)
         if kind == 'plate':
-            self._populate_plate(container, state['entry'], state['pic'])
+            self._populate_plate(container, state)
         elif kind == 'glossary':
             container.append(
                 self._clamp(self._glossary_section(state['data']), _TEXT_W))
@@ -725,11 +708,8 @@ class ArchaeologyReader:
             if nat_h > 0:
                 state['h'] = max(40, int(nat_h))
         if kind == 'plate':
-            pic = state['pic']
-            pic.set_paintable(None)
-            parent = pic.get_parent()
-            if isinstance(parent, Adw.Clamp):
-                parent.set_child(None)
+            state['pic'].set_paintable(None)
+            state['photo'].get_parent().remove(state['photo'])
         while (ch := container.get_first_child()) is not None:
             container.remove(ch)
         container.set_size_request(-1, state['h'])
@@ -744,116 +724,128 @@ class ArchaeologyReader:
             win.set_focus(None)
         return GLib.SOURCE_REMOVE
 
-    def _quotation(self, q):
-        """A quotation and where it stands: the source's words in its own
-        English, never translated (tools/stone/build_stone.py checks each
-        against its source)."""
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        box.add_css_class('stone-quotation')
-        box.append(self._label(f'“{q["text"]}”', 'stone-quote', selectable=True))
-        box.append(self._label(q['cite'], 'stone-cite', selectable=True))
+    def _quotations(self, quotes):
+        """The sources' words in their own English, which build_stone.py
+        checks against each source, with our translation under each."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.add_css_class('stone-quotations')
+        for q in quotes:
+            text = self._label(f'“{q["text"]}”', 'stone-quote', selectable=True)
+            box.append(text)
+            if q['ours']:
+                text.add_css_class('stone-original')
+                # It carries its own marks: languages differ on where they go.
+                box.append(self._label(q['ours'], 'stone-quote', selectable=True))
+            if q['cite']:
+                cite = q['cite'] if not q['ours'] else (
+                    f'{q["cite"]}. ' + _('Our translation from the English.'))
+                box.append(self._label(cite, 'stone-small', selectable=True))
         return box
 
     def _scripture(self, refs):
-        """The verses a rewritten entry bears on: for each, what kind of link
-        it is, the reference (to the Bible pane), and the verse itself."""
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        """The verses an object bears on, in the reader's own Bible: each
+        reference (to the Bible pane) and what kind of link it is, then the
+        verse; the Bible's name at the end."""
+        module = self._module or 'KJV'
+        box = Gtk.Box()
+        box.set_layout_manager(VerseLayout())
         box.add_css_class('stone-scripture')
-        box.append(self._label(_('In Scripture'), 'stone-chips-lead'))
+        from_here = False
         for ref in refs:
-            row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            head = Gtk.Box(spacing=8)
-            kind = archaeology_bridge.KIND_NAMES.get(ref['kind'])
-            if kind:
-                lab = self._label('', 'stone-kind')
-                lab.set_markup('<span variant="smallcaps" letter_spacing="1024">'
-                               f'{GLib.markup_escape_text(_(kind))}</span>')
-                lab.set_valign(Gtk.Align.CENTER)
-                lab.set_wrap(False)     # one line, beside its chip
-                head.append(lab)
-            chip = self._verse_chip(ref)
-            chip.set_halign(Gtk.Align.START)
-            head.append(chip)
-            row.append(head)
-            if ref.get('text'):
-                row.append(self._label(ref['text'], 'stone-verse', selectable=True))
-            box.append(row)
+            cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            btn = Gtk.Button(label=ref['label'], halign=Gtk.Align.START)
+            btn.add_css_class('flat')
+            btn.add_css_class('stone-ref')
+            btn.set_tooltip_text(
+                _('Open {ref} in the Bible pane').format(ref=ref['label']))
+            btn.connect('clicked', lambda _b, ref=ref: self._open_ref(ref))
+            cell.append(btn)
+            kind = self._label(_(archaeology_bridge.KIND_NAMES[ref['kind']]),
+                               'stone-small')
+            kind.set_wrap(False)
+            cell.append(kind)
+            box.append(cell)
+
+            text = family_read.verse_text(
+                module, (ref['book'], ref['chapter'], ref['verse']))
+            # The KJV names its Apocrypha too, which come from the KJVA.
+            from_here = from_here or bool(text) or module.startswith('KJV')
+            verse = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            verse.append(self._label(text or ref['text'], 'stone-verse',
+                                     selectable=True))
+            if not text and not module.startswith('KJV'):
+                # A verse this Bible does not have.
+                verse.append(self._label(
+                    module_labels.display_name('KJV'), 'stone-small'))
+            box.append(verse)
+        if from_here:
+            box.append(Gtk.Box())
+            box.append(self._label(module_labels.display_name(module),
+                                   'stone-small'))
         return box
 
-    def _related_chip(self, rel):
-        """A chip that jumps to another artifact's plate within the gallery."""
-        btn = Gtk.Button(label=rel['title'])
-        btn.add_css_class('stone-chip')
-        btn.add_css_class('stone-chip-rel')
-        # Content-width pill, not stretched to the full cell; ellipsize a long
-        # title rather than force the chip (and the document) wider than a
-        # narrow pane.
-        btn.set_halign(Gtk.Align.START)
-        btn.set_can_shrink(True)
-        btn.set_tooltip_text(_('Go to {title}').format(title=rel['title']))
-        btn.connect('clicked', lambda _b, img=rel['image']: self.scroll_to_entry(img))
-        return btn
-
-    def _zoom(self, entry):
-        """Open the artifact full-size in a dialog. When the entry has detail
-        closeups, present them as a swipeable carousel (full view first, then
-        each detail with its own caption). Inscriptions reward the closer look."""
+    def _zoom(self, entry, at=0):
+        """The object enlarged, and its closer views, to look at closely: the
+        wheel, a pinch, the plus and minus keys and the buttons all zoom."""
         root = self._root.get_root()
         if root is None:
             return
-        meta = ' · '.join(b for b in (entry['place'], entry['date'],
-                                      entry['holding']) if b)
-        pages = [(entry['image'], meta)]
-        pages += [(d['image'], d['caption']) for d in entry.get('details', [])]
+        about = ' · '.join(b for b in (entry['place'], entry['date'],
+                                       entry['holding']) if b)
+        views = [(entry['image'], about)]
+        views += [(d['image'], d['caption']) for d in entry['details']]
+        views = [(archaeology_bridge.image_path(image), caption)
+                 for image, caption in views]
 
-        dialog = Adw.Dialog()
-        dialog.set_title(entry['title'])
-        dialog.set_content_width(1000)
-        dialog.set_content_height(800)
+        viewer = ZoomViewer(Gdk.Texture.new_from_filename(views[at][0]))
+        viewer.zoom_on_wheel()
+        caption = Gtk.Label(xalign=0, wrap=True)
+        caption.add_css_class('stone-zoom-caption')
+        header = Adw.HeaderBar()
+        for btn in zoom_buttons(viewer):
+            header.pack_start(btn)
+        turn: dict[int, Gtk.Button] = {}
+
+        def show(index):
+            nonlocal at
+            at = index
+            viewer.set_texture(Gdk.Texture.new_from_filename(views[at][0]))
+            viewer.reset()
+            describe()
+
+        def describe():
+            caption.set_label(curl_quotes(views[at][1]))
+            viewer.update_property([Gtk.AccessibleProperty.LABEL],
+                                   [f"{entry['title']}. {views[at][1]}"])
+            for step, btn in turn.items():
+                btn.set_sensitive(0 <= at + step < len(views))
+
+        if len(views) > 1:
+            for step, icon, label in (
+                    (1, 'scriptura-go-next-symbolic', _('Next view')),
+                    (-1, 'scriptura-go-previous-symbolic', _('Previous view'))):
+                btn = Gtk.Button(icon_name=icon, tooltip_text=label)
+                btn.update_property([Gtk.AccessibleProperty.LABEL], [label])
+                btn.connect('clicked', lambda _b, step=step: show(at + step))
+                header.pack_end(btn)
+                turn[step] = btn
+        describe()
+
         view = Adw.ToolbarView()
-        view.add_top_bar(Adw.HeaderBar())
-        if len(pages) == 1:
-            view.set_content(self._zoom_page(*pages[0], alt=entry['title']))
-        else:
-            carousel = Adw.Carousel(hexpand=True, vexpand=True)
-            for idx, (img, cap) in enumerate(pages):
-                carousel.append(self._zoom_page(
-                    img, cap, alt=entry['title'] if idx == 0 else cap or entry['title']))
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-            box.append(carousel)
-            box.append(Adw.CarouselIndicatorDots(carousel=carousel,
-                                                 margin_top=6, margin_bottom=6))
-            view.set_content(box)
-        dialog.set_child(view)
+        view.add_top_bar(header)
+        view.set_content(viewer)
+        view.add_bottom_bar(caption)
+        dialog = Adw.Dialog(title=entry['title'], content_width=1100,
+                            content_height=860, child=view)
+        dialog.set_focus(viewer)
         dialog.present(root)
-
-    def _zoom_page(self, image, caption, alt=''):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
-        path = archaeology_bridge.image_path(image)
-        cached = self._tex_cache.get(path)
-        if cached is not None:
-            self._tex_cache.move_to_end(path)
-            pic = Gtk.Picture.new_for_paintable(cached[0])
-        else:
-            pic = Gtk.Picture.new_for_filename(path)
-        pic.set_content_fit(Gtk.ContentFit.CONTAIN)
-        pic.set_can_shrink(True)
-        pic.set_alternative_text(alt or '')
-        scroll.set_child(pic)
-        box.append(scroll)
-        if caption:
-            lbl = Gtk.Label(label=curl_quotes(caption), xalign=0, wrap=True)
-            lbl.add_css_class('stone-caption')
-            lbl.add_css_class('stone-zoom-caption')
-            box.append(lbl)
-        return box
 
     def _credit(self, entry):
         """The photo credit line — a link to the source (the Commons file page,
         which carries the full attribution and licence) when one is recorded,
         so a reader can click through to verify or learn more."""
         lbl = Gtk.Label(xalign=0, wrap=True)
+        lbl.add_css_class('stone-small')
         lbl.add_css_class('stone-credit')
         if entry.get('source'):
             text = GLib.markup_escape_text(entry['credit'])
@@ -867,15 +859,6 @@ class ArchaeologyReader:
             lbl.set_selectable(True)
             lbl.set_focusable(False)
         return lbl
-
-    def _verse_chip(self, ref):
-        btn = Gtk.Button(label=ref['label'])
-        btn.add_css_class('stone-chip')
-        btn.set_can_shrink(True)
-        btn.set_tooltip_text(
-            _('Open {ref} in the Bible pane').format(ref=ref['label']))
-        btn.connect('clicked', lambda _b, r=ref: self._open_ref(r))
-        return btn
 
     def _open_ref(self, ref):
         """Drive the Bible pane to this passage. Reuses the pane's word-study
@@ -893,12 +876,11 @@ class ArchaeologyReader:
         reasonably type: title, place, date, museum, provenance, caption, the
         verses it attests, and the artifacts it links to."""
         parts = [entry['title'], entry['place'], entry['date'],
-                 entry['holding'], entry.get('provenance', ''),
-                 entry['caption'], entry.get('fact', '')]
-        parts += [q['text'] for q in entry.get('quotes', [])]
-        parts += entry.get('notes', [])
+                 entry['holding'], entry['provenance'], entry['fact']]
+        parts += [part for q in entry['quotes'] for part in (q['text'], q['ours'])]
+        parts += entry['notes']
         parts += [r['label'] for r in entry['refs']]
-        parts += [r['title'] for r in entry.get('related', [])]
+        parts += [r['title'] for r in entry['related']]
         return ' '.join(parts).casefold()
 
     def _on_search(self, search):
@@ -911,6 +893,7 @@ class ArchaeologyReader:
         for w in self._apparatus:
             w.set_visible(not searching)
         first_hits: list[Gtk.Widget] = []
+        found = False
         for divider, plates in self._sections:
             any_visible = False
             for plate, text in plates:
@@ -924,6 +907,8 @@ class ArchaeologyReader:
                     first_hits.append(plate)
                 any_visible = any_visible or hit
             divider.set_visible(any_visible)
+            found = found or any_visible
+        self._none.set_visible(not found)
         if searching:
             # A filtered list is much shorter than the full gallery; return to
             # the top and materialize the first matches immediately so results
@@ -986,6 +971,8 @@ class ArchaeologyReader:
             box.append(btn)
             self._contents_rows[cid] = btn
 
+        row('_front', doc['title'])
+        box.append(menu_separator())
         for chap in doc['chapters']:
             if chap['entries']:
                 row(chap['id'], chap['title'])
@@ -1033,6 +1020,13 @@ class ArchaeologyReader:
     def _run_pump_idle(self):
         self._pump_idle = 0
         self._pump_images()
+        if (self._hold is None and not self._scroll_timer
+                and not self._search.get_text()
+                and self._scroller.get_vadjustment().get_page_size() > 0):
+            place = self._current_image()
+            if place != self._place:
+                self._place = place
+                settings.put('stone_place', place)
         return GLib.SOURCE_REMOVE
 
     def _pump_images(self):
@@ -1063,6 +1057,7 @@ class ArchaeologyReader:
         top = adj.get_value()
         bottom = top + page
         middle = top + page / 2
+        self._load_cards(top)
         want_in_view = []
         want_margin = []
         want_img = []
@@ -1109,6 +1104,30 @@ class ArchaeologyReader:
             (pic, path, state) for _d, pic, path, state in want_img)
         self._dispatch_decodes()
 
+    def _load_cards(self, top):
+        """The front page's photographs, once it is on screen."""
+        if (not self._cards or self._front is None
+                or top > self._front.get_height()):
+            return
+        cards, self._cards = self._cards, []
+        for pic, path in cards:
+            self._pool().submit(self._decode_card, path).add_done_callback(
+                functools.partial(self._on_card, pic))
+
+    @staticmethod
+    def _on_card(pic, fut):
+        if fut.exception() is None:
+            GLib.idle_add(pic.set_paintable, fut.result())
+        else:
+            _log.warning('a chapter photograph failed: %s', fut.exception())
+
+    def _pool(self):
+        if self._decode_pool is None:
+            self._decode_pool = ThreadPoolExecutor(
+                max_workers=_MAX_CONCURRENT_DECODES,
+                thread_name_prefix='stone-img')
+        return self._decode_pool
+
     def _queue_or_apply_photo(self, dist, state, want_img):
         pic = state['pic']
         if pic.get_paintable() is not None:
@@ -1154,12 +1173,8 @@ class ArchaeologyReader:
             if path in self._tex_inflight:
                 continue
             self._tex_inflight.add(path)
-            if self._decode_pool is None:
-                self._decode_pool = ThreadPoolExecutor(
-                    max_workers=_MAX_CONCURRENT_DECODES,
-                    thread_name_prefix='stone-img')
             gen = self._decode_gen
-            fut = self._decode_pool.submit(self._decode_texture, path)
+            fut = self._pool().submit(self._decode_texture, path, _PAGE_PX)
             fut.add_done_callback(functools.partial(
                 self._on_decoded, path, gen, pic, state))
 
@@ -1167,9 +1182,32 @@ class ArchaeologyReader:
         GLib.idle_add(self._finish_decode, fut, path, gen, pic, state)
 
     @staticmethod
-    def _decode_texture(path):
-        """Decode one photograph on a worker thread (no GTK widget touches)."""
-        return Gdk.Texture.new_from_filename(path)
+    def _decode_texture(path, longest):
+        """Decode one photograph, no larger than `longest`, on a worker
+        thread (no GTK widget touches)."""
+        _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
+        if max(w, h) <= longest:
+            return Gdk.Texture.new_from_filename(path)
+        return ArchaeologyReader._texture(
+            GdkPixbuf.Pixbuf.new_from_file_at_scale(path, longest, longest, True))
+
+    @staticmethod
+    def _decode_card(path):
+        """A chapter's photograph, small. A tall one gives its upper part,
+        where the subject is, and not its middle."""
+        buf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, _CARD_PX, _CARD_PX, True)
+        w, h = buf.get_width(), buf.get_height()
+        if h > w:
+            buf = buf.new_subpixbuf(0, h // 12, w, w * 3 // 4).copy()
+        return ArchaeologyReader._texture(buf)
+
+    @staticmethod
+    def _texture(buf):
+        return Gdk.MemoryTexture.new(
+            buf.get_width(), buf.get_height(),
+            Gdk.MemoryFormat.R8G8B8A8 if buf.get_has_alpha()
+            else Gdk.MemoryFormat.R8G8B8,
+            buf.read_pixel_bytes(), buf.get_rowstride())
 
     def _finish_decode(self, fut, path, gen, pic, state):
         self._tex_inflight.discard(path)
@@ -1214,7 +1252,7 @@ class ArchaeologyReader:
         for plate in self._chapter_first_plates.get(chapter_id, ()):
             self._materialize_widget(plate, anchor=False)
         self._cancel_scroll_timer()
-        self._hold_at(anchor, 0)
+        self._hold_at(anchor, 0 if chapter_id.startswith('_') else -_ERA_LEAD)
 
     # ── landing a jump ────────────────────────────────────────────────────────
     #: Frames the target must keep its place before a jump is over, and the
@@ -1233,13 +1271,15 @@ class ArchaeologyReader:
 
     def _hold_step(self):
         """One frame of a jump; False when it is over."""
+        if self._hold is None:
+            return False
         widget, gap = self._hold
         self._hold_frames += 1
         adj = self._scroller.get_vadjustment()
         ok, rect = widget.compute_bounds(self._page)
         if ok and adj.get_page_size() > 0 and not self._awaiting_alloc:
-            want = min(max(0.0, rect.get_y() - gap),
-                       adj.get_upper() - adj.get_page_size())
+            want = max(0.0, min(rect.get_y() - gap,
+                                adj.get_upper() - adj.get_page_size()))
             if abs(adj.get_value() - want) >= 1.0:
                 adj.set_value(want)
                 self._hold_still = 0
@@ -1250,6 +1290,7 @@ class ArchaeologyReader:
             return GLib.SOURCE_CONTINUE
         self._hold = None
         self._hold_tick = 0
+        self._schedule_pump()           # which keeps the place just reached
         return GLib.SOURCE_REMOVE
 
     def _release_hold(self):
@@ -1283,22 +1324,7 @@ class ArchaeologyReader:
             self._flash_widget = None
         return GLib.SOURCE_REMOVE
 
-    # ── scroll to a specific artifact (from a Bible verse marker) ──────────────
-    def scroll_to_verse(self, book, chapter, verse):
-        """Scroll to the plate of the artifact that references this verse, and
-        flash it. Called when a 'related artifact' marker is clicked in a Bible
-        pane (the gallery may have just been revealed, so retry until laid out)."""
-        self.render()
-        w = self._verse_anchors.get((book, chapter, verse))
-        if w is None:
-            return
-        self._reveal_for_navigation(w)
-        self._materialize_widget(w, anchor=False)
-        self._cancel_scroll_timer()
-        self._scroll_target = w
-        self._scroll_tries = 0
-        self._scroll_timer = GLib.timeout_add(40, self._do_scroll)
-
+    # ── going to one artifact ────────────────────────────────────────────────
     def _do_scroll(self):
         w = self._scroll_target
         if w is None:
@@ -1312,18 +1338,22 @@ class ArchaeologyReader:
             self._scroll_timer = 0
             self._scroll_target = None
             return GLib.SOURCE_REMOVE
-        self._hold_at(w, 8)
+        self._hold_at(w, 16)
         self._clear_flash()
-        self._flash_widget = w
-        w.add_css_class('stone-flash')
-        self._flash_timer = GLib.timeout_add(motion.FLASH_HOLD_MS, self._end_flash)
+        if self._scroll_flash:
+            self._flash_widget = w
+            w.add_css_class('stone-flash')
+            self._flash_timer = GLib.timeout_add(motion.FLASH_HOLD_MS,
+                                                 self._end_flash)
         self._scroll_timer = 0
         self._scroll_target = None
         return GLib.SOURCE_REMOVE
 
-    def scroll_to_entry(self, image):
-        """Scroll to a specific artifact's plate (used by the map) and flash it."""
-        self.render()
+    def scroll_to_entry(self, image, flash=True):
+        """Go to an artifact's plate, and flash it. The gallery may have just
+        been revealed, so `_do_scroll` tries until it is laid out."""
+        if not self._built:
+            self.render()
         w = self._entry_anchors.get(image)
         if w is None:
             return
@@ -1331,640 +1361,36 @@ class ArchaeologyReader:
         self._materialize_widget(w, anchor=False)
         self._cancel_scroll_timer()
         self._scroll_target = w
+        self._scroll_flash = flash
         self._scroll_tries = 0
         self._scroll_timer = GLib.timeout_add(40, self._do_scroll)
 
-    # ── map (where the artifacts were found) ──────────────────────────────────
-    _HIT = 22.0    # click / hover tolerance in px (generous hit targets)
+    def _current_image(self) -> str:
+        """The object being read: the last whose plate begins in the top third
+        of the page. '' on the front page."""
+        adj = self._scroller.get_vadjustment()
+        line = adj.get_value() + adj.get_page_size() / 3
+        here = ''
+        for image, plate in self._entry_anchors.items():
+            ok, rect = plate.compute_bounds(self._page)
+            if ok and plate.get_visible() and 0 < rect.get_y() <= line:
+                here = image
+        return here
 
+    # ── the map and the timeline ──────────────────────────────────────────────
     def _open_map(self):
-        """Show the bundled biblical-world map with a marker at every artifact's
-        find-spot. Hover a marker to read its name; click to jump the gallery to
-        it. If a marker exists for the artifact currently being read, it is
-        ringed as a gentle "you are here"."""
-        root = self._root.get_root()
-        if root is None:
-            return
-        self.render()
-        self._on_map_closed(None)
-        pts = [e for c in archaeology_bridge.document()['chapters']
-               for e in c['entries']
-               if e.get('lat') is not None and e.get('lon') is not None]
-        self._map_points = self._jitter(pts)
-        self._map_screen = []
-        self._map_hover = None
-        self._map_here = self._current_entry()
-        self._map_here_pos = None
-        self._map_base_surf = None
-        self._map_base_key = None
-        try:
-            self._map_src = self._load_map_surface(archaeology_bridge.map_path())
-        except Exception:
-            _log.exception('failed to load the biblical-world map')
-            self._map_src = None
-
-        area = Gtk.DrawingArea(hexpand=True, vexpand=True)
-        area.set_draw_func(self._draw_map, None)
-        area.set_cursor(self._pointer())
-        self._map_area = area
-        click = Gtk.GestureClick()
-        click.connect('released', self._on_map_click)
-        area.add_controller(click)
-        hover = Gtk.EventControllerMotion()
-        hover.connect('motion', self._on_map_motion)
-        hover.connect('leave', self._on_map_leave)
-        area.add_controller(hover)
-        # Gentle pulse for the "you are here" ring (only if there's one to
-        # draw). Under reduced motion the ring holds still at its mid size.
-        if self._map_here is not None and motion.should_move():
-            self._map_tick = area.add_tick_callback(
-                lambda a, _c, _d: (a.queue_draw() or True), None)
-
-        title = Adw.WindowTitle(title=_('Where they were found'))
-        if self._map_here is not None:
-            title.set_subtitle(
-                _('Reading: {title}').format(title=self._map_here['title']))
-        header = Adw.HeaderBar()
-        header.set_title_widget(title)
-
-        dialog = Adw.Dialog()
-        dialog.set_title(_('Where they were found'))
-        dialog.set_content_width(1060)
-        dialog.set_content_height(620)
-        dialog.connect('closed', self._on_map_closed)
-        view = Adw.ToolbarView()
-        view.add_top_bar(header)
-        view.set_content(area)
-        dialog.set_child(view)
-        self._map_dialog = dialog
-        dialog.present(root)
-
-    def _on_map_closed(self, _dialog):
-        if self._map_tick and self._map_area is not None:
-            self._map_area.remove_tick_callback(self._map_tick)
-        self._map_tick = 0
-        self._map_area = None
-        self._map_dialog = None
-        self._map_src = None
-        self._map_base_surf = None
-        self._map_base_key = None
-        self._map_points = []
-        self._map_pts_raw = []
-        self._map_screen = []
-        self._map_hover = None
-        self._map_here = None
-        self._map_here_pos = None
-
-    def _current_entry(self):
-        """The artifact whose plate is at the top of the viewport — used so the
-        map can orient the reader to where they are. None if nothing maps."""
-        adj = self._scroller.get_vadjustment().get_value()
-        by_image = {e['image']: e
-                    for c in archaeology_bridge.document()['chapters']
-                    for e in c['entries']
-                    if e.get('lat') is not None and e.get('lon') is not None}
-        best, best_y = None, -1.0
-        for image, w in self._entry_anchors.items():
-            if image not in by_image or not w.get_visible():
-                continue
-            ok, rect = w.compute_bounds(self._page)
-            if not ok:
-                continue
-            y = rect.get_y()
-            # The topmost plate at or just above the viewport top.
-            if y <= adj + 80 and y > best_y:
-                best_y, best = y, by_image[image]
-        if best is None:                 # scrolled above the first plate
-            return next(iter(by_image.values()), None)
-        return best
-
-    def _jitter(self, pts):
-        """Spread artifacts sharing a find-spot into a small ring so each marker
-        stays clickable (e.g. the many finds at Jerusalem or Nineveh)."""
-        self._map_pts_raw = pts
-        groups: dict = {}
-        for e in pts:
-            groups.setdefault((round(e['lat'], 2), round(e['lon'], 2)), []).append(e)
-        out = []
-        for members in groups.values():
-            n = len(members)
-            if n == 1:
-                e = members[0]
-                out.append((e['lat'], e['lon'], 0.0, 0.0, e))
-            else:
-                r = 9.0 + 1.9 * n
-                for i, e in enumerate(members):
-                    a = 2 * math.pi * i / n - math.pi / 2
-                    out.append((e['lat'], e['lon'],
-                                r * math.cos(a), r * math.sin(a), e))
-        return out
-
-    def _nearby_count(self, lat, lon, deg=0.6):
-        """How many find-spots fall within ~deg° of a point — lets a city label
-        double as a 'N finds here' badge without a separate cluttered marker."""
-        return sum(1 for e in getattr(self, '_map_pts_raw', [])
-                   if abs(e['lat'] - lat) <= deg and abs(e['lon'] - lon) <= deg)
-
-    @staticmethod
-    def _project(lon, lat, ox, oy, dw, dh):
-        lon0, lon1, lat0, lat1 = _MAP_BOUNDS
-        return (ox + (lon - lon0) / (lon1 - lon0) * dw,
-                oy + (lat1 - lat) / (lat1 - lat0) * dh)
-
-    @staticmethod
-    def _stroked_text(cr, x, y, text, size, *, italic=False, bold=False,
-                      align='left', alpha=1.0, bounds=None):
-        """Draw legible text over any background: a dark halo then light glyphs.
-
-        `bounds` is (left, right) in device pixels: a label anchored near the
-        edge of the map is pulled back inside it rather than running off the
-        plate. The anchors are geographic and the words are not — «Персидский
-        залив» is half again the width of "Persian Gulf" and hung off the
-        right edge of the map at every size.
-        """
-        slant = cairo_italic if italic else cairo_normal
-        weight = cairo_bold if bold else cairo_book
-        cr.select_font_face('sans-serif', slant, weight)
-        cr.set_font_size(size)
-        ext = cr.text_extents(text)
-        if align == 'center':
-            x -= ext.width / 2 + ext.x_bearing
-        elif align == 'right':
-            x -= ext.width + ext.x_bearing
-        if bounds is not None:
-            # The halo is drawn a pixel out on each side, so it is part of
-            # what has to fit.
-            lo, hi = bounds
-            over = (x + ext.x_bearing + ext.width + 1) - hi
-            if over > 0:
-                x -= over
-            under = lo - (x + ext.x_bearing - 1)
-            if under > 0:
-                x += under
-        cr.set_source_rgba(0, 0, 0, 0.55 * alpha)
-        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            cr.move_to(x + dx, y + dy)
-            cr.show_text(text)
-        cr.set_source_rgba(1, 1, 1, 0.92 * alpha)
-        cr.move_to(x, y)
-        cr.show_text(text)
-        return ext.width
-
-    @staticmethod
-    def _axis_text(cr, x, y, text, size, ink, alpha, align='center'):
-        """Plain text in the theme's foreground colour — for the timeline, which
-        sits on a solid background and so needs no halo (unlike the map)."""
-        cr.select_font_face('sans-serif', cairo_normal, cairo_book)
-        cr.set_font_size(size)
-        ext = cr.text_extents(text)
-        if align == 'center':
-            x -= ext.width / 2 + ext.x_bearing
-        cr.set_source_rgba(ink[0], ink[1], ink[2], alpha)
-        cr.move_to(x, y)
-        cr.show_text(text)
-
-    @staticmethod
-    def _load_map_surface(path):
-        tex = Gdk.Texture.new_from_filename(path)
-        dl = Gdk.TextureDownloader.new(tex)
-        dl.set_format(Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED)
-        gbytes, stride = dl.download_bytes()
-        buf = bytearray(gbytes.get_data())
-        surf = cairo.ImageSurface.create_for_data(
-            buf, cairo.FORMAT_ARGB32, tex.get_width(), tex.get_height(), stride)
-        return surf, buf
-
-    def _ensure_map_base(self, src_surf, w, h):
-        """Render the static base map, orientation labels, city pills, and
-        unhovered markers once per size into an offscreen surface so 60fps
-        pulse ticks and hover motion only blit it and draw overlays."""
-        key = (w, h, id(src_surf), len(self._map_points), id(self._map_here))
-        if self._map_base_surf is not None and self._map_base_key == key:
-            return self._map_base_surf
-        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-        bcr = cairo.Context(surf)
-        pw, ph = src_surf.get_width(), src_surf.get_height()
-        scale = min(w / pw, h / ph)
-        dw, dh = pw * scale, ph * scale
-        ox, oy = (w - dw) / 2, (h - dh) / 2
-        bcr.save()
-        bcr.translate(ox, oy)
-        bcr.scale(scale, scale)
-        bcr.set_source_surface(src_surf, 0, 0)
-        bcr.paint()
-        bcr.restore()
-
-        # Orientation labels (drawn under the markers).
-        inside = (ox + 6, ox + dw - 6)
-        for lat, lon, text in _SEA_LABELS:
-            px, py = self._project(lon, lat, ox, oy, dw, dh)
-            self._stroked_text(bcr, px, py, _(text), 13, italic=True,
-                               align='center', alpha=0.75, bounds=inside)
-        for lat, lon, text in _REGION_LABELS:
-            px, py = self._project(lon, lat, ox, oy, dw, dh)
-            self._stroked_text(bcr, px, py, _(text), 13, bold=True,
-                               align='center', alpha=0.7, bounds=inside)
-        # City labels as legible pills above their (often dense) swarm, with the
-        # nearby find-count folded in so a busy spot reads as "Jerusalem · 14".
-        dots = []
-        for lat, lon, jx, jy, _e in self._map_points:
-            bx, by = self._project(lon, lat, ox, oy, dw, dh)
-            dots.append((bx + jx, by + jy))
-        for lat, lon, name in _CITY_LABELS:
-            px, py = self._project(lon, lat, ox, oy, dw, dh)
-            n = self._nearby_count(lat, lon)
-            name = _(name)
-            text = f'{name} · {n}' if n >= 3 else name
-            # Above the highest dot it would cover.
-            tops = [y for x, y in dots
-                    if abs(x - px) < 48 and py - 60 < y <= py]
-            self._pill_label(bcr, px, min([py - 12, *tops]) - 18, text,
-                             bounds=inside)
-
-        # Unhovered markers + hit-test screen positions.
-        self._map_screen = []
-        self._map_here_pos = None
-        for lat, lon, jx, jy, e in self._map_points:
-            bx, by = self._project(lon, lat, ox, oy, dw, dh)
-            px, py = bx + jx, by + jy
-            self._map_screen.append((px, py, e))
-            if e is self._map_here:
-                self._map_here_pos = (px, py)
-            bcr.set_source_rgba(1, 1, 1, 0.96)             # white ring
-            bcr.arc(px, py, 5.5, 0, 6.2831853)
-            bcr.fill()
-            bcr.set_source_rgba(0.70, 0.42, 0.26, 1)       # clay dot
-            bcr.arc(px, py, 3.4, 0, 6.2831853)
-            bcr.fill()
-
-        self._map_base_surf = surf
-        self._map_base_key = key
-        return surf
-
-    def _draw_map(self, _area, cr, w, h, _data):
-        if self._map_src is None or w <= 0 or h <= 0:
-            return
-        surf = self._ensure_map_base(self._map_src[0], w, h)
-        cr.set_source_surface(surf, 0, 0)
-        cr.paint()
-
-        # "You are here" ring on the currently-read artifact (gentle pulse).
-        if self._map_here_pos is not None:
-            px, py = self._map_here_pos
-            pulse = 0.5
-            if self._map_tick:
-                t = GLib.get_monotonic_time() / 1e6
-                pulse = 0.5 + 0.5 * math.sin(t * 3.0)
-            cr.set_source_rgba(0.20, 0.52, 0.89, 0.85)
-            cr.set_line_width(2.5)
-            cr.arc(px, py, 11 + 3 * pulse, 0, 6.2831853)
-            cr.stroke()
-
-        # Hovered marker + name card (drawn last, on top of everything).
-        if self._map_hover is not None:
-            for px, py, e in self._map_screen:
-                if e is self._map_hover:
-                    cr.set_source_rgba(1, 1, 1, 0.96)
-                    cr.arc(px, py, 7.5, 0, 6.2831853)
-                    cr.fill()
-                    cr.set_source_rgba(0.70, 0.42, 0.26, 1)
-                    cr.arc(px, py, 5.0, 0, 6.2831853)
-                    cr.fill()
-                    self._draw_name_card(cr, px, py, e, w, h)
-                    break
-
-    def _draw_name_card(self, cr, px, py, e, w, h):
-        title, place = e['title'], e.get('place', '')
-        cr.select_font_face('sans-serif', cairo_normal, cairo_bold)
-        cr.set_font_size(14)
-        tw = cr.text_extents(title).width
-        cr.select_font_face('sans-serif', cairo_normal, cairo_book)
-        cr.set_font_size(11.5)
-        pw_ = cr.text_extents(place).width if place else 0
-        cw = max(tw, pw_) + 22
-        ch = 44 if place else 28
-        # Prefer above the marker; flip below / clamp to stay on screen.
-        cx = max(6, min(px - cw / 2, w - cw - 6))
-        cy = py - ch - 14
-        if cy < 6:
-            cy = py + 16
-        cy = max(6, min(cy, h - ch - 6))
-        self._rounded_rect(cr, cx, cy, cw, ch, 8)
-        cr.set_source_rgba(0.12, 0.10, 0.09, 0.92)
-        cr.fill()
-        cr.select_font_face('sans-serif', cairo_normal, cairo_bold)
-        cr.set_font_size(14)
-        cr.set_source_rgba(1, 1, 1, 0.98)
-        cr.move_to(cx + 11, cy + 19)
-        cr.show_text(title)
-        if place:
-            cr.select_font_face('sans-serif', cairo_normal, cairo_book)
-            cr.set_font_size(11.5)
-            cr.set_source_rgba(0.82, 0.70, 0.58, 0.95)
-            cr.move_to(cx + 11, cy + 35)
-            cr.show_text(place)
-
-    def _pill_label(self, cr, cx, cy, text, bounds=None):
-        """A small dark rounded pill centred at (cx, cy) with light text — reads
-        cleanly over a busy marker swarm where plain stroked text would not.
-
-        `bounds` keeps it on the plate, as in `_stroked_text`."""
-        cr.select_font_face('sans-serif', cairo_normal, cairo_bold)
-        cr.set_font_size(11.5)
-        ext = cr.text_extents(text)
-        pw, ph = ext.width + 16, 20
-        if bounds is not None:
-            cx = min(max(cx, bounds[0] + pw / 2),
-                     max(bounds[0] + pw / 2, bounds[1] - pw / 2))
-        self._rounded_rect(cr, cx - pw / 2, cy - ph / 2, pw, ph, 9)
-        cr.set_source_rgba(0.12, 0.10, 0.09, 0.82)
-        cr.fill()
-        cr.set_source_rgba(1, 1, 1, 0.96)
-        cr.move_to(cx - ext.width / 2 - ext.x_bearing, cy + 4)
-        cr.show_text(text)
-
-    @staticmethod
-    def _rounded_rect(cr, x, y, w, h, r):
-        cr.new_sub_path()
-        cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
-        cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
-        cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
-        cr.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
-        cr.close_path()
-
-    def _nearest(self, x, y):
-        best, bd = None, self._HIT * self._HIT
-        for px, py, e in self._map_screen:
-            d = (px - x) ** 2 + (py - y) ** 2
-            if d < bd:
-                bd, best = d, e
-        return best
-
-    def _on_map_motion(self, _ctrl, x, y):
-        hit = self._nearest(x, y)
-        if hit is not self._map_hover:
-            self._map_hover = hit
-            if self._map_area is not None:
-                self._map_area.queue_draw()
-
-    def _on_map_leave(self, _ctrl):
-        if self._map_hover is not None:
-            self._map_hover = None
-            if self._map_area is not None:
-                self._map_area.queue_draw()
-
-    def _on_map_click(self, _gesture, _n, x, y):
-        best = self._nearest(x, y)
-        if best is not None:
-            if self._map_dialog is not None:
-                self._map_dialog.close()
-            self.scroll_to_entry(best['image'])
-
-    # ── timeline (when the artifacts date from) ────────────────────────────────
-    _CENTURY = re.compile(r'(\d+)\s*(?:st|nd|rd|th)?\s*c(?:entury|\.)')
-    _NUMBER = re.compile(r'\d+')
-
-    @classmethod
-    def _parse_year(cls, date):
-        """A representative year for a date string ('9th century BC' → -850,
-        'c. AD 81' → 81), or None when it can't be placed (e.g. 'Roman era')."""
-        s = date.lower().replace('–', '-').replace('—', '-')
-        if not s:
-            return None
-        bc, ad = 'bc' in s, 'ad' in s
-        m = cls._CENTURY.search(s)
-        if m:
-            year = (int(m.group(1)) - 1) * 100 + 50      # century midpoint
-        else:
-            m = cls._NUMBER.search(s)
-            if not m:
-                return None
-            year = int(m.group())
-        if bc and ad:
-            return 0                                     # spans the turn of era
-        if bc:
-            return -year
-        if ad:
-            return year
-        return None                                      # no era token → skip
+        entries, here = self._entries_and_here()
+        PlacesMap(entries, here, self.scroll_to_entry).dialog.present(
+            self._root.get_root())
 
     def _open_timeline(self):
-        """A chronological axis of the artifacts; hover a tick to read it, click
-        to jump. The gallery's spine is chronological, so this is the 'when' that
-        partners the map's 'where'."""
-        root = self._root.get_root()
-        if root is None:
-            return
-        self.render()
-        self._on_tl_closed(None)
-        items = []
-        for c in archaeology_bridge.document()['chapters']:
-            for e in c['entries']:
-                y = self._parse_year(e['date_key'])
-                if y is not None and -1450 <= y <= 150:   # keep to the biblical era
-                    items.append((y, e))
-        items.sort(key=lambda t: t[0])
-        self._tl_points = items
-        self._tl_screen = []
-        self._tl_hover = None
-        self._tl_base_surf = None
-        self._tl_base_key = None
+        _entries, here = self._entries_and_here()
+        Timeline(archaeology_bridge.document()['chapters'], here,
+                 self.scroll_to_entry).dialog.present(self._root.get_root())
 
-        area = Gtk.DrawingArea(hexpand=True, vexpand=True)
-        area.set_draw_func(self._draw_timeline, None)
-        area.set_cursor(self._pointer())
-        self._tl_area = area
-        click = Gtk.GestureClick()
-        click.connect('released', self._on_tl_click)
-        area.add_controller(click)
-        hover = Gtk.EventControllerMotion()
-        hover.connect('motion', self._on_tl_motion)
-        hover.connect('leave', self._on_tl_leave)
-        area.add_controller(hover)
-        sm = Adw.StyleManager.get_default()
-        self._tl_dark_handler = sm.connect(
-            'notify::dark', lambda *_a: area.queue_draw())
-
-        dialog = Adw.Dialog()
-        dialog.set_title(_('When they date from'))
-        dialog.set_content_width(_TL_WIDTH)
-        dialog.set_content_height(self._timeline_height(items))
-        dialog.connect('closed', self._on_tl_closed)
-        view = Adw.ToolbarView()
-        view.add_top_bar(Adw.HeaderBar())
-        view.set_content(area)
-        dialog.set_child(view)
-        self._tl_dialog = dialog
-        dialog.present(root)
-
-    def _on_tl_closed(self, _dialog):
-        if self._tl_dark_handler:
-            Adw.StyleManager.get_default().disconnect(self._tl_dark_handler)
-            self._tl_dark_handler = 0
-        self._tl_dialog = None
-        self._tl_area = None
-        self._tl_points = []
-        self._tl_screen = []
-        self._tl_hover = None
-        self._tl_base_surf = None
-        self._tl_base_key = None
-
-    @staticmethod
-    def _lanes(xs, mingap=15):
-        """The lane each dot takes, lowest free first, so none touch."""
-        ends: list[float] = []
-        out = []
-        for x in xs:
-            lane = next((i for i, lx in enumerate(ends) if x - lx > mingap),
-                        len(ends))
-            ends[lane:lane + 1] = [x]
-            out.append(lane)
-        return out
-
-    def _timeline_height(self, items):
-        """Room for the tallest stack at the window's full width, with the
-        header, the axis and a little air above."""
-        if not items:
-            return 330
-        years = [year for year, _e in items]
-        span = max(years[-1] - years[0], 100) * 1.08
-        lanes = self._lanes([(y - years[0]) / span * (_TL_WIDTH - 84)
-                             for y in years])
-        return 228 + 17 * max(lanes)
-
-    @staticmethod
-    def _year_label(yv):
-        # Translated, because the axis of a chart is interface, not content:
-        # a Russian reader writes «1400 до н. э.», and the era goes AFTER the
-        # year in Russian and BEFORE it in English — which only a whole
-        # format string can express. catena_reader has always done this; this
-        # axis was the one place left writing the era in English by hand.
-        if yv < 0:
-            return _('{year} BC').format(year=-yv)
-        return _('AD {year}').format(year=yv if yv > 0 else 1)
-
-    def _ensure_timeline_base(self, items, w, h, dark):
-        key = (w, h, dark, len(items))
-        if self._tl_base_surf is not None and self._tl_base_key == key:
-            return self._tl_base_surf
-        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-        bcr = cairo.Context(surf)
-        years = [y for y, _ in items]
-        lo, hi = min(years), max(years)
-        span = max(hi - lo, 100)
-        lo, hi = lo - span * 0.04, hi + span * 0.04
-        ml, mr, axis_y = 56, 28, h - 64
-        plot_w = w - ml - mr
-        if plot_w <= 0:
-            self._tl_screen = []
-            self._tl_base_surf = surf
-            self._tl_base_key = key
-            return surf
-
-        def xof(year):
-            return ml + (year - lo) / (hi - lo) * plot_w
-
-        # Unlike the map (which sits on a dark photo), the timeline sits on the
-        # themed dialog background — so its grid/axis/labels follow the theme.
-        ink = (1, 1, 1) if dark else (0, 0, 0)
-
-        # Century gridlines + labels.
-        step = 100 if (hi - lo) <= 1300 else 200
-        bcr.set_line_width(1)
-        gv = math.ceil(lo / step) * step
-        while gv <= hi:
-            gx = xof(gv)
-            bcr.set_source_rgba(*ink, 0.09)
-            bcr.move_to(gx, 30)
-            bcr.line_to(gx, axis_y)
-            bcr.stroke()
-            self._axis_text(bcr, gx, axis_y + 20, self._year_label(gv), 11,
-                            ink, 0.7)
-            gv += step
-
-        # Axis line.
-        bcr.set_source_rgba(*ink, 0.32)
-        bcr.set_line_width(1.5)
-        bcr.move_to(ml, axis_y)
-        bcr.line_to(w - mr, axis_y)
-        bcr.stroke()
-
-        # Lay artifacts out in stacked lanes so close dates don't overlap.
-        base = axis_y - 26
-        lane_rows = []
-        xs = [xof(year) for year, _e in items]
-        for x, lane, (_year, e) in zip(xs, self._lanes(xs), items):
-            lane_rows.append((x, lane, e))
-
-        max_lane = max((lane for _x, lane, _e in lane_rows), default=0)
-        rowh = min(17.0, max(8.0, (base - 24) / max_lane)) if max_lane else 17.0
-
-        self._tl_screen = []
-        for x, lane, e in lane_rows:
-            y = base - lane * rowh
-            self._tl_screen.append((x, y, e))
-            bcr.set_source_rgba(0.70, 0.42, 0.26, 0.45)   # stem to the axis
-            bcr.set_line_width(1)
-            bcr.move_to(x, axis_y)
-            bcr.line_to(x, y)
-            bcr.stroke()
-            bcr.set_source_rgba(1, 1, 1, 0.96)
-            bcr.arc(x, y, 5.0, 0, 6.2831853)
-            bcr.fill()
-            bcr.set_source_rgba(0.70, 0.42, 0.26, 1)
-            bcr.arc(x, y, 3.2, 0, 6.2831853)
-            bcr.fill()
-
-        self._tl_base_surf = surf
-        self._tl_base_key = key
-        return surf
-
-    def _draw_timeline(self, _area, cr, w, h, _data):
-        items = self._tl_points
-        if not items or w <= 0 or h <= 0:
-            return
-        dark = Adw.StyleManager.get_default().get_dark()
-        surf = self._ensure_timeline_base(items, w, h, dark)
-        cr.set_source_surface(surf, 0, 0)
-        cr.paint()
-
-        if self._tl_hover is not None:
-            for x, y, e in self._tl_screen:
-                if e is self._tl_hover:
-                    cr.set_source_rgba(1, 1, 1, 0.96)
-                    cr.arc(x, y, 7.0, 0, 6.2831853)
-                    cr.fill()
-                    cr.set_source_rgba(0.70, 0.42, 0.26, 1)
-                    cr.arc(x, y, 4.5, 0, 6.2831853)
-                    cr.fill()
-                    self._draw_name_card(cr, x, y, e, w, h)
-                    break
-
-    @staticmethod
-    def _nearest_in(screen, x, y, tol):
-        best, bd = None, tol * tol
-        for px, py, e in screen:
-            d = (px - x) ** 2 + (py - y) ** 2
-            if d < bd:
-                bd, best = d, e
-        return best
-
-    def _on_tl_motion(self, _ctrl, x, y):
-        hit = self._nearest_in(self._tl_screen, x, y, 16.0)
-        if hit is not self._tl_hover:
-            self._tl_hover = hit
-            if self._tl_area is not None:
-                self._tl_area.queue_draw()
-
-    def _on_tl_leave(self, _ctrl):
-        if self._tl_hover is not None:
-            self._tl_hover = None
-            if self._tl_area is not None:
-                self._tl_area.queue_draw()
-
-    def _on_tl_click(self, _gesture, _n, x, y):
-        best = self._nearest_in(self._tl_screen, x, y, 16.0)
-        if best is not None:
-            if self._tl_dialog is not None:
-                self._tl_dialog.close()
-            self.scroll_to_entry(best['image'])
+    def _entries_and_here(self):
+        """Every object, and the one being read, if any."""
+        entries = [e for c in archaeology_bridge.document()['chapters']
+                   for e in c['entries']]
+        image = self._current_image()
+        return entries, next((e for e in entries if e['image'] == image), None)

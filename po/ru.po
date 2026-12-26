@@ -1451,11 +1451,6 @@ msgstr ""
 msgid "{n} artifacts"
 msgstr "Артефактов: {n}"
 
-#: archaeology_bridge.py:274
-msgid "Public-domain objects; photographs CC BY-SA (per-item credit)"
-msgstr ""
-"Предметы в общественном достоянии; фотографии CC BY-SA (указание для каждого)"
-
 #: archaeology_bridge.py:275
 msgid ""
 "A curated, measured gallery: each artifact links to the passage it attests. "
@@ -1554,38 +1549,13 @@ msgstr "Источники и что читать дальше"
 msgid "Click to enlarge"
 msgstr "Щёлкните, чтобы увеличить"
 
-#: archaeology_reader.py:384
-#, python-brace-format
-msgid "Click to enlarge ({n} view)"
-msgid_plural "Click to enlarge ({n} views)"
-msgstr[0] "Щёлкните, чтобы увеличить ({n} вид)"
-msgstr[1] "Щёлкните, чтобы увеличить ({n} вида)"
-msgstr[2] "Щёлкните, чтобы увеличить ({n} видов)"
-
 #: archaeology_reader.py:408 archaeology_strings.py:327
 msgid "Provenance"
 msgstr "Происхождение"
 
-#: archaeology_reader.py:417
-#, python-brace-format
-msgid "{n} detail closeup · click the image to view"
-msgid_plural "{n} detail closeups · click the image to view"
-msgstr[0] "{n} крупный план · щёлкните изображение, чтобы посмотреть"
-msgstr[1] "{n} крупных плана · щёлкните изображение, чтобы посмотреть"
-msgstr[2] "{n} крупных планов · щёлкните изображение, чтобы посмотреть"
-
-#: archaeology_reader.py:429
-msgid "Attests"
-msgstr "Свидетельствует о"
-
 #: archaeology_reader.py:439
 msgid "See also"
 msgstr "См. также"
-
-#: archaeology_reader.py:461
-#, python-brace-format
-msgid "Go to {title}"
-msgstr "Перейти к «{title}»"
 
 #: archaeology_reader.py:536 imagery_reader.py:755 imagery_reader.py:757
 #, python-brace-format
@@ -1595,11 +1565,6 @@ msgstr "Открыть {ref} в библейской панели"
 #: archaeology_reader.py:761 archaeology_reader.py:769
 msgid "Where they were found"
 msgstr "Где они были найдены"
-
-#: archaeology_reader.py:764
-#, python-brace-format
-msgid "Reading: {title}"
-msgstr "Читается: {title}"
 
 #: archaeology_reader.py:1108
 msgid "When they date from"
@@ -1618,37 +1583,6 @@ msgstr "{year} н. э."
 #: archaeology_strings.py:15
 msgid "The Bible and the archaeological record"
 msgstr "Библия и археологические свидетельства"
-
-#: archaeology_strings.py:16
-msgid ""
-"Scripture was written in a real world of kings, empires, and cities, and "
-"that world left traces in the ground. This gallery gathers artifacts that "
-"touch the people, places, and events named in the Bible: a victory stele "
-"that mentions the house of David, an Assyrian monument that pictures a king "
-"of Israel, a Persian cylinder, a stone bearing Pilate's name.\n"
-"\n"
-"A note on method. The aim here is evidence, not argument. Each entry "
-"describes what the object is and what it attests, and stops there; an "
-"inscription can confirm that a king reigned or a governor held office "
-"without settling everything the Bible says about him. Objects of doubtful "
-"authenticity are left out, and where serious scholars disagree, the "
-"disagreement is named. Read in this spirit, these stones are not proofs but "
-"witnesses: fragments of the historical ground on which the text stands."
-msgstr ""
-"Писание писалось в реальном мире царей, империй и городов, и этот мир "
-"оставил следы в земле. Эта галерея собирает предметы, которые касаются "
-"людей, мест и событий, названных в Библии: победную стелу, где упомянут дом "
-"Давида, ассирийский монумент с изображением царя Израиля, персидский "
-"цилиндр, камень с именем Пилата.\n"
-"\n"
-"О методе. Цель здесь — свидетельства, а не спор. Каждая статья описывает, "
-"что представляет собой предмет и о чём он свидетельствует, и на этом "
-"останавливается: надпись может подтвердить, что царь правил или что "
-"наместник занимал должность, не решая всего, что говорит о нём Библия. "
-"Предметы сомнительной подлинности сюда не вошли, а там, где серьёзные учёные "
-"расходятся, разногласие названо. Прочитанные в таком духе, эти камни — не "
-"доказательства, а свидетели: обломки той исторической почвы, на которой "
-"стоит текст."
 
 #: archaeology_strings.py:19
 msgid "Before the Kingdom"
@@ -1862,13 +1796,13 @@ msgstr "Управление древностей Израиля"
 msgid "Excavated at Khirbet Qeiyafa, 2012"
 msgstr "Раскопан в Хирбет-Кейяфе, 2012"
 
-#: archaeology_strings.py:65
+#: archaeology_strings.py:107
 msgid "The Six-Chambered Gate at Gezer"
-msgstr "Шестикамерные ворота в Гезере"
+msgstr "Шестикамерные ворота в Газере"
 
-#: archaeology_strings.py:66
+#: archaeology_strings.py:109
 msgid "Tel Gezer"
-msgstr "Тель-Гезер"
+msgstr "Тель-Газер"
 
 #: archaeology_strings.py:67
 msgid "10th century BC (debated)"
@@ -1878,17 +1812,13 @@ msgstr "X век до н. э. (спорно)"
 msgid "in situ"
 msgstr "in situ"
 
-#: archaeology_strings.py:69
-msgid "Excavated in situ at Gezer"
-msgstr "Раскопаны на месте в Гезере"
-
-#: archaeology_strings.py:71
+#: archaeology_strings.py:123
 msgid "The Gezer Calendar"
-msgstr "Гезерский календарь"
+msgstr "Газерский календарь"
 
-#: archaeology_strings.py:72
+#: archaeology_strings.py:110
 msgid "Gezer"
-msgstr "Гезер"
+msgstr "Газер"
 
 #: archaeology_strings.py:73
 msgid "10th century BC"
@@ -1898,9 +1828,9 @@ msgstr "X век до н. э."
 msgid "Istanbul Archaeology Museums"
 msgstr "Стамбульские археологические музеи"
 
-#: archaeology_strings.py:75
+#: archaeology_strings.py:127
 msgid "Excavated at Gezer, 1908"
-msgstr "Раскопан в Гезере, 1908"
+msgstr "Раскопан в Газере, 1908"
 
 #: archaeology_strings.py:77
 msgid "The Campaign Relief of Shishak"
@@ -2005,14 +1935,6 @@ msgstr "Ниневия (Мосул), Ирак"
 #: archaeology_strings.py:106
 msgid "8th–7th century BC"
 msgstr "VIII–VII века до н. э."
-
-#: archaeology_strings.py:107
-msgid "in situ (destroyed 2016)"
-msgstr "in situ (уничтожены в 2016)"
-
-#: archaeology_strings.py:108
-msgid "Excavated in situ at Nineveh"
-msgstr "Раскопаны на месте в Ниневии"
 
 #: archaeology_strings.py:110
 msgid "Sargon II in His Chariot"
@@ -2127,10 +2049,6 @@ msgstr ""
 msgid "The Babylonian Chronicle"
 msgstr "Вавилонская хроника"
 
-#: archaeology_strings.py:147
-msgid "c. 550 BC"
-msgstr "ок. 550 до н. э."
-
 #: archaeology_strings.py:148
 msgid "Acquired from Babylonia (unprovenanced)"
 msgstr "Приобретена в Вавилонии (без документированного происхождения)"
@@ -2211,9 +2129,9 @@ msgstr "ок. 520 до н. э."
 msgid "Standing cliff monument, Iran"
 msgstr "Скальный монумент на месте, Иран"
 
-#: archaeology_strings.py:174
+#: archaeology_strings.py:314
 msgid "The Heliodorus Stele"
-msgstr "Стела Гелиодора"
+msgstr "Стела Илиодора"
 
 #: archaeology_strings.py:175
 msgid "Maresha, Israel"
@@ -2297,10 +2215,6 @@ msgstr "Раскопан в иерусалимской гробнице, 1990"
 msgid "The Pool of Bethesda"
 msgstr "Купальня Вифезда"
 
-#: archaeology_strings.py:201
-msgid "Excavated in situ, Jerusalem"
-msgstr "Раскопана на месте, Иерусалим"
-
 #: archaeology_strings.py:203
 msgid "The Pool of Siloam"
 msgstr "Купальня Силоам"
@@ -2308,10 +2222,6 @@ msgstr "Купальня Силоам"
 #: archaeology_strings.py:204
 msgid "Jerusalem (City of David)"
 msgstr "Иерусалим (Град Давидов)"
-
-#: archaeology_strings.py:205
-msgid "Excavated in situ, Jerusalem, 2004"
-msgstr "Раскопана на месте, Иерусалим, 2004"
 
 #: archaeology_strings.py:207
 msgid "The Temple Warning Inscription"
@@ -2417,13 +2327,13 @@ msgstr "Древний Коринф"
 msgid "Excavated by the American School of Classical Studies, from 1896"
 msgstr "Раскопан Американской школой классических исследований, с 1896"
 
-#: archaeology_strings.py:240
+#: archaeology_strings.py:446
 msgid "The Great Theatre of Ephesus"
-msgstr "Большой театр Эфеса"
+msgstr "Большой театр Ефеса"
 
-#: archaeology_strings.py:241
+#: archaeology_strings.py:448
 msgid "Ephesus"
-msgstr "Эфес"
+msgstr "Ефес"
 
 #: archaeology_strings.py:242
 msgid "Excavated by the Austrian Archaeological Institute, from 1895"
@@ -2444,10 +2354,6 @@ msgstr "Место найдено Джоном Тертлом Вудом, 1869"
 #: archaeology_strings.py:248
 msgid "The Erastus Inscription"
 msgstr "Надпись Ераста"
-
-#: archaeology_strings.py:249
-msgid "Excavated in situ at Corinth"
-msgstr "Раскопана на месте в Коринфе"
 
 #: archaeology_strings.py:251
 msgid "Ancient Jericho"
@@ -2535,10 +2441,6 @@ msgstr "Капернаум, Галилея"
 msgid "synagogue 4th–5th c. AD"
 msgstr "синагога IV–V вв. н. э."
 
-#: archaeology_strings.py:277
-msgid "Excavated in situ, Capernaum"
-msgstr "Раскопана на месте, Капернаум"
-
 #: archaeology_strings.py:279
 msgid "A Judean Pillar Figurine"
 msgstr "Иудейская столбовидная статуэтка"
@@ -2559,14 +2461,6 @@ msgstr "Израильский масляный светильник"
 msgid "Levant"
 msgstr "Левант"
 
-#: archaeology_strings.py:285
-msgid "c. 900 BC"
-msgstr "ок. 900 до н. э."
-
-#: archaeology_strings.py:286
-msgid "Metropolitan Museum (acc. 1934); findspot unrecorded"
-msgstr "Метрополитен-музей (поступление 1934); место находки не записано"
-
 #: archaeology_strings.py:288
 msgid "The Four-Room House"
 msgstr "Четырёхкомнатный дом"
@@ -2578,16 +2472,6 @@ msgstr "(современная реконструкция)"
 #: archaeology_strings.py:290
 msgid "Iron Age type"
 msgstr "Тип железного века"
-
-#: archaeology_strings.py:291
-msgid "Harvard Semitic Museum"
-msgstr "Гарвардский семитский музей"
-
-#: archaeology_strings.py:292
-msgid "Modern full-scale reconstruction (Harvard Semitic Museum)"
-msgstr ""
-"Современная реконструкция в натуральную величину (Гарвардский семитский "
-"музей)"
 
 #: archaeology_strings.py:294
 msgid "A Rock-Cut Winepress"
@@ -2663,15 +2547,6 @@ msgstr "Прорисовка букв надписи; в 9-й строке ст�
 msgid ""
 "A closeup of line 27, where the hieroglyphs spell out the name 'Israel.'"
 msgstr "Крупным планом строка 27, где иероглифы выписывают имя «Израиль»."
-
-#: archaeology_strings.py:317
-msgid ""
-"The tribute panel up close: the figure prostrate before Shalmaneser is "
-"labelled 'Jehu, son of Omri,' the only contemporary image of a king of "
-"Israel."
-msgstr ""
-"Пояс с данью вблизи: фигура, простёртая перед Салманасаром, подписана «Ииуй, "
-"сын Амврия» — единственное прижизненное изображение царя Израиля."
 
 #: archaeology_strings.py:318
 msgid ""
@@ -2918,6 +2793,1123 @@ msgid ""
 msgstr ""
 "Их электронные собрания: каталожные статьи с фотографиями и библиографией "
 "для многих из показанных здесь предметов."
+
+#: archaeology_bridge.py:183
+msgid "public domain"
+msgstr "общественное достояние"
+
+#: archaeology_bridge.py:184
+msgid "cropped"
+msgstr "кадрировано"
+
+#: archaeology_bridge.py:184
+msgid "cut out"
+msgstr "без фона"
+
+#: archaeology_bridge.py:205
+msgid "Similar account"
+msgstr "Сходный рассказ"
+
+#: archaeology_bridge.py:383
+msgid "Ancient objects; each photograph’s license is named under it"
+msgstr "Древние предметы; лицензия каждой фотографии указана под ней"
+
+#: archaeology_charts.py:44
+msgid "Jerusalem and Judea"
+msgstr "Иерусалим и Иудея"
+
+#: archaeology_charts.py:360
+msgid "Found in many places, or not recorded"
+msgstr "Найдены во многих местах, или место не записано"
+
+#: archaeology_charts.py:404
+#, python-brace-format
+msgid "{n} object"
+msgid_plural "{n} objects"
+msgstr[0] "{n} предмет"
+msgstr[1] "{n} предмета"
+msgstr[2] "{n} предметов"
+
+#: archaeology_charts.py:557
+msgid "Not on this line"
+msgstr "Вне этой линии"
+
+#: archaeology_reader.py:542
+msgid "No objects found"
+msgstr "Предметы не найдены"
+
+#: archaeology_reader.py:543
+msgid "Try a name, a place or a verse."
+msgstr "Попробуйте имя, место или стих."
+
+#: archaeology_reader.py:544
+msgid "Clear search"
+msgstr "Очистить поиск"
+
+#: archaeology_reader.py:603
+#, python-brace-format
+msgid "Enlarge: {title}"
+msgstr "Увеличить: {title}"
+
+#: archaeology_reader.py:623
+msgid "See it closer"
+msgstr "Рассмотреть ближе"
+
+#: archaeology_reader.py:738
+msgid "Our translation from the English."
+msgstr "Наш перевод с английского."
+
+#: archaeology_reader.py:821
+msgid "Next view"
+msgstr "Следующий снимок"
+
+#: archaeology_reader.py:822
+msgid "Previous view"
+msgstr "Предыдущий снимок"
+
+#: archaeology_strings.py:16
+msgid ""
+"Scripture was written in a real world of kings, empires, and cities. These "
+"are some of the traces it left in the ground."
+msgstr ""
+"Писание писалось в реальном мире царей, империй и городов. Вот некоторые "
+"следы, которые этот мир оставил в земле."
+
+#: archaeology_strings.py:17
+msgid ""
+"A note on method. The aim here is evidence, not argument. Each entry "
+"describes what the object is and what it attests, and stops there; an "
+"inscription can confirm that a king reigned or a governor held office "
+"without settling everything the Bible says about him. Objects of doubtful "
+"authenticity are left out, and where serious scholars disagree, the "
+"disagreement is named. Read in this spirit, these stones are not proofs but "
+"witnesses: fragments of the historical ground on which the text stands."
+msgstr ""
+"О методе. Цель здесь — свидетельства, а не спор. Каждая статья описывает, "
+"что представляет собой предмет и о чём он свидетельствует, и на этом "
+"останавливается: надпись может подтвердить, что царь правил или что "
+"наместник занимал должность, не решая всего, что говорит о нём Библия. "
+"Предметы сомнительной подлинности сюда не вошли, а там, где серьёзные учёные "
+"расходятся, разногласие названо. Прочитанные в таком духе, эти камни — не "
+"доказательства, а свидетели: обломки той исторической почвы, на которой "
+"стоит текст."
+
+#: archaeology_strings.py:19
+msgid "Before 1000 BC"
+msgstr "До 1000 г. до н. э."
+
+#: archaeology_strings.py:22
+msgid "c. 1000–930 BC"
+msgstr "ок. 1000–930 до н. э."
+
+#: archaeology_strings.py:25
+msgid "c. 930–720 BC"
+msgstr "ок. 930–720 до н. э."
+
+#: archaeology_strings.py:28
+msgid "c. 720–605 BC"
+msgstr "ок. 720–605 до н. э."
+
+#: archaeology_strings.py:31
+msgid "c. 605–539 BC"
+msgstr "ок. 605–539 до н. э."
+
+#: archaeology_strings.py:34
+msgid "539–c. 430 BC"
+msgstr "539 — ок. 430 до н. э."
+
+#: archaeology_strings.py:37
+msgid "4th–1st century BC"
+msgstr "IV–I века до н. э."
+
+#: archaeology_strings.py:43
+msgid "c. AD 30–65"
+msgstr "ок. 30–65 н. э."
+
+#: archaeology_strings.py:46
+msgid "AD 66–81"
+msgstr "66–81 н. э."
+
+#: archaeology_strings.py:49
+msgid "All periods"
+msgstr "Все эпохи"
+
+#: archaeology_strings.py:51
+msgid "The Flood Tablet"
+msgstr "Табличка о потопе"
+
+#: archaeology_strings.py:52
+msgid "Flood Tablet"
+msgstr "Табличка о потопе"
+
+#: archaeology_strings.py:54
+msgid "7th century BC"
+msgstr "VII век до н. э."
+
+#: archaeology_strings.py:56
+msgid "Excavated in the library of Ashurbanipal, Nineveh"
+msgstr "Раскопана в библиотеке Ашшурбанапала, Ниневия"
+
+#: archaeology_strings.py:57
+msgid ""
+"The eleventh tablet of the Epic of Gilgamesh, with the Babylonian story of a "
+"great flood."
+msgstr ""
+"Одиннадцатая табличка «Эпоса о Гильгамеше» с вавилонским рассказом о великом "
+"потопе."
+
+#: archaeology_strings.py:58
+msgid ""
+"Here many gods send the flood, then cower at it. In Genesis one God judges, "
+"and keeps Noah."
+msgstr ""
+"Здесь потоп посылают многие боги и сами же его пугаются. В книге Бытие судит "
+"единый Бог, и Он хранит Ноя."
+
+#: archaeology_strings.py:59
+msgid "Scholars differ on how the two accounts are related."
+msgstr "Учёные расходятся в том, как связаны эти два рассказа."
+
+#: archaeology_strings.py:60
+msgid ""
+"I sent forth a dove and let her go. The dove flew away and came back, for "
+"there was no resting place and she returned."
+msgstr ""
+"«Я выпустил голубя и дал ему улететь. Голубь улетел и вернулся: не было "
+"места, где отдохнуть, и он возвратился»."
+
+#: archaeology_strings.py:61
+msgid ""
+"The Epic of Gilgamesh, tablet XI, tr. R. W. Rogers, Cuneiform Parallels to "
+"the Old Testament (1912)"
+msgstr ""
+"Эпос о Гильгамеше, табличка XI, англ. пер. Р. У. Роджерса, Cuneiform "
+"Parallels to the Old Testament (1912)"
+
+#: archaeology_strings.py:62
+msgid ""
+"The gods smelt the savor, the gods smelt the sweet savor, the gods gathered "
+"like flies over the sacrificer."
+msgstr ""
+"«Боги обоняли запах, боги обоняли приятный запах, боги слетелись, как мухи, "
+"к приносящему жертву»."
+
+#: archaeology_strings.py:64
+msgid "Jericho"
+msgstr "Иерихон"
+
+#: archaeology_strings.py:72
+msgid "Letter of Abdi-Heba"
+msgstr "Письмо Абди-Хебы"
+
+#: archaeology_strings.py:74
+msgid "Tell el-Amarna"
+msgstr "Телль-эль-Амарна"
+
+#: archaeology_strings.py:79
+msgid "In his letters the city's name is Urusalim."
+msgstr "В его письмах город назван Урусалим."
+
+#: archaeology_strings.py:80
+msgid ""
+"Neither my father nor my mother, but the strong arm of the king established "
+"me in the house of my father."
+msgstr ""
+"«Не отец мой и не мать моя, но крепкая рука царя утвердила меня в доме отца "
+"моего»."
+
+#: archaeology_strings.py:81
+msgid ""
+"This letter (EA 288), tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Это письмо (EA 288), англ. пер. Р. У. Роджерса, Cuneiform Parallels to the "
+"Old Testament (1912)"
+
+#: archaeology_strings.py:83
+msgid "Hazor"
+msgstr "Асор"
+
+#: archaeology_strings.py:88
+msgid "Merneptah Stele"
+msgstr "Стела Мернептаха"
+
+#: archaeology_strings.py:90
+msgid "Thebes"
+msgstr "Фивы"
+
+#: archaeology_strings.py:96
+msgid ""
+"Carried off is Askalon. Seized upon is Gezer, Yenoam is made as a thing not "
+"existing. Israel is desolated, his seed is not; Palestine has become a widow "
+"for Egypt."
+msgstr ""
+"«Уведён Аскалон. Захвачен Газер, Иеноам сделан как бы несуществующим. "
+"Израиль опустошён, семени его нет; Палестина стала вдовой для Египта»."
+
+#: archaeology_strings.py:97
+msgid ""
+"The Merneptah Stele, tr. J. H. Breasted, Ancient Records of Egypt III "
+"(1906), his transliterations left out"
+msgstr ""
+"Стела Мернептаха, англ. пер. Дж. Г. Брэстеда, Ancient Records of Egypt III "
+"(1906), без его транслитераций"
+
+#: archaeology_strings.py:99
+msgid "Eshbaal jar"
+msgstr "Кувшин Ешбаала"
+
+#: archaeology_strings.py:101
+msgid "Khirbet Qeiyafa"
+msgstr "Хирбет-Кейяфа"
+
+#: archaeology_strings.py:108
+msgid "Gate of Gezer"
+msgstr "Ворота Газера"
+
+#: archaeology_strings.py:112
+msgid "Excavated at Gezer"
+msgstr "Раскопаны в Газере"
+
+#: archaeology_strings.py:116
+msgid "Gate of Megiddo"
+msgstr "Ворота Мегиддо"
+
+#: archaeology_strings.py:118
+msgid "Megiddo"
+msgstr "Мегиддо"
+
+#: archaeology_strings.py:124
+msgid "Gezer Calendar"
+msgstr "Газерский календарь"
+
+#: archaeology_strings.py:129
+msgid ""
+"Month of the fruit-harvest — Month of the sowing — Month of the after-grass "
+"— Month of the flax-harvest — Month of the barley-harvest — Month of the "
+"harvest of all [the rest] — Month of the pruning of vine-plants — Month of "
+"the fig-harvest —"
+msgstr ""
+"«Месяц сбора плодов — Месяц сева — Месяц поздней травы — Месяц уборки льна — "
+"Месяц жатвы ячменя — Месяц жатвы всего [остального] — Месяц обрезки лоз — "
+"Месяц сбора смокв —»"
+
+#: archaeology_strings.py:130
+msgid ""
+"The Gezer Calendar, tr. R. A. S. Macalister, The Excavation of Gezer (1912)"
+msgstr ""
+"Газерский календарь, англ. пер. Р. А. С. Макалистера, The Excavation of "
+"Gezer (1912)"
+
+#: archaeology_strings.py:132
+msgid "Shishak's list"
+msgstr "Перечень Сусакима"
+
+#: archaeology_strings.py:138
+msgid ""
+"…the list then proceeds with towns of Israel in the Kishon valley and "
+"vicinity: … Taanach … Shunem … Bethshean … Rehob … Gibeon …"
+msgstr ""
+"«…далее список переходит к городам Израиля в долине Киссона и её "
+"окрестностях: … Фаанах … Сонам … Беф-Сан … Рехов … Гаваон …»"
+
+#: archaeology_strings.py:139
+msgid "J. H. Breasted, Ancient Records of Egypt IV (1906), on the list"
+msgstr "Дж. Г. Брэстед, Ancient Records of Egypt IV (1906), о перечне"
+
+#: archaeology_strings.py:141
+msgid "Kurkh Monolith"
+msgstr "Курхский монолит"
+
+#: archaeology_strings.py:143
+msgid "Üçtepe"
+msgstr "Ючтепе"
+
+#: archaeology_strings.py:147
+msgid "…two thousand chariots, ten thousand men of Ahab, the Israelite…"
+msgstr "«…две тысячи колесниц, десять тысяч человек Ахава Израильтянина…»"
+
+#: archaeology_strings.py:148
+msgid ""
+"The Kurkh Monolith, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Курхский монолит, англ. пер. Р. У. Роджерса, Cuneiform Parallels to the Old "
+"Testament (1912)"
+
+#: archaeology_strings.py:150
+msgid "Mesha Stele"
+msgstr "Стела Меши"
+
+#: archaeology_strings.py:152
+msgid "Dibon"
+msgstr "Дивон"
+
+#: archaeology_strings.py:158
+msgid ""
+"ʿOmrî was king of Yisrāʾēl, and he afflicted Mōʾāḇ days many, for Kemôš was "
+"angry with his land. And his son succeeded him, and he too said I will "
+"afflict Mōʾāḇ."
+msgstr ""
+"«Амврий был царём Израиля и притеснял Моав многие дни, ибо Хамос прогневался "
+"на землю свою. И наследовал ему сын его, и он тоже сказал: буду притеснять "
+"Моав»."
+
+#: archaeology_strings.py:159
+msgid ""
+"The Mesha Stele, lines 4–6, 10, 14 and 17–18, tr. H. F. B. Compston (1919)"
+msgstr ""
+"Стела Меши, строки 4–6, 10, 14 и 17–18, англ. пер. Г. Ф. Б. Компстона (1919)"
+
+#: archaeology_strings.py:160
+msgid "Now the men of Gaḏ had dwelt in the land of ʿǎṭarôṯ from of old…"
+msgstr "«И жили люди Гада в земле Атароф издревле…»"
+
+#: archaeology_strings.py:161
+msgid ""
+"And Kemôš said unto me Go, seize Neḇôh against Yisrāʾēl… And I took from "
+"thence the [vessels] of Yahweh, and dragged them before Kemôš."
+msgstr ""
+"«И сказал мне Хамос: иди, возьми Нево у Израиля… И взял я оттуда [сосуды] "
+"Яхве и притащил их пред Хамоса»."
+
+#: archaeology_strings.py:163
+msgid "Tel Dan Stele"
+msgstr "Стела из Тель-Дана"
+
+#: archaeology_strings.py:165
+msgid "Tel Dan"
+msgstr "Тель-Дан"
+
+#: archaeology_strings.py:173
+msgid "Nimrud ivory"
+msgstr "Нимрудская кость"
+
+#: archaeology_strings.py:175
+msgid "Nimrud"
+msgstr "Нимруд"
+
+#: archaeology_strings.py:181
+msgid "Black Obelisk"
+msgstr "Чёрный обелиск"
+
+#: archaeology_strings.py:186
+msgid ""
+"Tribute of Jehu, of the land of Omri: silver (and) gold, a bowl (?) of gold, "
+"a basin (?) of gold, cups (?) of gold, pails of gold, bars of lead…"
+msgstr ""
+"«Дань Ииуя, из страны Амврия: серебро (и) золото, золотая чаша (?), золотой "
+"таз (?), золотые кубки (?), золотые вёдра, свинец в слитках…»"
+
+#: archaeology_strings.py:187
+msgid ""
+"The Black Obelisk, the legend above the relief, tr. R. W. Rogers, Cuneiform "
+"Parallels to the Old Testament (1912)"
+msgstr ""
+"Чёрный обелиск, надпись над рельефом, англ. пер. Р. У. Роджерса, Cuneiform "
+"Parallels to the Old Testament (1912)"
+
+#: archaeology_strings.py:189
+msgid "Gate of Nineveh"
+msgstr "Ворота Ниневии"
+
+#: archaeology_strings.py:192
+msgid "Excavated by Layard, mid-19th century; rebuilt in the 20th"
+msgstr "Раскопаны Лэйардом в середине XIX века; отстроены в XX"
+
+#: archaeology_strings.py:193
+msgid ""
+"The Nergal Gate of Nineveh, rebuilt in modern times where the ancient gate "
+"had stood."
+msgstr ""
+"Ворота Нергала в Ниневии, отстроенные в новое время там, где стояли древние."
+
+#: archaeology_strings.py:194
+msgid ""
+"The winged bulls that flanked it were broken in 2015. Reports differ on how "
+"much of the gate still stands."
+msgstr ""
+"Крылатых быков по сторонам ворот разбили в 2015 году. Сообщения о том, "
+"сколько уцелело от самих ворот, расходятся."
+
+#: archaeology_strings.py:196
+msgid "Sargon II"
+msgstr "Саргон II"
+
+#: archaeology_strings.py:198
+msgid "Khorsabad"
+msgstr "Хорсабад"
+
+#: archaeology_strings.py:204
+msgid ""
+"Azuri, king of Ashdod, planned in his heart to bring no more tribute, and "
+"sent to the kings of his neighborhood to stir up enmity against Assyria… I "
+"marched against Ashdod."
+msgstr ""
+"«Азури, царь Азота, замыслил в сердце своём не приносить более дани и послал "
+"к соседним царям, чтобы возбудить вражду против Ассирии… Я выступил против "
+"Азота»."
+
+#: archaeology_strings.py:205
+msgid ""
+"Sargon's annals, on Ashdod, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Анналы Саргона, об Азоте, англ. пер. Р. У. Роджерса, Cuneiform Parallels to "
+"the Old Testament (1912)"
+
+#: archaeology_strings.py:207
+msgid "Lachish Reliefs"
+msgstr "Рельефы из Лахиса"
+
+#: archaeology_strings.py:213
+msgid "Taylor Prism"
+msgstr "Призма Тейлора"
+
+#: archaeology_strings.py:219
+msgid ""
+"And of Hezekiah, the Judaean, who had not submitted to my yoke, forty-six "
+"strong cities, with walls, the smaller cities which were around them, "
+"without number … I besieged and captured them."
+msgstr ""
+"«А у Езекии Иудея, не покорившегося моему ярму, сорок шесть крепких городов "
+"со стенами и меньшие города вокруг них, без числа … я осадил и взял»."
+
+#: archaeology_strings.py:220
+msgid ""
+"The Taylor Prism, col. III, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Призма Тейлора, столбец III, англ. пер. Р. У. Роджерса, Cuneiform Parallels "
+"to the Old Testament (1912)"
+
+#: archaeology_strings.py:221
+msgid ""
+"[Hezekiah] himself I shut up like a caged bird within Jerusalem, his royal "
+"city."
+msgstr ""
+"«Самого [Езекию] я запер, как птицу в клетке, в Иерусалиме, его царском "
+"городе»."
+
+#: archaeology_strings.py:222
+msgid ""
+"With thirty talents of gold [and] eight hundred talents of silver … he "
+"despatched after me to Nineveh, my capital city."
+msgstr ""
+"«С тридцатью талантами золота [и] восемьюстами талантами серебра … он "
+"отправил вслед за мной в Ниневию, мою столицу»."
+
+#: archaeology_strings.py:224
+msgid "Siloam Inscription"
+msgstr "Силоамская надпись"
+
+#: archaeology_strings.py:230
+msgid ""
+"…the miners … smote each so as to meet his fellow, pick against pick; and "
+"there flowed the water from the source to the pool…"
+msgstr ""
+"«…каменотёсы … били навстречу друг другу, кирка против кирки; и потекла вода "
+"от источника к водоёму…»"
+
+#: archaeology_strings.py:231
+msgid "The Siloam Inscription, lines 4–5, tr. S. R. Driver (1890)"
+msgstr "Силоамская надпись, строки 4–5, англ. пер. С. Р. Драйвера (1890)"
+
+#: archaeology_strings.py:233
+msgid "Seal of Hezekiah"
+msgstr "Печать Езекии"
+
+#: archaeology_strings.py:238
+msgid ""
+"The picture shows another impression of the seal, in a private collection; "
+"where that one was found is not known."
+msgstr ""
+"На снимке — другой оттиск той же печати, из частного собрания; где он "
+"найден, неизвестно."
+
+#: archaeology_strings.py:239
+msgid "Belonging to Hezekiah [son of] Ahaz king of Judah"
+msgstr "«Езекии, [сына] Ахаза, царя Иудейского»"
+
+#: archaeology_strings.py:240
+msgid "The impression, in translation"
+msgstr "Оттиск, в переводе"
+
+#: archaeology_strings.py:242
+msgid "Royal Steward"
+msgstr "Царский домоправитель"
+
+#: archaeology_strings.py:248
+msgid "Shrine at Arad"
+msgstr "Святилище в Араде"
+
+#: archaeology_strings.py:250
+msgid "Arad"
+msgstr "Арад"
+
+#: archaeology_strings.py:253
+msgid ""
+"The shrine in the desert fortress of Arad, its altar in front: one of the "
+"very few Israelite shrines yet excavated."
+msgstr ""
+"Святилище в пустынной крепости Арад с жертвенником перед ним — одно из очень "
+"немногих раскопанных израильских святилищ."
+
+#: archaeology_strings.py:256
+msgid "Silver Scrolls"
+msgstr "Серебряные свитки"
+
+#: archaeology_strings.py:263
+msgid "Babylonian Chronicle"
+msgstr "Вавилонская хроника"
+
+#: archaeology_strings.py:265
+msgid "c. 550–400 BC"
+msgstr "ок. 550–400 до н. э."
+
+#: archaeology_strings.py:270
+msgid "Lachish Letters"
+msgstr "Лахисские письма"
+
+#: archaeology_strings.py:272
+msgid "Lachish"
+msgstr "Лахис"
+
+#: archaeology_strings.py:278
+msgid "Ishtar Gate"
+msgstr "Ворота Иштар"
+
+#: archaeology_strings.py:283
+msgid "The Rations of Jehoiachin"
+msgstr "Паёк Иехонии"
+
+#: archaeology_strings.py:284
+msgid "Jehoiachin's rations"
+msgstr "Паёк Иехонии"
+
+#: archaeology_strings.py:285
+msgid "c. 595–570 BC"
+msgstr "ок. 595–570 до н. э."
+
+#: archaeology_strings.py:286
+msgid "Excavated at Babylon by Koldewey, near the Ishtar Gate, 1899–1917"
+msgstr "Раскопана в Вавилоне Кольдевеем, близ ворот Иштар, 1899–1917"
+
+#: archaeology_strings.py:287
+msgid ""
+"A list of oil given out each month in Babylon, with shares for “Ya'u-kinu, "
+"king of the land of Yahudu”, Jehoiachin of Judah, and five sons of the king."
+msgstr ""
+"Список масла, выдававшегося ежемесячно в Вавилоне: доли «Яу-кину, царя "
+"страны Яхуду», то есть Иехонии Иудейского, и пяти сыновей царя."
+
+#: archaeology_strings.py:288
+msgid "Eight more men of Judah have a share in the same list."
+msgstr "В том же списке есть доля ещё для восьми иудеев."
+
+#: archaeology_strings.py:290
+msgid "Nabonidus Cylinder"
+msgstr "Цилиндр Набонида"
+
+#: archaeology_strings.py:296
+msgid ""
+"And as for Belshazzar, the first-born son, the issue of my body, do thou "
+"implant in his heart the fear of thy great divinity."
+msgstr ""
+"«А Валтасару, сыну-первенцу, исшедшему из тела моего, вложи в сердце страх "
+"пред великим божеством твоим»."
+
+#: archaeology_strings.py:297
+msgid ""
+"The Nabonidus Cylinder, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Цилиндр Набонида, англ. пер. Р. У. Роджерса, Cuneiform Parallels to the Old "
+"Testament (1912)"
+
+#: archaeology_strings.py:299
+msgid "Cyrus Cylinder"
+msgstr "Цилиндр Кира"
+
+#: archaeology_strings.py:304
+msgid ""
+"…the gods, who dwelt in them, I brought them back to their places, and "
+"caused them to dwell in a habitation for all time. All their inhabitants I "
+"collected and restored them to their dwelling places."
+msgstr ""
+"«…богов, обитавших в них, я возвратил на места их и дал им обитать в жилище "
+"навеки. Всех жителей их я собрал и вернул в жилища их»."
+
+#: archaeology_strings.py:305
+msgid ""
+"The Cyrus Cylinder, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Цилиндр Кира, англ. пер. Р. У. Роджерса, Cuneiform Parallels to the Old "
+"Testament (1912)"
+
+#: archaeology_strings.py:307
+msgid "Behistun"
+msgstr "Бехистун"
+
+#: archaeology_strings.py:312
+msgid ""
+"I am Darius, the great king, the king of kings, the king of Persia, the king "
+"of the provinces, the son of Hystaspes, the grandson of Arsames, the "
+"Achaemenian."
+msgstr ""
+"«Я — Дарий, великий царь, царь царей, царь Персии, царь областей, сын "
+"Гистаспа, внук Арсама, Ахеменид»."
+
+#: archaeology_strings.py:313
+msgid ""
+"The Behistun Inscription, col. I, tr. L. W. King and R. C. Thompson (1907)"
+msgstr ""
+"Бехистунская надпись, столбец I, англ. пер. Л. У. Кинга и Р. К. Томпсона "
+"(1907)"
+
+#: archaeology_strings.py:315
+msgid "Heliodorus Stele"
+msgstr "Стела Илиодора"
+
+#: archaeology_strings.py:317
+msgid "Maresha"
+msgstr "Мареша"
+
+#: archaeology_strings.py:323
+msgid "Coin of Hyrcanus"
+msgstr "Монета Гиркана"
+
+#: archaeology_strings.py:329
+msgid "Yehohanan the High Priest and the Council of the Jews"
+msgstr "«Йехоханан, первосвященник, и совет иудеев»"
+
+#: archaeology_strings.py:330
+msgid "The coin's legend, in Hebrew, in translation"
+msgstr "Надпись монеты на еврейском, в переводе"
+
+#: archaeology_strings.py:332
+msgid "Isaiah Scroll"
+msgstr "Свиток Исаии"
+
+#: archaeology_strings.py:334
+msgid "Qumran"
+msgstr "Кумран"
+
+#: archaeology_strings.py:340
+msgid "Pilate Stone"
+msgstr "Камень Пилата"
+
+#: archaeology_strings.py:342
+msgid "Caesarea"
+msgstr "Кесария"
+
+#: archaeology_strings.py:347
+msgid "The inscription, with the conjectured letters in brackets"
+msgstr "Надпись; предполагаемые буквы — в скобках"
+
+#: archaeology_strings.py:349
+msgid "Caiaphas Ossuary"
+msgstr "Оссуарий Каиафы"
+
+#: archaeology_strings.py:353
+msgid "Joseph, son of Caiaphas"
+msgstr "«Иосиф, сын Каиафы»"
+
+#: archaeology_strings.py:354
+msgid "The ossuary, inscribed twice, in translation"
+msgstr "Оссуарий, имя надписано дважды, в переводе"
+
+#: archaeology_strings.py:356
+msgid "Bethesda"
+msgstr "Вифезда"
+
+#: archaeology_strings.py:357
+msgid "Excavated in Jerusalem"
+msgstr "Раскопана в Иерусалиме"
+
+#: archaeology_strings.py:360
+msgid ""
+"Further in the city are twin pools (piscinae gemellares), with five "
+"porticoes, which are called Bethsaida. There persons who have been sick for "
+"many years are cured…"
+msgstr ""
+"«Дальше в городе есть парные водоёмы (piscinae gemellares) с пятью "
+"портиками, которые зовутся Вифсаида. Там исцеляются люди, болевшие многие "
+"годы…»"
+
+#: archaeology_strings.py:361
+msgid ""
+"The Bordeaux Pilgrim (333), tr. Aubrey Stewart, Palestine Pilgrims' Text "
+"Society (1887)"
+msgstr ""
+"Бордоский паломник (333), англ. пер. Обри Стюарта, Palestine Pilgrims' Text "
+"Society (1887)"
+
+#: archaeology_strings.py:363
+msgid "Pool of Siloam"
+msgstr "Купальня Силоам"
+
+#: archaeology_strings.py:365
+msgid "Excavated in Jerusalem, 2004"
+msgstr "Раскопана в Иерусалиме, 2004"
+
+#: archaeology_strings.py:367
+msgid ""
+"…below in the valley, beside the wall, is a pool which is called Siloe and "
+"has four porticoes…"
+msgstr ""
+"«…внизу в долине, у стены, есть водоём, который зовётся Силоам и имеет "
+"четыре портика…»"
+
+#: archaeology_strings.py:369
+msgid "Temple warning"
+msgstr "Храмовое предупреждение"
+
+#: archaeology_strings.py:375
+msgid ""
+"Let no foreigner enter within the screen and enclosure surrounding the "
+"sanctuary. Whosoever is taken so doing will be the cause that death "
+"overtaketh him."
+msgstr ""
+"«Пусть никто из чужеземцев не входит за ограду, окружающую святилище. Кто "
+"будет схвачен за этим, сам станет причиной постигшей его смерти»."
+
+#: archaeology_strings.py:376
+msgid "The inscription, tr. A. Deissmann, Light from the Ancient East (1910)"
+msgstr "Надпись, англ. пер. А. Дайсмана, Light from the Ancient East (1910)"
+
+#: archaeology_strings.py:377
+msgid ""
+"…upon it stood pillars, at equal distances from one another, declaring the "
+"law of purity, some in Greek, and some in Roman letters, that \"no foreigner "
+"should go within that sanctuary\"…"
+msgstr ""
+"«…на ней стояли столбы на равном расстоянии друг от друга, возвещавшие закон "
+"чистоты, одни греческими, другие римскими буквами: „ни один чужеземец не "
+"должен входить в это святилище“…»"
+
+#: archaeology_strings.py:378
+msgid "Josephus, The Jewish War 5.5.2, tr. William Whiston"
+msgstr "Иосиф Флавий, Иудейская война 5.5.2, англ. пер. Уильяма Уистона"
+
+#: archaeology_strings.py:380
+msgid "Tribute penny"
+msgstr "Динарий кесаря"
+
+#: archaeology_strings.py:387
+msgid "Temple stones"
+msgstr "Камни Храма"
+
+#: archaeology_strings.py:391
+msgid ""
+"Now the temple was built of stones that were white and strong, and each of "
+"their length was twenty-five cubits, their height was eight, and their "
+"breadth about twelve…"
+msgstr ""
+"«Храм же был построен из камней белых и крепких, и каждый был длиной в "
+"двадцать пять локтей, высотой в восемь, а шириной около двенадцати…»"
+
+#: archaeology_strings.py:392
+msgid "Josephus, Antiquities of the Jews 15.11.3, tr. William Whiston"
+msgstr "Иосиф Флавий, Иудейские древности 15.11.3, англ. пер. Уильяма Уистона"
+
+#: archaeology_strings.py:394
+msgid "Synagogue at Capernaum"
+msgstr "Синагога в Капернауме"
+
+#: archaeology_strings.py:396
+msgid "Capernaum"
+msgstr "Капернаум"
+
+#: archaeology_strings.py:398
+msgid "Excavated at Capernaum"
+msgstr "Раскопана в Капернауме"
+
+#: archaeology_strings.py:401
+msgid "The Galilee Boat"
+msgstr "Галилейская лодка"
+
+#: archaeology_strings.py:402
+msgid "Galilee Boat"
+msgstr "Галилейская лодка"
+
+#: archaeology_strings.py:403
+msgid "Ginosar, Sea of Galilee"
+msgstr "Гиносар, Галилейское море"
+
+#: archaeology_strings.py:404
+msgid "Ginosar"
+msgstr "Гиносар"
+
+#: archaeology_strings.py:405
+msgid "Yigal Allon Museum, Ginosar"
+msgstr "Музей Игаля Алона, Гиносар"
+
+#: archaeology_strings.py:406
+msgid "Found in the lake bed near Ginosar in the drought of 1986"
+msgstr "Найдена на дне озера близ Гиносара в засуху 1986 года"
+
+#: archaeology_strings.py:407
+msgid "A fishing boat some eight metres long, from about the time of Jesus."
+msgstr "Рыбацкая лодка длиной около восьми метров, примерно времён Иисуса."
+
+#: archaeology_strings.py:408
+msgid ""
+"Nothing ties it to Jesus or his disciples. It shows the kind of boat they "
+"used."
+msgstr ""
+"Ничто не связывает её с Иисусом или Его учениками. Она показывает, какими "
+"лодками они пользовались."
+
+#: archaeology_strings.py:410
+msgid "Philippi"
+msgstr "Филиппы"
+
+#: archaeology_strings.py:416
+msgid "Areopagus"
+msgstr "Ареопаг"
+
+#: archaeology_strings.py:421
+msgid ""
+"There is also the Hill of Ares, so named because Ares was the first to be "
+"tried here…"
+msgstr ""
+"«Есть там и холм Ареса, названный так потому, что Арес первым был судим "
+"здесь…»"
+
+#: archaeology_strings.py:422
+msgid "Pausanias, Description of Greece 1.28.5, tr. W. H. S. Jones (1918)"
+msgstr "Павсаний, Описание Эллады 1.28.5, англ. пер. У. Г. С. Джонса (1918)"
+
+#: archaeology_strings.py:424
+msgid "Bema at Corinth"
+msgstr "Бема в Коринфе"
+
+#: archaeology_strings.py:426
+msgid "Corinth"
+msgstr "Коринф"
+
+#: archaeology_strings.py:430
+msgid "The Gallio Inscription"
+msgstr "Надпись Галлиона"
+
+#: archaeology_strings.py:431
+msgid "Gallio"
+msgstr "Галлион"
+
+#: archaeology_strings.py:432
+msgid "Delphi"
+msgstr "Дельфы"
+
+#: archaeology_strings.py:433
+msgid "AD 52"
+msgstr "52 н. э."
+
+#: archaeology_strings.py:434
+msgid "Delphi Archaeological Museum"
+msgstr "Археологический музей Дельф"
+
+#: archaeology_strings.py:435
+msgid "Found at Delphi, by the temple of Apollo"
+msgstr "Найдена в Дельфах, у храма Аполлона"
+
+#: archaeology_strings.py:436
+msgid ""
+"A letter of the emperor Claudius cut in stone at Delphi, naming Gallio, "
+"proconsul of Achaia."
+msgstr ""
+"Письмо императора Клавдия, высеченное на камне в Дельфах; в нём назван "
+"Галлион, проконсул Ахаии."
+
+#: archaeology_strings.py:437
+msgid ""
+"It puts Gallio in office about AD 51–52, and so dates Paul's stay in Corinth."
+msgstr ""
+"Оно относит правление Галлиона примерно к 51–52 гг. н. э. и тем датирует "
+"пребывание Павла в Коринфе."
+
+#: archaeology_strings.py:438
+msgid "The thin frame drawn on the photograph marks his name."
+msgstr "Тонкая рамка на фотографии отмечает его имя."
+
+#: archaeology_strings.py:439
+msgid "[L. Jun]ius Gallio, my fri[end] an[d procon]sul"
+msgstr "«[Л. Юн]ий Галлион, мой дру[г] и [прокон]сул»"
+
+#: archaeology_strings.py:440
+msgid "The inscription, in translation, the lost letters in brackets"
+msgstr "Надпись, в переводе; утраченные буквы — в скобках"
+
+#: archaeology_strings.py:442
+msgid "Erastus"
+msgstr "Ераст"
+
+#: archaeology_strings.py:443
+msgid "Excavated at Corinth"
+msgstr "Раскопана в Коринфе"
+
+#: archaeology_strings.py:447
+msgid "Theatre of Ephesus"
+msgstr "Театр Ефеса"
+
+#: archaeology_strings.py:452
+msgid "Temple of Artemis"
+msgstr "Храм Артемиды"
+
+#: archaeology_strings.py:456
+msgid ""
+"The most wonderful monument of Græcian magnificence, and one that merits our "
+"genuine admiration, is the Temple of Diana at Ephesus, which took one "
+"hundred and twenty years in building, a work in which all Asia joined."
+msgstr ""
+"«Самый дивный памятник греческого великолепия, поистине достойный нашего "
+"восхищения, — храм Дианы в Ефесе, который строили сто двадцать лет; в этом "
+"труде участвовала вся Асия»."
+
+#: archaeology_strings.py:457
+msgid "Pliny, Natural History 36.21, tr. J. Bostock and H. T. Riley (1855)"
+msgstr ""
+"Плиний, Естественная история 36.21, англ. пер. Дж. Бостока и Г. Т. Райли "
+"(1855)"
+
+#: archaeology_strings.py:459
+msgid "Arch of Titus"
+msgstr "Арка Тита"
+
+#: archaeology_strings.py:465
+msgid "The inscription on the arch's east side"
+msgstr "Надпись на восточной стороне арки"
+
+#: archaeology_strings.py:466
+msgid ""
+"But for those that were taken in the temple of Jerusalem, they made the "
+"greatest figure of them all; that is, the golden table, of the weight of "
+"many talents; the candlestick also, that was made of gold…"
+msgstr ""
+"«Но более всего выделялось взятое в храме Иерусалимском: золотой стол весом "
+"во много талантов, а также светильник, сделанный из золота…»"
+
+#: archaeology_strings.py:467
+msgid "Josephus, The Jewish War 7.5.5, tr. William Whiston"
+msgstr "Иосиф Флавий, Иудейская война 7.5.5, англ. пер. Уильяма Уистона"
+
+#: archaeology_strings.py:469
+msgid "Judaea Capta"
+msgstr "Judaea Capta"
+
+#: archaeology_strings.py:471
+msgid "Bibliothèque nationale de France, Paris"
+msgstr "Национальная библиотека Франции, Париж"
+
+#: archaeology_strings.py:474
+msgid "The coin's legend"
+msgstr "Надпись на монете"
+
+#: archaeology_strings.py:476
+msgid "Pillar figurine"
+msgstr "Столбовидная статуэтка"
+
+#: archaeology_strings.py:482
+msgid "Israelite lamp"
+msgstr "Израильский светильник"
+
+#: archaeology_strings.py:484
+msgid "late 8th–7th century BC"
+msgstr "конец VIII — VII век до н. э."
+
+#: archaeology_strings.py:485
+msgid "Findspot unrecorded; acquired in 1934"
+msgstr "Место находки не записано; приобретён в 1934"
+
+#: archaeology_strings.py:486
+msgid ""
+"A wheel-made saucer lamp with one edge pinched for the wick, late 8th or 7th "
+"century BC."
+msgstr ""
+"Гончарный светильник-плошка с краем, защипнутым для фитиля, конец VIII или "
+"VII век до н. э."
+
+#: archaeology_strings.py:488
+msgid "Four-room house"
+msgstr "Четырёхкомнатный дом"
+
+#: archaeology_strings.py:491
+msgid "Harvard Museum of the Ancient Near East"
+msgstr "Гарвардский музей древнего Ближнего Востока"
+
+#: archaeology_strings.py:492
+msgid "Modern full-scale reconstruction"
+msgstr "Современная реконструкция в натуральную величину"
+
+#: archaeology_strings.py:495
+msgid "Winepress"
+msgstr "Точило"
+
+#: archaeology_strings.py:497
+msgid "Judean hills"
+msgstr "Иудейские горы"
+
+#: archaeology_strings.py:502
+msgid "Scale weights"
+msgstr "Весовые гирьки"
+
+#: archaeology_strings.py:507
+msgid "Shiloh jar"
+msgstr "Кувшин из Силома"
+
+#: archaeology_strings.py:514
+msgid "LMLK seal"
+msgstr "Печать LMLK"
+
+#: archaeology_strings.py:517
+msgid "[belonging] to the king"
+msgstr "«[принадлежит] царю»"
+
+#: archaeology_strings.py:518
+msgid "The four letters l-m-l-k, in translation"
+msgstr "Четыре буквы л-м-л-к, в переводе"
+
+#: archaeology_strings.py:520
+msgid "Herodian lamp"
+msgstr "Иродианский светильник"
+
+#: archaeology_strings.py:526
+msgid ""
+"The tribute panel up close: the man bowed to the ground before Shalmaneser "
+"is Jehu, or his envoy. If it is Jehu, no other picture of a king of Israel "
+"made in his lifetime is known."
+msgstr ""
+"Сцена дани вблизи: человек, склонившийся до земли перед Салманасаром, — Ииуй "
+"или его посланник. Если это Ииуй, другого прижизненного изображения царя "
+"Израиля не известно."
+
+#: archaeology_strings.py:567
+msgid ""
+"And the other bookes, (as Hierome sayth) the Churche doth reade for example "
+"of lyfe and instruction of manners: but yet doth it not applie them to "
+"establishe any doctrene."
+msgstr ""
+"«Прочие же книги (как говорит Иероним) Церковь читает для примера в жизни и "
+"наставления в нравах, но не применяет их к утверждению какого-либо учения»."
+
+#: archaeology_strings.py:568
+msgid "The Thirty-nine Articles (1571), Article 6"
+msgstr "Тридцать девять статей (1571), статья 6"
+
+#: archaeology_strings.py:569
+msgid ""
+"And by the holy Scriptures we understand, the Canonical Books of the Old and "
+"New Testament … of which there hath never been any doubt of their Verity, "
+"and Authority, in the Protestant Churches of Christ to this Day."
+msgstr ""
+"«Под Священным же Писанием мы разумеем канонические книги Ветхого и Нового "
+"Завета … в истинности и авторитете которых никогда не было сомнения в "
+"протестантских церквах Христовых до сего дня»."
+
+#: archaeology_strings.py:570
+msgid "An Orthodox Creed (General Baptists, 1679), Article 37"
+msgstr "Ортодоксальное исповедание (общие баптисты, 1679), статья 37"
 
 #: audio_pill.py:130
 msgid "Back fifteen seconds"
@@ -8849,10 +9841,6 @@ msgstr ""
 msgid "No entry found for this date."
 msgstr "На эту дату записей нет."
 
-#: pane.py:2570
-msgid "Related artifact"
-msgstr "Связанный артефакт"
-
 #: pane.py:2593
 msgid "This line is drawn — open The Book of Generations"
 msgstr "Эта линия начерчена — открыть «Книгу родословий»"
@@ -13264,8 +14252,13 @@ msgstr "Меша, царь Моава, рассказывает о своём в
 msgid "A later reading (Lemaire, 1994) finds “House of David” in line 31, where this 1919 translation has a gap."
 msgstr "Более позднее прочтение (Лемер, 1994) находит «дом Давидов» в строке 31, где в этом переводе 1919 года пропуск."
 
-msgid "Sennacherib's annals of his campaign of 701 BC against Judah: Hezekiah shut up in Jerusalem, and tribute sent after him to Nineveh."
-msgstr "Летопись Синаххериба о походе 701 г. до н. э. на Иудею: Езекия заперт в Иерусалиме, а дань отправлена вслед за царём в Ниневию."
+#: archaeology_strings.py:216
+msgid ""
+"Sennacherib's annals of his campaign of 701 BC against Judah: Hezekiah shut "
+"up in Jerusalem, and tribute sent after him to Nineveh."
+msgstr ""
+"Летопись Сеннахирима о походе 701 г. до н. э. на Иудею: Езекия заперт в "
+"Иерусалиме, а дань отправлена вслед за царём в Ниневию."
 
 msgid "2 Kings 18:14 has three hundred talents of silver; the prism, eight hundred. Both have thirty of gold."
 msgstr "В 4 Царств 18:14 — триста талантов серебра, на призме — восемьсот. Золота у обоих тридцать."
@@ -13297,23 +14290,14 @@ msgstr "То же событие"
 msgid "Same custom"
 msgstr "Тот же обычай"
 
-msgid "Contested"
-msgstr "Оспаривается"
-
 msgid "On the Apocrypha"
 msgstr "Об апокрифах"
-
-msgid "In Scripture"
-msgstr "В Писании"
 
 msgid "Open it in Scripture in Stone"
 msgstr "Открыть в «Писании в камне»"
 
 msgid "A letter from Abdi-Heba, ruler of Jerusalem, to the pharaoh of Egypt, some three centuries before David."
 msgstr "Письмо Абди-Хебы, правителя Иерусалима, фараону Египта, примерно за три века до Давида."
-
-msgid "He writes the city's name Urusalim."
-msgstr "Имя города он пишет как Урусалим."
 
 msgid "Pharaoh Merneptah's victory hymn, about 1208 BC, naming Israel among the peoples of Canaan."
 msgstr "Победный гимн фараона Мернептаха, около 1208 г. до н. э., называющий Израиль среди народов Ханаана."
@@ -13354,9 +14338,6 @@ msgstr "Обелиск Салманасара III, около 825 г. до н. �
 msgid "It calls him “of the land of Omri”: Jehu was no son of Omri, whose line he ended."
 msgstr "Он назван «из страны Амврия»: Ииуй не был сыном Амврия, чей род он пресёк."
 
-msgid "A reconstructed gate of Nineveh with its winged bulls, as they stood before their destruction in 2016."
-msgstr "Восстановленные ворота Ниневии с крылатыми быками — такими, какими они стояли до разрушения в 2016 году."
-
 msgid "A palace relief of Sargon II of Assyria riding to war: the king Isaiah names once."
 msgstr "Дворцовый рельеф: Саргон II Ассирийский едет на войну. Этого царя Исаия называет однажды."
 
@@ -13372,8 +14353,13 @@ msgstr "Надпись в туннеле Езекии о том, как встр
 msgid "A clay sealing stamped with King Hezekiah's seal, from the Ophel dig by the Temple Mount, published in 2015."
 msgstr "Глиняная печать с оттиском печати царя Езекии из раскопок Офела у Храмовой горы, опубликованная в 2015 году."
 
-msgid "The lintel of a rock-cut tomb in Silwan, of a royal steward whose name and title fit Shebna."
-msgstr "Перемычка высеченной в скале гробницы в Силуане — гробницы царского домоправителя, чьё имя и звание подходят Севне."
+#: archaeology_strings.py:245
+msgid ""
+"The lintel of a rock-cut tomb in Silwan, of a royal steward whose name and "
+"title fit Shebna."
+msgstr ""
+"Перемычка высеченной в скале гробницы в Сильване — гробницы царского "
+"домоправителя, чьё имя и звание подходят Севне."
 
 msgid "The name is broken: “…yahu”. His title on the lintel, “over the house”, is the one Isaiah gives Shebna."
 msgstr "Имя повреждено: «…ягу». Его звание на перемычке, «начальствующий над домом», — то самое, что Исаия даёт Севне."
@@ -13474,8 +14460,13 @@ msgstr "Надпись в Дельфах датирует правление Г�
 msgid "The great theatre of Ephesus, which held some 25,000 people."
 msgstr "Большой театр Ефеса, вмещавший около 25 000 человек."
 
-msgid "One re-erected column marks the Temple of Artemis at Ephesus, a wonder of the ancient world."
-msgstr "Одна восстановленная колонна отмечает храм Артемиды Эфесской — одно из чудес древнего мира."
+#: archaeology_strings.py:455
+msgid ""
+"One re-erected column marks the Temple of Artemis at Ephesus, a wonder of "
+"the ancient world."
+msgstr ""
+"Одна восстановленная колонна отмечает храм Артемиды Ефесской — одно из чудес "
+"древнего мира."
 
 msgid "A paving stone by Corinth's theatre naming Erastus, who laid it at his own expense as aedile."
 msgstr "Плита мостовой у театра Коринфа с именем Ераста, уложившего её на свои средства как эдил."
@@ -13498,9 +14489,6 @@ msgstr "Камерные ворота Мегиддо — крепости, ст�
 msgid "Whether the gate is Solomon's is debated. The hill, Har Megiddo, gives Armageddon its name."
 msgstr "Спорно, Соломоновы ли это ворота. Холм Хар-Мегиддо дал имя Армагеддону."
 
-msgid "The desert fortress of Arad, with one of the very few Israelite shrines yet excavated."
-msgstr "Пустынная крепость Арад с одним из немногих раскопанных израильских святилищ."
-
 msgid "Its altar seems to have gone out of use in a reform like Hezekiah's."
 msgstr "Его жертвенник, похоже, вышел из употребления при реформе, подобной реформе Езекии."
 
@@ -13518,9 +14506,6 @@ msgstr "Глиняная женская статуэтка — такие сот
 
 msgid "Their meaning is debated: fertility, protection, or a goddess."
 msgstr "Их смысл спорен: плодородие, защита или богиня."
-
-msgid "A wheel-made saucer lamp with one edge pinched for the wick, about 900 BC."
-msgstr "Гончарная лампа-блюдце с защипнутым для фитиля краем, около 900 г. до н. э."
 
 msgid "A full-size reconstruction of the four-room house, the common Israelite dwelling."
 msgstr "Реконструкция в натуральную величину «четырёхкомнатного дома» — обычного израильского жилища."

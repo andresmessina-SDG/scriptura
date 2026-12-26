@@ -80,22 +80,29 @@ def collect() -> list[str]:
         seen.add(text)
         out.append(text)
 
+    def quotes(raw_quotes: list[dict]) -> None:
+        # The page keeps the source's English and sets our translation under
+        # it. Latin stands as it was cut.
+        for q in raw_quotes:
+            if not q.get('latin'):
+                add(q['text'])
+            add(q['cite'])
+
     intro = raw.get('intro', {})
-    for field in ('title', 'subtitle', 'body'):
+    for field in ('title', 'subtitle', 'lead', 'method'):
         add(intro.get(field, ''))
 
     for c in raw.get('chapter', []):
-        add(c.get('title', ''))
-        add(c.get('intro', ''))
+        for field in ('title', 'dates', 'intro'):
+            add(c.get(field, ''))
 
     for e in raw.get('entry', []):
-        for field in ('title', 'place', 'date', 'holding', 'provenance',
-                      'caption', 'fact'):
+        for field in ('title', 'short', 'place', 'site', 'date', 'holding',
+                      'provenance', 'fact'):
             add(e.get(field, ''))
-        # A rewritten entry's notes are short facts in our words, and are
-        # translated; its quotations are the sources' words, and are not.
         for note in e.get('notes', []):
             add(note)
+        quotes(e.get('quote', []))
 
     for d in raw.get('detail', []):
         add(d.get('caption', ''))
@@ -106,6 +113,8 @@ def collect() -> list[str]:
 
     for r in raw.get('reading', []):
         add(r.get('note', ''))
+
+    quotes(raw.get('apocrypha', []))
 
     return out
 

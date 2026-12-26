@@ -89,11 +89,10 @@ box.mini-swatch,
 }
 
 /* ── Accent-tinted outlines ──────────────────────────────────────────────── */
-/* These two keep their accent rather than going grey with the rest: at full
+/* This keeps its accent rather than going grey with the rest: at full
    strength the accent measures 5.84:1 light and 10.01:1 dark, so the tint
    costs nothing here and the two-accent law stays intact. */
-button.catena-chip,
-button.stone-chip {
+button.catena-chip {
     border-color: @accent_color;
 }
 
