@@ -202,6 +202,57 @@ def test_art_house_tradition_first(pack):
     assert order == ['engraving', 'old_master', 'byzantine_icon']
 
 
+def test_the_closest_passage_leads(pack):
+    """A picture of the verse itself stands before one of its whole chapter,
+    whatever its kind or year."""
+    _seed(str(pack), imagery=[
+        _img('illustration', 'engraving', 'Chapter', 'Luke', 15, 1, v_end=32),
+        _img('painting', 'old_master', 'Verse', 'Luke', 15, 20, year=1900)])
+    assert [i['title'] for i in imagery_bridge.art_for('Luke', 15, 20)] \
+        == ['Verse', 'Chapter']
+
+
+def test_chapter_and_nearest_pictures(pack):
+    _seed(str(pack), imagery=[
+        _img('painting', 'old_master', 'Oil', 'Luke', 15, 20, file_path='a'),
+        _img('illustration', 'engraving', 'Same verse', 'Luke', 15, 20,
+             file_path='b'),
+        _img('illustration', 'engraving', 'Earlier', 'Luke', 15, 4, file_path='c'),
+        _img('illustration', 'engraving', 'Over two', 'Luke', 22, 63,
+             ch_end=23, v_end=2, file_path='d'),
+        _img('map', 'cartography', 'Map', 'Luke', 18, 1, file_path='e'),
+        _img('icon', 'byzantine_icon', 'First', 'Genesis', 1, 1, file_path='f')])
+
+    def titles(items):
+        return [i['title'] for i in items]
+
+    assert titles(imagery_bridge.catalog()) == [
+        'First', 'Earlier', 'Same verse', 'Oil', 'Map', 'Over two']
+    assert titles(imagery_bridge.art_in_chapter('Luke', 15)) == [
+        'Earlier', 'Same verse']
+    assert titles(imagery_bridge.art_in_chapter('Luke', 23)) == ['Over two']
+    assert titles(imagery_bridge.nearest_art('Luke', 18)) == [
+        'Same verse', 'Over two']
+    assert titles(imagery_bridge.nearest_art('Exodus', 5)) == ['First', 'Earlier']
+    assert titles(imagery_bridge.nearest_art('John', 1)) == ['Over two']
+
+
+def test_captions_and_passages_follow_the_language(pack, monkeypatch):
+    monkeypatch.setattr(imagery_bridge, '_',
+                        {'Ruins at {place}': 'Ruinas en {place}',
+                         'The Gospels': 'Los Evangelios'}.get)
+    monkeypatch.setattr(imagery_bridge, 'book_label',
+                        {'1 Kings': '1 Reyes', '2 Kings': '2 Reyes'}.get)
+    assert imagery_bridge._caption('ruins at Tell Jezer', 'Tell Jezer', 'Guézer') \
+        == 'Ruinas en Guézer'
+    # One we have no words for stays as it came.
+    assert imagery_bridge._caption('ferry at Tell Jezer', 'Tell Jezer', 'Guézer') \
+        == 'Ferry at Tell Jezer'
+    assert imagery_bridge.passage_label('The Gospels') == 'Los Evangelios'
+    assert imagery_bridge.passage_label('1 Kings 12 – 2 Kings 17') \
+        == '1 Reyes 12 – 2 Reyes 17'
+
+
 def test_places_join_and_confidence_order(pack):
     _seed(
         str(pack),

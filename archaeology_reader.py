@@ -837,6 +837,7 @@ class ArchaeologyReader:
         view.add_bottom_bar(caption)
         dialog = Adw.Dialog(title=entry['title'], content_width=1100,
                             content_height=860, child=view)
+        dialog.connect('closed', viewer.let_go)
         dialog.set_focus(viewer)
         dialog.present(root)
 

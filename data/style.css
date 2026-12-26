@@ -2010,18 +2010,59 @@ button.catena-chip-place {
 
 /* ── Bible Imagery pane ──────────────────────────────────────────────── */
 
+/* Everything stands on the heading's left edge, 24px in. The heading is as
+   tall without the switcher as with it. */
+.imagery-head {
+    min-height: 49px;
+    padding-right: 24px;
+}
 .imagery-list {
-    padding: 4px 12px 12px 12px;
+    padding: 10px 24px 40px;
 }
-.imagery-card {
-    padding: 10px 12px;
+.imagery-title,
+.imagery-head-line,
+.imagery-tile-title {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
+    font-weight: 600;
 }
-.imagery-card picture {
-    border-radius: 6px;
+.imagery-title {
+    font-size: 1.35em;
+    margin-bottom: 4px;
 }
-.imagery-meta {
-    /* dim caption rows: artist · year, attribution, tradition dividers */
-    opacity: 0.7;
+.imagery-head-line {
+    font-size: 1.2em;
+    margin-bottom: 12px;
+}
+.imagery-plates + .imagery-head-line,
+.imagery-after-head + .imagery-head-line {
+    margin-top: 36px;
+}
+.imagery-kind {
+    margin-bottom: 6px;
+}
+.imagery-plates + .imagery-after-head {
+    margin-top: 32px;
+}
+.imagery-tile-title {
+    margin-top: 6px;
+}
+.imagery-filters {
+    padding: 4px 24px 8px;
+}
+.imagery-count {
+    margin: 0 24px 6px;
+}
+.imagery-grid {
+    background: none;
+    padding: 4px 17px 32px;
+}
+.imagery-grid > child {
+    padding: 0 7px 20px;
+    border-radius: 10px;
+}
+.imagery-zoom-foot {
+    padding: 8px 18px 12px;
 }
 
 /* ── Scripture in Stone (archaeology module) ──────────────────────────────

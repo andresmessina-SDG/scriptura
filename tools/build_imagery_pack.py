@@ -26,6 +26,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import tarfile
 import tomllib
 import zipfile
@@ -669,7 +670,7 @@ def ingest_openbible(conn, images_dir, width, limit, fetch_images):
 
     if fetch_images:
         _attach_place_photos(conn, images_dir, to_photo)
-    return 0   # adds places, not imagery-table rows
+    return places
 
 
 def _attach_place_photos(conn, images_dir, to_photo):
@@ -881,21 +882,17 @@ def ingest_genmaps(conn, images_dir, width, limit, fetch_images):
     }]
     if limit:
         maps = maps[:limit]
-    data_dir = os.environ.get('SCRIPTURA_MAPDATA', '/tmp/mapdata')
-    if fetch_images and not os.path.exists(
-            os.path.join(data_dir, 'ne_10m_land.geojson')):
-        print(f'  ! map geodata missing in {data_dir} (see gen_maps.py '
-              f'docstring; override with SCRIPTURA_MAPDATA)')
-        return 0
     rows = 0
     for m in maps:
         slug = m['slug']
         rel = f'images/genmap_{slug}_ancient.svg'
         size = None
         if fetch_images:
+            gen_maps.fetch_data(gen_maps.DATA_DIR,
+                                gen_maps.MAPS[slug]['bbox'])
             for era in ('ancient', 'modern'):
                 gen_maps.build(
-                    data_dir,
+                    gen_maps.DATA_DIR,
                     os.path.join(images_dir, f'genmap_{slug}_{era}.svg'),
                     mapdef=gen_maps.MAPS[slug], no_title=True, era=era)
             size = os.path.getsize(os.path.join(
@@ -968,8 +965,11 @@ def main():
     total = 0
     for name in sources:
         print(f'== {name} ==')
-        total += _SOURCES[name](conn, images_dir, args.width, args.limit,
-                                not args.no_fetch)
+        got = _SOURCES[name](conn, images_dir, args.width, args.limit,
+                             not args.no_fetch)
+        if not got:     # a whole source missing must not pass as a warning
+            sys.exit(f'{name}: nothing was built')
+        total += got
 
     img_n = conn.execute('SELECT COUNT(*) FROM imagery').fetchone()[0]
     place_n = conn.execute('SELECT COUNT(*) FROM places').fetchone()[0]

@@ -92,15 +92,17 @@ def _catena_info(name: str) -> dict:
 def _imagery_info(name: str) -> dict:
     meta = imagery_bridge.pack_info()
     return {
-        'description': _('Public-domain illustrations, historical maps, and '
-                         'photographs of the places named in Scripture, '
-                         'shown beside the verse you are reading.'),
+        'description': _('Paintings, engravings, icons and manuscripts of '
+                         'Scripture, with maps and photographs of the places '
+                         'it names, shown beside the verse you are reading.'),
         'version': meta.get('built', ''),
         'type': _('{n} images').format(n=meta.get('image_count', '?')),
         'license': _('Public domain & Creative Commons (per-item credits)'),
-        'about': _('Engravings (Doré, Schnorr, Merian), historical maps, and '
-                   'place photography from public-domain and openly-licensed '
-                   'sources.'),
+        'about': _('Engravings by Doré, Schnorr and Luyken, James Tissot’s '
+                   'watercolours, paintings, icons, stained glass and '
+                   'illuminated manuscripts such as the Utrecht Psalter, with '
+                   'historical maps and photographs of the places. All from '
+                   'public-domain and openly-licensed sources.'),
     }
 
 

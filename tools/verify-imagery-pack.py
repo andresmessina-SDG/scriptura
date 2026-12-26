@@ -162,6 +162,12 @@ def gate_coverage(rep: Report, conn: sqlite3.Connection,
         if failed:
             print(f'        upstream gone: {", ".join(failed)}')
 
+    # Our own maps have no plate file; the 2026-09-30 pack went out without
+    # them and nothing said so.
+    ours = conn.execute("SELECT COUNT(DISTINCT file_path) FROM imagery "
+                        "WHERE source = 'generated_maps'").fetchone()[0]
+    rep.check(ours == 4, 'coverage', f'our own journey maps: {ours} of 4')
+
 
 def gate_epistles(rep: Report, conn: sqlite3.Connection) -> None:
     print('\n3. the NT epistle portraits (EPI01-EPI21)')
@@ -188,6 +194,9 @@ def gate_images(rep: Report, conn: sqlite3.Connection, packdir: str) -> None:
             'SELECT lang_path, NULL FROM imagery_lang').fetchall()
     except sqlite3.OperationalError:
         pass
+    # Our own maps come in two eras; the reader finds the second by its name.
+    rows += [(rel.replace('_ancient.svg', '_modern.svg'), None)
+             for rel, _s in rows if rel and rel.endswith('_ancient.svg')]
     for rel, recorded in rows:
         if not rel:
             continue

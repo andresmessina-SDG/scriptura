@@ -13,7 +13,8 @@ clipped so dashes fall only on water, land legs warned if they cross sea or
 a lake, and every dot checked to clear the drawn coastline by its radius;
 see CARTOGRAPHY_METHODOLOGY.md for the principles.
 
-Data files (downloaded once, cached in --data-dir, default /tmp/mapdata):
+Data files (downloaded once by fetch_data, kept in --data-dir, default
+~/.cache/scriptura-mapdata):
   ne_10m_land.geojson, ne_10m_lakes.geojson,
   ne_10m_rivers_lake_centerlines.geojson,
   ne_10m_admin_0_boundary_lines_land.geojson  (--era modern only)
@@ -32,6 +33,15 @@ import argparse
 import json
 import math
 import os
+import urllib.request
+
+DATA_DIR = os.path.expanduser('~/.cache/scriptura-mapdata')
+_NATURAL_EARTH = ('https://raw.githubusercontent.com/nvkelso/'
+                  'natural-earth-vector/master/geojson/')
+_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'
+_LAYERS = ('ne_10m_land.geojson', 'ne_10m_lakes.geojson',
+           'ne_10m_rivers_lake_centerlines.geojson',
+           'ne_10m_admin_0_boundary_lines_land.geojson')
 
 # ── Style tokens (the entire aesthetic surface) ──────────────────────────────
 SEA = '#b7d0e2'          # quiet blue-gray wash (deepened for land/sea contrast)
@@ -1001,17 +1011,40 @@ def clip_line(points, bbox):
 # marching squares (interpolated edges, segments chained into closed rings).
 # Grid borders are forced below every threshold so rings always close.
 
+def _tile_x(lon, z):
+    return (lon + 180) / 360 * (1 << z)
+
+
+def _tile_y(lat, z):
+    r = math.radians(lat)
+    return (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) \
+        / 2 * (1 << z)
+
+
+def fetch_data(data_dir, bbox, z=7):
+    """Download whatever a map of `bbox` needs that `data_dir` lacks."""
+    lon0, lat0, lon1, lat1 = bbox
+    want = {name: _NATURAL_EARTH + name for name in _LAYERS}
+    for x in range(int(_tile_x(lon0, z)), int(_tile_x(lon1, z)) + 1):
+        for y in range(int(_tile_y(lat1, z)), int(_tile_y(lat0, z)) + 1):
+            want[f'terrarium/{z}_{x}_{y}.png'] = f'{_TILES}{z}/{x}/{y}.png'
+    os.makedirs(os.path.join(data_dir, 'terrarium'), exist_ok=True)
+    for name, url in want.items():
+        path = os.path.join(data_dir, name)
+        if not os.path.exists(path):
+            urllib.request.urlretrieve(url, path + '.part')
+            os.replace(path + '.part', path)
+
+
 def load_elevation_grid(tile_dir, bbox, nx=420, ny=320, z=7):
     from PIL import Image
     lon0, lat0, lon1, lat1 = bbox
 
     def txf(lon):
-        return (lon + 180) / 360 * (1 << z)
+        return _tile_x(lon, z)
 
     def tyf(lat):
-        r = math.radians(lat)
-        return (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) \
-            / 2 * (1 << z)
+        return _tile_y(lat, z)
 
     tiles = {}
 
@@ -2007,7 +2040,7 @@ def build(data_dir, out_path, mapdef=None, return_variant=True,
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--data-dir', default='/tmp/mapdata')
+    ap.add_argument('--data-dir', default=DATA_DIR)
     ap.add_argument('--map', choices=sorted(MAPS), default='paul_journey_1')
     ap.add_argument('--out', default=None,
                     help='output path (default /tmp/<map>.svg)')
@@ -2022,6 +2055,7 @@ def main():
                          'modern (present-day names + country borders)')
     args = ap.parse_args()
     out = args.out or f'/tmp/{args.map}.svg'
+    fetch_data(args.data_dir, MAPS[args.map]['bbox'])
     build(args.data_dir, out, mapdef=MAPS[args.map],
           return_variant=not args.single_retrace,
           no_title=args.no_title, era=args.era)

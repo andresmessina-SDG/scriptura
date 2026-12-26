@@ -3,153 +3,102 @@
 Shows imagery for the verse the partnered Bible pane is on, in two tabs
 (an Adw.ViewSwitcher over an Adw.ViewStack):
 
-  * **Art**   — illustrations/paintings/icons/glass. Harmonised by default:
-    one tradition (the house-style engraving, sorted first by the bridge)
-    is shown, with a "See this scene in other traditions (N)" expander
-    revealing the rest — so the default view is always one coherent visual
-    world.
-  * **Where** — maps covering the passage, then photos of the places named
-    in the verse (with a confidence cue for contested identifications).
+  * **Art**   — illustrations/paintings/icons/glass. The kind of the picture
+    whose passage is closest to the verse stands large; the other kinds follow
+    small, under "More pictures". A verse with none shows its chapter's.
+  * **Where** — photos of the places named in the verse (with a confidence cue
+    for contested identifications), then maps covering the passage.
 
-Adaptive: the switcher only appears when *both* tabs have content; when one
-is empty the populated tab is shown bare; when neither has content a single
-Adw.StatusPage is shown. Mirrors catena_reader's compose-and-drive shape.
-Follows the partnered Bible pane and degrades gracefully — never locks down.
+The tab the reader chose holds from verse to verse; the switcher shows when
+there is a Where to turn to. **Contents** (imagery_browse) holds everything in
+the pack. Mirrors catena_reader's compose-and-drive shape. Follows the
+partnered Bible pane and degrades gracefully — never locks down.
 """
 
+from functools import partial
 import logging
 import os
+import re
 import threading
-from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gdk, GLib, Pango
 
-# librsvg for pixel-crisp SVG zoom (the generated maps); optional — without
-# it SVGs zoom like rasters, scaled from their natural-size decode.
-try:
-    gi.require_version('Rsvg', '2.0')
-    from gi.repository import Rsvg
-    import cairo
-except (ValueError, ImportError):   # pragma: no cover — runtime fallback
-    Rsvg = None
-from a11y import set_accessible_label
+from a11y import set_accessible_label, set_role
 from gtk_utils import clear_children, fade_in
 
+from archaeology_layout import PhotoLayout
 import imagery_bridge
-from i18n import _, N_, ngettext, book_label
+import imagery_browse
+from imagery_browse import (TRADITION_LABEL, ColumnsLayout, ContentsPage, Rsvg,
+                            reference, tile, tiles)
+from i18n import _, ngettext, book_label
+
+if Rsvg is not None:
+    import cairo
 
 _log = logging.getLogger('scriptura.imagery')
 
 
-class _ImageryPicture(Gtk.Picture):
-    """A Gtk.Picture that caps its *natural* width so the card grid can pair
-    cards into two columns. A plain Gtk.Picture reports the image's intrinsic
-    width as its natural width, which makes the FlowBox treat a wide map as
-    needing a full row (one column); capping the natural width lets two cards
-    share a row, while hexpand still lets each fill its column."""
-    __gtype_name__ = 'ScripturaImageryPicture'
-    NAT_CAP = 340
-
-    def do_measure(self, orientation, for_size):
-        m, n, mb, nb = Gtk.Picture.do_measure(self, orientation, for_size)
-        if orientation == Gtk.Orientation.HORIZONTAL:
-            if n > self.NAT_CAP:
-                n = self.NAT_CAP
-                if m > n:
-                    m = n
-            return (m, n, -1, -1)   # horizontal measures carry no baseline
-        return (m, n, mb, nb)
+def _credit_line(item):
+    """'Jan Luyken (1705) — Rijksmuseum, Amsterdam': the artist, the book or
+    museum and the date, each said once, without the title."""
+    line = item.get('attribution') or ''
+    title = item.get('title') or ''
+    line = re.sub(rf'(, |^){re.escape(title)}(?=$|[ ,(])(, )?',
+                  lambda m: m[1] and (m[2] or ''), line, count=1) if title else line
+    line = line[:1].upper() + line[1:]
+    artist, year = item.get('artist') or '', item.get('year')
+    if year and re.search(r'\d{3}|\dth c\.', line):
+        year = None
+    who = artist if artist not in line and artist != 'Unknown artist' else ''
+    lead = ', '.join(str(b) for b in (who, year if who else None) if b)
+    return ' · '.join(
+        str(b) for b in (lead, line, None if who else year) if b)
 
 
-_TRADITION_LABEL = {
-    'engraving': N_('Engravings'),
-    'old_master': N_('Paintings'),
-    'byzantine_icon': N_('Icons'),
-    'illumination': N_('Illuminated manuscripts'),
-    'stained_glass': N_('Stained glass'),
-    'watercolor': N_('Watercolours'),
-    'cartography': N_('Maps'),
-}
-
-
-def _meta_line(item):
-    """'Artist · 1866' (or just one, or the map's passage scope)."""
-    bits = []
-    if item.get('artist'):
-        bits.append(item['artist'])
-    if item.get('year'):
-        bits.append(str(item['year']))
-    if not bits and item.get('passage_label'):
-        bits.append(item['passage_label'])
-    return ' · '.join(bits)
-
-
-def _credit_text(item):
-    """Multi-line credit for the clipboard: title, artist · year, and the
-    full attribution — ready to paste under a slide. The artist/year line
-    is skipped when the attribution already names the artist (same
-    redundancy rule as the card)."""
-    lines = []
-    if item.get('title'):
-        lines.append(item['title'])
-    meta = _meta_line(item)
-    artist = item.get('artist')
-    attribution = item.get('attribution')
-    if meta and not (artist and attribution and artist in attribution):
-        lines.append(meta)
-    if attribution:
-        lines.append(attribution)
-    return '\n'.join(lines)
+def _place_credit(place):
+    """The photographer and the licence, which the photographs ask for."""
+    credit = ' · '.join(
+        b for b in (place.get('credit'), place.get('license')) if b)
+    # LRM prefix: an RTL photographer name would otherwise reorder the
+    # ' · '-joined line in display.
+    return '\u200e' + credit if credit else ''
 
 
 def _place_labels(place, pane=None):
-    """The identification labels for one place — name (with modern name),
-    caption, photo credit/license, and the low-confidence cue. Shared by the
-    imagery pane's place cards and the catena pane's place dialog (which
-    passes no pane, so the caption gets no dictionary attachment)."""
-    out = []
+    """The words on one place: its name, its name today, what the photograph
+    shows and whose it is, and the low-confidence cue. Shared by the imagery
+    pane and the catena pane's place dialog (which passes no pane, so the
+    caption gets no dictionary attachment)."""
     name = imagery_bridge.place_display_name(place['ancient_name'])
-    # 'Hauran · today Hauran' says nothing the name did not.
+    out = [_words(name, 'imagery-title')]
+    # 'Hauran, today Hauran' says nothing the name did not.
     if place.get('modern_name') and place['modern_name'] != name:
-        name = _('{ancient} · today {modern}').format(
-            ancient=name, modern=place['modern_name'])
-    title = Gtk.Label(label=name, xalign=0, wrap=True)
-    title.add_css_class('heading')
-    out.append(title)
-
+        out.append(_words(
+            _('Today {place}').format(place=place['modern_name']), 'stone-small'))
     if place.get('caption'):
-        cap = Gtk.Label(label=place['caption'], xalign=0, wrap=True)
-        cap.add_css_class('caption')
-        cap.add_css_class('imagery-meta')
+        cap = _words(place['caption'], 'stone-small')
         if pane is not None:
             pane.attach_dict_to_label(cap)
         out.append(cap)
-
-    # Photo credit + license — required for the CC/PD Commons photos.
-    credit = ' · '.join(
-        b for b in (place.get('credit'), place.get('license')) if b)
-    if credit:
-        # LRM prefix: an RTL photographer name would otherwise reorder the
-        # ' · '-joined credit/license line in display.
-        attr = Gtk.Label(label='\u200e' + credit, xalign=0, wrap=True)
-        attr.add_css_class('caption')
-        attr.add_css_class('imagery-meta')
-        out.append(attr)
-
-    # Confidence cue — don't assert a contested identification as fact.
-    # OpenBible confidence is 0-100 (its 0-1000 score, normalised); flag
-    # low-confidence modern identifications.
+    if _place_credit(place):
+        out.append(_words(_place_credit(place), 'stone-small'))
+    # Don't assert a contested identification as fact. OpenBible confidence
+    # is 0-100 (its 0-1000 score, normalised).
     conf = place.get('confidence')
     if conf is not None and conf < 50:
-        note = Gtk.Label(label=_('Traditional / uncertain identification'),
-                         xalign=0, wrap=True)
-        note.add_css_class('caption')
-        note.add_css_class('imagery-meta')
-        out.append(note)
+        out.append(_words(_('Traditional / uncertain identification'),
+                          'stone-small'))
     return out
+
+
+def _words(text, css):
+    label = Gtk.Label(label=text, xalign=0, wrap=True)
+    label.add_css_class(css)
+    return label
 
 
 def present_place_dialog(root, place):
@@ -204,7 +153,7 @@ class ZoomViewer(Gtk.ScrolledWindow):
 
     def __init__(self, texture, vector_path=None):
         super().__init__(hexpand=True, vexpand=True)
-        self._tex = texture
+        self.texture = texture
         self._nw = texture.get_width() or 1
         self._nh = texture.get_height() or 1
         # SVG sources stay pixel-crisp at any zoom: the base raster shows
@@ -276,8 +225,15 @@ class ZoomViewer(Gtk.ScrolledWindow):
         self._pending = None
         self.crisp_layer.set_paintable(None)
         self.crisp_layer.set_visible(False)
+
+    def let_go(self, *_a):
+        """Free the picture. For a dialog's `closed`: the widgets of a closed
+        dialog hold one another through their handlers, and so stay for good.
+        Not for `unrealize`, which also comes when a narrow window turns the
+        dialog into a sheet."""
         self._svg = None
-        self._tex = None
+        self.texture = None
+        self._pic.set_paintable(None)
 
     def _on_viewport_resized(self, *_a):
         self._invalidate_crisp()
@@ -320,7 +276,7 @@ class ZoomViewer(Gtk.ScrolledWindow):
     def set_texture(self, texture, vector_path=None):
         """Swap the displayed image in place, keeping the zoom/pan state —
         the map era pair shares one geometry, so the view must not jump."""
-        self._tex = texture
+        self.texture = texture
         self._nw = texture.get_width() or 1
         self._nh = texture.get_height() or 1
         self._pic.set_paintable(texture)
@@ -582,11 +538,10 @@ def zoom_buttons(viewer):
 class ImageryReader:
     def __init__(self, pane=None):
         self._pane = pane
-        self._book = None
-        self._chapter = None
-        self._verse = None
-        self._render_gen = -1
-        self._pointer_cursor: Gdk.Cursor | None = None
+        self._at = None             # (book, chapter, verse, pack generation)
+        self._shown = None          # what the page was last built from
+        self._choice = 'art'        # the tab the reader last chose
+        self._contents: ContentsPage | None = None
         self._build_widget()
 
     @property
@@ -596,7 +551,10 @@ class ImageryReader:
     # ── construction ────────────────────────────────────────────────────────
 
     def _build_widget(self):
-        self._root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self._root = Adw.BreakpointBin()
+        self._root.set_size_request(280, 200)
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self._root.set_child(page)
 
         self._header = Gtk.Label(xalign=0)
         self._header.set_ellipsize(Pango.EllipsizeMode.END)
@@ -609,12 +567,33 @@ class ImageryReader:
             Adw.InlineViewSwitcherDisplayMode.LABELS)
         self._switcher.add_css_class('round')
         self._switcher.add_css_class('page-switcher')
+        self._contents_btn = Gtk.ToggleButton(tooltip_text=_('Contents'))
+        set_accessible_label(self._contents_btn, _('Contents'))
+        word = Gtk.Label(label=_('Contents'))
+        icon = Gtk.Image(icon_name='scriptura-view-list-bullet-symbolic',
+                         visible=False)
+        face = Gtk.Box(halign=Gtk.Align.CENTER)
+        face.append(word)
+        face.append(icon)
+        self._contents_btn.set_child(face)
+        self._contents_btn.add_css_class('flat')
+        self._contents_btn.set_valign(Gtk.Align.CENTER)
+        self._contents_btn.connect('toggled', self._on_contents)
         bar = Gtk.CenterBox()
         bar.add_css_class('page-head')
+        bar.add_css_class('imagery-head')
         bar.set_start_widget(self._header)
         bar.set_center_widget(self._switcher)
-        self._root.append(bar)
-        self._root.append(self._stack)
+        bar.set_end_widget(self._contents_btn)
+        page.append(bar)
+        self._pages = Gtk.Stack(vexpand=True)
+        self._pages.add_named(self._stack, 'verse')
+        page.append(self._pages)
+        # In a narrow pane the reference needs the room more than the word.
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse('max-width: 460sp'))
+        narrow.add_setter(word, 'visible', False)
+        narrow.add_setter(icon, 'visible', True)
+        self._root.add_breakpoint(narrow)
 
         self._art_box, self._art_scroll = self._scrolling_list()
         self._where_box, self._where_scroll = self._scrolling_list()
@@ -622,406 +601,445 @@ class ImageryReader:
             self._art_scroll, 'art', _('Art'), 'scriptura-image-x-generic-symbolic')
         self._stack.add_titled_with_icon(
             self._where_scroll, 'where', _('Where'), 'scriptura-mark-location-symbolic')
+        self._stack.connect('notify::visible-child-name', self._on_tab)
 
     def _scrolling_list(self):
         scroll = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.add_css_class('imagery-list')
         scroll.set_child(box)
+        imagery_browse.follow(scroll)
         return box, scroll
-
-    def _card_grid(self):
-        """A run of cards that reflows to two columns when the pane is wide
-        and collapses to one when narrow (a lone card still fills the width)."""
-        grid = Gtk.FlowBox()
-        grid.set_selection_mode(Gtk.SelectionMode.NONE)
-        grid.set_min_children_per_line(1)
-        grid.set_max_children_per_line(2)
-        grid.set_homogeneous(True)
-        grid.set_column_spacing(10)
-        grid.set_row_spacing(10)
-        grid.set_valign(Gtk.Align.START)
-        return grid
 
     # ── public drive ──────────────────────────────────────────────────────────
 
     def render_for(self, book, chapter, verse):
         """Show imagery for a verse (driven by the partnered Bible pane)."""
-        # Skip redundant rebuilds: the same verse can be broadcast again (e.g.
-        # the back-broadcast between synced panes), and rebuilding re-queries
-        # the catalog and reloads every card image from disk for no change.
-        gen = imagery_bridge._generation
-        if (book, chapter, verse, gen) == (
-                self._book, self._chapter, self._verse, self._render_gen):
+        at = (book, chapter, verse, imagery_bridge._generation)
+        if at == self._at:      # synced panes send the same verse twice
             return
-        self._book, self._chapter, self._verse = book, chapter, verse
-        self._render_gen = gen
-        # New verse's imagery arrives with a soft fade instead of a pop
-        # (the redundant-rebuild skip above never re-fades a same-verse
-        # broadcast). First frame paints after the rebuild below.
-        fade_in(self._stack)
-        clear_children(self._art_box)
-        clear_children(self._where_box)
-        self._art_scroll.get_vadjustment().set_value(0)
-        self._where_scroll.get_vadjustment().set_value(0)
-
+        if self._at is not None and at[3] != self._at[3]:
+            # Another pack: Contents is built again when next opened.
+            imagery_browse.forget()
+            self._contents_btn.set_active(False)
+            if self._contents is not None:
+                self._pages.remove(self._contents)
+                self._contents = None
+        self._at = at
         if not (book and chapter and verse):
-            self._header.set_text(_('Scripture in Art'))
-            self._switcher.set_visible(False)
+            self._shown = None
+            self._name_page()
+            clear_children(self._art_box)
             self._art_box.append(self._status(
                 'scriptura-image-x-generic-symbolic',
                 _('Open a Bible alongside this pane'),
                 _('Navigate there to see illustrations, maps, and photos of the '
                   'places named in each verse.')))
-            self._stack.set_visible_child_name('art')
+            self._show_tab(False)
             return
 
         try:
             art = imagery_bridge.art_for(book, chapter, verse)
             maps = imagery_bridge.maps_for(book, chapter, verse)
             places = imagery_bridge.places_for(book, chapter, verse)
+            near = [] if art else imagery_bridge.art_in_chapter(book, chapter)
+            nearest = ([] if art or near
+                       else imagery_bridge.nearest_art(book, chapter))
         except Exception:
             _log.exception('imagery lookup failed')
-            art, maps, places = [], [], []
+            art, maps, places, near, nearest = [], [], [], [], []
 
-        self._header.set_text(f'{book_label(book)} {chapter}:{verse}')
-        self._build_art(art)
+        self._name_page()
+        # Half of all steps from verse to verse change nothing here: the page
+        # then stays as it is, where the reader had it.
+        shown = (at[3], art, maps, places, near, nearest)
+        if shown == self._shown:
+            return
+        self._shown = shown
+        fade_in(self._stack)
+        for box, scroll in ((self._art_box, self._art_scroll),
+                            (self._where_box, self._where_scroll)):
+            clear_children(box)
+            scroll.get_vadjustment().set_value(0)
+        if art:
+            self._build_art(art)
+        else:
+            self._build_near(near, nearest)
         self._build_where(maps, places)
+        self._show_tab(bool(maps or places), bool(art or near))
 
-        has_art = bool(art)
-        has_where = bool(maps or places)
-        # Tabs only earn their place when both sides have content.
-        self._switcher.set_visible(has_art and has_where)
-        self._stack.set_visible_child_name(
-            'art' if (has_art or not has_where) else 'where')
+    def _name_page(self):
+        if self._contents_btn.get_active() or not (self._at and all(self._at[:3])):
+            self._header.set_text(_('Scripture in Art'))
+        else:
+            book, chapter, verse, _gen = self._at
+            self._header.set_text(f'{book_label(book)} {chapter}:{verse}')
+
+    def _show_tab(self, has_where, has_art=True):
+        """The tab the reader chose, or the other when that one is empty."""
+        self._switcher.set_visible(
+            has_where and not self._contents_btn.get_active())
+        self._has_where, self._has_art = has_where, has_art
+        choice = self._choice
+        if choice == 'where' and not has_where:
+            choice = 'art'
+        elif choice == 'art' and has_where and not has_art:
+            choice = 'where'
+        self._turning = True
+        self._stack.set_visible_child_name(choice)
+        self._turning = False
+
+    _turning = False
+    _has_where, _has_art = False, True
+
+    def _on_tab(self, *_a):
+        if not self._turning:
+            self._choice = self._stack.get_visible_child_name()
 
     # ── art tab ───────────────────────────────────────────────────────────────
 
     def _build_art(self, items):
-        if not items:
-            self._art_box.append(self._status(
-                'scriptura-image-x-generic-symbolic', _('No illustration for this verse'),
-                _('Try a neighbouring verse, or a scene the artists depicted '
-                  'more often. The Where tab may still have a map or places.')))
+        """The kind of the closest picture, large; then the other kinds."""
+        first = [i for i in items if i['tradition'] == items[0]['tradition']]
+        kinds: dict[str, list] = {}
+        for it in items:
+            if it not in first:
+                kinds.setdefault(it['tradition'], []).append(it)
+        more = [it for group in kinds.values() for it in group]
+        views = [self._view(it) for it in first + more]
+        self._art_box.append(self._plates(
+            [self._image_plate(it, views, at) for at, it in enumerate(first)]))
+        if not more:
             return
+        self._art_box.append(self._head(
+            ngettext('More pictures ({n})', 'More pictures ({n})', len(more))
+            .format(n=len(more))))
+        grid: list[Gtk.Button] = []
+        for tradition, group in kinds.items():
+            raw = TRADITION_LABEL.get(tradition)
+            kind = _(raw) if raw else tradition.title()
+            for it in group:
+                grid.append(tile(
+                    it['path'], it['title'], self._by(it),
+                    partial(self._zoom, views, len(first) + len(grid)),
+                    kind=kind))
+                kind = ''
+        self._art_box.append(tiles(grid))
 
-        house = items[0]['tradition']
-        default = [i for i in items if i['tradition'] == house]
-        others = [i for i in items if i['tradition'] != house]
+    @staticmethod
+    def _by(item):
+        """The artist, or where the picture comes from, for a small one."""
+        artist = item.get('artist')
+        return artist if artist and artist != 'Unknown artist' \
+            else _credit_line(item)
 
-        grid = self._card_grid()
-        for it in default:
-            grid.insert(self._image_card(it), -1)
+    def _build_near(self, near, nearest):
+        """For a verse with no picture: the chapter's, or else the last one
+        before it and the first after."""
+        if near:
+            self._art_box.append(self._head(_('Pictures in this chapter')))
+        elif nearest:
+            self._art_box.append(self._head(_('Nearest pictures')))
+            self._art_box.append(_words(
+                _('This chapter has none.'), 'stone-small'))
+        else:
+            self._art_box.append(self._status(
+                'scriptura-image-x-generic-symbolic',
+                _('No illustration for this verse'), ''))
+            return
+        grid = tiles([tile(it['path'], it['title'], reference(it),
+                           partial(self._go, it))
+                      for it in near or nearest])
+        grid.add_css_class('imagery-after-head')
         self._art_box.append(grid)
 
-        if others:
-            expander = Gtk.Expander(
-                label=ngettext('See this scene in other traditions ({n})',
-                               'See this scene in other traditions ({n})',
-                               len(others)).format(n=len(others)))
-            expander.set_margin_top(4)
-            # Defer decoding the hidden traditions until the reader expands
-            # the disclosure — avoids decoding 5-10 unused images on every
-            # verse navigation.
-            built = False
-
-            def _on_expand(exp, _pspec, items=others):
-                nonlocal built
-                if built or not exp.get_expanded():
-                    return
-                built = True
-                inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-                inner.set_margin_top(8)
-                prev = None
-                tgrid: Any = None
-                for it in items:
-                    if it['tradition'] != prev:
-                        inner.append(self._tradition_divider(it['tradition']))
-                        tgrid = self._card_grid()
-                        inner.append(tgrid)
-                        prev = it['tradition']
-                    tgrid.insert(self._image_card(it), -1)
-                exp.set_child(inner)
-
-            expander.connect('notify::expanded', _on_expand)
-            self._art_box.append(expander)
-
-    def _tradition_divider(self, tradition):
-        raw = _TRADITION_LABEL.get(tradition)
-        lbl = Gtk.Label(label=_(raw) if raw else tradition.title(),
-                        xalign=0)
-        lbl.add_css_class('caption')
-        lbl.add_css_class('imagery-meta')
-        return lbl
+    def _go(self, item):
+        """Turn the Bible, and this page with it, to a picture's verse, on
+        the tab that has it."""
+        self._contents_btn.set_active(False)
+        self._choice = 'where' if item['kind'] == 'map' else 'art'
+        self._show_tab(self._has_where, self._has_art)
+        cb = getattr(self._pane, '_on_word_study_navigate', None)
+        if cb is not None:
+            cb(item['book'], item['chapter'], item['verse'])
+        # A locked pane does not follow the Bible, but this was pressed in it.
+        self.render_for(item['book'], item['chapter'], item['verse'])
 
     # ── where tab ───────────────────────────────────────────────────────────
 
     def _build_where(self, maps, places):
-        if not maps and not places:
-            self._where_box.append(self._status(
-                'scriptura-mark-location-symbolic', _('No places mapped for this verse'),
-                _('Not every verse names a place. The Art tab may still have an '
-                  'illustration.')))
-            return
-
-        # Lead with the modern vector map (Scriptura's modern aesthetic), then
-        # the antique atlas maps for the same passage.
-        maps = sorted(maps, key=lambda m: 0 if m['tradition'] == 'modern_map' else 1)
-        if maps:
-            mgrid = self._card_grid()
-            for m in maps:
-                mgrid.insert(self._image_card(m), -1)
-            self._where_box.append(mgrid)
-
+        """The places the verse names, then the maps of its passage."""
+        # A view from space shows little: last among the places, and small.
+        far = [p for p in places if 'Copernicus' in (p['license'] or '')]
+        near = [p for p in places if p not in far]
+        # The modern map leads the antique ones for the same passage.
+        maps = sorted(maps, key=lambda m: m['tradition'] != 'modern_map')
+        views = [self._place_view(p) for p in near + far]
+        views += [self._view(m) for m in maps]
         if places:
-            head = Gtk.Label(label=_('Places in this verse'), xalign=0)
-            head.add_css_class('caption')
-            head.add_css_class('imagery-meta')
-            head.set_margin_top(4)
-            self._where_box.append(head)
-            pgrid = self._card_grid()
-            for p in places:
-                pgrid.insert(self._place_card(p), -1)
-            self._where_box.append(pgrid)
+            self._where_box.append(self._head(_('Places in this verse')))
+        plates = [self._plate(p['path'] if self._has(p) else None,
+                              _place_labels(p, pane=self._pane), views, at)
+                  for at, p in enumerate(near)]
+        if plates:
+            self._where_box.append(self._plates(plates))
+        if far:
+            grid = []
+            for at, p in enumerate(far, len(near)):
+                name = imagery_bridge.place_display_name(p['ancient_name'])
+                grid.append(tile(p['path'], name, p['caption'] or '',
+                                 partial(self._zoom, views, at)))
+            box = tiles(grid)
+            box.add_css_class('imagery-after-head')
+            self._where_box.append(box)
+        if maps:
+            self._where_box.append(self._head(_('Maps')))
+            self._where_box.append(self._plates(
+                [self._image_plate(m, views, at)
+                 for at, m in enumerate(maps, len(places))]))
 
-    def _place_card(self, place):
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        card.add_css_class('card')
-        card.add_css_class('imagery-card')
-        # No hard min width: the card shrinks to fit a narrow pane (its picture
-        # can_shrinks, its labels wrap). Two-column pairing is driven by the
-        # picture's *natural* width cap (_ImageryPicture.NAT_CAP) instead, so
-        # the grid still stays single-column until the pane is genuinely wide.
+    # ── plates ───────────────────────────────────────────────────────────────
 
-        if place['path'] and os.path.exists(place['path']):
-            disp = imagery_bridge.place_display_name(place['ancient_name'])
-            card.append(self._picture(
-                place['path'], disp,
-                zoom={'path': place['path'], 'title': disp}))
+    @staticmethod
+    def _has(item):
+        return bool(item['path'] and os.path.exists(item['path']))
 
-        for lbl in _place_labels(place, pane=self._pane):
-            card.append(lbl)
-        return card
+    @staticmethod
+    def _head(text):
+        label = _words(text, 'imagery-head-line')
+        set_role(label, Gtk.AccessibleRole.HEADING)
+        return label
 
-    # ── shared card / picture / zoom ─────────────────────────────────────────
+    @staticmethod
+    def _plates(plates):
+        box = Gtk.Box()
+        box.set_layout_manager(ColumnsLayout())
+        box.add_css_class('imagery-plates')
+        for plate in plates:
+            box.append(plate)
+        return box
 
-    def _image_card(self, item):
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        card.add_css_class('card')
-        card.add_css_class('imagery-card')
-        # See _place_card: no hard min width; pairing is natural-width-driven.
+    def _image_plate(self, item, views, at):
+        words = [_words(item['title'], 'imagery-title')]
+        # A map's passage can be opened. A picture's is the verse already on
+        # screen.
+        if item['kind'] == 'map':
+            chip = self._passage_chip(item)
+            if chip is not None:
+                words.append(chip)
+        words.append(_words(_credit_line(item), 'stone-small'))
+        return self._plate(item['path'] if self._has(item) else None,
+                           words, views, at)
 
-        if item['path'] and os.path.exists(item['path']):
-            card.append(self._picture(item['path'], item['title'], zoom=item))
-
-        if item.get('title'):
-            title = Gtk.Label(label=item['title'], xalign=0, wrap=True)
-            title.add_css_class('heading')
-            card.append(title)
-
-        meta = _meta_line(item)
-        artist = item.get('artist')
-        attribution = item.get('attribution')
-        # Maps carry their passage scope ("Acts 13–14") as a navigation chip —
-        # clicking drives the partnered Bible pane to the start of the range.
-        # Art plates don't get one: their range is (almost always) the verse
-        # already on screen, so a chip would be noise.
-        chip = self._passage_chip(item) if item.get('kind') == 'map' else None
-        # The chip already carries the passage label; don't repeat it as the
-        # meta fallback line.
-        if chip is not None and meta == item.get('passage_label'):
-            meta = ''
-        # Skip the "artist · year" meta line when the attribution already names
-        # the artist — avoids showing "Schnorr · 1860" directly above
-        # "Schnorr, Die Bibel in Bildern (1860)". Kept for maps (whose meta is a
-        # passage scope, not the artist) and for items lacking attribution.
-        if meta and not (artist and attribution and artist in attribution):
-            meta_lbl = Gtk.Label(label=meta, xalign=0, wrap=True)
-            meta_lbl.add_css_class('caption')
-            meta_lbl.add_css_class('imagery-meta')
-            card.append(meta_lbl)
-        if chip is not None:
-            card.append(chip)
-
-        if attribution:
-            attr = Gtk.Label(label=attribution, xalign=0, wrap=True)
-            attr.add_css_class('caption')
-            attr.add_css_class('imagery-meta')
-            card.append(attr)
-        return card
+    def _plate(self, path, words, views, at):
+        """A picture on the page, a button that enlarges it, and its words."""
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        for label in words:
+            text.append(label)
+        if path is None:
+            return text
+        pic = Gtk.Picture(can_shrink=True, content_fit=Gtk.ContentFit.CONTAIN,
+                          alternative_text=views[at]['title'])
+        try:
+            if Rsvg is not None and path.endswith('.svg'):
+                w, h = imagery_browse.svg_size(path)
+                imagery_browse.fill(pic, path)
+            else:
+                texture = Gdk.Texture.new_from_filename(path)
+                w, h = texture.get_width(), texture.get_height()
+                pic.set_paintable(texture)
+        except GLib.Error as err:
+            _log.warning('%s cannot be read: %s', path, err.message)
+            return text
+        plate = Gtk.Box()
+        # The picture is the point: it may take more than in Scripture in
+        # Stone.
+        plate.set_layout_manager(PhotoLayout(w / h, w, tall=(420, 520, 0.56)))
+        pic.set_overflow(Gtk.Overflow.HIDDEN)
+        pic.add_css_class('stone-pic')
+        btn = Gtk.Button(child=pic)
+        btn.add_css_class('flat')
+        btn.add_css_class('stone-photo')
+        btn.set_cursor_from_name('pointer')
+        btn.set_tooltip_text(_('Click to enlarge'))
+        set_accessible_label(
+            btn, _('Enlarge: {title}').format(title=views[at]['title']))
+        btn.connect('clicked', lambda _b: self._zoom(views, at))
+        plate.append(btn)
+        plate.append(text)
+        return plate
 
     def _passage_chip(self, item):
-        """A slim outline chip carrying the item's passage label; clicking
-        navigates the partnered Bible pane to the start of the covered range
-        (mirrors the archaeology reader's verse chips). Returns None when the
-        item carries no resolvable target or no pane callback is wired."""
+        """A map's passage, which turns the Bible pane to its start. None
+        when it has no passage, or no pane to turn."""
         label = item.get('passage_label')
-        book, chapter = item.get('book'), item.get('chapter')
         cb = getattr(self._pane, '_on_word_study_navigate', None)
-        if not (label and book and chapter and cb):
+        if not (label and cb):
             return None
-        btn = Gtk.Button(label=label)
-        btn.add_css_class('xref-chip')
-        btn.set_halign(Gtk.Align.START)
+        label = imagery_bridge.passage_label(label)
+        btn = Gtk.Button(label=label, halign=Gtk.Align.START)
+        btn.add_css_class('flat')
+        btn.add_css_class('stone-ref')
         btn.set_can_shrink(True)
-        btn.set_tooltip_text(
-            _('Open {ref} in the Bible pane').format(ref=label))
-        set_accessible_label(
-            btn, _('Open {ref} in the Bible pane').format(ref=label))
-        verse = item.get('verse') or 1
-        btn.connect(
-            'clicked',
-            lambda _b, b=book, c=chapter, v=verse: cb(b, c, v))
+        tip = _('Open {ref} in the Bible pane').format(ref=label)
+        btn.set_tooltip_text(tip)
+        set_accessible_label(btn, tip)
+        btn.connect('clicked', lambda _b: self._go(item))
         return btn
 
-    def _picture(self, path, alt, zoom=None):
-        pic = _ImageryPicture()
-        pic.set_filename(path)
-        pic.set_content_fit(Gtk.ContentFit.CONTAIN)
-        pic.set_can_shrink(True)
-        pic.set_hexpand(True)
-        pic.set_alternative_text(alt or '')
-        # Gtk.Picture under-requests its height, so in a verse with several
-        # cards the images get squeezed to slivers (worse the more cards
-        # share the pane). Reserve a definite height from the image's aspect
-        # ratio at a reference card width, so each renders at a sensible,
-        # orientation-aware size regardless of how many cards there are.
-        paintable = pic.get_paintable()
-        iw = paintable.get_intrinsic_width() if paintable is not None else 0
-        ih = paintable.get_intrinsic_height() if paintable is not None else 0
-        aspect = ih / iw if iw and ih else 0.7
-        pic.set_size_request(-1, max(150, min(int(360 * aspect), 420)))
-        if zoom is not None:
-            click = Gtk.GestureClick()
-            click.connect('released', lambda *_a: self._zoom(zoom))
-            pic.add_controller(click)
-            pic.set_cursor(self._pointer())
-        return pic
+    # ── contents ─────────────────────────────────────────────────────────────
 
-    def _pointer(self):
-        if self._pointer_cursor is None:
-            self._pointer_cursor = Gdk.Cursor.new_from_name('pointer', None)
-        return self._pointer_cursor
+    def _on_contents(self, btn):
+        opened = btn.get_active()
+        contents = self._contents
+        if contents is None:
+            contents = self._contents = ContentsPage(self._go)
+        if opened and self._at is not None:
+            contents.go_to(self._at[0], self._at[1])
+        if contents.get_parent() is None:
+            self._pages.add_named(contents, 'contents')
+        self._pages.set_visible_child_name('contents' if opened else 'verse')
+        self._switcher.set_visible(self._has_where and not opened)
+        self._name_page()
 
-    def _zoom(self, item):
-        if not (item['path'] and os.path.exists(item['path'])):
-            return
+    # ── the enlarged view ─────────────────────────────────────────────────────
+
+    @staticmethod
+    def _view(item):
+        return {'path': item['path'], 'title': item['title'],
+                'about': _credit_line(item), 'link': item['source_url']}
+
+    @staticmethod
+    def _place_view(place):
+        about = [place['caption'], _place_credit(place)]
+        return {'path': place['path'],
+                'title': imagery_bridge.place_display_name(place['ancient_name']),
+                'about': ' · '.join(b for b in about if b),
+                'link': place['source_url']}
+
+    def _zoom(self, views, at):
+        """A picture enlarged, with its credit, and the way to the page's
+        others."""
         root = self._root.get_root()
-        if root is None:
+        if root is None or not self._has(views[at]):
             return
-        dialog = Adw.Dialog()
-        dialog.set_title(item.get('title') or _('Image'))
-        dialog.set_content_width(960)
-        dialog.set_content_height(720)
+        at = sum(self._has(v) for v in views[:at])
+        views = [v for v in views if self._has(v)]
+        dialog = Adw.Dialog(content_width=1000, content_height=800)
         view = Adw.ToolbarView()
         header = Adw.HeaderBar()
         # Toasts confirm the copy actions; local to the dialog since the
         # reader has no window toast hook (and the dialog overlays the pane).
-        toaster = Adw.ToastOverlay()
-        toaster.set_child(view)
+        toaster = Adw.ToastOverlay(child=view)
+        viewer = ZoomViewer(_texture(views[at]['path']))
+        dialog.connect('closed', viewer.let_go)
 
-        try:
-            texture = Gdk.Texture.new_from_filename(item['path'])
-        except GLib.Error:
-            texture = None
-
-        # Generated maps ship in two eras (same geometry, different labels);
-        # the present-day sibling sits beside the ancient file.
-        modern_path = None
-        if item['path'].endswith('_ancient.svg'):
-            sibling = item['path'][:-len('_ancient.svg')] + '_modern.svg'
-            if os.path.exists(sibling):
-                modern_path = sibling
-
-        # ── Copy actions — for pasting plates into slides/documents. The
-        # image goes to the clipboard as a texture (pastes as PNG); the
-        # credit as title / artist · year / attribution text.
-        def _toast(msg):
+        def toast(msg):
             toaster.add_toast(Adw.Toast.new(msg))
 
-        def _copy_image(_b):
+        def copy_image(_b):
             # Provide explicit image/png bytes: a bare texture value only
             # works for same-process pastes (local reads skip
             # serialization); browsers and other apps negotiate a mime
             # type, and image/png is what they all accept. The texture
             # value rides along for GTK-native consumers.
-            png = texture.save_to_png_bytes()
             provider = Gdk.ContentProvider.new_union([
-                Gdk.ContentProvider.new_for_bytes('image/png', png),
-                Gdk.ContentProvider.new_for_value(texture),
+                Gdk.ContentProvider.new_for_bytes(
+                    'image/png', viewer.texture.save_to_png_bytes()),
+                Gdk.ContentProvider.new_for_value(viewer.texture),
             ])
             self._root.get_clipboard().set_content(provider)
-            _toast(_('Image copied'))
+            toast(_('Image copied'))
 
-        def _copy_credit(_b):
-            self._root.get_clipboard().set(_credit_text(item))
-            _toast(_('Credit copied'))
+        def copy_credit(_b):
+            v = views[at]
+            self._root.get_clipboard().set(
+                '\n'.join(b for b in (v['title'], v['about'], v['link']) if b))
+            toast(_('Credit copied'))
 
-        if _credit_text(item):
-            credit_btn = Gtk.Button(label=_('Copy credit'))
-            credit_btn.add_css_class('flat')
-            credit_btn.set_tooltip_text(
-                _("Copy the artwork's title, artist, and source"))
-            credit_btn.connect('clicked', _copy_credit)
-            header.pack_end(credit_btn)
-        if texture is not None:
-            copy_btn = Gtk.Button(icon_name='scriptura-edit-copy-symbolic')
-            copy_btn.set_tooltip_text(_('Copy image'))
-            set_accessible_label(copy_btn, _('Copy image'))
-            copy_btn.connect('clicked', _copy_image)
-            header.pack_end(copy_btn)
+        def load(path):
+            viewer.set_texture(
+                _texture(path),
+                vector_path=path if path.endswith('.svg') else None)
 
-        if texture is None:
-            # Fall back to a plain fitted view if the image won't decode.
-            pic = Gtk.Picture.new_for_filename(item['path'])
-            pic.set_content_fit(Gtk.ContentFit.CONTAIN)
-            pic.set_can_shrink(True)
-            view.add_top_bar(header)
-            view.set_content(pic)
-            dialog.set_child(toaster)
-            dialog.present(root)
-            return
+        def modern(path):
+            """Our own maps come in two eras: the same map, with the names of
+            the present day."""
+            other = path.removesuffix('_ancient.svg') + '_modern.svg'
+            return other if path.endswith('_ancient.svg') \
+                and os.path.exists(other) else None
 
-        is_svg = item['path'].lower().endswith('.svg')
-        viewer = ZoomViewer(
-            texture, vector_path=item['path'] if is_svg else None)
+        def show(index):
+            nonlocal at
+            at = index
+            v = views[at]
+            era.set_visible(modern(v['path']) is not None)
+            if era.get_active():
+                era.set_active(False)
+            load(v['path'])
+            viewer.reset()
+            dialog.set_title(v['title'])
+            about.set_label(v['about'])
+            link.set_visible(bool(v['link']))
+            if v['link']:
+                link.set_uri(v['link'])
+            set_accessible_label(viewer, f"{v['title']}. {v['about']}")
+            for step, btn in turn.items():
+                btn.set_sensitive(0 <= at + step < len(views))
 
-        if modern_path is not None:
-            era_textures = {False: texture}
-
-            def _on_era(btn):
-                nonlocal texture
-                modern = btn.get_active()
-                if modern not in era_textures:
-                    try:
-                        era_textures[modern] = \
-                            Gdk.Texture.new_from_filename(modern_path)
-                    except GLib.Error:
-                        btn.set_active(False)
-                        return
-                texture = era_textures[modern]
-                viewer.set_texture(
-                    texture,
-                    vector_path=modern_path if modern else item['path'])
-
-            era_btn = Gtk.ToggleButton(label=_('Today'))
-            era_btn.set_tooltip_text(
-                _('Switch between Bible-time and present-day names'))
-            era_btn.connect('toggled', _on_era)
-            header.pack_end(era_btn)
-            dialog.connect('closed', lambda *_a: era_textures.clear())
-
+        turn: dict[int, Gtk.Button] = {}
+        if len(views) > 1:
+            for step, icon, label in (
+                    (1, 'scriptura-go-next-symbolic', _('Next picture')),
+                    (-1, 'scriptura-go-previous-symbolic', _('Previous picture'))):
+                btn = Gtk.Button(icon_name=icon, tooltip_text=label)
+                set_accessible_label(btn, label)
+                btn.connect('clicked', lambda _b, step=step: show(at + step))
+                header.pack_end(btn)
+                turn[step] = btn
+        copy_btn = Gtk.Button(icon_name='scriptura-edit-copy-symbolic',
+                              tooltip_text=_('Copy image'))
+        set_accessible_label(copy_btn, _('Copy image'))
+        copy_btn.connect('clicked', copy_image)
+        header.pack_end(copy_btn)
+        era = Gtk.ToggleButton(
+            label=_('Today'),
+            tooltip_text=_('Switch between Bible-time and present-day names'))
+        era.connect('toggled', lambda btn: load(
+            modern(views[at]['path']) if btn.get_active() else views[at]['path']))
+        header.pack_end(era)
         for btn in zoom_buttons(viewer):
             header.pack_start(btn)
         view.add_top_bar(header)
+
+        about = _words('', 'stone-small')
+        about.set_selectable(True)
+        link = Gtk.LinkButton(label=_('Open the source page'))
+        credit = Gtk.Button(label=_('Copy credit'),
+                            tooltip_text=_("Copy the artwork's title, artist, "
+                                           'and source'))
+        credit.add_css_class('flat')
+        credit.connect('clicked', copy_credit)
+        acts = Gtk.Box(spacing=6)
+        acts.append(link)
+        acts.append(credit)
+        foot = Adw.WrapBox(child_spacing=12, line_spacing=2,
+                           justify=Adw.JustifyMode.SPREAD,
+                           justify_last_line=True)
+        foot.add_css_class('imagery-zoom-foot')
+        foot.append(about)
+        foot.append(acts)
+        view.add_bottom_bar(foot)
+
         # The crisp SVG layer renders exactly the visible window, so it pins
         # to the viewport (an overlay), not to the scrolling content.
-        overlay = Gtk.Overlay()
-        overlay.set_child(viewer)
+        overlay = Gtk.Overlay(child=viewer)
         overlay.add_overlay(viewer.crisp_layer)
         view.set_content(overlay)
         dialog.set_child(toaster)
+        dialog.set_focus(viewer)
+        show(at)
         dialog.present(root)
 
     # ── helpers ───────────────────────────────────────────────────────────────
@@ -1033,3 +1051,13 @@ class ImageryReader:
         page.set_description(detail)
         page.set_vexpand(True)
         return page
+
+
+def _texture(path):
+    """The picture whole; an empty one where the file cannot be read."""
+    try:
+        return imagery_browse.texture(path)
+    except GLib.Error as err:
+        _log.warning('%s cannot be read: %s', path, err.message)
+        return Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8,
+                                     GLib.Bytes.new(bytes(4)), 4)

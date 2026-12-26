@@ -20,6 +20,7 @@ do not (Acts 13:1–14:28 would wrongly exclude 13:40). `passage_label`
 carries the human-readable scope for display.
 """
 
+import bisect
 import gzip
 import logging
 import os
@@ -32,8 +33,9 @@ import zlib
 from typing import Callable, TypedDict
 
 import paths
+import sword_bridge
 import transfer
-from i18n import _, current_language
+from i18n import _, N_, book_label, current_language
 
 _log = logging.getLogger('scriptura.imagery')
 
@@ -86,6 +88,7 @@ class ImageryItem(TypedDict):
     book: str
     chapter: int              # start of the verse range the item covers
     verse: int
+    until: int                # its last verse, encoded
 
 
 class Place(TypedDict):
@@ -109,6 +112,7 @@ _conn_local = threading.local()
 _generation = 0
 _gen_lock = threading.Lock()
 _lang_cache: dict[tuple[int, str], dict[str, tuple]] = {}
+_catalog: list['ImageryItem'] | None = None
 
 
 def _close_thread_conn() -> None:
@@ -147,10 +151,11 @@ def _db() -> sqlite3.Connection | None:
 
 def _reset() -> None:
     """Invalidate cached connections (call after install / remove)."""
-    global _generation
+    global _generation, _catalog
     with _gen_lock:
         _generation += 1
         _lang_cache.clear()
+        _catalog = None
     _close_thread_conn()
 
 
@@ -233,12 +238,13 @@ def _item(row: sqlite3.Row | tuple) -> ImageryItem:
         passage_label=row[4], path=_abs(row[5]), source=row[6],
         source_url=row[7], license=row[8], attribution=row[9],
         artist=row[10], year=row[11],
-        book=row[12], chapter=loc // 1_000_000, verse=loc % 1_000_000)
+        book=row[12], chapter=loc // 1_000_000, verse=loc % 1_000_000,
+        until=row[14] or 0)
 
 
 _ITEM_COLS = ('kind, tradition, title, caption, passage_label, file_path, '
               'source, source_url, license, attribution, artist, year, '
-              'book, loc_start')
+              'book, loc_start, loc_end')
 _ART_SQL = (f'SELECT {_ITEM_COLS} FROM imagery '
             f'WHERE book = ? AND kind IN ({",".join("?" for _ in _ART_KINDS)}) '
             f'AND loc_start <= ? AND loc_end >= ?')
@@ -267,12 +273,14 @@ def _map_lang_overrides(conn: sqlite3.Connection, lang: str) -> dict[str, tuple]
     return local
 
 
-def art_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
-    """Illustrations covering a verse, house-tradition first then by year.
+def _kind_and_year(it: ImageryItem) -> tuple[int, int, str]:
+    return (_TRADITION_RANK.get(it['tradition'], 99),
+            it['year'] if it['year'] is not None else 99999, it['title'])
 
-    Ordered so a reader showing one tradition by default lands on the
-    antique-cohesive engraving; the rest follow for the "other traditions"
-    expansion."""
+
+def art_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
+    """Illustrations covering a verse: the ones of the shortest passage
+    first, then the house tradition, then by year."""
     conn = _db()
     if conn is None:
         return []
@@ -284,9 +292,8 @@ def art_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
                        book, chapter, verse)
         return []
     items = [_item(r) for r in rows]
-    items.sort(key=lambda it: (_TRADITION_RANK.get(it['tradition'], 99),
-                               it['year'] if it['year'] is not None else 99999,
-                               it['title']))
+    items.sort(key=lambda it: (it['until'] - _encode(it['chapter'], it['verse']),
+                               *_kind_and_year(it)))
     return items
 
 
@@ -309,6 +316,10 @@ def maps_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
         return []
     if not rows:
         return []
+    return _in_language(conn, rows)
+
+
+def _in_language(conn: sqlite3.Connection, rows: list) -> list[ImageryItem]:
     items = [_item(r) for r in rows]
     # A map Commons also has in the reader's language shows that file, with
     # its own credit. One SVG with <switch systemLanguage> would not do: the
@@ -323,6 +334,108 @@ def maps_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
                 item['license'] = lic
                 item['attribution'] = credit
     return items
+
+
+_BOOK_ORDER = {b: i for i, b in enumerate(
+    [*sword_bridge._ALL_BOOKS, *sword_bridge.DEUTEROCANON])}
+
+
+def _place_in_bible(it: ImageryItem) -> tuple[int, int]:
+    return (_BOOK_ORDER.get(it['book'], 999), _encode(it['chapter'], it['verse']))
+
+
+def catalog() -> list[ImageryItem]:
+    """Every picture and map in the pack once, in the Bible's order."""
+    global _catalog
+    if _catalog is not None:
+        return _catalog
+    conn = _db()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute(f'SELECT {_ITEM_COLS} FROM imagery').fetchall()
+    except sqlite3.Error:
+        _log.exception('imagery catalog could not be read')
+        return []
+    items = sorted(_in_language(conn, rows),
+                   key=lambda it: (*_place_in_bible(it), *_kind_and_year(it)))
+    # A map of several passages has a row for each.
+    _catalog = list({it['path']: it for it in reversed(items)}.values())[::-1]
+    return _catalog
+
+
+def _first_of_each_verse(items: list[ImageryItem]) -> list[ImageryItem]:
+    return list({_place_in_bible(it): it for it in reversed(items)}.values())[::-1]
+
+
+def art_in_chapter(book: str, chapter: int) -> list[ImageryItem]:
+    """The chapter's pictures, one for each verse where any begins."""
+    return _first_of_each_verse(
+        [it for it in catalog() if it['kind'] in _ART_KINDS
+         and it['book'] == book
+         and it['chapter'] <= chapter <= it['until'] // 1_000_000])
+
+
+def nearest_art(book: str, chapter: int) -> list[ImageryItem]:
+    """The last picture before a chapter and the first after it."""
+    art = _first_of_each_verse(
+        [it for it in catalog() if it['kind'] in _ART_KINDS])
+    at = bisect.bisect([_place_in_bible(it) for it in art],
+                       (_BOOK_ORDER.get(book, 999), _encode(chapter, 0)))
+    return art[max(0, at - 1):at + 1]
+
+
+def passage_label(label: str) -> str:
+    """A map's passage, in the reader's language: 'Exodus – Deuteronomy'."""
+    if label == 'The Gospels':
+        return _('The Gospels')
+    return _BOOK_RE.sub(lambda m: book_label(m.group()), label)
+
+
+_BOOK_RE = re.compile('|'.join(sorted(map(re.escape, _BOOK_ORDER),
+                                      key=len, reverse=True)))
+
+#: The commonest wordings of the places' captions, which are English.
+_CAPTIONS = {
+    'ruins at': N_('Ruins at {place}'),
+    'recent ruins at': N_('Recent ruins at {place}'),
+    'satellite view of the region around':
+        N_('Satellite view of the region around {place}'),
+    'panorama of': N_('Panorama of {place}'),
+    'panorama of the': N_('Panorama of {place}'),
+    'panorama of ruins at': N_('Panorama of the ruins at {place}'),
+    'aerial panorama of': N_('{place} from the air'),
+    'aerial panorama of ruins at': N_('The ruins at {place} from the air'),
+    'historical panorama of': N_('Historical panorama of {place}'),
+    'cityscape of': N_('View of {place}'),
+    'aerial cityscape of': N_('{place} from the air'),
+    'streetscape of': N_('Street in {place}'),
+    'building at': N_('Building at {place}'),
+    'artifact from': N_('Artifact from {place}'),
+    'art from': N_('Art from {place}'),
+    'Ishtar gate from': N_('The Ishtar Gate, from {place}'),
+    'closeup of': N_('{place} up close'),
+    'closeup of the': N_('{place} up close'),
+    'gate at': N_('Gate at {place}'),
+    'pool at': N_('Pool at {place}'),
+    'well at': N_('Well at {place}'),
+    'church at': N_('Church at {place}'),
+    'castle at': N_('Castle at {place}'),
+    'citadel of': N_('Citadel of {place}'),
+    'beehive houses at': N_('Beehive houses at {place}'),
+}
+
+
+def _caption(english: str | None, place: str, shown: str) -> str | None:
+    """A place's caption in the reader's language where it is one of the
+    common ones, else as it came. `shown` is what they call `place`."""
+    if not english:
+        return None
+    if place and english.endswith(' ' + place):
+        words = _CAPTIONS.get(english[:-len(place) - 1])
+        if words:
+            return _(words).format(place=shown)
+    return english[0].upper() + english[1:]
 
 
 # The place names a Spanish or Russian Bible prints, built by
@@ -375,7 +488,9 @@ def places_for(book: str, chapter: int, verse: int) -> list[Place]:
         bible, modern = names.get(r[0], ('', ''))
         out.append(Place(place_id=r[0], ancient_name=bible or r[1],
                          modern_name=modern or r[2], confidence=r[3],
-                         path=_abs(r[4]), caption=r[5], credit=r[6],
+                         path=_abs(r[4]),
+                         caption=_caption(r[5], r[2] or '', modern or r[2]),
+                         credit=r[6],
                          license=r[7], source_url=r[8]))
     return out
 

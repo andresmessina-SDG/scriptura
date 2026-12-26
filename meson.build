@@ -89,6 +89,7 @@ py_sources = files(
   'hymnal_window.py',
   'i18n.py',
   'imagery_bridge.py',
+  'imagery_browse.py',
   'imagery_reader.py',
   'inks.py',
   'interlinear_data.py',
