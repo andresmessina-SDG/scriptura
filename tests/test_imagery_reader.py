@@ -81,7 +81,7 @@ def test_zoom_viewer_centering_anchor_and_unrealize(display):
     data = GLib.Bytes.new(bytes(200 * 100 * 4))
     tex = Gdk.MemoryTexture.new(
         200, 100, Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED, data, 200 * 4)
-    viewer = imagery_reader._ZoomViewer(tex)
+    viewer = imagery_reader.ZoomViewer(tex)
     viewer._scale = 2.5
     viewer.get_width = lambda: 400
     viewer.get_height = lambda: 400
@@ -91,3 +91,38 @@ def test_zoom_viewer_centering_anchor_and_unrealize(display):
     viewer._on_unrealize()
     assert viewer._tex is None and viewer._svg is None
     assert viewer._render_id == 0 and viewer._anchor_tick == 0
+
+
+def test_the_wheel_zooms_where_the_pointer_is(display):
+    """A letter under the pointer stays under it."""
+    from gi.repository import Adw, Gdk, GLib
+    Adw.init()
+    data = GLib.Bytes.new(bytes(200 * 100 * 4))
+    tex = Gdk.MemoryTexture.new(
+        200, 100, Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED, data, 200 * 4)
+    viewer = imagery_reader.ZoomViewer(tex)
+    viewer.get_width = lambda: 400
+    viewer.get_height = lambda: 400
+    asked = []
+    viewer._zoom_to = lambda scale, anchor: asked.append((scale, anchor))
+    before = viewer._content_fraction_at(120.0, 210.0)
+    eff = viewer._eff()
+    viewer._zoom_at(viewer._STEP, 120.0, 210.0)
+    assert asked == [(eff * viewer._STEP, (*before, 120.0, 210.0))]
+
+
+def test_the_zoom_buttons_follow_the_picture(display):
+    from gi.repository import Adw, Gdk, GLib
+    Adw.init()
+    data = GLib.Bytes.new(bytes(200 * 100 * 4))
+    tex = Gdk.MemoryTexture.new(
+        200, 100, Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED, data, 200 * 4)
+    viewer = imagery_reader.ZoomViewer(tex)
+    zoomed = [False]
+    viewer.can_zoom_out = lambda: zoomed[0]
+    viewer.can_zoom_in = lambda: True
+    out, into, fit = imagery_reader.zoom_buttons(viewer)
+    assert [b.get_sensitive() for b in (out, into, fit)] == [False, True, False]
+    zoomed[0] = True
+    viewer._changed_cb()
+    assert [b.get_sensitive() for b in (out, into, fit)] == [True, True, True]

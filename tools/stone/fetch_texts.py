@@ -60,6 +60,7 @@ TEXTS = {
     'wikipedia_hyrcanus': 'https://en.wikipedia.org/wiki/John_Hyrcanus',
     'wikipedia_judaea_capta': 'https://en.wikipedia.org/wiki/Judaea_Capta_coinage',
     'wikipedia_arch_titus': 'https://en.wikipedia.org/wiki/Arch_of_Titus',
+    'wikipedia_delphi': 'https://en.wikipedia.org/wiki/Delphi_Inscription',
     'wikipedia_lmlk': 'https://en.wikipedia.org/wiki/LMLK_seal',
 }
 

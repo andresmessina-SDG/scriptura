@@ -34,6 +34,7 @@ from gtk_utils import ProportionalPaned
 from inks import (
     HIGH_CONTRAST, SMALL_TEXT_CONTRAST, _is_hex, auto_reading_ink,
     dropcap_color_hex, paper_inks, theme_ink, valid_paper)
+from menu_rows import menu_page, menu_popover, menu_row
 from module_picker import ModulePicker
 from page_markup import (
     READING_SERIF_STACK, _GREEK_FONT, _HEBREW_FONT, _html_to_markup, _numeral_features,
@@ -2284,16 +2285,29 @@ class BiblePane(Gtk.Box):
         # control also needs an explicit accessible name (the tooltip isn't one).
         btn.set_can_focus(True)
         btn.set_valign(Gtk.Align.CENTER)
-        title = archaeology_bridge.artifact_title(self._book, self._chapter, verse)
-        btn.set_tooltip_text((title + '\n' if title else '')
-                             + _('Open it in Scripture in Stone'))
-        set_accessible_label(btn, title or _('Related artifact'))
+        found = archaeology_bridge.artifacts(self._book, self._chapter, verse)
+        btn.set_tooltip_text('\n'.join(
+            [*(e['title'] for e in found), _('Open it in Scripture in Stone')]))
+        set_accessible_label(btn, ', '.join(e['title'] for e in found))
         if self._on_open_artifact:
-            btn.connect(
-                'clicked',
-                lambda *_a, v=verse: self._on_open_artifact(
-                    self, self._book, self._chapter, v))
+            btn.connect('clicked', self._on_artifact_marker, found)
         self._view.add_child_at_anchor(btn, anchor)
+
+    def _on_artifact_marker(self, btn, found):
+        """Open the one artifact a verse has, or list them to choose from."""
+        if len(found) == 1:
+            self._on_open_artifact(self, found[0]['image'])
+            return
+        page, pop = menu_page(), menu_popover()
+        for entry in found:
+            row = menu_row(None, entry['title'])
+            row.connect('clicked', lambda _b, image=entry['image']: (
+                pop.popdown(), self._on_open_artifact(self, image)))
+            page.append(row)
+        pop.set_child(page)
+        pop.set_parent(btn)
+        pop.connect('closed', lambda p: GLib.idle_add(p.unparent))
+        pop.popup()
 
     def _insert_lineage_marker(self, verse):
         """A small clickable mark beside a verse whose people the genealogy
@@ -5076,6 +5090,8 @@ class BiblePane(Gtk.Box):
             self._family_tree.read.start_here()
         if self._is_genealogy:
             self._genealogy.start_here()
+        if self._is_archaeology:
+            self._archaeology.start_here()
         # A pane showing a page with no verses (the Family Tree, a general
         # book) keeps the header's place, not its own: a Bible chosen next
         # opened at the pane's stale Genesis 1 while the header said Isaiah 1

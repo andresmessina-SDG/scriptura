@@ -8,15 +8,15 @@
   "licence": "Public domain"
  },
  "areopagus.jpg": {
-  "artist": "Sings83",
-  "licence": "CC BY 4.0"
+  "artist": "Jebulon",
+  "licence": "CC0"
  },
  "artemis.jpg": {
   "artist": "Roy Egloff",
   "licence": "CC BY-SA 4.0"
  },
  "babylonian_chronicle.jpg": {
-  "artist": "Unknown artistUnknown artist",
+  "artist": "Osama Shukir Muhammed Amin FRCP(Glasg)",
   "licence": "CC BY-SA 4.0"
  },
  "behistun.jpg": {
@@ -24,8 +24,8 @@
   "licence": "CC0"
  },
  "bethesda.jpg": {
-  "artist": "Alzbeta",
-  "licence": "CC BY-SA 3.0"
+  "artist": "James Emery from Douglasville, United States",
+  "licence": "CC BY 2.0"
  },
  "black_obelisk.jpg": {
   "artist": "Gary Todd",
@@ -71,9 +71,21 @@
   "artist": "SalemOptix",
   "licence": "CC0"
  },
+ "flood_tablet.jpg": {
+  "artist": "",
+  "licence": "CC0"
+ },
  "four_room_house.jpg": {
   "artist": "Daderot",
   "licence": "CC0"
+ },
+ "galilee_boat.jpg": {
+  "artist": "Konrad Summers from Santa Clarita (Valencia) , California, USA",
+  "licence": "CC BY-SA 2.0"
+ },
+ "gallio.jpg": {
+  "artist": "Gérard",
+  "licence": "CC BY-SA 4.0"
  },
  "gezer_calendar.jpg": {
   "artist": "Ana al'ain",
@@ -89,7 +101,7 @@
  },
  "heliodorus.jpg": {
   "artist": "Gary Todd from Xinzheng, China",
-  "licence": "CC0"
+  "licence": "Public domain"
  },
  "herodian_lamp.jpg": {
   "artist": "Gary Todd from Xinzheng, China",
@@ -99,7 +111,7 @@
   "artist": "Tamir Zegman",
   "licence": "CC BY-SA 4.0"
  },
- "hyrcanus_coin.jpg": {
+ "hyrcanus_coin.png": {
   "artist": "CNG",
   "licence": "CC BY-SA 3.0"
  },
@@ -111,13 +123,17 @@
   "artist": "Osama Shukir Muhammed Amin FRCP(Glasg)",
   "licence": "CC BY-SA 4.0"
  },
+ "jehoiachin.jpg": {
+  "artist": "Scallaham",
+  "licence": "CC BY-SA 4.0"
+ },
  "jericho.jpg": {
   "artist": "Immanuelle",
   "licence": "CC BY-SA 4.0"
  },
- "judaea_capta.jpg": {
-  "artist": "CNG coins.",
-  "licence": "CC BY-SA 2.5"
+ "judaea_capta.png": {
+  "artist": "sailko",
+  "licence": "CC BY-SA 3.0"
  },
  "ketef_hinnom.jpg": {
   "artist": "Bachrach44",
@@ -148,8 +164,8 @@
   "licence": "CC BY-SA 2.0"
  },
  "merneptah.jpg": {
-  "artist": "Webscribe",
-  "licence": "CC BY-SA 3.0"
+  "artist": "Olaf Tausch",
+  "licence": "CC BY 3.0"
  },
  "merneptah_detail.jpg": {
   "artist": "king Merenptah's scribe",
@@ -175,7 +191,7 @@
   "artist": "Photonashwan",
   "licence": "CC BY-SA 4.0"
  },
- "oil_lamp.jpg": {
+ "oil_lamp.png": {
   "artist": "",
   "licence": "CC0"
  },
@@ -184,8 +200,8 @@
   "licence": "CC BY-SA 3.0"
  },
  "pilate_stone.jpg": {
-  "artist": "Marion Doss",
-  "licence": "CC BY-SA 2.0"
+  "artist": "Gary Todd from Xinzheng, China",
+  "licence": "CC0"
  },
  "pillar_figurine.jpg": {
   "artist": "Chamberi",
@@ -200,12 +216,12 @@
   "licence": "CC BY-SA 3.0"
  },
  "shishak.jpg": {
-  "artist": "Neithsabes",
-  "licence": "CC BY-SA 3.0"
+  "artist": "Olaf Tausch",
+  "licence": "CC BY 3.0"
  },
  "siloam_inscription.jpg": {
-  "artist": "Matson Collection",
-  "licence": "Public domain"
+  "artist": "ywpark2003 (Prof. Yong Woo Park)",
+  "licence": "CC0"
  },
  "siloam_pool.jpg": {
   "artist": "Rhododendrites",
@@ -224,8 +240,8 @@
   "licence": "Public domain"
  },
  "tel_arad.jpg": {
-  "artist": "Bukvoed",
-  "licence": "CC BY 4.0"
+  "artist": "Chamberi",
+  "licence": "CC BY-SA 3.0"
  },
  "tel_dan.jpg": {
   "artist": "Oren Rozen",

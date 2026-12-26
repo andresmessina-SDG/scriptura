@@ -19,6 +19,24 @@ Genbook and the Bible/devotional core still render into the shared text
 view and stay inline in the pane (STRUCTURAL_ANALYSIS.md Step 2, 8c).
 """
 
+import content
+
+
+def reading_module(pane) -> str:
+    """The Bible a page of its own reads its verses in: the one beside the
+    page, else the one its pane showed before, else the first Bible there
+    is."""
+    root = pane.get_root() if pane is not None else None
+    for other in (getattr(root, 'pane1', None), getattr(root, 'pane2', None)):
+        if (other is not None and other is not pane and other.get_visible()
+                and content.is_text_bible(other.module)):
+            return str(other.module)
+    came = getattr(pane, '_came_from', None)
+    if came and content.is_text_bible(came):
+        return str(came)
+    first = getattr(root, '_first_bible_module', None)
+    return (first() if first is not None else None) or 'KJV'
+
 
 class PaneContent:
     """One pane content mode that renders into its own content-stack child."""

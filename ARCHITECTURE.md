@@ -96,6 +96,8 @@ scriptura/
 +-- catena_reader.py      # CatenaReader — verse-synced commentary card view (pane subsystem)
 +-- imagery_reader.py     # ImageryReader — Art/Where tabs, traditions expander, zoom viewer
 +-- archaeology_reader.py # ArchaeologyReader — Scripture in Stone bundled gallery
++-- archaeology_layout.py # Its layouts: photo beside or above words, verses, chapter cards, timeline lanes
++-- archaeology_charts.py # Its map and timeline windows, each with a list beside it
 +-- styles.py             # Loads data/style.css once at startup; per-pane dynamic CSS stays in pane.py
 +-- lexicon_panel.py      # LexiconPanel — definition view + word study (own class)
 +-- annotation_dialogs.py # Verse study menu (right-click, Shift+F10, pane ⋮), note editor, chapter note, compare translations
@@ -730,8 +732,8 @@ narrative **art**, **maps**, and **photos of the places** named in the verse.
   (house engraving first, the rest behind a "See this scene in other
   traditions" expander) and **Where** (modern map first, then antique
   maps, then place cards with credit + a low-confidence cue). Cards
-  click-through to a zoom/pan dialog (`_ZoomViewer`: pinch, drag,
-  header-bar zoom buttons). Map cards carry an outline passage chip that
+  click-through to a zoom/pan dialog (`ZoomViewer`: pinch, wheel,
+  drag, header-bar zoom buttons). Map cards carry an outline passage chip that
   drives the partnered Bible pane to the start of the covered range.
 - **Catena cross-link:** the catena pane shows outline chips for the
   places named in the verse under commentary (`imagery_bridge.places_for`,
@@ -743,10 +745,20 @@ narrative **art**, **maps**, and **photos of the places** named in the verse.
 
 A bundled (not downloaded) standalone gallery of biblical-world artifacts
 (`archaeology_bridge.py` + `archaeology_reader.py`; `_is_archaeology` pane
-mode). Not verse-synced — it renders once; its verse chips drive the
+mode). Not verse-synced — it renders once; its verse references drive the
 partnered Bible pane, and Bible verses that an artifact attests carry a
 small inline amphora marker that opens the gallery scrolled to that
-artifact (`window._on_open_artifact`).
+artifact (`window._on_open_artifact`), or lists them if there are several.
+
+- It opens at the object of the chapter beside it, else where the reader
+  left it (the `stone_place` setting).
+- Verses print from the reader's own Bible (`pane_content.reading_module`),
+  and from the King James where that Bible has none.
+- Plates are built as they near the view, so a jump is held in place until
+  the plates around it have their true height.
+- The words live in `data/archaeology/scripture_in_stone.toml`. After an
+  edit run `tools/stone/build_stone.py` (licences, quotations, verses) and
+  `tools/gen_archaeology_strings.py`. `tools/stone/build_map.py` draws the map.
 
 ## open_data.py — key internals
 

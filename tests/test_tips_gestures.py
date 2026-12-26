@@ -96,7 +96,13 @@ EXPECTED_GESTURE_SITES = {
     # The eighth takes Tab inside a table, to move from cell to cell. A key,
     # not a gesture: the Keyboard Shortcuts window lists it under Writing.
     'annotation_editors.py': 8,
-    'archaeology_reader.py': 6,
+    # Scripture in Stone's map: a click on a pin lights its place in the list
+    # beside it, and the pin's name shows under the pointer. The list does the
+    # same with buttons, so nothing is hidden in the map. The timeline's key
+    # controller lets Left and Right go from object to object, as Tab does.
+    'archaeology_charts.py': 3,
+    # Three left when the map and the timeline did.
+    'archaeology_reader.py': 4,
     # The wheel over the chips, and a chip's menu by right-click or a long
     # press: one menu, two ways in.
     'crossref_panel.py': 3,
@@ -130,7 +136,9 @@ EXPECTED_GESTURE_SITES = {
     # (50/50 for the main split). Standard desktop split convention; Ctrl+\
     # is already listed in Keyboard Shortcuts.
     'gtk_utils.py': 1,
-    'imagery_reader.py': 4,
+    # The last two let a mouse's wheel zoom a photograph of Scripture in Stone
+    # where the pointer is; the header's buttons zoom as well.
+    'imagery_reader.py': 6,
     'interlinear_view.py': 1,
     'lexicon_panel.py': 1,
     # The find bar's field takes Shift+Enter for the previous match. A key,

@@ -1,8 +1,7 @@
 """Guards for the Scripture in Stone gallery.
 
 The gallery is curated in TOML, which xgettext cannot read, so every word of
-it — 342 strings, four fifths of them the captions that carry the argument —
-reached the reader in English whatever language the app was running in. A
+it reached the reader in English whatever language the app was running in. A
 Russian reader opened «Писание в камне» on a page headed "Scripture in
 Stone". `tools/gen_archaeology_strings.py` mirrors the strings where the
 extractor can see them; these check the two halves stay agreed, and that the
@@ -12,6 +11,7 @@ three fields deliberately left in the original stay that way.
 import importlib.util
 import os
 import tomllib
+from types import SimpleNamespace
 
 import pytest
 
@@ -55,18 +55,22 @@ def test_the_mirror_matches_the_toml():
 
 def test_every_curated_field_is_translated(loud):
     """Titles, fact lines and notes, dates, places, holdings, provenance,
-    the chapter introductions and the glossary — the whole page a reader
-    looks at, but for the quotations, which stand in the sources' English."""
+    the chapter introductions and the glossary. A quotation stands in the
+    source's English, with our translation beside it."""
     doc = loud
     assert doc['title'].isupper() and doc['subtitle'].isupper()
-    assert doc['body'].isupper()
+    assert doc['lead'].isupper() and doc['method'].isupper()
     chapter = doc['chapters'][0]
     assert chapter['title'].isupper() and chapter['intro'].isupper()
+    assert chapter['dates'].isupper()
     entry = chapter['entries'][0]
-    for field in ('title', 'place', 'date', 'holding', 'provenance', 'fact'):
+    for field in ('title', 'short', 'place', 'site', 'date', 'holding',
+                  'provenance', 'fact'):
         assert entry[field].isupper(), field
     assert all(n.isupper() for n in entry['notes'])
-    assert entry['quotes'] and not any(q['text'].isupper() for q in entry['quotes'])
+    assert entry['quotes']
+    for q in entry['quotes']:
+        assert not q['text'].isupper() and q['ours'].isupper()
     term = doc['terms'][0]
     assert term['term'].isupper() and term['definition'].isupper()
     assert doc['reading'][0]['note'].isupper()
@@ -78,28 +82,28 @@ def test_the_attribution_and_the_bibliography_are_left_as_printed(loud):
     the Bible" is what a reader would type into a library catalogue —
     translating it would hide the book."""
     entry = loud['chapters'][0]['entries'][0]
-    assert entry['credit'].endswith('Osama S. M. Amin \u00b7 CC BY-SA 4.0')
+    assert entry['credit'].endswith('Andrew West · CC0')
     assert not loud['reading'][0]['title'].isupper()
 
 
-def test_only_the_word_that_introduces_a_credit_is_translated(loud):
-    """`photo` is ours, not the photographer's, and it was the last English
-    word on 47 of the 56 translated cards. The name and licence beside it are
-    what the attribution actually is, and stay exactly as printed."""
+def test_only_our_words_in_a_credit_are_translated(loud):
+    """`photo`, `cropped`, `cut out` and `public domain` are ours, not the
+    photographer's. The name and licence beside them are what the attribution
+    actually is, and stay exactly as printed."""
     with open(ab._DOC_FILE, 'rb') as fh:
         raw = tomllib.load(fh)
     shown = {e['title']: e['credit'] for c in loud['chapters']
              for e in c['entries']}
-    prefixed = 0
+    ours = 0
     for entry in raw['entry']:
         printed = entry['credit']
-        rendered = shown[entry['title'].upper()]
-        if printed.startswith('photo '):
-            prefixed += 1
-            assert rendered == 'PHOTO ' + printed[len('photo '):]
-        else:
-            assert rendered == printed
-    assert prefixed == 47
+        want = printed
+        for words in ('photo ', ', cropped ·', ', cut out ·',
+                      'public domain'):
+            want = want.replace(words, words.upper())
+        ours += want != printed
+        assert shown[entry['title'].upper()] == want
+    assert ours > 40
 
 
 def test_an_empty_field_stays_empty():
@@ -138,37 +142,13 @@ def test_the_document_is_rebuilt_when_the_language_changes(monkeypatch):
     assert ab.document()['title'] == first.lower()
 
 
-def test_a_map_label_stays_on_the_plate():
-    """The find-spot map anchors its orientation labels geographically, and
-    the words are not geographic: «Персидский залив» is half again the width
-    of "Persian Gulf" and hung off the right edge of the plate. Drawn onto a
-    surface and read back as pixels, because what is wrong here is ink
-    outside the map, not a number in the layout.
-    """
-    cairo = pytest.importorskip('cairo')
-    import archaeology_reader as ar
-
-    W, H = 220, 40
-    right = W - 6
-    for bounds in (None, (6, right)):
-        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
-        cr = cairo.Context(surface)
-        ar.ArchaeologyReader._stroked_text(
-            cr, W - 10, 24, 'Персидский залив', 13, align='center',
-            bounds=bounds)
-        surface.flush()
-        data = surface.get_data()
-        stride = surface.get_stride()
-        inked = [x for y in range(H) for x in range(W)
-                 if data[y * stride + x * 4 + 3]]
-        assert inked, 'nothing was drawn'
-        if bounds is None:
-            # The guard is worth having only if the unclamped call really does
-            # run off the edge.
-            assert max(inked) >= right
-        else:
-            assert max(inked) < right, 'a label ran past the edge of the map'
-            assert min(inked) >= 0
+def test_a_map_name_stays_on_the_map():
+    """«Персидский залив» is half again the width of "Persian Gulf", and hung
+    off the right edge."""
+    from archaeology_charts import MapArea
+    assert MapArea._inside(190, 80, 220) + 80 < 220
+    assert MapArea._inside(-30, 80, 220) > 0
+    assert MapArea._inside(60, 80, 220) == 60
 
 
 def test_the_timeline_reads_a_date_the_translation_cannot_move():
@@ -179,12 +159,11 @@ def test_the_timeline_reads_a_date_the_translation_cannot_move():
     parse reads the curated English, which is kept beside the display string
     the way a verse chip keeps its book key.
     """
-    import archaeology_reader as ar
+    from archaeology_charts import parse_year
 
     entries = [e for c in ab.document()['chapters'] for e in c['entries']]
     assert entries
-    placed = [e for e in entries if ar.ArchaeologyReader._parse_year(
-        e['date_key']) is not None]
+    placed = [e for e in entries if parse_year(e['date_key']) is not None]
     # Not every date can be placed — "Roman era" names no year — but most can,
     # and the axis is worthless if that number goes to nothing.
     assert len(placed) > len(entries) * 0.8, (
@@ -218,10 +197,9 @@ def test_the_three_bands_a_photograph_can_be_in():
 
 
 def test_render_decodes_no_photographs():
-    """56 plates are built up front — a Box does not virtualise — and each
-    `set_filename` decodes its file there and then: 383ms and 126MB to open a
-    pane showing two of them. Rendering must leave every one of them empty
-    and let the viewport ask for what it needs."""
+    """A `set_filename` decodes its file there and then: 383ms and 126MB to
+    open a pane showing two photographs of 56. Rendering must leave every one
+    of them empty and let the viewport ask for what it needs."""
     import gi
     gi.require_version('Adw', '1')
     from gi.repository import Adw, Gdk
@@ -232,30 +210,28 @@ def test_render_decodes_no_photographs():
     import archaeology_reader as ar
     reader = ar.ArchaeologyReader()
     reader.render()
-    assert len(reader._lazy) == 56
-    assert not [pic for _plate, pic, _path in reader._lazy
-                if pic.get_paintable() is not None]
+    plates = [st for _c, kind, st in reader._shells if kind == 'plate']
+    assert len(plates) == 60
+    assert all(st['pic'].get_paintable() is None for st in plates)
+    assert all(pic.get_paintable() is None for pic, _path in reader._cards)
     # The paths are still there to load from, and they exist on disk.
-    assert all(os.path.exists(path) for _plate, _pic, path in reader._lazy)
+    assert all(os.path.exists(st['path']) for st in plates)
+    assert len(reader._cards) == 11
+    assert all(os.path.exists(path) for _pic, path in reader._cards)
 
 
-def test_a_rewritten_plate_speaks_in_its_sources_words():
-    """A plate with a `fact` line: every verse says what kind of link it is
-    and carries its KJV text (tools/stone/build_stone.py writes them and
-    checks every quotation against its source); every quotation has its
-    citation; and what is in our words stays short."""
-    import archaeology_bridge as ab
-    rewritten = [e for c in ab.document()['chapters'] for e in c['entries']
-                 if e['fact']]
-    assert len(rewritten) >= 5
-    for e in rewritten:
-        assert not e['caption'], e['image']
-        assert len(e['fact']) <= 160
-        for r in e['refs']:
-            assert r['kind'] in ab.KIND_NAMES, (e['image'], r['label'])
-            assert r['text'], (e['image'], r['label'])
-        for q in e['quotes']:
-            assert q['text'] and q['cite'], e['image']
+def test_a_plate_speaks_in_its_sources_words():
+    """Every verse says what kind of link it is; every quotation has its
+    citation, given once after the last of those from one text; and what is
+    in our words stays short."""
+    for e in (e for c in ab.document()['chapters'] for e in c['entries']):
+        assert 0 < len(e['fact']) <= 160, e['image']
+        assert all(r['kind'] in ab.KIND_NAMES for r in e['refs']), e['image']
+        assert all(q['text'] for q in e['quotes']), e['image']
+        if e['quotes']:
+            assert e['quotes'][-1]['cite'], e['image']
+        cites = [q['cite'] for q in e['quotes'] if q['cite']]
+        assert len(cites) == len(set(cites)), e['image']
         assert all(len(n) <= 120 for n in e['notes'])
 
 
@@ -277,42 +253,33 @@ def test_a_link_to_the_apocrypha_brings_what_those_books_are():
     assert {r['book'] for r in flagged} == {'1 Maccabees', '2 Maccabees'}
 
 
-def test_the_bible_mark_names_the_artifact():
-    import archaeology_bridge as ab
-    assert ab.artifact_title('2 Kings', 3, 4) == 'The Mesha Stele'
-    assert ab.artifact_title('Genesis', 1, 1) == ''
+def test_the_bible_mark_has_every_object_of_its_verse():
+    assert [e['title'] for e in ab.artifacts('2 Kings', 3, 4)] == ['The Mesha Stele']
+    assert ab.artifacts('Genesis', 1, 1) == []
+    # A verse three gates and a mound bear on: the mark lists them.
+    images = [e['image'] for e in ab.artifacts('1 Kings', 9, 15)]
+    assert {'hazor.jpg', 'gezer_gate.jpg', 'megiddo.jpg'} <= set(images)
+    assert len(images) == len(set(images))
 
 
-def test_artifact_title_and_verses_follow_language_switch(monkeypatch):
+def test_the_marks_follow_the_language(monkeypatch):
     monkeypatch.setattr(ab, '_doc', None)
     monkeypatch.setattr(ab, '_doc_lang', None)
     monkeypatch.setattr(ab.i18n, 'current_language', lambda: 'en')
     monkeypatch.setattr(ab, '_', str.upper)
-    assert ab.artifact_title('2 Kings', 3, 4) == 'THE MESHA STELE'
+    assert ab.artifacts('2 Kings', 3, 4)[0]['title'] == 'THE MESHA STELE'
     assert 4 in ab.verses_with_artifacts('2 Kings', 3)
     monkeypatch.setattr(ab.i18n, 'current_language', lambda: 'ru')
     monkeypatch.setattr(ab, '_', str.lower)
-    assert ab.artifact_title('2 Kings', 3, 4) == 'the mesha stele'
+    assert ab.artifacts('2 Kings', 3, 4)[0]['title'] == 'the mesha stele'
 
 
-def test_shared_verse_anchor_matches_artifact_title():
-    """When multiple plates attest the same verse (e.g. 1 Kings 9:15), the
-    Bible pane tooltip and the plate jump target must agree on the first one."""
-    import gi
-    gi.require_version('Adw', '1')
-    from gi.repository import Adw, Gdk
-    if Gdk.Display.get_default() is None:
-        pytest.skip('needs a display')
-    Adw.init()
-    import archaeology_reader as ar
-    reader = ar.ArchaeologyReader()
-    reader.render()
-    # 1 Kings 9:15 is attested by Tel Hazor, Gezer, and Megiddo.
-    first_entry = ab._index()[('1 Kings', 9, 15)]
-    assert reader._verse_anchors[('1 Kings', 9, 15)] is reader._entry_anchors[first_entry['image']]
-    # 2 Kings 18:13 is attested by Lachish Reliefs and Taylor Prism.
-    first_18 = ab._index()[('2 Kings', 18, 13)]
-    assert reader._verse_anchors[('2 Kings', 18, 13)] is reader._entry_anchors[first_18['image']]
+def test_the_object_for_a_chapter():
+    """Where the page opens beside a Bible: the verse's own object, else the
+    first the chapter has, else none."""
+    assert ab.artifact_for('2 Kings', 18, 13) == ab.artifacts('2 Kings', 18, 13)[0]['image']
+    assert ab.artifact_for('2 Kings', 3) == 'mesha.jpg'
+    assert ab.artifact_for('Obadiah', 1) == ''
 
 
 def test_navigation_clears_hiding_search_and_teardown_cancels_sources():
@@ -347,8 +314,7 @@ def test_navigation_clears_hiding_search_and_teardown_cancels_sources():
     assert reader._text_menu.get_parent() is None
 
 
-def test_map_and_timeline_cache_base_and_release_on_close():
-    cairo = pytest.importorskip('cairo')
+def _reader():
     import gi
     gi.require_version('Adw', '1')
     from gi.repository import Adw, Gdk
@@ -356,37 +322,152 @@ def test_map_and_timeline_cache_base_and_release_on_close():
         pytest.skip('needs a display')
     Adw.init()
     import archaeology_reader as ar
-    reader = ar.ArchaeologyReader()
-    pts = [e for c in ab.document()['chapters'] for e in c['entries']
-           if e.get('lat') is not None and e.get('lon') is not None]
-    reader._map_points = reader._jitter(pts)
-    reader._map_here = pts[0]
-    reader._map_src = reader._load_map_surface(ab.map_path())
-    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 800, 500)
-    cr = cairo.Context(surf)
-    reader._draw_map(None, cr, 800, 500, None)
-    base1 = reader._map_base_surf
-    assert base1 is not None and reader._map_here_pos is not None
-    reader._draw_map(None, cr, 800, 500, None)
-    assert reader._map_base_surf is base1
-    reader._on_map_closed(None)
-    assert reader._map_src is None and reader._map_base_surf is None
-    assert reader._map_screen == []
+    return ar.ArchaeologyReader()
 
-    items = sorted(
-        [(reader._parse_year(e['date_key']), e)
-         for c in ab.document()['chapters'] for e in c['entries']
-         if reader._parse_year(e['date_key']) is not None
-         and -1450 <= reader._parse_year(e['date_key']) <= 150],
-        key=lambda t: t[0])
-    reader._tl_points = items
-    reader._draw_timeline(None, cr, 800, 500, None)
-    tl_base = reader._tl_base_surf
-    assert tl_base is not None and len(reader._tl_screen) == len(items)
-    reader._draw_timeline(None, cr, 800, 500, None)
-    assert reader._tl_base_surf is tl_base
-    reader._on_tl_closed(None)
-    assert reader._tl_base_surf is None and reader._tl_points == []
+
+def _walk(widget):
+    yield widget
+    child = widget.get_first_child()
+    while child is not None:
+        yield from _walk(child)
+        child = child.get_next_sibling()
+
+
+def _texts(widget):
+    from gi.repository import Gtk
+    return [w.get_text() for w in _walk(widget) if isinstance(w, Gtk.Label)]
+
+
+def _all_entries():
+    return [e for c in ab.document()['chapters'] for e in c['entries']]
+
+
+def test_every_object_is_named_beside_the_map():
+    """The pins alone could not be reached by the keyboard, and nine objects
+    with no one find-place were not on the map at all."""
+    _reader()
+    from archaeology_charts import PlacesMap, places
+    entries, opened = _all_entries(), []
+    here = next(e for e in entries if e['image'] == 'mesha.jpg')
+    chart = PlacesMap(entries, here, opened.append)
+    said = _texts(chart.dialog.get_child())
+    from page_markup import curl_quotes
+    assert not [e['title'] for e in entries if curl_quotes(e['title']) not in said]
+    on_map = [e for site in places(entries)[0] for e in site.entries]
+    assert len(on_map) == 51
+
+
+def test_every_object_is_on_the_timeline_or_listed_under_it():
+    _reader()
+    from archaeology_charts import Timeline
+    from page_markup import curl_quotes
+    entries = _all_entries()
+    line = Timeline(ab.document()['chapters'], entries[0], lambda _image: None)
+    said = ' '.join(_texts(line.dialog.get_child()))
+    missing = [e['short'] for e in entries if curl_quotes(e['short']) not in said
+               and curl_quotes(e['title']) not in said]
+    assert not missing
+
+
+def test_a_search_with_no_result_says_so_and_clears():
+    reader = _reader()
+    reader.render()
+    assert not reader._none.get_visible()
+    reader._search.set_text('zzz')
+    reader._on_search(reader._search)
+    assert reader._none.get_visible()
+    from gi.repository import Gtk
+    clear = next(w for w in _walk(reader._none) if isinstance(w, Gtk.Button))
+    clear.emit('clicked')
+    reader._on_search(reader._search)
+    assert reader._search.get_text() == '' and not reader._none.get_visible()
+    reader._on_unrealize()
+
+
+def test_the_verses_are_the_reading_bibles(monkeypatch):
+    """They were the KJV's whatever Bible was open. A verse the Bible beside
+    the page lacks comes from the KJV, and the plate says which is which."""
+    from gi.repository import Gtk
+    import archaeology_reader as ar
+    module = ['MyBible']
+    monkeypatch.setattr(ar, 'reading_module', lambda _pane: module[0])
+    monkeypatch.setattr(ar.family_read, 'verse_text', lambda mod, key: (
+        '' if 'Maccabees' in key[0] else f'{mod} {key[0]} {key[1]}:{key[2]}'))
+    monkeypatch.setattr(ar.module_labels, 'display_name', lambda mod: f'<{mod}>')
+    reader = _reader()
+    reader.render()
+
+    def plate(image):
+        widget = reader._entry_anchors[image]
+        reader._materialize_widget(widget, anchor=False)
+        return _texts(widget)
+
+    mesha = plate('mesha.jpg')
+    assert 'MyBible 2 Kings 3:4' in mesha and '<MyBible>' in mesha
+    assert '<KJV>' not in mesha
+    coin = plate('hyrcanus_coin.png')
+    assert '<KJV>' in coin and '<MyBible>' not in coin
+
+    module[0] = 'Other'
+    reader.render()
+    assert 'Other 2 Kings 3:4' in plate('mesha.jpg')
+
+    # A plate just flashed, or whose words were right-clicked, stays built
+    # when it is far off; it kept the old Bible's verses with it.
+    mesha = reader._entry_anchors['mesha.jpg']
+    reader._flash_widget = mesha
+    reader._menu_target = next(w for w in _walk(mesha) if isinstance(w, Gtk.Label))
+    module[0] = 'KJV'
+    reader.render()
+    assert 'KJV 2 Kings 3:4' in plate('mesha.jpg')
+    # And the King James is named under a verse of its Apocrypha.
+    assert '<KJV>' in plate('hyrcanus_coin.png')
+    reader._on_unrealize()
+
+
+def test_a_translated_quotation_keeps_the_english_and_owns_the_translation(monkeypatch):
+    import archaeology_reader as ar
+    reader = _reader()
+    monkeypatch.setattr(ar, '_', lambda s: s)
+    quote = {'text': 'I am Darius', 'ours': '«Yo soy Darío».', 'cite': 'Behistun'}
+    said = _texts(reader._quotations([quote]))
+    assert said == ['“I am Darius”', '«Yo soy Darío».',
+                    'Behistun. Our translation from the English.']
+    said = _texts(reader._quotations([{**quote, 'ours': ''}]))
+    assert said == ['“I am Darius”', 'Behistun']
+
+
+@pytest.mark.parametrize('ratio, width, beside', [
+    (0.5, 680, True), (1.0, 680, True), (1.5, 680, False), (0.5, 400, False)])
+def test_a_tall_photograph_stands_beside_its_words(ratio, width, beside):
+    from archaeology_layout import PhotoLayout
+    w, h, by = PhotoLayout(ratio, 1000).size(width)
+    assert by is beside and w <= width and abs(w / h - ratio) < 0.01
+
+
+def test_a_photograph_is_not_drawn_larger_than_it_is():
+    from archaeology_layout import PhotoLayout
+    assert PhotoLayout(3.0, 400).size(680)[0] == 400
+
+
+#: One spelling for each name, whichever string it stands in.
+OTHER_SPELLINGS = {
+    'es': ('Abdi-Hepa', 'Khorsabad', 'Nabonido', 'Cafarnaúm'),
+    'ru': ('Синаххериб', 'Гезер', 'Эфес', 'Гелиодор', 'Силуан'),
+}
+
+
+@pytest.mark.parametrize('lang', OTHER_SPELLINGS)
+def test_a_name_has_one_spelling_in_the_gallery(lang):
+    import ast
+    import re
+    with open(os.path.join(ROOT, 'po', f'{lang}.po'), encoding='utf-8') as f:
+        blocks = [b for b in f.read().split('\n\n') if 'archaeology_' in b]
+    said = [''.join(ast.literal_eval(line) for line in
+                    re.findall(r'"(?:[^"\\]|\\.)*"', b.partition('\nmsgstr')[2]))
+            for b in blocks]
+    assert len(said) > 500
+    assert not [s for s in said for name in OTHER_SPELLINGS[lang] if name in s]
 
 
 def test_plate_shell_virtualization_eviction_search_and_anchor():
@@ -492,3 +573,138 @@ def test_plate_shell_virtualization_eviction_search_and_anchor():
     assert reader._tex_cache_bytes == 0
     win.close()
 
+
+
+def test_every_jump_lands_on_its_plate():
+    """A plate is an estimated height until it is built, so building the ones
+    around a jump's target used to push it away: 51 of 56 plates landed wrong,
+    by half a page and more, and nothing here looked where a jump ends."""
+    import gi
+    gi.require_version('Adw', '1')
+    from gi.repository import Adw, Gdk, GLib, Gtk
+    if Gdk.Display.get_default() is None:
+        pytest.skip('needs a display')
+    Adw.init()
+    import archaeology_reader as ar
+
+    reader = ar.ArchaeologyReader()
+    reader.render()
+    root, ctx = reader.widget, GLib.MainContext.default()
+
+    def frame():
+        # Laid out by hand: the test display draws one frame a second.
+        root.measure(Gtk.Orientation.HORIZONTAL, -1)
+        root.measure(Gtk.Orientation.VERTICAL, 900)
+        root.allocate(900, 800, -1, None)
+        for _ in range(50):
+            if not ctx.iteration(False):
+                break
+
+    def landed(widget, gap):
+        frame()
+        while reader._hold is not None and reader._hold_step():
+            frame()
+        frame()
+        adj = reader._scroller.get_vadjustment()
+        ok, b = widget.compute_bounds(reader._page)
+        assert ok
+        want = min(b.get_y() - gap, adj.get_upper() - adj.get_page_size())
+        return abs(adj.get_value() - want) <= 1
+
+    frame()
+    wrong = []
+    images = list(reader._entry_anchors)
+    # Far apart, so each target's neighbours are estimates when it is asked for.
+    for n in range(len(images)):
+        image = images[n * 17 % len(images)]
+        reader.scroll_to_entry(image)
+        reader._do_scroll()                 # its 40 ms wait, taken as read
+        if not landed(reader._entry_anchors[image], 16):
+            wrong.append(image)
+    for cid in reversed(list(reader._chapter_anchors)):
+        reader._jump(cid)
+        gap = 0 if cid.startswith('_') else -ar._ERA_LEAD
+        if not landed(reader._chapter_anchors[cid], gap):
+            wrong.append(cid)
+    reader._on_unrealize()
+    assert not wrong
+
+
+def test_names_on_the_timeline_do_not_touch():
+    """Four gates of one century fall on one spot: each name that would touch
+    another goes a lane lower, and one with room stays in the first."""
+    _reader()
+    from gi.repository import Gtk
+    from archaeology_layout import LaneLayout
+    box, lanes = Gtk.Box(), LaneLayout([-950, -950, -950, 50])
+    for name in ('Gate of Gezer', 'Gate of Megiddo', 'Calendar', 'Coin'):
+        box.append(Gtk.Label(label=name))
+    placed = []
+    lanes.arrange(box, 960, lambda _w, *spot: placed.append(spot))
+    assert [round(y / placed[0][3]) for _x, y, _w, _h in placed] == [0, 1, 2, 0]
+    assert all(0 <= x and x + w <= 960 for x, _y, w, _h in placed)
+
+
+def test_the_page_reopens_where_the_reader_left_it(monkeypatch):
+    """It always opened at its front page, sixty objects from the last one."""
+    import archaeology_reader as ar
+    monkeypatch.setattr(ar.settings, 'get', lambda _key: 'shebna.jpg')
+    went = []
+    monkeypatch.setattr(ar.ArchaeologyReader, 'scroll_to_entry',
+                        lambda _self, image, flash=True: went.append((image, flash)))
+    reader = _reader()
+    reader.render()
+    assert went == [('shebna.jpg', False)]
+    reader._on_unrealize()
+
+
+def test_the_page_opens_at_the_object_of_the_chapter_beside_it(monkeypatch):
+    import archaeology_reader as ar
+    monkeypatch.setattr(ar.settings, 'get', lambda _key: 'shebna.jpg')
+    monkeypatch.setattr(ar, 'reading_module', lambda _pane: 'KJV')
+    went = []
+    monkeypatch.setattr(ar.ArchaeologyReader, 'scroll_to_entry',
+                        lambda _self, image, flash=True: went.append(image))
+    reader = _reader()
+    bible = SimpleNamespace(book='2 Kings', chapter=3, get_visible=lambda: True,
+                            _is_verse_navigable=lambda: True,
+                            current_verse=lambda: None)
+    pane = SimpleNamespace(attach_dict_to_label=lambda _label: None)
+    pane.get_root = lambda: SimpleNamespace(pane1=bible, pane2=pane)
+    reader._pane = pane
+    reader.render()
+    assert went == ['mesha.jpg']
+    # Turned to again beside a chapter with no object: it stays put.
+    bible.book, bible.chapter = 'Obadiah', 1
+    reader.start_here()
+    assert went == ['mesha.jpg']
+    bible.book, bible.chapter = '2 Kings', 18
+    reader.start_here()
+    assert went[-1] == ab.artifact_for('2 Kings', 18)
+    reader._on_unrealize()
+
+
+def test_a_page_not_laid_out_yet_keeps_the_place(monkeypatch):
+    """It took the page for its front, and forgot where the reader was."""
+    import archaeology_reader as ar
+    kept = {'stone_place': 'shebna.jpg'}
+    monkeypatch.setattr(ar.settings, 'get', kept.get)
+    monkeypatch.setattr(ar.settings, 'put', kept.__setitem__)
+    reader = _reader()
+    reader.render()
+    reader._run_pump_idle()
+    assert kept['stone_place'] == 'shebna.jpg'
+    reader._on_unrealize()
+
+
+def test_the_place_a_jump_reaches_is_kept(monkeypatch):
+    """Only a scroll after it was."""
+    reader = _reader()
+    reader.render()
+    pumped = []
+    monkeypatch.setattr(reader, '_schedule_pump', lambda: pumped.append(True))
+    reader._hold = (reader._entry_anchors['mesha.jpg'], 16)
+    reader._hold_frames = reader._HOLD_MAX
+    assert not reader._hold_step()
+    assert reader._hold is None and pumped
+    reader._on_unrealize()

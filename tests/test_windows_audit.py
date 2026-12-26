@@ -1,5 +1,5 @@
 """The windows and resource pages pass: quote marks, the reader's own tags,
-the timeline's stacks, and the verse a page opens on."""
+and the verse a page opens on."""
 
 from types import SimpleNamespace
 
@@ -10,7 +10,6 @@ import annotations
 import journal
 import sermons
 import sword_bridge
-from archaeology_reader import ArchaeologyReader
 from page_markup import curl_quotes
 from pane import BiblePane
 
@@ -36,11 +35,6 @@ def test_tags_are_the_readers_own_most_used_first(monkeypatch):
     monkeypatch.setattr(sermons, 'tag_counts', lambda: {'Advent': 1})
     assert annotation_dialogs._tags_most_used() == ['Faith', 'grace', 'Advent']
     assert annotation_dialogs._tags_most_used(limit=1) == ['Faith']
-
-
-def test_timeline_lanes_stack_only_dots_that_would_touch():
-    assert ArchaeologyReader._lanes([0, 5, 10, 40]) == [0, 1, 2, 0]
-    assert ArchaeologyReader._lanes([]) == []
 
 
 def _pane(**kw):

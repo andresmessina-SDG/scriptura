@@ -143,6 +143,8 @@ _defaults: dict[str, Any] = {
     'family_tree_arrangement': 'family',
     # The Book of Generations: the chart whose page was last shown.
     'genealogy_page': 'whole',
+    # Scripture in Stone: the image of the object being read; '' at the front.
+    'stone_place': '',
     # The Creeds: the creed last shown ('apostles', 'nicene', 'chalcedon',
     # 'athanasian'),
     # and its text: 'en' (the 1662 English) or 'orig' (the Greek or Latin).

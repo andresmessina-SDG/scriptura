@@ -1,6 +1,7 @@
 """Small GTK helpers shared across the UI."""
 import logging
 import weakref
+from collections.abc import Callable
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -277,6 +278,27 @@ def text_scale(widget: Gtk.Widget) -> float:
     planned at. 1.0 when no resolution is set."""
     dpi = PangoCairo.context_get_resolution(widget.get_pango_context())
     return dpi / 96.0 if dpi > 0 else 1.0
+
+
+def links_label(links: list[tuple[str, str]], follow: Callable[[str], object],
+                css: str, lead: str = '', tail: str = '') -> Gtk.Label:
+    """Names that go somewhere, set as a line of text: `links` is (where,
+    name), and pressing one calls `follow(where)`. The colour is the style
+    sheet's, on the `link` node of `css`, one class or more."""
+    label = Gtk.Label(xalign=0, wrap=True)
+    label.set_css_classes(css.split())
+    names = ' · '.join(
+        f'<a href="{GLib.markup_escape_text(where)}"><span underline="none">'
+        f'{GLib.markup_escape_text(name)}</span></a>' for where, name in links)
+    label.set_markup(GLib.markup_escape_text(lead) + names
+                     + GLib.markup_escape_text(tail))
+
+    def activate(_label: Gtk.Label, where: str) -> bool:
+        follow(where)
+        return True
+
+    label.connect('activate-link', activate)
+    return label
 
 
 def clear_children(widget: Gtk.Widget) -> None:

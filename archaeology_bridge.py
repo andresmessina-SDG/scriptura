@@ -37,7 +37,7 @@ class Ref(TypedDict):
     chapter: int
     verse: int
     label: str
-    #: A key of KIND_NAMES, or '' on an entry not yet rewritten.
+    #: A key of KIND_NAMES.
     kind: str
     #: The verse in the KJV (the KJVA for the Apocrypha).
     text: str
@@ -46,6 +46,10 @@ class Ref(TypedDict):
 
 class Quote(TypedDict):
     text: str
+    #: Our translation of it with its quotation marks, in a language that is
+    #: not English; else ''.
+    ours: str
+    #: Where it stands; '' when the next quotation is from the same text.
     cite: str
 
 
@@ -64,7 +68,13 @@ class Entry(TypedDict):
     image: str
     source: str
     title: str
+    #: The title in two or three words, for the timeline.
+    short: str
     place: str
+    #: The find-place's name on the map, and the same untranslated; '' for an
+    #: object found in many places, or none recorded.
+    site: str
+    site_key: str
     date: str
     #: The same date as curated, untranslated. `date` is prose a reader sees
     #: — «XIV век до н. э.» — and the timeline places an artifact by reading
@@ -73,11 +83,9 @@ class Entry(TypedDict):
     holding: str
     provenance: str
     credit: str
-    caption: str
     fact: str
     quotes: list[Quote]
     notes: list[str]
-    contested: bool
     lat: float | None
     lon: float | None
     refs: list[Ref]
@@ -88,6 +96,9 @@ class Entry(TypedDict):
 class Chapter(TypedDict):
     id: str
     title: str
+    dates: str
+    #: The photograph that stands for the chapter on the front page.
+    image: str
     intro: str
     entries: list[Entry]
 
@@ -105,7 +116,8 @@ class Reading(TypedDict):
 class Document(TypedDict):
     title: str
     subtitle: str
-    body: str
+    lead: str
+    method: str
     chapters: list[Chapter]
     terms: list[Term]
     reading: list[Reading]
@@ -138,10 +150,9 @@ def image_path(filename: str) -> str:
     return os.path.join(_DATA_DIR, 'images', filename)
 
 
-def map_path() -> str:
-    """The bundled biblical-world base map (NASA Blue Marble, equirectangular,
-    cropped to lon 11–50°E / lat 24–43°N — the bounds the reader projects with)."""
-    return os.path.join(_DATA_DIR, 'map', 'biblical_world.jpg')
+def map_path(dark: bool) -> str:
+    """The bundled map of the biblical world, drawn by tools/stone/build_map.py."""
+    return os.path.join(_DATA_DIR, 'map', 'night.png' if dark else 'day.png')
 
 
 def _t(text: str) -> str:
@@ -158,14 +169,22 @@ def _t(text: str) -> str:
 
 
 def _credit(text: str) -> str:
-    """A photo credit, with the one word of it that is ours translated.
+    """A photo credit, with the words of it that are ours translated.
 
-    The attribution itself stands exactly as the licence asks. `photo` is
-    not part of it — we put it there to introduce the photographer — and it
-    was the last English word left on 47 of the 56 translated cards.
+    The attribution itself stands exactly as the licence asks. Not part of it
+    are `photo`, which introduces the photographer, `public domain`, and what
+    we did to the picture, which the licences ask us to say.
     """
-    head, sep, rest = text.partition(' ')
-    return _('photo') + sep + rest if head == 'photo' else text
+    who, dot, licence = text.partition(' · ')
+    if who.startswith('photo '):
+        who = _('photo') + who.removeprefix('photo')
+    who = who.replace('(photo ', f"({_('photo')} ")
+    if licence == 'public domain':
+        licence = _('public domain')
+    for done in (N_('cropped'), N_('cut out')):
+        if who.endswith(f', {done}'):
+            who = who.removesuffix(done) + _(done)
+    return who + dot + licence
 
 
 #: The KJV's Apocrypha, which it prints between the Testaments.
@@ -174,7 +193,7 @@ APOCRYPHA = frozenset((
     'Sirach', 'Baruch', 'Prayer of Azariah', 'Susanna', 'Bel and the Dragon',
     'Prayer of Manasseh', '1 Maccabees', '2 Maccabees'))
 
-#: What each link of a rewritten entry is: the stone and the verse name the
+#: What each link is: the stone and the verse name the
 #: same person, the same place, the same event, carry the same words, or show
 #: the same custom. The plate says it beside the verse.
 KIND_NAMES = {
@@ -183,11 +202,13 @@ KIND_NAMES = {
     'event': N_('Same event'),
     'words': N_('Same words'),
     'custom': N_('Same custom'),
+    'account': N_('Similar account'),
 }
 
 
 def _verses() -> dict[str, str]:
-    """Each linked verse's KJV text, written by tools/stone/build_stone.py."""
+    """Each linked verse's KJV text, written by tools/stone/build_stone.py:
+    for a reader whose own Bible does not have the verse."""
     try:
         with open(os.path.join(_DATA_DIR, 'verses.json'), encoding='utf-8') as f:
             return cast(dict[str, str], json.load(f))
@@ -196,10 +217,18 @@ def _verses() -> dict[str, str]:
         return {}
 
 
-def _quote(q: dict) -> Quote:
-    # A quotation is the source's own words, in the English it was printed
-    # in, and its citation: content, never translated.
-    return {'text': q['text'], 'cite': q['cite']}
+def _quotes(raw: list[dict]) -> list[Quote]:
+    """The quotations, each in the English it was printed in, with our
+    translation beside it. Those from one text are cited once, at the last.
+    Latin stands as it was cut."""
+    out: list[Quote] = []
+    for i, q in enumerate(raw):
+        ours = '' if q.get('latin') else _(q['text'])
+        last = i + 1 == len(raw) or raw[i + 1]['cite'] != q['cite']
+        out.append({'text': q['text'],
+                    'ours': ours if ours != q['text'] else '',
+                    'cite': _(q['cite']) if last else ''})
+    return out
 
 
 def document() -> Document:
@@ -217,8 +246,8 @@ def document() -> Document:
     verses = _verses()
     # Preserve declared chapter order; bucket entries into their chapter.
     chapters: list[Chapter] = [
-        {'id': c['id'], 'title': _(c['title']), 'intro': _t(c.get('intro', '')),
-         'entries': []}
+        {'id': c['id'], 'title': _(c['title']), 'dates': _(c['dates']),
+         'image': c['image'], 'intro': _t(c.get('intro', '')), 'entries': []}
         for c in raw.get('chapter', [])
     ]
     by_id = {c['id']: c for c in chapters}
@@ -246,18 +275,17 @@ def document() -> Document:
         # these photographs carry ask us to reproduce it as given.
         chap['entries'].append({
             'image': e['image'], 'source': e.get('source', ''),
-            'title': _(e['title']), 'place': _t(e.get('place', '')),
+            'title': _(e['title']), 'short': _(e['short']),
+            'place': _t(e.get('place', '')),
+            'site': _t(e.get('site', '')), 'site_key': e.get('site', ''),
             'date': _t(e.get('date', '')), 'date_key': e.get('date', ''),
             'holding': _t(e.get('holding', '')),
             'provenance': _t(e.get('provenance', '')),
             'credit': _credit(e.get('credit', '')),
-            'caption': _t(e.get('caption', '')),
-            # A rewritten entry: one line of fact (ours, translated), the
-            # sources' own words, short notes, and whether it is contested.
-            'fact': _t(e.get('fact', '')),
-            'quotes': [_quote(q) for q in e.get('quote', [])],
+            # One line of fact, the sources' own words, and short notes.
+            'fact': _t(e['fact']),
+            'quotes': _quotes(e.get('quote', [])),
             'notes': [_t(n) for n in e.get('notes', [])],
-            'contested': bool(e.get('contested')),
             'lat': e.get('lat'), 'lon': e.get('lon'),
             'refs': refs, 'details': [], 'related': [],
         })
@@ -291,61 +319,56 @@ def document() -> Document:
     _doc = {
         'title': _(intro.get('title', DISPLAY_NAME)),
         'subtitle': _t(intro.get('subtitle', '')),
-        'body': _t(intro.get('body', '').strip()),
+        'lead': _t(intro.get('lead', '')),
+        'method': _t(intro.get('method', '')),
         'chapters': chapters,
         'terms': [{'term': _(t['term']), 'definition': _(t['definition'])}
                   for t in raw.get('term', [])],
         'reading': [{'title': r['title'], 'note': _t(r.get('note', ''))}
                     for r in raw.get('reading', [])],
-        'apocrypha': [_quote(q) for q in raw.get('apocrypha', [])],
+        'apocrypha': _quotes(raw.get('apocrypha', [])),
     }
     _doc_lang = lang
     return _doc
 
 
-_verse_index: dict[tuple[str, int, int], Entry] | None = None
-_chapter_index: dict[tuple[str, int], frozenset[int]] | None = None
+_verse_index: dict[tuple[str, int], dict[int, list[Entry]]] = {}
 _index_doc: Document | None = None
 
 
-def _ensure_index() -> tuple[dict[tuple[str, int, int], Entry],
-                             dict[tuple[str, int], frozenset[int]]]:
-    """Build (book, chapter, verse) → Entry and (book, chapter) → verses
-    tables tied to the current language's cached document."""
-    global _verse_index, _chapter_index, _index_doc
+def _index() -> dict[tuple[str, int], dict[int, list[Entry]]]:
+    """(book, chapter) → verse → the artifacts that bear on it, in gallery
+    order. Rebuilt with the document, whose titles are in one language."""
+    global _verse_index, _index_doc
     doc = document()
-    if _verse_index is not None and _chapter_index is not None and _index_doc is doc:
-        return _verse_index, _chapter_index
-    idx: dict[tuple[str, int, int], Entry] = {}
-    by_ch: dict[tuple[str, int], set[int]] = {}
-    for chap in doc['chapters']:
-        for entry in chap['entries']:
-            for r in entry['refs']:
-                key = (r['book'], r['chapter'], r['verse'])
-                idx.setdefault(key, entry)
-                by_ch.setdefault((r['book'], r['chapter']), set()).add(r['verse'])
-    _verse_index = idx
-    _chapter_index = {k: frozenset(v) for k, v in by_ch.items()}
-    _index_doc = doc
-    return _verse_index, _chapter_index
+    if _index_doc is not doc:
+        idx: dict[tuple[str, int], dict[int, list[Entry]]] = {}
+        for chap in doc['chapters']:
+            for entry in chap['entries']:
+                for r in entry['refs']:
+                    idx.setdefault((r['book'], r['chapter']), {}).setdefault(
+                        r['verse'], []).append(entry)
+        _verse_index, _index_doc = idx, doc
+    return _verse_index
 
 
-def _index() -> dict[tuple[str, int, int], Entry]:
-    """(book, chapter, verse) → the artifact entry that references it, for the
-    Bible pane's per-verse 'related artifact' markers. Cached."""
-    return _ensure_index()[0]
-
-
-def artifact_title(book: str, chapter: int, verse: int) -> str:
-    """The title of the artifact a verse's mark opens, in the reader's
-    language ('' when none)."""
-    entry = _ensure_index()[0].get((book, chapter, verse))
-    return entry['title'] if entry is not None else ''
+def artifacts(book: str, chapter: int, verse: int) -> list[Entry]:
+    """The artifacts a verse's mark opens."""
+    return _index().get((book, chapter), {}).get(verse, [])
 
 
 def verses_with_artifacts(book: str, chapter: int) -> set[int]:
     """The verse numbers in this chapter that a gallery artifact references."""
-    return set(_ensure_index()[1].get((book, chapter), ()))
+    return set(_index().get((book, chapter), ()))
+
+
+def artifact_for(book: str, chapter: int, verse: int | None = None) -> str:
+    """The image of the artifact to open beside this place in the Bible: the
+    verse's own, else the chapter's first; '' when it has none."""
+    verses = _index().get((book, chapter))
+    if not verses:
+        return ''
+    return verses[verse if verse in verses else min(verses)][0]['image']
 
 
 def info() -> dict[str, str]:
@@ -357,7 +380,8 @@ def info() -> dict[str, str]:
                          'monuments, and objects that touch the people, places, '
                          'and events named in Scripture, in historical sequence.'),
         'type': _('{n} artifacts').format(n=n),
-        'license': _('Public-domain objects; photographs CC BY-SA (per-item credit)'),
+        'license': _('Ancient objects; each photograph’s license is named '
+                     'under it'),
         'about': _('A curated, measured gallery: each artifact links to the '
                    'passage it attests. Forgeries and disputed objects are '
                    'excluded; genuine scholarly doubt is noted.'),

@@ -1465,10 +1465,6 @@ msgstr ""
 msgid "{n} artifacts"
 msgstr "{n} objetos"
 
-#: archaeology_bridge.py:274
-msgid "Public-domain objects; photographs CC BY-SA (per-item credit)"
-msgstr "Objetos en dominio público; fotografías CC BY-SA (crédito por pieza)"
-
 #: archaeology_bridge.py:275
 msgid ""
 "A curated, measured gallery: each artifact links to the passage it attests. "
@@ -1567,36 +1563,13 @@ msgstr "Fuentes y lecturas adicionales"
 msgid "Click to enlarge"
 msgstr "Pulse para ampliar"
 
-#: archaeology_reader.py:384
-#, python-brace-format
-msgid "Click to enlarge ({n} view)"
-msgid_plural "Click to enlarge ({n} views)"
-msgstr[0] "Pulse para ampliar ({n} vista)"
-msgstr[1] "Pulse para ampliar ({n} vistas)"
-
 #: archaeology_reader.py:408 archaeology_strings.py:327
 msgid "Provenance"
 msgstr "Procedencia"
 
-#: archaeology_reader.py:417
-#, python-brace-format
-msgid "{n} detail closeup · click the image to view"
-msgid_plural "{n} detail closeups · click the image to view"
-msgstr[0] "{n} primer plano · pulse la imagen para verlo"
-msgstr[1] "{n} primeros planos · pulse la imagen para verlos"
-
-#: archaeology_reader.py:429
-msgid "Attests"
-msgstr "Atestigua"
-
 #: archaeology_reader.py:439
 msgid "See also"
 msgstr "Véase también"
-
-#: archaeology_reader.py:461
-#, python-brace-format
-msgid "Go to {title}"
-msgstr "Ir a {title}"
 
 #: archaeology_reader.py:536 imagery_reader.py:755 imagery_reader.py:757
 #, python-brace-format
@@ -1606,11 +1579,6 @@ msgstr "Abrir {ref} en el panel de la Biblia"
 #: archaeology_reader.py:761 archaeology_reader.py:769
 msgid "Where they were found"
 msgstr "Dónde se hallaron"
-
-#: archaeology_reader.py:764
-#, python-brace-format
-msgid "Reading: {title}"
-msgstr "Lectura: {title}"
 
 #: archaeology_reader.py:1108
 msgid "When they date from"
@@ -1629,37 +1597,6 @@ msgstr "{year} d. C."
 #: archaeology_strings.py:15
 msgid "The Bible and the archaeological record"
 msgstr "La Biblia y el registro arqueológico"
-
-#: archaeology_strings.py:16
-msgid ""
-"Scripture was written in a real world of kings, empires, and cities, and "
-"that world left traces in the ground. This gallery gathers artifacts that "
-"touch the people, places, and events named in the Bible: a victory stele "
-"that mentions the house of David, an Assyrian monument that pictures a king "
-"of Israel, a Persian cylinder, a stone bearing Pilate's name.\n"
-"\n"
-"A note on method. The aim here is evidence, not argument. Each entry "
-"describes what the object is and what it attests, and stops there; an "
-"inscription can confirm that a king reigned or a governor held office "
-"without settling everything the Bible says about him. Objects of doubtful "
-"authenticity are left out, and where serious scholars disagree, the "
-"disagreement is named. Read in this spirit, these stones are not proofs but "
-"witnesses: fragments of the historical ground on which the text stands."
-msgstr ""
-"La Escritura se escribió en un mundo real de reyes, imperios y ciudades, y "
-"ese mundo dejó huellas en la tierra. Esta galería reúne objetos que tocan a "
-"las personas, los lugares y los sucesos que la Biblia nombra: una estela de "
-"victoria que menciona la casa de David, un monumento asirio que retrata a un "
-"rey de Israel, un cilindro persa, una piedra con el nombre de Pilato.\n"
-"\n"
-"Una nota sobre el método. Lo que se busca aquí es evidencia, no argumento. "
-"Cada entrada describe qué es el objeto y qué atestigua, y se detiene ahí; "
-"una inscripción puede confirmar que un rey reinó o que un gobernador ocupó "
-"el cargo sin zanjar todo lo que la Biblia dice de él. Se han dejado fuera "
-"los objetos de autenticidad dudosa, y donde los estudiosos serios discrepan, "
-"se nombra la discrepancia. Leídas con este ánimo, estas piedras no son "
-"pruebas sino testigos: fragmentos del suelo histórico sobre el que se "
-"levanta el texto."
 
 #: archaeology_strings.py:19
 msgid "Before the Kingdom"
@@ -1795,9 +1732,9 @@ msgstr ""
 "supuesto: sus casas y sus lámparas, sus lagares y sus pesas, sus dioses "
 "domésticos."
 
-#: archaeology_strings.py:41
+#: archaeology_strings.py:71
 msgid "The Amarna Letter of Abdi-Heba"
-msgstr "La carta de Amarna de Abdi-Hepa"
+msgstr "La carta de Amarna de Abdi-Heba"
 
 #: archaeology_strings.py:42
 msgid "Tell el-Amarna, Egypt"
@@ -1890,10 +1827,6 @@ msgstr "siglo X a. C. (discutido)"
 #: archaeology_strings.py:68
 msgid "in situ"
 msgstr "in situ"
-
-#: archaeology_strings.py:69
-msgid "Excavated in situ at Gezer"
-msgstr "Excavada in situ en Gezer"
 
 #: archaeology_strings.py:71
 msgid "The Gezer Calendar"
@@ -2019,21 +1952,13 @@ msgstr "Nínive (Mosul), Irak"
 msgid "8th–7th century BC"
 msgstr "siglos VIII-VII a. C."
 
-#: archaeology_strings.py:107
-msgid "in situ (destroyed 2016)"
-msgstr "in situ (destruida en 2016)"
-
-#: archaeology_strings.py:108
-msgid "Excavated in situ at Nineveh"
-msgstr "Excavada in situ en Nínive"
-
 #: archaeology_strings.py:110
 msgid "Sargon II in His Chariot"
 msgstr "Sargón II en su carro"
 
-#: archaeology_strings.py:111
+#: archaeology_strings.py:197
 msgid "Khorsabad (Dur-Sharrukin)"
-msgstr "Khorsabad (Dur-Sharrukin)"
+msgstr "Jorsabad (Dur-Sharrukin)"
 
 #: archaeology_strings.py:112
 msgid "c. 710 BC"
@@ -2043,9 +1968,9 @@ msgstr "h. 710 a. C."
 msgid "Iraq Museum, Baghdad"
 msgstr "Museo de Irak, Bagdad"
 
-#: archaeology_strings.py:114
+#: archaeology_strings.py:201
 msgid "Excavated at Khorsabad, 1840s"
-msgstr "Excavado en Khorsabad, década de 1840"
+msgstr "Excavado en Jorsabad, década de 1840"
 
 #: archaeology_strings.py:116
 msgid "The Lachish Reliefs"
@@ -2139,10 +2064,6 @@ msgstr ""
 #: archaeology_strings.py:145
 msgid "The Babylonian Chronicle"
 msgstr "La Crónica babilónica"
-
-#: archaeology_strings.py:147
-msgid "c. 550 BC"
-msgstr "h. 550 a. C."
 
 #: archaeology_strings.py:148
 msgid "Acquired from Babylonia (unprovenanced)"
@@ -2308,10 +2229,6 @@ msgstr "Excavado en una tumba de Jerusalén, 1990"
 msgid "The Pool of Bethesda"
 msgstr "El estanque de Betesda"
 
-#: archaeology_strings.py:201
-msgid "Excavated in situ, Jerusalem"
-msgstr "Excavado in situ, Jerusalén"
-
 #: archaeology_strings.py:203
 msgid "The Pool of Siloam"
 msgstr "El estanque de Siloé"
@@ -2319,10 +2236,6 @@ msgstr "El estanque de Siloé"
 #: archaeology_strings.py:204
 msgid "Jerusalem (City of David)"
 msgstr "Jerusalén (Ciudad de David)"
-
-#: archaeology_strings.py:205
-msgid "Excavated in situ, Jerusalem, 2004"
-msgstr "Excavado in situ, Jerusalén, 2004"
 
 #: archaeology_strings.py:207
 msgid "The Temple Warning Inscription"
@@ -2456,10 +2369,6 @@ msgstr "Lugar localizado por John Turtle Wood, 1869"
 msgid "The Erastus Inscription"
 msgstr "La inscripción de Erasto"
 
-#: archaeology_strings.py:249
-msgid "Excavated in situ at Corinth"
-msgstr "Excavada in situ en Corinto"
-
 #: archaeology_strings.py:251
 msgid "Ancient Jericho"
 msgstr "La Jericó antigua"
@@ -2534,21 +2443,17 @@ msgstr "siglo I a. C."
 msgid "Standing site, Jerusalem"
 msgstr "Lugar en pie, Jerusalén"
 
-#: archaeology_strings.py:274
+#: archaeology_strings.py:393
 msgid "The Synagogue at Capernaum"
-msgstr "La sinagoga de Cafarnaúm"
+msgstr "La sinagoga de Capernaúm"
 
-#: archaeology_strings.py:275
+#: archaeology_strings.py:395
 msgid "Capernaum, Galilee"
-msgstr "Cafarnaúm, Galilea"
+msgstr "Capernaúm, Galilea"
 
 #: archaeology_strings.py:276
 msgid "synagogue 4th–5th c. AD"
 msgstr "sinagoga siglos IV-V d. C."
-
-#: archaeology_strings.py:277
-msgid "Excavated in situ, Capernaum"
-msgstr "Excavada in situ, Cafarnaúm"
 
 #: archaeology_strings.py:279
 msgid "A Judean Pillar Figurine"
@@ -2570,14 +2475,6 @@ msgstr "Una lámpara de aceite israelita"
 msgid "Levant"
 msgstr "Levante"
 
-#: archaeology_strings.py:285
-msgid "c. 900 BC"
-msgstr "h. 900 a. C."
-
-#: archaeology_strings.py:286
-msgid "Metropolitan Museum (acc. 1934); findspot unrecorded"
-msgstr "Museo Metropolitano (adq. 1934); lugar del hallazgo no registrado"
-
 #: archaeology_strings.py:288
 msgid "The Four-Room House"
 msgstr "La casa de cuatro habitaciones"
@@ -2589,14 +2486,6 @@ msgstr "(reconstrucción moderna)"
 #: archaeology_strings.py:290
 msgid "Iron Age type"
 msgstr "Tipo de la Edad del Hierro"
-
-#: archaeology_strings.py:291
-msgid "Harvard Semitic Museum"
-msgstr "Museo Semítico de Harvard"
-
-#: archaeology_strings.py:292
-msgid "Modern full-scale reconstruction (Harvard Semitic Museum)"
-msgstr "Reconstrucción moderna a tamaño real (Museo Semítico de Harvard)"
 
 #: archaeology_strings.py:294
 msgid "A Rock-Cut Winepress"
@@ -2676,16 +2565,6 @@ msgid ""
 msgstr ""
 "Un primer plano de la línea 27, donde los jeroglíficos deletrean el nombre "
 "«Israel»."
-
-#: archaeology_strings.py:317
-msgid ""
-"The tribute panel up close: the figure prostrate before Shalmaneser is "
-"labelled 'Jehu, son of Omri,' the only contemporary image of a king of "
-"Israel."
-msgstr ""
-"El panel del tributo de cerca: la figura postrada ante Salmanasar lleva la "
-"etiqueta «Jehú, hijo de Omri», la única imagen contemporánea de un rey de "
-"Israel."
 
 #: archaeology_strings.py:318
 msgid ""
@@ -2941,6 +2820,1141 @@ msgid ""
 msgstr ""
 "Sus colecciones en línea: fichas de catálogo, con fotografías y "
 "bibliografía, de muchos de los objetos que se muestran aquí."
+
+#: archaeology_bridge.py:183
+msgid "public domain"
+msgstr "dominio público"
+
+#: archaeology_bridge.py:184
+msgid "cropped"
+msgstr "recortada"
+
+#: archaeology_bridge.py:184
+msgid "cut out"
+msgstr "sin fondo"
+
+#: archaeology_bridge.py:205
+msgid "Similar account"
+msgstr "Relato parecido"
+
+#: archaeology_bridge.py:383
+msgid "Ancient objects; each photograph’s license is named under it"
+msgstr "Objetos antiguos; la licencia de cada fotografía figura debajo de ella"
+
+#: archaeology_charts.py:44
+msgid "Jerusalem and Judea"
+msgstr "Jerusalén y Judea"
+
+#: archaeology_charts.py:360
+msgid "Found in many places, or not recorded"
+msgstr "Hallados en muchos lugares, o sin lugar registrado"
+
+#: archaeology_charts.py:404
+#, python-brace-format
+msgid "{n} object"
+msgid_plural "{n} objects"
+msgstr[0] "{n} objeto"
+msgstr[1] "{n} objetos"
+
+#: archaeology_charts.py:557
+msgid "Not on this line"
+msgstr "Fuera de esta línea"
+
+#: archaeology_reader.py:542
+msgid "No objects found"
+msgstr "No se encontró ningún objeto"
+
+#: archaeology_reader.py:543
+msgid "Try a name, a place or a verse."
+msgstr "Pruebe con un nombre, un lugar o un versículo."
+
+#: archaeology_reader.py:544
+msgid "Clear search"
+msgstr "Borrar la búsqueda"
+
+#: archaeology_reader.py:603
+#, python-brace-format
+msgid "Enlarge: {title}"
+msgstr "Ampliar: {title}"
+
+#: archaeology_reader.py:623
+msgid "See it closer"
+msgstr "Verlo más de cerca"
+
+#: archaeology_reader.py:738
+msgid "Our translation from the English."
+msgstr "Traducción nuestra del inglés."
+
+#: archaeology_reader.py:821
+msgid "Next view"
+msgstr "Vista siguiente"
+
+#: archaeology_reader.py:822
+msgid "Previous view"
+msgstr "Vista anterior"
+
+#: archaeology_strings.py:16
+msgid ""
+"Scripture was written in a real world of kings, empires, and cities. These "
+"are some of the traces it left in the ground."
+msgstr ""
+"La Escritura se escribió en un mundo real de reyes, imperios y ciudades. "
+"Estas son algunas de las huellas que dejó en la tierra."
+
+#: archaeology_strings.py:17
+msgid ""
+"A note on method. The aim here is evidence, not argument. Each entry "
+"describes what the object is and what it attests, and stops there; an "
+"inscription can confirm that a king reigned or a governor held office "
+"without settling everything the Bible says about him. Objects of doubtful "
+"authenticity are left out, and where serious scholars disagree, the "
+"disagreement is named. Read in this spirit, these stones are not proofs but "
+"witnesses: fragments of the historical ground on which the text stands."
+msgstr ""
+"Una nota sobre el método. Lo que se busca aquí es evidencia, no argumento. "
+"Cada entrada describe qué es el objeto y qué atestigua, y se detiene ahí; "
+"una inscripción puede confirmar que un rey reinó o que un gobernador ocupó "
+"el cargo sin zanjar todo lo que la Biblia dice de él. Se han dejado fuera "
+"los objetos de autenticidad dudosa, y donde los estudiosos serios discrepan, "
+"se nombra la discrepancia. Leídas con este ánimo, estas piedras no son "
+"pruebas sino testigos: fragmentos del suelo histórico sobre el que se "
+"levanta el texto."
+
+#: archaeology_strings.py:19
+msgid "Before 1000 BC"
+msgstr "Antes de 1000 a. C."
+
+#: archaeology_strings.py:22
+msgid "c. 1000–930 BC"
+msgstr "h. 1000-930 a. C."
+
+#: archaeology_strings.py:25
+msgid "c. 930–720 BC"
+msgstr "h. 930-720 a. C."
+
+#: archaeology_strings.py:28
+msgid "c. 720–605 BC"
+msgstr "h. 720-605 a. C."
+
+#: archaeology_strings.py:31
+msgid "c. 605–539 BC"
+msgstr "h. 605-539 a. C."
+
+#: archaeology_strings.py:34
+msgid "539–c. 430 BC"
+msgstr "539-h. 430 a. C."
+
+#: archaeology_strings.py:37
+msgid "4th–1st century BC"
+msgstr "siglos IV-I a. C."
+
+#: archaeology_strings.py:43
+msgid "c. AD 30–65"
+msgstr "h. 30-65 d. C."
+
+#: archaeology_strings.py:46
+msgid "AD 66–81"
+msgstr "66-81 d. C."
+
+#: archaeology_strings.py:49
+msgid "All periods"
+msgstr "Todas las épocas"
+
+#: archaeology_strings.py:51
+msgid "The Flood Tablet"
+msgstr "La tablilla del diluvio"
+
+#: archaeology_strings.py:52
+msgid "Flood Tablet"
+msgstr "Tablilla del diluvio"
+
+#: archaeology_strings.py:54
+msgid "7th century BC"
+msgstr "siglo VII a. C."
+
+#: archaeology_strings.py:56
+msgid "Excavated in the library of Ashurbanipal, Nineveh"
+msgstr "Excavada en la biblioteca de Asurbanipal, Nínive"
+
+#: archaeology_strings.py:57
+msgid ""
+"The eleventh tablet of the Epic of Gilgamesh, with the Babylonian story of a "
+"great flood."
+msgstr ""
+"La undécima tablilla de la Epopeya de Gilgamés, con el relato babilónico de "
+"un gran diluvio."
+
+#: archaeology_strings.py:58
+msgid ""
+"Here many gods send the flood, then cower at it. In Genesis one God judges, "
+"and keeps Noah."
+msgstr ""
+"Aquí muchos dioses envían el diluvio y luego tiemblan ante él. En Génesis un "
+"solo Dios juzga, y guarda a Noé."
+
+#: archaeology_strings.py:59
+msgid "Scholars differ on how the two accounts are related."
+msgstr "Los estudiosos discrepan sobre la relación entre los dos relatos."
+
+#: archaeology_strings.py:60
+msgid ""
+"I sent forth a dove and let her go. The dove flew away and came back, for "
+"there was no resting place and she returned."
+msgstr ""
+"«Envié una paloma y la dejé ir. La paloma voló y volvió, porque no había "
+"lugar donde posarse, y regresó»."
+
+#: archaeology_strings.py:61
+msgid ""
+"The Epic of Gilgamesh, tablet XI, tr. R. W. Rogers, Cuneiform Parallels to "
+"the Old Testament (1912)"
+msgstr ""
+"Epopeya de Gilgamés, tablilla XI, trad. inglesa de R. W. Rogers, Cuneiform "
+"Parallels to the Old Testament (1912)"
+
+#: archaeology_strings.py:62
+msgid ""
+"The gods smelt the savor, the gods smelt the sweet savor, the gods gathered "
+"like flies over the sacrificer."
+msgstr ""
+"«Los dioses olieron el aroma, los dioses olieron el dulce aroma, los dioses "
+"se juntaron como moscas sobre el que ofrecía el sacrificio»."
+
+#: archaeology_strings.py:64
+msgid "Jericho"
+msgstr "Jericó"
+
+#: archaeology_strings.py:72
+msgid "Letter of Abdi-Heba"
+msgstr "Carta de Abdi-Heba"
+
+#: archaeology_strings.py:74
+msgid "Tell el-Amarna"
+msgstr "Tell el-Amarna"
+
+#: archaeology_strings.py:79
+msgid "In his letters the city's name is Urusalim."
+msgstr "En sus cartas el nombre de la ciudad es Urusalim."
+
+#: archaeology_strings.py:80
+msgid ""
+"Neither my father nor my mother, but the strong arm of the king established "
+"me in the house of my father."
+msgstr ""
+"«Ni mi padre ni mi madre, sino el brazo fuerte del rey me estableció en la "
+"casa de mi padre»."
+
+#: archaeology_strings.py:81
+msgid ""
+"This letter (EA 288), tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Esta carta (EA 288), trad. inglesa de R. W. Rogers, Cuneiform Parallels to "
+"the Old Testament (1912)"
+
+#: archaeology_strings.py:83
+msgid "Hazor"
+msgstr "Hazor"
+
+#: archaeology_strings.py:88
+msgid "Merneptah Stele"
+msgstr "Estela de Merneptah"
+
+#: archaeology_strings.py:90
+msgid "Thebes"
+msgstr "Tebas"
+
+#: archaeology_strings.py:96
+msgid ""
+"Carried off is Askalon. Seized upon is Gezer, Yenoam is made as a thing not "
+"existing. Israel is desolated, his seed is not; Palestine has become a widow "
+"for Egypt."
+msgstr ""
+"«Ascalón es llevada cautiva. Gezer es tomada, Yenoam es hecha como cosa que "
+"no existe. Israel está asolado, su simiente no existe; Palestina ha quedado "
+"viuda para Egipto»."
+
+#: archaeology_strings.py:97
+msgid ""
+"The Merneptah Stele, tr. J. H. Breasted, Ancient Records of Egypt III "
+"(1906), his transliterations left out"
+msgstr ""
+"Estela de Merneptah, trad. inglesa de J. H. Breasted, Ancient Records of "
+"Egypt III (1906), sin sus transliteraciones"
+
+#: archaeology_strings.py:99
+msgid "Eshbaal jar"
+msgstr "Tinaja de Es-baal"
+
+#: archaeology_strings.py:101
+msgid "Khirbet Qeiyafa"
+msgstr "Khirbet Qeiyafa"
+
+#: archaeology_strings.py:108
+msgid "Gate of Gezer"
+msgstr "Puerta de Gezer"
+
+#: archaeology_strings.py:112
+msgid "Excavated at Gezer"
+msgstr "Excavada en Gezer"
+
+#: archaeology_strings.py:116
+msgid "Gate of Megiddo"
+msgstr "Puerta de Meguido"
+
+#: archaeology_strings.py:118
+msgid "Megiddo"
+msgstr "Meguido"
+
+#: archaeology_strings.py:124
+msgid "Gezer Calendar"
+msgstr "Calendario de Gezer"
+
+#: archaeology_strings.py:129
+msgid ""
+"Month of the fruit-harvest — Month of the sowing — Month of the after-grass "
+"— Month of the flax-harvest — Month of the barley-harvest — Month of the "
+"harvest of all [the rest] — Month of the pruning of vine-plants — Month of "
+"the fig-harvest —"
+msgstr ""
+"«Mes de la cosecha de frutos — Mes de la siembra — Mes de la hierba tardía — "
+"Mes de la siega del lino — Mes de la siega de la cebada — Mes de la siega de "
+"todo [lo demás] — Mes de la poda de las vides — Mes de la cosecha de higos —»"
+
+#: archaeology_strings.py:130
+msgid ""
+"The Gezer Calendar, tr. R. A. S. Macalister, The Excavation of Gezer (1912)"
+msgstr ""
+"Calendario de Gezer, trad. inglesa de R. A. S. Macalister, The Excavation of "
+"Gezer (1912)"
+
+#: archaeology_strings.py:132
+msgid "Shishak's list"
+msgstr "Lista de Sisac"
+
+#: archaeology_strings.py:138
+msgid ""
+"…the list then proceeds with towns of Israel in the Kishon valley and "
+"vicinity: … Taanach … Shunem … Bethshean … Rehob … Gibeon …"
+msgstr ""
+"«…la lista sigue luego con ciudades de Israel en el valle de Cisón y sus "
+"alrededores: … Taanac … Sunem … Bet-seán … Rehob … Gabaón …»"
+
+#: archaeology_strings.py:139
+msgid "J. H. Breasted, Ancient Records of Egypt IV (1906), on the list"
+msgstr "J. H. Breasted, Ancient Records of Egypt IV (1906), sobre la lista"
+
+#: archaeology_strings.py:141
+msgid "Kurkh Monolith"
+msgstr "Monolito de Kurkh"
+
+#: archaeology_strings.py:143
+msgid "Üçtepe"
+msgstr "Üçtepe"
+
+#: archaeology_strings.py:147
+msgid "…two thousand chariots, ten thousand men of Ahab, the Israelite…"
+msgstr "«…dos mil carros, diez mil hombres de Acab, el israelita…»"
+
+#: archaeology_strings.py:148
+msgid ""
+"The Kurkh Monolith, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Monolito de Kurkh, trad. inglesa de R. W. Rogers, Cuneiform Parallels to the "
+"Old Testament (1912)"
+
+#: archaeology_strings.py:150
+msgid "Mesha Stele"
+msgstr "Estela de Mesa"
+
+#: archaeology_strings.py:152
+msgid "Dibon"
+msgstr "Dibón"
+
+#: archaeology_strings.py:158
+msgid ""
+"ʿOmrî was king of Yisrāʾēl, and he afflicted Mōʾāḇ days many, for Kemôš was "
+"angry with his land. And his son succeeded him, and he too said I will "
+"afflict Mōʾāḇ."
+msgstr ""
+"«Omri era rey de Israel, y afligió a Moab muchos días, porque Quemos estaba "
+"airado con su tierra. Y le sucedió su hijo, y él también dijo: Afligiré a "
+"Moab»."
+
+#: archaeology_strings.py:159
+msgid ""
+"The Mesha Stele, lines 4–6, 10, 14 and 17–18, tr. H. F. B. Compston (1919)"
+msgstr ""
+"Estela de Mesa, líneas 4-6, 10, 14 y 17-18, trad. inglesa de H. F. B. "
+"Compston (1919)"
+
+#: archaeology_strings.py:160
+msgid "Now the men of Gaḏ had dwelt in the land of ʿǎṭarôṯ from of old…"
+msgstr ""
+"«Y los hombres de Gad habían habitado desde antiguo en la tierra de Atarot…»"
+
+#: archaeology_strings.py:161
+msgid ""
+"And Kemôš said unto me Go, seize Neḇôh against Yisrāʾēl… And I took from "
+"thence the [vessels] of Yahweh, and dragged them before Kemôš."
+msgstr ""
+"«Y Quemos me dijo: Ve, toma Nebo contra Israel… Y tomé de allí los [vasos] "
+"de Yahvé, y los arrastré delante de Quemos»."
+
+#: archaeology_strings.py:163
+msgid "Tel Dan Stele"
+msgstr "Estela de Tel Dan"
+
+#: archaeology_strings.py:165
+msgid "Tel Dan"
+msgstr "Tel Dan"
+
+#: archaeology_strings.py:173
+msgid "Nimrud ivory"
+msgstr "Marfil de Nimrud"
+
+#: archaeology_strings.py:175
+msgid "Nimrud"
+msgstr "Nimrud"
+
+#: archaeology_strings.py:181
+msgid "Black Obelisk"
+msgstr "Obelisco negro"
+
+#: archaeology_strings.py:186
+msgid ""
+"Tribute of Jehu, of the land of Omri: silver (and) gold, a bowl (?) of gold, "
+"a basin (?) of gold, cups (?) of gold, pails of gold, bars of lead…"
+msgstr ""
+"«Tributo de Jehú, de la tierra de Omri: plata (y) oro, un tazón (?) de oro, "
+"una jofaina (?) de oro, copas (?) de oro, cubos de oro, barras de plomo…»"
+
+#: archaeology_strings.py:187
+msgid ""
+"The Black Obelisk, the legend above the relief, tr. R. W. Rogers, Cuneiform "
+"Parallels to the Old Testament (1912)"
+msgstr ""
+"Obelisco negro, la leyenda sobre el relieve, trad. inglesa de R. W. Rogers, "
+"Cuneiform Parallels to the Old Testament (1912)"
+
+#: archaeology_strings.py:189
+msgid "Gate of Nineveh"
+msgstr "Puerta de Nínive"
+
+#: archaeology_strings.py:192
+msgid "Excavated by Layard, mid-19th century; rebuilt in the 20th"
+msgstr "Excavada por Layard a mediados del siglo XIX; reconstruida en el XX"
+
+#: archaeology_strings.py:193
+msgid ""
+"The Nergal Gate of Nineveh, rebuilt in modern times where the ancient gate "
+"had stood."
+msgstr ""
+"La puerta de Nergal de Nínive, reconstruida en tiempos modernos donde estuvo "
+"la puerta antigua."
+
+#: archaeology_strings.py:194
+msgid ""
+"The winged bulls that flanked it were broken in 2015. Reports differ on how "
+"much of the gate still stands."
+msgstr ""
+"Los toros alados que la flanqueaban fueron destrozados en 2015. Los informes "
+"difieren sobre cuánto queda en pie de la puerta."
+
+#: archaeology_strings.py:196
+msgid "Sargon II"
+msgstr "Sargón II"
+
+#: archaeology_strings.py:198
+msgid "Khorsabad"
+msgstr "Jorsabad"
+
+#: archaeology_strings.py:204
+msgid ""
+"Azuri, king of Ashdod, planned in his heart to bring no more tribute, and "
+"sent to the kings of his neighborhood to stir up enmity against Assyria… I "
+"marched against Ashdod."
+msgstr ""
+"«Azuri, rey de Asdod, tramó en su corazón no traer más tributo, y envió a "
+"los reyes de su vecindad para suscitar enemistad contra Asiria… Marché "
+"contra Asdod»."
+
+#: archaeology_strings.py:205
+msgid ""
+"Sargon's annals, on Ashdod, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Anales de Sargón, sobre Asdod, trad. inglesa de R. W. Rogers, Cuneiform "
+"Parallels to the Old Testament (1912)"
+
+#: archaeology_strings.py:207
+msgid "Lachish Reliefs"
+msgstr "Relieves de Laquis"
+
+#: archaeology_strings.py:213
+msgid "Taylor Prism"
+msgstr "Prisma de Taylor"
+
+#: archaeology_strings.py:219
+msgid ""
+"And of Hezekiah, the Judaean, who had not submitted to my yoke, forty-six "
+"strong cities, with walls, the smaller cities which were around them, "
+"without number … I besieged and captured them."
+msgstr ""
+"«Y de Ezequías, el judío, que no se había sometido a mi yugo, cuarenta y "
+"seis ciudades fuertes, con murallas, y las ciudades menores de sus "
+"alrededores, sin número … sitié y tomé»."
+
+#: archaeology_strings.py:220
+msgid ""
+"The Taylor Prism, col. III, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Prisma de Taylor, col. III, trad. inglesa de R. W. Rogers, Cuneiform "
+"Parallels to the Old Testament (1912)"
+
+#: archaeology_strings.py:221
+msgid ""
+"[Hezekiah] himself I shut up like a caged bird within Jerusalem, his royal "
+"city."
+msgstr ""
+"«Al propio [Ezequías] lo encerré como a pájaro enjaulado dentro de "
+"Jerusalén, su ciudad real»."
+
+#: archaeology_strings.py:222
+msgid ""
+"With thirty talents of gold [and] eight hundred talents of silver … he "
+"despatched after me to Nineveh, my capital city."
+msgstr ""
+"«Con treinta talentos de oro [y] ochocientos talentos de plata … los "
+"despachó tras de mí a Nínive, mi capital»."
+
+#: archaeology_strings.py:224
+msgid "Siloam Inscription"
+msgstr "Inscripción de Siloé"
+
+#: archaeology_strings.py:230
+msgid ""
+"…the miners … smote each so as to meet his fellow, pick against pick; and "
+"there flowed the water from the source to the pool…"
+msgstr ""
+"«…los mineros … golpearon cada uno para encontrar a su compañero, pico "
+"contra pico; y corrió el agua desde el manantial hasta el estanque…»"
+
+#: archaeology_strings.py:231
+msgid "The Siloam Inscription, lines 4–5, tr. S. R. Driver (1890)"
+msgstr "Inscripción de Siloé, líneas 4-5, trad. inglesa de S. R. Driver (1890)"
+
+#: archaeology_strings.py:233
+msgid "Seal of Hezekiah"
+msgstr "Sello de Ezequías"
+
+#: archaeology_strings.py:238
+msgid ""
+"The picture shows another impression of the seal, in a private collection; "
+"where that one was found is not known."
+msgstr ""
+"La imagen muestra otra impresión del sello, en una colección privada; se "
+"desconoce dónde se halló."
+
+#: archaeology_strings.py:239
+msgid "Belonging to Hezekiah [son of] Ahaz king of Judah"
+msgstr "«De Ezequías, [hijo de] Acaz, rey de Judá»"
+
+#: archaeology_strings.py:240
+msgid "The impression, in translation"
+msgstr "La impresión, traducida"
+
+#: archaeology_strings.py:242
+msgid "Royal Steward"
+msgstr "Mayordomo real"
+
+#: archaeology_strings.py:248
+msgid "Shrine at Arad"
+msgstr "Santuario de Arad"
+
+#: archaeology_strings.py:250
+msgid "Arad"
+msgstr "Arad"
+
+#: archaeology_strings.py:253
+msgid ""
+"The shrine in the desert fortress of Arad, its altar in front: one of the "
+"very few Israelite shrines yet excavated."
+msgstr ""
+"El santuario de la fortaleza de Arad, en el desierto, con su altar delante: "
+"uno de los muy pocos santuarios israelitas excavados hasta hoy."
+
+#: archaeology_strings.py:256
+msgid "Silver Scrolls"
+msgstr "Rollos de plata"
+
+#: archaeology_strings.py:263
+msgid "Babylonian Chronicle"
+msgstr "Crónica babilónica"
+
+#: archaeology_strings.py:265
+msgid "c. 550–400 BC"
+msgstr "h. 550-400 a. C."
+
+#: archaeology_strings.py:270
+msgid "Lachish Letters"
+msgstr "Cartas de Laquis"
+
+#: archaeology_strings.py:272
+msgid "Lachish"
+msgstr "Laquis"
+
+#: archaeology_strings.py:278
+msgid "Ishtar Gate"
+msgstr "Puerta de Ishtar"
+
+#: archaeology_strings.py:283
+msgid "The Rations of Jehoiachin"
+msgstr "Las raciones de Joaquín"
+
+#: archaeology_strings.py:284
+msgid "Jehoiachin's rations"
+msgstr "Raciones de Joaquín"
+
+#: archaeology_strings.py:285
+msgid "c. 595–570 BC"
+msgstr "h. 595-570 a. C."
+
+#: archaeology_strings.py:286
+msgid "Excavated at Babylon by Koldewey, near the Ishtar Gate, 1899–1917"
+msgstr ""
+"Excavada en Babilonia por Koldewey, cerca de la puerta de Ishtar, 1899-1917"
+
+#: archaeology_strings.py:287
+msgid ""
+"A list of oil given out each month in Babylon, with shares for “Ya'u-kinu, "
+"king of the land of Yahudu”, Jehoiachin of Judah, and five sons of the king."
+msgstr ""
+"Una lista del aceite repartido cada mes en Babilonia, con raciones para "
+"«Ya'u-kinu, rey de la tierra de Yahudu», Joaquín de Judá, y cinco hijos del "
+"rey."
+
+#: archaeology_strings.py:288
+msgid "Eight more men of Judah have a share in the same list."
+msgstr "Otros ocho hombres de Judá tienen ración en la misma lista."
+
+#: archaeology_strings.py:290
+msgid "Nabonidus Cylinder"
+msgstr "Cilindro de Nabónido"
+
+#: archaeology_strings.py:296
+msgid ""
+"And as for Belshazzar, the first-born son, the issue of my body, do thou "
+"implant in his heart the fear of thy great divinity."
+msgstr ""
+"«Y en cuanto a Belsasar, el hijo primogénito, salido de mi cuerpo, implanta "
+"en su corazón el temor de tu gran divinidad»."
+
+#: archaeology_strings.py:297
+msgid ""
+"The Nabonidus Cylinder, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Cilindro de Nabónido, trad. inglesa de R. W. Rogers, Cuneiform Parallels to "
+"the Old Testament (1912)"
+
+#: archaeology_strings.py:299
+msgid "Cyrus Cylinder"
+msgstr "Cilindro de Ciro"
+
+#: archaeology_strings.py:304
+msgid ""
+"…the gods, who dwelt in them, I brought them back to their places, and "
+"caused them to dwell in a habitation for all time. All their inhabitants I "
+"collected and restored them to their dwelling places."
+msgstr ""
+"«…a los dioses que moraban en ellas los devolví a sus lugares y los hice "
+"habitar en morada para siempre. A todos sus habitantes los reuní y los "
+"restituí a sus moradas»."
+
+#: archaeology_strings.py:305
+msgid ""
+"The Cyrus Cylinder, tr. R. W. Rogers, Cuneiform Parallels to the Old "
+"Testament (1912)"
+msgstr ""
+"Cilindro de Ciro, trad. inglesa de R. W. Rogers, Cuneiform Parallels to the "
+"Old Testament (1912)"
+
+#: archaeology_strings.py:307
+msgid "Behistun"
+msgstr "Behistún"
+
+#: archaeology_strings.py:312
+msgid ""
+"I am Darius, the great king, the king of kings, the king of Persia, the king "
+"of the provinces, the son of Hystaspes, the grandson of Arsames, the "
+"Achaemenian."
+msgstr ""
+"«Yo soy Darío, el gran rey, el rey de reyes, el rey de Persia, el rey de las "
+"provincias, hijo de Histaspes, nieto de Arsames, el aqueménida»."
+
+#: archaeology_strings.py:313
+msgid ""
+"The Behistun Inscription, col. I, tr. L. W. King and R. C. Thompson (1907)"
+msgstr ""
+"Inscripción de Behistún, col. I, trad. inglesa de L. W. King y R. C. "
+"Thompson (1907)"
+
+#: archaeology_strings.py:315
+msgid "Heliodorus Stele"
+msgstr "Estela de Heliodoro"
+
+#: archaeology_strings.py:317
+msgid "Maresha"
+msgstr "Maresa"
+
+#: archaeology_strings.py:323
+msgid "Coin of Hyrcanus"
+msgstr "Moneda de Hircano"
+
+#: archaeology_strings.py:329
+msgid "Yehohanan the High Priest and the Council of the Jews"
+msgstr "«Yehohanán, el sumo sacerdote, y el consejo de los judíos»"
+
+#: archaeology_strings.py:330
+msgid "The coin's legend, in Hebrew, in translation"
+msgstr "La leyenda de la moneda, en hebreo, traducida"
+
+#: archaeology_strings.py:332
+msgid "Isaiah Scroll"
+msgstr "Rollo de Isaías"
+
+#: archaeology_strings.py:334
+msgid "Qumran"
+msgstr "Qumrán"
+
+#: archaeology_strings.py:340
+msgid "Pilate Stone"
+msgstr "Piedra de Pilato"
+
+#: archaeology_strings.py:342
+msgid "Caesarea"
+msgstr "Cesarea"
+
+#: archaeology_strings.py:347
+msgid "The inscription, with the conjectured letters in brackets"
+msgstr "La inscripción, con las letras conjeturadas entre corchetes"
+
+#: archaeology_strings.py:349
+msgid "Caiaphas Ossuary"
+msgstr "Osario de Caifás"
+
+#: archaeology_strings.py:353
+msgid "Joseph, son of Caiaphas"
+msgstr "«José, hijo de Caifás»"
+
+#: archaeology_strings.py:354
+msgid "The ossuary, inscribed twice, in translation"
+msgstr "El osario, con el nombre inscrito dos veces, traducido"
+
+#: archaeology_strings.py:356
+msgid "Bethesda"
+msgstr "Betesda"
+
+#: archaeology_strings.py:357
+msgid "Excavated in Jerusalem"
+msgstr "Excavado en Jerusalén"
+
+#: archaeology_strings.py:360
+msgid ""
+"Further in the city are twin pools (piscinae gemellares), with five "
+"porticoes, which are called Bethsaida. There persons who have been sick for "
+"many years are cured…"
+msgstr ""
+"«Más adentro en la ciudad hay estanques gemelos (piscinae gemellares), con "
+"cinco pórticos, que se llaman Betsaida. Allí se curan personas que han "
+"estado enfermas muchos años…»"
+
+#: archaeology_strings.py:361
+msgid ""
+"The Bordeaux Pilgrim (333), tr. Aubrey Stewart, Palestine Pilgrims' Text "
+"Society (1887)"
+msgstr ""
+"Peregrino de Burdeos (333), trad. inglesa de Aubrey Stewart, Palestine "
+"Pilgrims' Text Society (1887)"
+
+#: archaeology_strings.py:363
+msgid "Pool of Siloam"
+msgstr "Estanque de Siloé"
+
+#: archaeology_strings.py:365
+msgid "Excavated in Jerusalem, 2004"
+msgstr "Excavado en Jerusalén, 2004"
+
+#: archaeology_strings.py:367
+msgid ""
+"…below in the valley, beside the wall, is a pool which is called Siloe and "
+"has four porticoes…"
+msgstr ""
+"«…abajo en el valle, junto al muro, hay un estanque que se llama Siloé y "
+"tiene cuatro pórticos…»"
+
+#: archaeology_strings.py:369
+msgid "Temple warning"
+msgstr "Advertencia del Templo"
+
+#: archaeology_strings.py:375
+msgid ""
+"Let no foreigner enter within the screen and enclosure surrounding the "
+"sanctuary. Whosoever is taken so doing will be the cause that death "
+"overtaketh him."
+msgstr ""
+"«Ningún extranjero entre dentro de la barrera y el recinto que rodean el "
+"santuario. El que sea sorprendido haciéndolo será causa de que le sobrevenga "
+"la muerte»."
+
+#: archaeology_strings.py:376
+msgid "The inscription, tr. A. Deissmann, Light from the Ancient East (1910)"
+msgstr ""
+"La inscripción, trad. inglesa de A. Deissmann, Light from the Ancient East "
+"(1910)"
+
+#: archaeology_strings.py:377
+msgid ""
+"…upon it stood pillars, at equal distances from one another, declaring the "
+"law of purity, some in Greek, and some in Roman letters, that \"no foreigner "
+"should go within that sanctuary\"…"
+msgstr ""
+"«…sobre ella había columnas, a igual distancia unas de otras, que declaraban "
+"la ley de la pureza, unas en letras griegas y otras en romanas: que “ningún "
+"extranjero entrara en aquel santuario”…»"
+
+#: archaeology_strings.py:378
+msgid "Josephus, The Jewish War 5.5.2, tr. William Whiston"
+msgstr ""
+"Josefo, La guerra de los judíos 5.5.2, trad. inglesa de William Whiston"
+
+#: archaeology_strings.py:380
+msgid "Tribute penny"
+msgstr "Moneda del tributo"
+
+#: archaeology_strings.py:387
+msgid "Temple stones"
+msgstr "Piedras del Templo"
+
+#: archaeology_strings.py:391
+msgid ""
+"Now the temple was built of stones that were white and strong, and each of "
+"their length was twenty-five cubits, their height was eight, and their "
+"breadth about twelve…"
+msgstr ""
+"«El templo se construyó con piedras blancas y fuertes, y cada una tenía "
+"veinticinco codos de largo, ocho de alto y unos doce de ancho…»"
+
+#: archaeology_strings.py:392
+msgid "Josephus, Antiquities of the Jews 15.11.3, tr. William Whiston"
+msgstr ""
+"Josefo, Antigüedades de los judíos 15.11.3, trad. inglesa de William Whiston"
+
+#: archaeology_strings.py:394
+msgid "Synagogue at Capernaum"
+msgstr "Sinagoga de Capernaúm"
+
+#: archaeology_strings.py:396
+msgid "Capernaum"
+msgstr "Capernaúm"
+
+#: archaeology_strings.py:398
+msgid "Excavated at Capernaum"
+msgstr "Excavada en Capernaúm"
+
+#: archaeology_strings.py:401
+msgid "The Galilee Boat"
+msgstr "La barca de Galilea"
+
+#: archaeology_strings.py:402
+msgid "Galilee Boat"
+msgstr "Barca de Galilea"
+
+#: archaeology_strings.py:403
+msgid "Ginosar, Sea of Galilee"
+msgstr "Ginosar, mar de Galilea"
+
+#: archaeology_strings.py:404
+msgid "Ginosar"
+msgstr "Ginosar"
+
+#: archaeology_strings.py:405
+msgid "Yigal Allon Museum, Ginosar"
+msgstr "Museo Yigal Allon, Ginosar"
+
+#: archaeology_strings.py:406
+msgid "Found in the lake bed near Ginosar in the drought of 1986"
+msgstr "Hallada en el lecho del lago, cerca de Ginosar, en la sequía de 1986"
+
+#: archaeology_strings.py:407
+msgid "A fishing boat some eight metres long, from about the time of Jesus."
+msgstr ""
+"Una barca de pesca de unos ocho metros de largo, de hacia la época de Jesús."
+
+#: archaeology_strings.py:408
+msgid ""
+"Nothing ties it to Jesus or his disciples. It shows the kind of boat they "
+"used."
+msgstr ""
+"Nada la vincula con Jesús ni con sus discípulos. Muestra la clase de barca "
+"que usaban."
+
+#: archaeology_strings.py:410
+msgid "Philippi"
+msgstr "Filipos"
+
+#: archaeology_strings.py:416
+msgid "Areopagus"
+msgstr "Areópago"
+
+#: archaeology_strings.py:421
+msgid ""
+"There is also the Hill of Ares, so named because Ares was the first to be "
+"tried here…"
+msgstr ""
+"«Está también la colina de Ares, llamada así porque Ares fue el primero en "
+"ser juzgado aquí…»"
+
+#: archaeology_strings.py:422
+msgid "Pausanias, Description of Greece 1.28.5, tr. W. H. S. Jones (1918)"
+msgstr ""
+"Pausanias, Descripción de Grecia 1.28.5, trad. inglesa de W. H. S. Jones "
+"(1918)"
+
+#: archaeology_strings.py:424
+msgid "Bema at Corinth"
+msgstr "Bema de Corinto"
+
+#: archaeology_strings.py:426
+msgid "Corinth"
+msgstr "Corinto"
+
+#: archaeology_strings.py:430
+msgid "The Gallio Inscription"
+msgstr "La inscripción de Galión"
+
+#: archaeology_strings.py:431
+msgid "Gallio"
+msgstr "Galión"
+
+#: archaeology_strings.py:432
+msgid "Delphi"
+msgstr "Delfos"
+
+#: archaeology_strings.py:433
+msgid "AD 52"
+msgstr "52 d. C."
+
+#: archaeology_strings.py:434
+msgid "Delphi Archaeological Museum"
+msgstr "Museo Arqueológico de Delfos"
+
+#: archaeology_strings.py:435
+msgid "Found at Delphi, by the temple of Apollo"
+msgstr "Hallada en Delfos, junto al templo de Apolo"
+
+#: archaeology_strings.py:436
+msgid ""
+"A letter of the emperor Claudius cut in stone at Delphi, naming Gallio, "
+"proconsul of Achaia."
+msgstr ""
+"Una carta del emperador Claudio grabada en piedra en Delfos, que nombra a "
+"Galión, procónsul de Acaya."
+
+#: archaeology_strings.py:437
+msgid ""
+"It puts Gallio in office about AD 51–52, and so dates Paul's stay in Corinth."
+msgstr ""
+"Sitúa a Galión en el cargo hacia 51-52 d. C., y así fecha la estancia de "
+"Pablo en Corinto."
+
+#: archaeology_strings.py:438
+msgid "The thin frame drawn on the photograph marks his name."
+msgstr "El marco fino dibujado sobre la fotografía señala su nombre."
+
+#: archaeology_strings.py:439
+msgid "[L. Jun]ius Gallio, my fri[end] an[d procon]sul"
+msgstr "«[L. Jun]io Galión, mi ami[go] y [procón]sul»"
+
+#: archaeology_strings.py:440
+msgid "The inscription, in translation, the lost letters in brackets"
+msgstr "La inscripción, traducida, con las letras perdidas entre corchetes"
+
+#: archaeology_strings.py:442
+msgid "Erastus"
+msgstr "Erasto"
+
+#: archaeology_strings.py:443
+msgid "Excavated at Corinth"
+msgstr "Excavada en Corinto"
+
+#: archaeology_strings.py:447
+msgid "Theatre of Ephesus"
+msgstr "Teatro de Éfeso"
+
+#: archaeology_strings.py:452
+msgid "Temple of Artemis"
+msgstr "Templo de Artemisa"
+
+#: archaeology_strings.py:456
+msgid ""
+"The most wonderful monument of Græcian magnificence, and one that merits our "
+"genuine admiration, is the Temple of Diana at Ephesus, which took one "
+"hundred and twenty years in building, a work in which all Asia joined."
+msgstr ""
+"«El monumento más maravilloso de la magnificencia griega, y que merece "
+"nuestra genuina admiración, es el templo de Diana en Éfeso, que tardó ciento "
+"veinte años en construirse, obra en la que participó toda Asia»."
+
+#: archaeology_strings.py:457
+msgid "Pliny, Natural History 36.21, tr. J. Bostock and H. T. Riley (1855)"
+msgstr ""
+"Plinio, Historia natural 36.21, trad. inglesa de J. Bostock y H. T. Riley "
+"(1855)"
+
+#: archaeology_strings.py:459
+msgid "Arch of Titus"
+msgstr "Arco de Tito"
+
+#: archaeology_strings.py:465
+msgid "The inscription on the arch's east side"
+msgstr "La inscripción del lado oriental del arco"
+
+#: archaeology_strings.py:466
+msgid ""
+"But for those that were taken in the temple of Jerusalem, they made the "
+"greatest figure of them all; that is, the golden table, of the weight of "
+"many talents; the candlestick also, that was made of gold…"
+msgstr ""
+"«Pero los tomados en el templo de Jerusalén eran los que más se destacaban "
+"de todos; a saber, la mesa de oro, de muchos talentos de peso; también el "
+"candelero, que era de oro…»"
+
+#: archaeology_strings.py:467
+msgid "Josephus, The Jewish War 7.5.5, tr. William Whiston"
+msgstr ""
+"Josefo, La guerra de los judíos 7.5.5, trad. inglesa de William Whiston"
+
+#: archaeology_strings.py:469
+msgid "Judaea Capta"
+msgstr "Judaea Capta"
+
+#: archaeology_strings.py:471
+msgid "Bibliothèque nationale de France, Paris"
+msgstr "Biblioteca Nacional de Francia, París"
+
+#: archaeology_strings.py:474
+msgid "The coin's legend"
+msgstr "La leyenda de la moneda"
+
+#: archaeology_strings.py:476
+msgid "Pillar figurine"
+msgstr "Figurilla de pilar"
+
+#: archaeology_strings.py:482
+msgid "Israelite lamp"
+msgstr "Lámpara israelita"
+
+#: archaeology_strings.py:484
+msgid "late 8th–7th century BC"
+msgstr "fines del siglo VIII-siglo VII a. C."
+
+#: archaeology_strings.py:485
+msgid "Findspot unrecorded; acquired in 1934"
+msgstr "Lugar del hallazgo no registrado; adquirida en 1934"
+
+#: archaeology_strings.py:486
+msgid ""
+"A wheel-made saucer lamp with one edge pinched for the wick, late 8th or 7th "
+"century BC."
+msgstr ""
+"Una lámpara de platillo hecha a torno, con un borde plegado para la mecha, "
+"de fines del siglo VIII o del VII a. C."
+
+#: archaeology_strings.py:488
+msgid "Four-room house"
+msgstr "Casa de cuatro habitaciones"
+
+#: archaeology_strings.py:491
+msgid "Harvard Museum of the Ancient Near East"
+msgstr "Museo del Antiguo Oriente Próximo de Harvard"
+
+#: archaeology_strings.py:492
+msgid "Modern full-scale reconstruction"
+msgstr "Reconstrucción moderna a tamaño real"
+
+#: archaeology_strings.py:495
+msgid "Winepress"
+msgstr "Lagar"
+
+#: archaeology_strings.py:497
+msgid "Judean hills"
+msgstr "Montes de Judea"
+
+#: archaeology_strings.py:502
+msgid "Scale weights"
+msgstr "Pesas de balanza"
+
+#: archaeology_strings.py:507
+msgid "Shiloh jar"
+msgstr "Tinaja de Silo"
+
+#: archaeology_strings.py:514
+msgid "LMLK seal"
+msgstr "Sello LMLK"
+
+#: archaeology_strings.py:517
+msgid "[belonging] to the king"
+msgstr "«[perteneciente] al rey»"
+
+#: archaeology_strings.py:518
+msgid "The four letters l-m-l-k, in translation"
+msgstr "Las cuatro letras l-m-l-k, traducidas"
+
+#: archaeology_strings.py:520
+msgid "Herodian lamp"
+msgstr "Lámpara herodiana"
+
+#: archaeology_strings.py:526
+msgid ""
+"The tribute panel up close: the man bowed to the ground before Shalmaneser "
+"is Jehu, or his envoy. If it is Jehu, no other picture of a king of Israel "
+"made in his lifetime is known."
+msgstr ""
+"El panel del tributo de cerca: el hombre postrado ante Salmanasar es Jehú, o "
+"su enviado. Si es Jehú, no se conoce otra imagen de un rey de Israel hecha "
+"en vida suya."
+
+#: archaeology_strings.py:567
+msgid ""
+"And the other bookes, (as Hierome sayth) the Churche doth reade for example "
+"of lyfe and instruction of manners: but yet doth it not applie them to "
+"establishe any doctrene."
+msgstr ""
+"«Y los otros libros (como dice Jerónimo) la Iglesia los lee para ejemplo de "
+"vida e instrucción de costumbres; mas no los aplica para establecer doctrina "
+"alguna»."
+
+#: archaeology_strings.py:568
+msgid "The Thirty-nine Articles (1571), Article 6"
+msgstr "Los Treinta y Nueve Artículos (1571), artículo 6"
+
+#: archaeology_strings.py:569
+msgid ""
+"And by the holy Scriptures we understand, the Canonical Books of the Old and "
+"New Testament … of which there hath never been any doubt of their Verity, "
+"and Authority, in the Protestant Churches of Christ to this Day."
+msgstr ""
+"«Y por las santas Escrituras entendemos los libros canónicos del Antiguo y "
+"del Nuevo Testamento … de cuya verdad y autoridad nunca ha habido duda "
+"alguna en las iglesias protestantes de Cristo hasta el día de hoy»."
+
+#: archaeology_strings.py:570
+msgid "An Orthodox Creed (General Baptists, 1679), Article 37"
+msgstr "Un Credo Ortodoxo (bautistas generales, 1679), artículo 37"
 
 #: audio_pill.py:130
 msgid "Back fifteen seconds"
@@ -8877,10 +9891,6 @@ msgstr ""
 msgid "No entry found for this date."
 msgstr "No se encontró ninguna entrada para esta fecha."
 
-#: pane.py:2570
-msgid "Related artifact"
-msgstr "Objeto relacionado"
-
 #: pane.py:2593
 msgid "This line is drawn — open The Book of Generations"
 msgstr "Esta línea está dibujada: abrir El libro de las generaciones"
@@ -13306,23 +14316,14 @@ msgstr "Mismo suceso"
 msgid "Same custom"
 msgstr "Misma costumbre"
 
-msgid "Contested"
-msgstr "Discutido"
-
 msgid "On the Apocrypha"
 msgstr "Sobre los apócrifos"
-
-msgid "In Scripture"
-msgstr "En la Escritura"
 
 msgid "Open it in Scripture in Stone"
 msgstr "Abrirlo en La Escritura en piedra"
 
 msgid "A letter from Abdi-Heba, ruler of Jerusalem, to the pharaoh of Egypt, some three centuries before David."
 msgstr "Una carta de Abdi-Heba, gobernante de Jerusalén, al faraón de Egipto, unos tres siglos antes de David."
-
-msgid "He writes the city's name Urusalim."
-msgstr "Escribe el nombre de la ciudad como Urusalim."
 
 msgid "Pharaoh Merneptah's victory hymn, about 1208 BC, naming Israel among the peoples of Canaan."
 msgstr "El himno de victoria del faraón Merneptah, hacia 1208 a. C., que nombra a Israel entre los pueblos de Canaán."
@@ -13363,9 +14364,6 @@ msgstr "El obelisco de Salmanasar III, hacia 825 a. C., que muestra a Jehú de I
 msgid "It calls him “of the land of Omri”: Jehu was no son of Omri, whose line he ended."
 msgstr "Lo llama «de la tierra de Omri»: Jehú no era hijo de Omri, cuya dinastía él terminó."
 
-msgid "A reconstructed gate of Nineveh with its winged bulls, as they stood before their destruction in 2016."
-msgstr "Una puerta reconstruida de Nínive con sus toros alados, tal como estaban antes de su destrucción en 2016."
-
 msgid "A palace relief of Sargon II of Assyria riding to war: the king Isaiah names once."
 msgstr "Un relieve de palacio de Sargón II de Asiria marchando a la guerra: el rey que Isaías nombra una vez."
 
@@ -13402,8 +14400,13 @@ msgstr "En una, el que escribe ya no puede ver las señales de Azeca."
 msgid "A dragon of Marduk in glazed brick from the Ishtar Gate of Nebuchadnezzar's Babylon."
 msgstr "Un dragón de Marduk en ladrillo vidriado de la Puerta de Ishtar de la Babilonia de Nabucodonosor."
 
-msgid "A clay cylinder of Nabonidus, last king of Babylon, closing with a prayer for his son Belshazzar."
-msgstr "Un cilindro de arcilla de Nabonido, último rey de Babilonia, que termina con una oración por su hijo Belsasar."
+#: archaeology_strings.py:294
+msgid ""
+"A clay cylinder of Nabonidus, last king of Babylon, closing with a prayer "
+"for his son Belshazzar."
+msgstr ""
+"Un cilindro de arcilla de Nabónido, último rey de Babilonia, que termina con "
+"una oración por su hijo Belsasar."
 
 msgid "Belshazzar ruled for his absent father, which may be why Daniel could be made only third ruler."
 msgstr "Belsasar gobernaba por su padre ausente, quizá por eso Daniel solo pudo ser el tercer señor del reino."
@@ -13507,9 +14510,6 @@ msgstr "La puerta de cámaras de Meguido, la fortaleza que guardaba el paso al v
 msgid "Whether the gate is Solomon's is debated. The hill, Har Megiddo, gives Armageddon its name."
 msgstr "Se discute si la puerta es de Salomón. El monte, Har Meguido, da su nombre al Armagedón."
 
-msgid "The desert fortress of Arad, with one of the very few Israelite shrines yet excavated."
-msgstr "La fortaleza desértica de Arad, con uno de los poquísimos santuarios israelitas excavados hasta hoy."
-
 msgid "Its altar seems to have gone out of use in a reform like Hezekiah's."
 msgstr "Su altar parece haber dejado de usarse en una reforma como la de Ezequías."
 
@@ -13527,9 +14527,6 @@ msgstr "Una figurilla de barro de una mujer, de un tipo hallado por cientos en c
 
 msgid "Their meaning is debated: fertility, protection, or a goddess."
 msgstr "Su significado se discute: fertilidad, protección o una diosa."
-
-msgid "A wheel-made saucer lamp with one edge pinched for the wick, about 900 BC."
-msgstr "Una lámpara de platillo hecha a torno, con un borde pellizcado para la mecha, hacia 900 a. C."
 
 msgid "A full-size reconstruction of the four-room house, the common Israelite dwelling."
 msgstr "Una reconstrucción a tamaño real de la casa de cuatro estancias, la vivienda israelita común."

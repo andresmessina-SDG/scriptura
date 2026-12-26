@@ -9,8 +9,7 @@ check fails:
 
   * every verse resolves in the KJV (the Apocrypha in the KJVA), and an
     entry's verses stand in canonical order;
-  * every link of a rewritten entry (one with a `fact`) says what kind of
-    link it is;
+  * every link says what kind of link it is;
   * every photograph and detail is on disk, every place is on the map,
     every date can be placed on the timeline;
   * every quotation is word for word in its source (fetch_texts.py), each
@@ -55,7 +54,7 @@ BOOKS = ["Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy", "Joshua", "
          "Philemon", "Hebrews", "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John",
          "Jude", "Revelation"]
 APOCRYPHA = set(BOOKS[BOOKS.index("1 Esdras"):BOOKS.index("Matthew")])
-KINDS = {'person', 'place', 'event', 'words', 'custom'}
+KINDS = {'person', 'place', 'event', 'words', 'custom', 'account'}
 #: The map's plate (archaeology_bridge.map_path): lon 11–50°E, lat 24–43°N.
 LON, LAT = (11, 50), (24, 43)
 FACT_MAX, NOTE_MAX = 160, 120
@@ -160,7 +159,7 @@ def norm_licence(s):
 # ── the checks ─────────────────────────────────────────────────────────────
 def main():
     d = tomllib.load(open(TOML, 'rb'))
-    from archaeology_reader import ArchaeologyReader
+    from archaeology_charts import parse_year
     entries, details = d.get('entry', []), d.get('detail', [])
     images = {e['image']: e.get('source', '') for e in entries}
     images.update({x['image']: x.get('source', '') for x in details})
@@ -180,7 +179,7 @@ def main():
                 errors.append(f"{where}: {b} {c}:{v} has no KJV text")
             verses[f"{b} {c}:{v}"] = text
             order.append((BOOKS.index(b), c, v))
-            if 'fact' in e and r.get('kind') not in KINDS:
+            if r.get('kind') not in KINDS:
                 errors.append(f"{where}: {b} {c}:{v} has no kind, or an unknown one")
         if order != sorted(order):
             errors.append(f"{where}: verses out of canonical order")
@@ -189,17 +188,14 @@ def main():
         # An object of a type ("a Herodian lamp") has no findspot, and an age
         # ("Iron Age") no year: the map and the timeline leave them out, by
         # design. Where a place or a year is given, it must land.
-        if e.get('lat') is None:
+        if e.get('site') is None:
             off_map.append(where)
         elif not (LON[0] <= e['lon'] <= LON[1] and LAT[0] <= e['lat'] <= LAT[1]):
             errors.append(f"{where}: off the map ({e.get('lat')}, {e.get('lon')})")
-        if ArchaeologyReader._parse_year(e.get('date', '')) is None:
+        if parse_year(e.get('date', '')) is None:
             undated.append(f"{where} ({e.get('date')})")
-        if 'fact' in e:
-            if 'caption' in e:
-                errors.append(f"{where}: a fact line and a caption both")
-            if len(e['fact']) > FACT_MAX:
-                errors.append(f"{where}: fact line over {FACT_MAX} characters")
+        if len(e['fact']) > FACT_MAX:
+            errors.append(f"{where}: fact line over {FACT_MAX} characters")
         for n in e.get('notes', []):
             if len(n) > NOTE_MAX:
                 errors.append(f"{where}: a note over {NOTE_MAX} characters: {n[:40]}…")
@@ -235,8 +231,7 @@ def main():
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(verses, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write('\n')
-    done = sum(1 for e in entries if 'fact' in e)
-    print(f"entries {len(entries)}  rewritten {done}  verses {len(verses)}  "
+    print(f"entries {len(entries)}  verses {len(verses)}  "
           f"quotations {sum(len(e.get('quote', [])) for e in entries) + len(d.get('apocrypha', []))}")
     print("not on the map, by design:", ", ".join(off_map) or "none")
     print("not on the timeline, by design:", ", ".join(undated) or "none")
