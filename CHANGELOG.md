@@ -6,6 +6,10 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+### Fixed
+- **Spurgeon's *Morning and Evening* shows every word.** On 9 days a paragraph of the text was taken for a heading and lost, 26 December among them, and the 137 hymn stanzas he quotes were left out all year. Italics, small capitals and the links inside the text are back too, and each reading has its own title, where 12 days said "Part 1, Part 2, Part 3".
+- **Today quotes the right verse of the evening reading** on those days.
+
 ## [1.16.0] — 2026-12-26
 
 ### Added

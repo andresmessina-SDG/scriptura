@@ -250,13 +250,17 @@ def parse_epigraph(raw_osis: str, evening: bool = False) -> tuple[str, str] | No
     """Extract (quote, reference_display) from a devotional entry's raw OSIS.
 
     Devotional sections open with an italic scripture line plus a
-    <reference> link (the same shape devotional.render_osis keys sections
-    on). When the entry carries two such sections (Morning & Evening in one
-    entry, SME-style) and `evening` is set, the second section's quote is
-    taken — the foot of the page stays truthful to the hour. Returns None
+    <reference> link. When the entry carries two such sections (Morning &
+    Evening in one entry, SME-style) and `evening` is set, the second
+    section's quote is taken — the foot of the page stays truthful to the
+    hour. Titles part the two where the module has them: a paragraph of the
+    text itself can hold italics and a reference too. Returns None
     when there's no usable quote — the epigraph is whole or not at all."""
     if not raw_osis:
         return None
+    readings = raw_osis.split('<title')[1:]
+    if len(readings) > 1:
+        raw_osis, evening = readings[evening], False
     # Prefer a proper section block (italic + reference in one <p>); fall
     # back to the whole entry for unstructured modules.
     sections = [p for p in re.findall(r'<p\b[^>]*>(.*?)</p>', raw_osis, re.DOTALL)
