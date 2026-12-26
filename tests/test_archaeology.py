@@ -492,3 +492,57 @@ def test_plate_shell_virtualization_eviction_search_and_anchor():
     assert reader._tex_cache_bytes == 0
     win.close()
 
+
+
+def test_every_jump_lands_on_its_plate():
+    """A plate is an estimated height until it is built, so building the ones
+    around a jump's target used to push it away: 51 of 56 plates landed wrong,
+    by half a page and more, and nothing here looked where a jump ends."""
+    import gi
+    gi.require_version('Adw', '1')
+    from gi.repository import Adw, Gdk, GLib, Gtk
+    if Gdk.Display.get_default() is None:
+        pytest.skip('needs a display')
+    Adw.init()
+    import archaeology_reader as ar
+
+    reader = ar.ArchaeologyReader()
+    reader.render()
+    root, ctx = reader.widget, GLib.MainContext.default()
+
+    def frame():
+        # Laid out by hand: the test display draws one frame a second.
+        root.measure(Gtk.Orientation.HORIZONTAL, -1)
+        root.measure(Gtk.Orientation.VERTICAL, 900)
+        root.allocate(900, 800, -1, None)
+        for _ in range(50):
+            if not ctx.iteration(False):
+                break
+
+    def landed(widget, gap):
+        frame()
+        while reader._hold is not None and reader._hold_step():
+            frame()
+        frame()
+        adj = reader._scroller.get_vadjustment()
+        ok, b = widget.compute_bounds(reader._page)
+        assert ok
+        want = min(b.get_y() - gap, adj.get_upper() - adj.get_page_size())
+        return abs(adj.get_value() - want) <= 1
+
+    frame()
+    wrong = []
+    images = list(reader._entry_anchors)
+    # Far apart, so each target's neighbours are estimates when it is asked for.
+    for n in range(len(images)):
+        image = images[n * 17 % len(images)]
+        reader.scroll_to_entry(image)
+        reader._do_scroll()                 # its 40 ms wait, taken as read
+        if not landed(reader._entry_anchors[image], 8):
+            wrong.append(image)
+    for cid in reversed(list(reader._chapter_anchors)):
+        reader._jump(cid)
+        if not landed(reader._chapter_anchors[cid], 0):
+            wrong.append(cid)
+    reader._on_unrealize()
+    assert not wrong

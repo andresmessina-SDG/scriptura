@@ -164,7 +164,6 @@ class ArchaeologyReader:
         self._awaiting_alloc = False
         self._focus_idle = 0
         self._pump_idle = 0
-        self._jump_idle = 0
         self._flash_timer = 0
         self._flash_widget: Gtk.Widget | None = None
         self._apparatus: list[Gtk.Widget] = []  # glossary / further-reading
@@ -173,6 +172,9 @@ class ArchaeologyReader:
         self._scroll_target = None
         self._scroll_tries = 0
         self._scroll_timer = 0
+        self._hold: tuple | None = None     # (widget, gap above it)
+        self._hold_tick = 0
+        self._hold_still = self._hold_frames = 0
         self._font_pt = 0
         self._scope_class = f'stone-page-{id(self)}'
         self._provider_display: Gdk.Display | None = None
@@ -270,6 +272,20 @@ class ArchaeologyReader:
         adj = self._scroller.get_vadjustment()
         adj.connect('value-changed', lambda *_a: self._schedule_pump())
         adj.connect('changed', self._on_adj_changed)
+        # The reader's own scrolling ends a jump that is still settling.
+        wheel = Gtk.EventControllerScroll(
+            flags=Gtk.EventControllerScrollFlags.VERTICAL,
+            propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        wheel.connect('scroll', self._on_user_scroll)
+        self._scroller.add_controller(wheel)
+        press = Gtk.GestureClick(
+            button=0, propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        press.connect('pressed', lambda *_a: self._release_hold())
+        self._scroller.add_controller(press)
+        keys = Gtk.EventControllerKey(
+            propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        keys.connect('key-pressed', self._on_user_scroll)
+        self._scroller.add_controller(keys)
 
         # Font scaling: the reading text follows the app's reading size
         # (apply_font_size, called by the pane); titles, meta lines, chips
@@ -328,9 +344,7 @@ class ArchaeologyReader:
         self._tex_inflight.clear()
         self._tex_cache.clear()
         self._tex_cache_bytes = 0
-        if self._jump_idle:
-            GLib.source_remove(self._jump_idle)
-            self._jump_idle = 0
+        self._release_hold()
         self._cancel_scroll_timer()
         self._clear_flash()
         self._text_menu.popdown()
@@ -686,7 +700,7 @@ class ArchaeologyReader:
             _mn, nat_h, _, _ = container.measure(
                 Gtk.Orientation.VERTICAL, cw)
             dh = nat_h - old_h
-            if abs(dh) >= 1.0:
+            if abs(dh) >= 1.0 and self._hold is None:
                 adj.set_value(max(0.0, top + dh))
 
     def _materialize_widget(self, widget, *, anchor=False):
@@ -1199,19 +1213,54 @@ class ArchaeologyReader:
         self._materialize_widget(anchor, anchor=False)
         for plate in self._chapter_first_plates.get(chapter_id, ()):
             self._materialize_widget(plate, anchor=False)
-        if self._jump_idle:
-            GLib.source_remove(self._jump_idle)
+        self._cancel_scroll_timer()
+        self._hold_at(anchor, 0)
 
-        def scroll():
-            self._jump_idle = 0
-            ok, rect = anchor.compute_bounds(self._page)
-            if ok:
-                self._scroller.get_vadjustment().set_value(rect.get_y())
-                self._schedule_pump()
-            return GLib.SOURCE_REMOVE
+    # ── landing a jump ────────────────────────────────────────────────────────
+    #: Frames the target must keep its place before a jump is over, and the
+    #: most frames one may take.
+    _SETTLED, _HOLD_MAX = 8, 150
 
-        # Defer so a freshly-realised layout has valid bounds.
-        self._jump_idle = GLib.idle_add(scroll)
+    def _hold_at(self, widget, gap):
+        """Put `widget` `gap` px below the top of the view and keep it there
+        while the plates around it are built. A plate above it is an estimate
+        until then, and each one that takes its true height moves the rest."""
+        self._release_hold()
+        self._hold = (widget, gap)
+        self._hold_still = self._hold_frames = 0
+        self._hold_tick = self._scroller.add_tick_callback(
+            lambda *_a: self._hold_step())
+
+    def _hold_step(self):
+        """One frame of a jump; False when it is over."""
+        widget, gap = self._hold
+        self._hold_frames += 1
+        adj = self._scroller.get_vadjustment()
+        ok, rect = widget.compute_bounds(self._page)
+        if ok and adj.get_page_size() > 0 and not self._awaiting_alloc:
+            want = min(max(0.0, rect.get_y() - gap),
+                       adj.get_upper() - adj.get_page_size())
+            if abs(adj.get_value() - want) >= 1.0:
+                adj.set_value(want)
+                self._hold_still = 0
+            elif not self._mat_queue:
+                self._hold_still += 1
+        if (self._hold_still < self._SETTLED
+                and self._hold_frames < self._HOLD_MAX):
+            return GLib.SOURCE_CONTINUE
+        self._hold = None
+        self._hold_tick = 0
+        return GLib.SOURCE_REMOVE
+
+    def _release_hold(self):
+        if self._hold_tick:
+            self._scroller.remove_tick_callback(self._hold_tick)
+            self._hold_tick = 0
+        self._hold = None
+
+    def _on_user_scroll(self, *_a):
+        self._release_hold()
+        return Gdk.EVENT_PROPAGATE
 
     def _cancel_scroll_timer(self):
         if self._scroll_timer:
@@ -1263,8 +1312,7 @@ class ArchaeologyReader:
             self._scroll_timer = 0
             self._scroll_target = None
             return GLib.SOURCE_REMOVE
-        self._scroller.get_vadjustment().set_value(max(0, rect.get_y() - 8))
-        self._schedule_pump()
+        self._hold_at(w, 8)
         self._clear_flash()
         self._flash_widget = w
         w.add_css_class('stone-flash')
