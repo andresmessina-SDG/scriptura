@@ -200,6 +200,7 @@ def test_extract_catalogue_and_json_index_roundtrip(tmp_path):
 
 def test_sword_fast_raw_falls_back_on_nested_and_milestone_notes(monkeypatch):
     import sword_bridge
+    filters = {'GlobalOptionFilter': 'OSISFootnotes'}
 
     class _Mod:
         def __init__(self):
@@ -208,6 +209,9 @@ def test_sword_fast_raw_falls_back_on_nested_and_milestone_notes(monkeypatch):
 
         def getConfigEntry(self, key):
             return 'OSIS' if key == 'SourceType' else None
+
+        def getConfigMap(self):
+            return dict(filters)
 
         def setKey(self, vk):
             self.v = vk.getVerse()
@@ -240,6 +244,11 @@ def test_sword_fast_raw_falls_back_on_nested_and_milestone_notes(monkeypatch):
         (3, 'RENDERED_3'),
     ]
     assert mod.rendered == [2, 3]
+
+    # A Hebrew Bible with chant marks is read as the page reads it.
+    filters['GlobalOptionFilter'] = 'UTF8Cantillation'
+    assert sword_bridge._load_chapter_for_index('MockOSIS', 'Genesis', 1) == [
+        (1, 'RENDERED_1'), (2, 'RENDERED_2'), (3, 'RENDERED_3')]
 
 
 # ── 6. GTK-backed checks (styles, Hymnal filter/sort, pane verse tag) ────────

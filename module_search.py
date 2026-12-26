@@ -158,6 +158,11 @@ def _build_module_index(module_name: str,
                         plain_text = raw_html
                     if '&' in plain_text:
                         plain_text = _html.unescape(plain_text)
+                    if not plain_text.isascii():
+                        # A byte that is not UTF-8 reaches Python as a lone
+                        # surrogate, which SQLite refuses. The page drops it.
+                        plain_text = plain_text.encode(
+                            'utf-8', 'ignore').decode('utf-8')
                     ref = (book, ch, v_num)
                     line = (sword_bridge._line_ref(module_name, book, ch, v_num)
                             if mapped and v11n else None)
