@@ -2101,12 +2101,10 @@ class BiblePane(Gtk.Box):
             verses = content.load_chapter(module, book, chapter)
             if ebible_bridge.is_ebible_module(module):
                 notes = ebible_bridge.chapter_footnotes(module, book, chapter)
-                heads = {}
-                titles = {}
             else:
                 notes = sword_bridge.chapter_footnotes(module, book, chapter)
-                heads = sword_bridge.chapter_headings(module, book, chapter)
-                titles = sword_bridge.chapter_titles(module, book, chapter)
+            heads = content.chapter_headings(module, book, chapter)
+            titles = content.chapter_titles(module, book, chapter)
             return verses, notes, heads, titles
 
         # Read by the window, which holds the Today page's exit until the
@@ -2603,7 +2601,9 @@ class BiblePane(Gtk.Box):
             if b.seam:
                 self._insert_section_heading(b.seam, i > 0, hideable=False)
             for head in b.headings:
-                self._insert_section_heading(head, i > 0)
+                # Only the first takes the blank lines; the rest follow it.
+                self._insert_section_heading(
+                    head, i > 0 and buf.get_char_count() == above)
             for title in b.titles:
                 self._insert_scripture_title(title, dark)
             if b.opens_paragraph:
@@ -3526,13 +3526,12 @@ class BiblePane(Gtk.Box):
         Asked of the module rather than of the chapter on screen: a chapter
         with no headings of its own is common in a module full of them, and a
         control that came and went as the reader paged would be worse than
-        one that is honestly absent. eBible modules carry none by
-        construction (the fetch hands back an empty map).
+        one that is honestly absent.
         """
         if self._module_type != 'Biblical Texts' or not self._module:
             return False
         if ebible_bridge.is_ebible_module(self._module):
-            return False
+            return ebible_bridge.module_marks_sections(self._module)
         return sword_bridge.module_marks_sections(self._module)
 
     def set_mark_current_unit(self, enabled):

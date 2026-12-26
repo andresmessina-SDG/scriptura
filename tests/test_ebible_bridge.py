@@ -217,6 +217,41 @@ def test_parse_section_heading_attached_to_next_verse():
     assert 'In the beginning' in verses[('Genesis', 1, 1)]
 
 
+def test_parse_marks_that_begin_like_others_leave_no_letters():
+    r"""\pmo is not \p, \pi1 not \p, \qa not \q: each left its tail in the
+    text ("saying, i1", "mo")."""
+    verses = _parse('\\id EZR\n\\c 1\n\\v 1 writing, saying,\n\\pi1\n'
+                    '\\pmo\n\\pm “Thus says Cyrus\n\\v 2 The LORD\n')
+    assert verses[('Ezra', 1, 1)] == 'writing, saying, “Thus says Cyrus'
+
+
+def test_parse_line_opening_on_a_marked_word_keeps_its_strongs():
+    verses = _parse('\\id GEN\n\\c 1\n\\v 1 In\n'
+                    '\\w God|strong="H0430"\\w* made\n')
+    assert verses[('Genesis', 1, 1)] == 'In <w lemma="strong:H430">God</w> made'
+
+
+def test_parse_headings_keep_their_kind_order_and_place():
+    verses = _parse('\\id SNG\n\\c 3\n\\ms1 BOOK I\n'
+                    '\\s1 \\w Save|strong="H1"\\w* Me\n'
+                    '\\d A \\w Psalm|strong="H4210"\\w* of David\n'
+                    '\\v 1 Draw me.\n\\sp Friends\n\\q1 We will be glad.\n'
+                    '\\qa BETH\n\\v 2 Dark am I.\n\\d For the choir\n')
+    assert verses[('Song of Solomon', 3, 1)] == (
+        '<title>BOOK I</title> <title>Save Me</title> <title type="psalm">A '
+        '<w lemma="strong:H4210">Psalm</w> of David</title> Draw me. '
+        '<title>Friends</title>\n\u2003We will be glad.')
+    assert verses[('Song of Solomon', 3, 2)] == (
+        '<title type="acrostic">BETH</title> Dark am I. '
+        '<title type="psalm">For the choir</title>')
+    assert eb._plain_text(verses[('Song of Solomon', 3, 2)]) == 'Dark am I.'
+
+
+def test_parse_a_verse_number_given_twice_loses_no_words():
+    verses = _parse('\\id JOB\n\\c 41\n\\v 3 Will it beg?\n\\v 3 Will it speak?\n')
+    assert verses[('Job', 41, 3)] == 'Will it beg? Will it speak?'
+
+
 def test_parse_red_letter_through_full_pipeline():
     usfm = r'''\id JHN
 \c 3
@@ -324,6 +359,16 @@ def db(tmp_path, monkeypatch):
         except Exception:
             pass
         del eb._conn_local.conn
+
+
+def test_titles_above_a_verse_are_handed_over_apart_from_it(db):
+    eb._db().execute(
+        "INSERT INTO verses VALUES ('engwebp', 'Psalms', 3, 1, 'LORD', "
+        "'<title>BOOK</title> <title type=\"psalm\">Of David</title> LORD')")
+    ref = ('eBible: engwebp', 'Psalms', 3)
+    assert [h.strip() for _v, h in eb.load_chapter(*ref)] == ['LORD']
+    assert eb.chapter_headings(*ref) == {1: ['BOOK']}
+    assert eb.chapter_titles(*ref) == {1: ['Of David']}
 
 
 def test_installed_translations(db):

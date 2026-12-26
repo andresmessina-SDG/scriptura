@@ -71,10 +71,15 @@ def test_a_poetry_line_carries_over_the_verse_break():
 
 def test_a_commentary_section_is_one_block_for_all_its_verses():
     note = '<p>The first verse of the Bible gives us an account.</p>'
-    blocks = commentary_page([(1, note), (2, note), (3, 'short'), (4, note)],
+    blocks = commentary_page([(1, note), (2, note), (3, '<b>3</b>'), (4, note)],
                              LOOK, {}, 'en')
     assert [(b.start_v, b.end_v, b.label) for b in blocks] == [
         (1, 2, 'Verses 1–2'), (4, 4, 'Verse 4')]
+
+
+def test_a_short_comment_is_shown():
+    [block] = commentary_page([(16, 'Mocked; deceived.')], LOOK, {}, 'en')
+    assert block.plain.strip() == 'Mocked; deceived.'
 
 
 def test_a_commentarys_own_verse_heading_wins():

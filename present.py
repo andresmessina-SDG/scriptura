@@ -16,7 +16,7 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gdk, GLib
 
 from page_markup import _html_to_markup, scripture_title_markup
-import ebible_bridge
+import content
 import present_paging
 import present_align
 import settings
@@ -322,13 +322,10 @@ class PresentView(Gtk.Box):
         # e.g. Mark 9:44) so verse-at-a-time never lands on a blank slide.
         primary, self._refs = self._project(module, book, chapter, verses)
         self._primary_projection = primary
-        self._titles = (sword_bridge.chapter_titles(module, book, chapter)
-                        if module and not ebible_bridge.is_ebible_module(module)
-                        else {})
-        self._titles_b = (sword_bridge.chapter_titles(secondary_module, book,
-                                                      chapter)
-                          if (secondary is not None and secondary_module
-                              and not ebible_bridge.is_ebible_module(secondary_module))
+        self._titles = (content.chapter_titles(module, book, chapter)
+                        if module else {})
+        self._titles_b = (content.chapter_titles(secondary_module, book, chapter)
+                          if secondary is not None and secondary_module
                           else {})
         if secondary is not None:
             self._translation_b, verses_b = secondary

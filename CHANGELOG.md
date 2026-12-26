@@ -8,7 +8,12 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ### Fixed
 - **Spurgeon's *Morning and Evening* shows every word.** On 9 days a paragraph of the text was taken for a heading and lost, 26 December among them, and the 137 hymn stanzas he quotes were left out all year. Italics, small capitals and the links inside the text are back too, and each reading has its own title, where 12 days said "Part 1, Part 2, Part 3".
+- **Bible text that was missing.** Some Bibles file the last words of a verse where a heading goes, or set a tag around them wrongly, and Scriptura left them out: 66 verses of the Berean Standard Bible, most in 1 Chronicles and Joshua, seven of La Biblia de las Américas, four of the Nueva Biblia de las Américas, and one near the start of 116 psalms in the German Menge Bible. They are back, and search finds them.
 - **Today quotes the right verse of the evening reading** on those days.
+- **Bibles from eBible.org read cleanly.** Stray codes stood in the text: "mo" in 233 verses of the Berean, "i1" in the World English Bible, `strong="H4210"` in the psalm titles of the King James and the headings of the Easy-to-Read. The speakers in the Song of Solomon ran into the verses, and where two headings met only the last was kept. Press Update beside the Bible in the Module Manager to get the clean text.
+- **Headings stand above the verse in eBible Bibles**, not between its number and its words, and the large first letter falls on the Scripture. They can be hidden, like those of other Bibles.
+- **Short comments are shown.** Notes under 20 characters were skipped: 81 in Abbott, such as "Mocked; deceived.", and 785 in the Treasury of Scripture Knowledge.
+- **Hebrew letters and lost headings.** The letters of Psalm 119 show in the Berean, and those of Lamentations in the Biblia Platense. The Song of Solomon has all its headings in La Biblia de las Américas and the Nueva Biblia de las Américas, each above the verse it heads, and Habakkuk 3 has its closing line in the American Standard Version.
 
 ## [1.16.0] — 2026-12-26
 

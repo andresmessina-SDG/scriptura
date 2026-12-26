@@ -183,7 +183,7 @@ def test_each_translation_projects_its_own_superscription(view):
     assert 'choirmaster' not in view._verse_markup(1, 'Have mercy', False)
 
 
-def test_ebible_module_skips_sword_chapter_titles_and_parallel_fits_once(view, monkeypatch):
+def test_ebible_titles_come_from_ebible_and_parallel_fits_once(view, monkeypatch):
     import ebible_bridge
     title_calls = []
     monkeypatch.setattr(sword_bridge, 'chapter_titles',
