@@ -211,23 +211,27 @@ def test_journal_markup_pattern_cache_handles_case_duplicates_and_new_dicts():
         (4, 12, 'Mark', 1, 1)]
 
 
-def test_devotional_ref_tag_updates_color_across_theme_switch():
-    """Re-rendering the same devotional reference after toggling dark mode
-    refreshes the reused `devref:` tag's foreground colour."""
+def test_devotional_reference_changes_colour_with_the_theme():
+    """Rendered again after a switch to dark, a reference takes the dark
+    link colour, though its `devref:` tag is the same one."""
     from gi.repository import Gdk, Gtk
     if Gdk.Display.get_default() is None:
         pytest.skip('no display available')
     buf = Gtk.TextBuffer()
     raw = ('<p><hi type="italic">Quote</hi> '
            '<reference osisRef="Bible:John.3.16">John 3:16</reference></p>')
-    devotional.render_osis(buf, raw, dark=False)
-    tag = buf.get_tag_table().lookup('devref:John.3.16')
-    light_rgba = tag.get_property('foreground-rgba').to_string()
 
+    def colours():
+        at = buf.get_iter_at_offset(buf.props.text.index('John'))
+        assert 'devref:Bible:John.3.16' in [t.props.name for t in at.get_tags()]
+        return [t.props.foreground_rgba.to_string() for t in at.get_tags()
+                if t.props.foreground_set]
+
+    devotional.render_osis(buf, raw, dark=False)
+    light = colours()
     buf.set_text('')
     devotional.render_osis(buf, raw, dark=True)
-    dark_rgba = tag.get_property('foreground-rgba').to_string()
-    assert dark_rgba != light_rgba
+    assert light and colours() and colours() != light
 
 
 def test_open_data_edge_cases(tmp_path, monkeypatch):

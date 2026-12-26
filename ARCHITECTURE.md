@@ -102,7 +102,7 @@ scriptura/
 +-- styles.py             # Loads data/style.css once at startup; per-pane dynamic CSS stays in pane.py
 +-- lexicon_panel.py      # LexiconPanel — definition view + word study (own class)
 +-- annotation_dialogs.py # Verse study menu (right-click, Shift+F10, pane ⋮), note editor, chapter note, compare translations
-+-- devotional.py         # Devotional OSIS rendering (Spurgeon-style multi-section labels)
++-- devotional.py         # Sets a devotional entry into the buffer (commentary_text reads the markup)
 +-- sword_bridge.py       # SWORD library wrapper: the manager and its lock, module facts, versification, chapters
 +-- module_store.py       # The SWORD catalogue: refresh, install, remove, .zip import, updates, cipher keys
 +-- module_search.py      # FTS5 index per SWORD module, and queries against it

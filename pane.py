@@ -2214,7 +2214,17 @@ class BiblePane(Gtk.Box):
         self._clear_chapter_scoped_tags()
         if raw:
             import devotional
-            devotional.render_osis(self._buffer, raw, dark)
+            hymns = devotional.render_osis(self._buffer, raw, dark)
+            self._ensure_poetry_tags()
+            for start, end in hymns:
+                self._buffer.apply_tag(
+                    self._poetry_tags[2],
+                    self._buffer.get_iter_at_offset(start),
+                    self._buffer.get_iter_at_offset(end))
+            top = self._buffer.create_mark(
+                None, self._buffer.get_start_iter(), True)
+            self._halve_blank_lines(top)
+            self._buffer.delete_mark(top)
         else:
             text = (_("Couldn't read {module} — {error}").format(
                         module=module, error=error)

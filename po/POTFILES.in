@@ -25,7 +25,6 @@ hymnal_window.py
 crossref_panel.py
 data/io.github.andresmessina_SDG.Scriptura.desktop.in
 data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in
-devotional.py
 export_dialog.py
 family_card.py
 family_line.py
