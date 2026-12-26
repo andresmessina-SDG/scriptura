@@ -166,6 +166,15 @@ def fetch_plate(p, dest, width):
     return fetch(commons_filepath_url(p['file'], width), dest)
 
 
+def fetch_engraving(p, dest, width):
+    """A plate with its blank edges cut. One already staged was cut when it
+    came, and a second cut would take some of the picture."""
+    if REUSE_IMAGES and os.path.exists(dest) and os.path.getsize(dest) > 0:
+        return os.path.getsize(dest)
+    fetch_plate(p, dest, width)
+    return trim_blank(dest)
+
+
 # Protestant 66 in canonical order — index = OpenBible `sort` book number (BB).
 # Names must match the app's book names exactly (so place_verses keys line up).
 CANON66 = [
@@ -199,8 +208,7 @@ def ingest_schnorr(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'schnorr_{num:03d}.png')
             try:
-                fetch_plate({'file': commons, **p}, dest, width)
-                size = trim_blank(dest)
+                size = fetch_engraving({'file': commons, **p}, dest, width)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! plate {num:03d} fetch failed: {e}')
                 continue
@@ -255,8 +263,7 @@ def ingest_dore(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'dore_{n}{ext}')
             try:
-                fetch_plate(p, dest, _DORE_WIDTH)
-                size = trim_blank(dest)
+                size = fetch_engraving(p, dest, _DORE_WIDTH)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! dore {n} fetch failed: {e}')
                 continue
