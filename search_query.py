@@ -163,15 +163,31 @@ def _case_tokens(text):
     return words
 
 
+def _compile_ascii_term_re(words: tuple[str, ...],
+                           prefix: bool) -> re.Pattern[str] | None:
+    """Word-boundary regex matching `_term_matches(_ASCII_WORD_RE.findall(t), ...)`
+    for ASCII text without allocating a token list."""
+    if not words or not all(w.isascii() for w in words):
+        return None
+    body = r'[^A-Za-z0-9]+'.join(re.escape(w) for w in words)
+    tail = '' if prefix else r'(?![A-Za-z0-9])'
+    return re.compile(rf'(?<![A-Za-z0-9]){body}{tail}')
+
+
 @functools.lru_cache(maxsize=256)
 def _compiled_case_groups(query):
-    """Compile positive terms into OR-joined AND-groups of (tokens, prefix)."""
+    """Compile positive terms into OR-joined AND-groups of
+    (tokens, prefix, ascii_needles, ascii_regex)."""
     positives, _neg, connectors = _parse(split_filters(query)[1])
     if not positives:
         return ()
     groups: list[Any] = []
     for i, (fts, plain) in enumerate(positives):
-        term = (tuple(_case_tokens(plain)), fts.endswith('*'))
+        words = tuple(_case_tokens(plain))
+        prefix = fts.endswith('*')
+        needles = tuple(w for w in words if w.isascii())
+        ascii_re = _compile_ascii_term_re(words, prefix)
+        term = (words, prefix, needles, ascii_re)
         if not groups or connectors[i] == 'OR':
             groups.append([term])
         else:
@@ -217,13 +233,36 @@ def case_matches(query, text):
     groups = _compiled_case_groups(query or '')
     if not groups:
         return True
-    # Match token sequences, keeping phrases adjacent and allowing only the
-    # final token of a prefix term to match the beginning of a word.
-    body = _case_tokens(text or '')
-    if not body:
+    text = text or ''
+    if not text:
         return False
+    is_ascii = text.isascii()
+    body: list[str] | None = None
     for group in groups:
-        if all(_term_matches(body, words, prefix) for words, prefix in group):
+        # Fast rejection: every ASCII token in an AND-group must appear as a
+        # literal substring in `text` (NFC never synthesizes an ASCII sequence
+        # from non-ASCII characters). Rejects ~90% of FTS5 case mismatches in C.
+        matched = True
+        for words, prefix, needles, ascii_re in group:
+            if not words:
+                matched = False
+                break
+            if needles and not all(w in text for w in needles):
+                matched = False
+                break
+            if is_ascii:
+                if ascii_re is None or ascii_re.search(text) is None:
+                    matched = False
+                    break
+            else:
+                if body is None:
+                    body = _case_tokens(text)
+                    if not body:
+                        return False
+                if not _term_matches(body, words, prefix):
+                    matched = False
+                    break
+        if matched:
             return True
     return False
 

@@ -732,9 +732,10 @@ class HymnalWindow(Adw.Window):
         self._search = Gtk.SearchEntry(hexpand=True)
         self._search.set_placeholder_text(_('Title, first line or author'))
         self._search.add_css_class('hymnal-search')
-        # The list answers each keystroke: there are only a few thousand
-        # titles, so there is nothing to wait for.
-        self._search.set_search_delay(0)
+        # A short delay lets rapid typing coalesce into one list pass while
+        # still answering immediately on pause (zero delay rebuilt the view
+        # synchronously on every keystroke).
+        self._search.set_search_delay(80)
         set_accessible_label(self._search, _('Search hymns'))
         self._search.connect('search-changed', self._on_search_changed)
         self._search.connect('activate', self._on_search_activate)
@@ -1943,8 +1944,27 @@ class HymnalWindow(Adw.Window):
 
 # ── Pieces ──────────────────────────────────────────────────────────────────
 
+_INITIAL_RE = re.compile(r'^(?:a|an|the) ')
+_TRAIL_PUNCT_RE = re.compile(r'[,;:.]$')
+_BY_ATTR_RE = re.compile(r'attr|attributed to St', re.IGNORECASE)
+_BY_ST_RE = re.compile(r'\bSt\. ')
+_BY_LEAD_ATTR_RE = re.compile(r'^attr\. ', re.IGNORECASE)
+_BY_ED_RE = re.compile(r'\.(?= [A-Z][a-z]+ed )')
+_BY_VERSE_RE = re.compile(r'(v\.|vs\b|verses?\b|stanzas?\b)', re.IGNORECASE)
+_BY_NAMED_RE = re.compile(r'\b(?:Mrs\. )?[A-Z][a-z]+(?: [A-Z]\.)*(?: [A-Z][a-z]+)+')
+_BY_SKIP_NAME_RE = re.compile(r'(Medieval|Translat|Paraphras)')
+_BY_TRAD_RE = re.compile(r'(traditional)', re.IGNORECASE)
+_BY_ANON_RE = re.compile(
+    r'(anonymous|unknown|unclear|variously|v\.|vs\b|verses?\b|stanzas?\b)',
+    re.IGNORECASE)
+_BY_EXPANDED_RE = re.compile(r'^.*?\bexpanded by\s+', re.IGNORECASE)
+_BY_SPLIT_RE = re.compile(r'[,;(]|\.\s(?=\s|These)')
+
+
 def _marked(text: str, query: str) -> str:
     """`text` as Pango markup with the stretch that matches the search bold."""
+    if not query:
+        return str(GLib.markup_escape_text(text))
     span = hymnal.match_span(text, query)
     if span is None:
         return str(GLib.markup_escape_text(text))
@@ -1973,7 +1993,10 @@ def _meta(h: dict) -> tuple[str, str]:
 
 def _initial(h: dict) -> str:
     """The letter a hymn stands under in the index; # for a number."""
-    first = re.sub(r'^(a|an|the) ', '', hymnal.fold(h['title']))[:1]
+    folded = h.get('_title')
+    if folded is None:
+        folded = hymnal.fold(h['title'])
+    first = _INITIAL_RE.sub('', folded)[:1]
     return first.upper() if first.isalpha() else '#'
 
 
@@ -1988,10 +2011,12 @@ def _index_line(h: dict, query: str, meta: tuple[str, str] | None = None) -> str
     books = _alike().get(h['id'], ())
     apart = GLib.markup_escape_text((_meta(h) if meta is None else meta)[1]) \
         if (h['book'] != 'openhymnal' and books) or books.count('openhymnal') > 1 else ''
-    first = re.sub(r'[,;:.]$', '', h.get('first', '')).lstrip('[')
+    first = _TRAIL_PUNCT_RE.sub('', h.get('first', '')).lstrip('[')
+    title_fold = str(h['_title']) if '_title' in h else hymnal.fold(h['title'])
+    first_fold = str(h['_first']) if '_first' in h else hymnal.fold(first)
     if h['book'] == 'openhymnal' and apart \
-            or hymnal.fold(first).startswith(hymnal.fold(h['title'])) \
-            or hymnal.fold(query) and hymnal.match_span(h['title'], query) is not None:
+            or first_fold.startswith(title_fold) \
+            or (query and hymnal.fold(query) and hymnal.match_span(h['title'], query) is not None):
         return f'{line}<span alpha="62%"><i>   {apart}</i></span>' if apart else line
     return f'{line}<span alpha="62%"><i>   {_marked(first, query)}</i></span>' if first else line
 
@@ -2001,7 +2026,7 @@ def _who(h: dict, query: str) -> str:
     bold; or, where the search found the one who translated it, that one
     ("tr. C. Winkworth")."""
     shown = _by(h)
-    if not hymnal.fold(query) or hymnal.match_span(shown, query) is not None:
+    if not query or not hymnal.fold(query) or hymnal.match_span(shown, query) is not None:
         return _marked(shown, query)
     name = re.sub(r'(?i)\s*\b(circa|c\.|alt\.?|and others)\b.*$', '',
                   h.get('translator') or '').strip()
@@ -2022,30 +2047,35 @@ def _who(h: dict, query: str) -> str:
     return f'{esc(head)}{_marked(name, query)}{esc(tail)}'
 
 
-def _by(h: dict) -> str:
-    """Who wrote a hymn, for the index."""
-    who: str = h.get('author', '')
-    if re.fullmatch(r'attr|attributed to St', who, re.IGNORECASE):
+@functools.lru_cache(maxsize=2048)
+def _by_cached(author: str, credit: str, _lang: str) -> str:
+    who = author
+    if _BY_ATTR_RE.fullmatch(who):
         # the name is after the stop it was cut at
-        who = re.sub(r'\bSt\. ', 'St\u00a0', h.get('credit', ''))
-        who = re.sub(r'\.(?= [A-Z][a-z]+ed )', ',', re.sub(r'(?i)^attr\. ', '', who))
-    if not who or re.match(r'(v\.|vs\b|verses?\b|stanzas?\b)', who, re.IGNORECASE):
+        who = _BY_ST_RE.sub('St\u00a0', credit)
+        who = _BY_ED_RE.sub(',', _BY_LEAD_ATTR_RE.sub('', who))
+    if not who or _BY_VERSE_RE.match(who):
         # verses by more than one: the one named ("v.1 ancient Latin.
         # v.2-3 Martin Luther")
-        named = re.findall(r'\b(?:Mrs\. )?[A-Z][a-z]+(?: [A-Z]\.)*(?: [A-Z][a-z]+)+',
-                           h.get('credit', '') or who)
-        named = [n for n in named if not re.match(r'(Medieval|Translat|Paraphras)', n)]
+        named = _BY_NAMED_RE.findall(credit or who)
+        named = [n for n in named if not _BY_SKIP_NAME_RE.match(n)]
         if named:
             who = named[0]
-    if re.match(r'(traditional)', who, re.IGNORECASE):
+    if _BY_TRAD_RE.match(who):
         return _('Traditional')
-    if re.match(r'(anonymous|unknown|unclear|variously|v\.|vs\b|verses?\b|stanzas?\b)',
-                who, re.IGNORECASE):
+    if _BY_ANON_RE.match(who):
         return _('Anonymous')
     who = _BEFORE_NAME.sub('', who)
-    who = re.sub(r'^.*?\bexpanded by\s+', '', who, flags=re.IGNORECASE)
-    who = re.split(r'[,;(]|\.\s(?=\s|These)', who)[0].strip()
+    who = _BY_EXPANDED_RE.sub('', who)
+    who = _BY_SPLIT_RE.split(who)[0].strip()
     return who[:1].upper() + who[1:]
+
+
+def _by(h: dict) -> str:
+    """Who wrote a hymn, for the index."""
+    import i18n
+    return _by_cached(h.get('author', ''), h.get('credit', ''),
+                      i18n.current_language())
 
 
 #: What stands before an author's name in some credits.

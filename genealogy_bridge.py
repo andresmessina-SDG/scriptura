@@ -47,6 +47,8 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 # same arrangement as archaeology_bridge and styles.py.
 _DATA_DIR = os.path.join(_HERE, 'data', 'genealogy')
 _DOC_FILE = os.path.join(_DATA_DIR, 'genealogy.toml')
+_DEFAULT_DOC_FILE = _DOC_FILE
+_MARKERS_FILE = os.path.join(_DATA_DIR, 'markers.json')
 _NAMES_FILE = os.path.join(_DATA_DIR, 'names.json')
 
 #: Edge kinds, and what each means for a drawing.
@@ -451,6 +453,30 @@ def births_named(pid: str) -> list[Edge]:
     return [e for e in document()['edges'] if e['mother'] == pid]
 
 
+_markers_cache: dict[tuple[str, int], frozenset[int]] | None = None
+
+
+def _markers() -> dict[tuple[str, int], frozenset[int]] | None:
+    """Lightweight `(book, chapter) → verses` table for startup badge checks,
+    so the first Bible chapter does not parse the full genealogy TOML."""
+    global _markers_cache
+    if _markers_cache is not None:
+        return _markers_cache
+    if _DOC_FILE != _DEFAULT_DOC_FILE or not os.path.isfile(_MARKERS_FILE):
+        return None
+    try:
+        with open(_MARKERS_FILE, encoding='utf-8') as f:
+            raw = json.load(f)
+        out: dict[tuple[str, int], frozenset[int]] = {}
+        for k, vs in raw.items():
+            book, ch = k.rsplit('/', 1)
+            out[(book, int(ch))] = frozenset(vs)
+        _markers_cache = out
+        return _markers_cache
+    except (OSError, ValueError):
+        return None
+
+
 def verses_with_people(book: str, chapter: int) -> set[int]:
     """Verse numbers in this chapter that the curated table draws a line from.
 
@@ -459,6 +485,9 @@ def verses_with_people(book: str, chapter: int) -> set[int]:
     marker goes on the VERSE, never on each name — in Genesis 5 or Matthew 1
     a mark per name marks every line, which is noise."""
     if _verse_index is None:
+        fast = _markers()
+        if fast is not None:
+            return set(fast.get((book, chapter), ()))
         _build_indexes()
     assert _verse_index is not None
     return {v for (b, c, v) in _verse_index if b == book and c == chapter}

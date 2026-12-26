@@ -1,13 +1,17 @@
 """Small GTK helpers shared across the UI."""
 import logging
+import struct
 import weakref
 from collections.abc import Callable
 
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
+gi.require_version('GdkPixbuf', '2.0')
 gi.require_version('PangoCairo', '1.0')
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk, PangoCairo
+from gi.repository import (
+    Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Graphene, Gtk, PangoCairo,
+)
 
 import motion
 
@@ -626,3 +630,80 @@ class ProportionalPaned(Gtk.Paned):
             self._last_size = total
         finally:
             self._applying = False
+
+
+_JPEG_SOF_MARKERS = frozenset((
+    0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+    0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF,
+))
+
+
+def _image_size_from_header(path: str) -> tuple[int, int] | None:
+    """Read (width, height) from PNG, WebP, or JPEG file headers without
+    spawning an external image-loader process."""
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(32)
+            if (len(head) >= 24 and head[:8] == b'\x89PNG\r\n\x1a\n'
+                    and head[12:16] == b'IHDR'):
+                w, h = struct.unpack('>II', head[16:24])
+                return (w, h) if w > 0 and h > 0 else None
+            if len(head) >= 30 and head[:4] == b'RIFF' and head[8:12] == b'WEBP':
+                chunk = head[12:16]
+                if chunk == b'VP8 ' and head[23:26] == b'\x9d\x01\x2a':
+                    w, h = struct.unpack('<HH', head[26:30])
+                    w, h = w & 0x3FFF, h & 0x3FFF
+                    return (w, h) if w > 0 and h > 0 else None
+                if chunk == b'VP8L' and head[20] == 0x2F:
+                    b0, b1, b2, b3 = head[21:25]
+                    w = 1 + (((b1 & 0x3F) << 8) | b0)
+                    h = 1 + (((b3 & 0x0F) << 10) | (b2 << 2) | ((b1 & 0xC0) >> 6))
+                    return (w, h) if w > 0 and h > 0 else None
+                if chunk == b'VP8X':
+                    w = 1 + int.from_bytes(head[24:27], 'little')
+                    h = 1 + int.from_bytes(head[27:30], 'little')
+                    return (w, h) if w > 0 and h > 0 else None
+                return None
+            if len(head) >= 2 and head[:2] == b'\xff\xd8':
+                f.seek(2)
+                while True:
+                    b = f.read(1)
+                    while b == b'\xff':
+                        b = f.read(1)
+                    if not b:
+                        return None
+                    marker = b[0]
+                    if marker == 0xD9 or marker == 0xDA:  # EOI / SOS
+                        return None
+                    if marker == 0x01 or 0xD0 <= marker <= 0xD8:
+                        continue
+                    raw_len = f.read(2)
+                    if len(raw_len) < 2:
+                        return None
+                    seg_len = struct.unpack('>H', raw_len)[0]
+                    if seg_len < 2:
+                        return None
+                    if marker in _JPEG_SOF_MARKERS:
+                        sof = f.read(5)
+                        if len(sof) < 5:
+                            return None
+                        h, w = struct.unpack('>HH', sof[1:5])
+                        return (w, h) if w > 0 and h > 0 else None
+                    f.seek(seg_len - 2, 1)
+    except (OSError, struct.error):
+        return None
+    return None
+
+
+def image_size(path: str) -> tuple[int, int]:
+    """Return `(width, height)` for an image file.
+
+    Parses PNG, WebP, and JPEG headers directly (~40 µs/file) to avoid the
+    ~20–30 ms per-file sandboxed loader round-trip in `GdkPixbuf.Pixbuf.get_file_info`,
+    falling back to GdkPixbuf for any other format.
+    """
+    dims = _image_size_from_header(path)
+    if dims is not None:
+        return dims
+    _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
+    return int(w), int(h)

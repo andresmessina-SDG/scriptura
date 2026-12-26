@@ -166,11 +166,128 @@ def installed_module_metadata(name: str) -> dict[str, Any] | None:
 # every call. Parsing 425 .conf files costs ~190 ms — was paid on every
 # Module Manager open.
 _catalog_cache = None
+_CATALOGUE_INDEX_FILE = 'catalogue.json'
+_CATALOGUE_INDEX_SCHEMA = 1
+
+
+def _catalogue_entry(info: dict[str, Any]) -> dict[str, Any] | None:
+    """Turn parsed `.conf` fields into one catalogue entry dict."""
+    name = info.get('name')
+    if not name:
+        return None
+    cat = info.get('category', '')
+    lcsh = info.get('lcsh', '')
+    drv = info.get('moddrv', '')
+
+    if not cat:
+        # The module *driver* is the authoritative signal — it
+        # distinguishes texts / commentaries / dictionaries reliably,
+        # whereas LCSH subject strings like "Bible--Dictionaries" trip
+        # up a naive "Bible in lcsh" test (Easton, Nave, Torrey are
+        # dictionaries/indexes, not Bibles). So classify by driver
+        # first, then fall back to LCSH only when the driver is unknown.
+        is_devotional = (
+            'DailyDevotion' in info.get('features', set())
+            or 'Devotional' in lcsh
+            or 'Daily Devotional' in info.get('description', ''))
+        if drv in ('RawText', 'zText', 'OldzText', 'RawText4', 'zText4'):
+            cat = 'Biblical Texts'
+        elif drv in ('RawCom', 'zCom', 'RawCom4', 'zCom4', 'RawFiles'):
+            cat = 'Commentaries'
+        elif drv in ('RawLD', 'zLD', 'RawLD4', 'OldzLD'):
+            # The LD driver backs both dictionaries and the date-keyed
+            # daily devotionals — split them by the devotional signal.
+            cat = 'Daily Devotional' if is_devotional \
+                else 'Lexicons / Dictionaries'
+        elif drv in ('RawGenBook', 'zGenBook'):
+            cat = 'Generic Books'
+        elif 'Commentary' in lcsh:
+            cat = 'Commentaries'
+        elif 'Lexicon' in lcsh or 'Dictionary' in lcsh:
+            cat = 'Lexicons / Dictionaries'
+        elif is_devotional:
+            cat = 'Daily Devotional'
+        elif 'Bible' in lcsh:
+            cat = 'Biblical Texts'
+        else:
+            cat = 'Generic Books'
+
+    # Standardize common spellings of the Bible-text category, without
+    # catching "Bible Dictionary"-style categories.
+    if cat in ('Bible', 'Bibles', 'Bible Texts', 'Biblical Text'):
+        cat = 'Biblical Texts'
+
+    return {
+        'name': name,
+        'description': info.get('description', ''),
+        'type': cat,
+        'lang': info.get('lang', ''),
+        'features': info.get('features', set()),
+        'license': info.get('license', ''),
+        'size': info.get('size', ''),
+        'version': info.get('version', ''),
+        'history': info.get('history', {}),
+        'locked': 'cipherkey' in info,
+        'collection': info.get('collection', ''),
+        'about': info.get('about', ''),
+        'copyright': info.get('copyright', ''),
+        'textsource': info.get('textsource', ''),
+    }
+
+
+def _save_catalogue_index(shadow_dir: str,
+                          entries: list[dict[str, Any]]) -> None:
+    """Persist the parsed catalogue as one JSON file beside `mods.d/` so
+    future sessions skip re-parsing ~500 individual `.conf` files."""
+    mods_d = os.path.join(shadow_dir, 'mods.d')
+    try:
+        mtime_ns = os.stat(mods_d).st_mtime_ns
+    except OSError:
+        return
+    serial = [{**m, 'features': sorted(m.get('features', ()))} for m in entries]
+    dst = os.path.join(shadow_dir, _CATALOGUE_INDEX_FILE)
+    tmp = dst + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as fh:
+            json.dump({
+                'schema': _CATALOGUE_INDEX_SCHEMA,
+                'mods_d_mtime_ns': mtime_ns,
+                'modules': serial,
+            }, fh, separators=(',', ':'), ensure_ascii=False)
+        os.replace(tmp, dst)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _load_catalogue_index(shadow_dir: str) -> list[dict[str, Any]] | None:
+    """Load the pre-parsed catalogue index when `mods.d/` is unchanged."""
+    idx = os.path.join(shadow_dir, _CATALOGUE_INDEX_FILE)
+    mods_d = os.path.join(shadow_dir, 'mods.d')
+    try:
+        mtime_ns = os.stat(mods_d).st_mtime_ns
+        with open(idx, encoding='utf-8') as fh:
+            raw = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if (not isinstance(raw, dict)
+            or raw.get('schema') != _CATALOGUE_INDEX_SCHEMA
+            or raw.get('mods_d_mtime_ns') != mtime_ns
+            or not isinstance(raw.get('modules'), list)):
+        return None
+    out = []
+    for m in raw['modules']:
+        if not isinstance(m, dict) or not m.get('name'):
+            return None
+        out.append({**m, 'features': set(m.get('features', ()))})
+    return out
 
 
 def list_available_modules() -> list[dict[str, Any]]:
-    """Read available modules by parsing .conf files from the local shadow
-    (cached per shadow dir — see _catalog_cache above)."""
+    """Read available modules from the local shadow catalogue (cached in
+    memory and in a single `catalogue.json` index beside `mods.d/`)."""
     global _catalog_cache
     path = _shadow_path()
     if not path:
@@ -181,75 +298,19 @@ def list_available_modules() -> list[dict[str, Any]]:
         installed = set(sword_bridge.module_names())
         return [{**m, 'installed': m['name'] in installed}
                 for m in cached[1]]
-    mods_d = os.path.join(path, 'mods.d')
     installed = set(sword_bridge.module_names())
-    result = []
-    for filename in os.listdir(mods_d):
-        if not filename.endswith('.conf'):
-            continue
-        info = _parse_conf(os.path.join(mods_d, filename))
-        name = info.get('name')
-        if name:
-            # Infer category if missing
-            cat = info.get('category', '')
-            lcsh = info.get('lcsh', '')
-            drv = info.get('moddrv', '')
-
-            if not cat:
-                # The module *driver* is the authoritative signal — it
-                # distinguishes texts / commentaries / dictionaries reliably,
-                # whereas LCSH subject strings like "Bible--Dictionaries" trip
-                # up a naive "Bible in lcsh" test (Easton, Nave, Torrey are
-                # dictionaries/indexes, not Bibles). So classify by driver
-                # first, then fall back to LCSH only when the driver is unknown.
-                is_devotional = (
-                    'DailyDevotion' in info.get('features', set())
-                    or 'Devotional' in lcsh
-                    or 'Daily Devotional' in info.get('description', ''))
-                if drv in ('RawText', 'zText', 'OldzText', 'RawText4', 'zText4'):
-                    cat = 'Biblical Texts'
-                elif drv in ('RawCom', 'zCom', 'RawCom4', 'zCom4', 'RawFiles'):
-                    cat = 'Commentaries'
-                elif drv in ('RawLD', 'zLD', 'RawLD4', 'OldzLD'):
-                    # The LD driver backs both dictionaries and the date-keyed
-                    # daily devotionals — split them by the devotional signal.
-                    cat = 'Daily Devotional' if is_devotional \
-                        else 'Lexicons / Dictionaries'
-                elif drv in ('RawGenBook', 'zGenBook'):
-                    cat = 'Generic Books'
-                elif 'Commentary' in lcsh:
-                    cat = 'Commentaries'
-                elif 'Lexicon' in lcsh or 'Dictionary' in lcsh:
-                    cat = 'Lexicons / Dictionaries'
-                elif is_devotional:
-                    cat = 'Daily Devotional'
-                elif 'Bible' in lcsh:
-                    cat = 'Biblical Texts'
-                else:
-                    cat = 'Generic Books'
-
-            # Standardize common spellings of the Bible-text category, without
-            # catching "Bible Dictionary"-style categories.
-            if cat in ('Bible', 'Bibles', 'Bible Texts', 'Biblical Text'):
-                cat = 'Biblical Texts'
-
-            result.append({
-                'name': name,
-                'description': info.get('description', ''),
-                'type': cat,
-                'lang': info.get('lang', ''),
-                'features': info.get('features', set()),
-                'license': info.get('license', ''),
-                'size': info.get('size', ''),
-                'version': info.get('version', ''),
-                'history': info.get('history', {}),
-                'locked': 'cipherkey' in info,
-                'collection': info.get('collection', ''),
-                'about': info.get('about', ''),
-                'copyright': info.get('copyright', ''),
-                'textsource': info.get('textsource', ''),
-            })
-    result.sort(key=lambda m: m['name'].lower())
+    result = _load_catalogue_index(path)
+    if result is None:
+        mods_d = os.path.join(path, 'mods.d')
+        result = []
+        for filename in os.listdir(mods_d):
+            if not filename.endswith('.conf'):
+                continue
+            entry = _catalogue_entry(_parse_conf(os.path.join(mods_d, filename)))
+            if entry is not None:
+                result.append(entry)
+        result.sort(key=lambda m: m['name'].lower())
+        _save_catalogue_index(path, result)
     with sword_bridge._lock:
         _catalog_cache = (path, result)
     return [{**m, 'installed': m['name'] in installed} for m in result]
@@ -537,7 +598,8 @@ def refresh_source() -> None:
     mods_d = os.path.join(part, 'mods.d')
     os.makedirs(mods_d, exist_ok=True)
 
-    _extract_catalogue(data, mods_d)
+    entries_by_file: dict[str, dict[str, Any]] = {}
+    _extract_catalogue(data, mods_d, entries_by_file=entries_by_file)
     sources = {}
     for source in _CATALOGUE_SOURCES[1:]:
         try:
@@ -546,7 +608,8 @@ def refresh_source() -> None:
             # archive is exactly as survivable as a failed download, and
             # leaving it outside would fail the whole refresh after the
             # released catalogue had already landed.
-            for name in _extract_catalogue(blob, mods_d, skip_existing=True):
+            for name in _extract_catalogue(blob, mods_d, skip_existing=True,
+                                           entries_by_file=entries_by_file):
                 sources[name] = source
         except Exception as exc:            # network, HTTP, or a bad archive
             sword_bridge._sword_log.warning('Could not read the %s catalogue: %s',
@@ -557,11 +620,14 @@ def refresh_source() -> None:
     # catalogued rather than losing the refresh over our own handful.
     try:
         blob = _fetch_scriptura('mods.d.tar.gz', 60)
-        for name in _extract_catalogue(blob, mods_d, skip_existing=True):
+        for name in _extract_catalogue(blob, mods_d, skip_existing=True,
+                                       entries_by_file=entries_by_file):
             sources[name] = _SCRIPTURA_SOURCE
     except Exception as exc:
         sword_bridge._sword_log.warning('Could not read the Scriptura catalogue: %s', exc)
 
+    entries = sorted(entries_by_file.values(), key=lambda m: m['name'].lower())
+    _save_catalogue_index(part, entries)
     with open(os.path.join(part, _SOURCES_FILE), 'w', encoding='utf-8') as fh:
         json.dump(sources, fh)
     os.rename(part, os.path.join(base, ts))
@@ -575,8 +641,9 @@ def refresh_source() -> None:
             shutil.rmtree(os.path.join(base, d), ignore_errors=True)
 
 
-def _extract_catalogue(data: bytes, mods_d: str,
-                       skip_existing: bool=False) -> list[str]:
+def _extract_catalogue(
+        data: bytes, mods_d: str, skip_existing: bool = False,
+        entries_by_file: dict[str, dict[str, Any]] | None = None) -> list[str]:
     """Unpack a repository's mods.d.tar.gz into `mods_d`.
 
     Returns the module names written. `skip_existing` leaves a conf already
@@ -591,14 +658,27 @@ def _extract_catalogue(data: bytes, mods_d: str,
             # as a link, and a conf written later would follow it out.
             if not member.name.endswith('.conf') or not member.isfile():
                 continue
-            member.name = os.path.basename(member.name)
-            target = os.path.join(mods_d, member.name)
+            fname = os.path.basename(member.name)
+            if not fname or fname in ('.', '..'):
+                continue
+            target = os.path.join(mods_d, fname)
             if skip_existing and os.path.exists(target):
                 continue
-            tar.extract(member, mods_d)
-            name = _parse_conf(target).get('name')
+            fobj = tar.extractfile(member)
+            if fobj is None:
+                continue
+            raw_bytes = fobj.read()
+            with open(target, 'wb') as out:
+                out.write(raw_bytes)
+            info = _parse_conf_lines(
+                raw_bytes.decode('utf-8-sig', errors='replace').splitlines())
+            name = info.get('name')
             if name:
                 written.append(name)
+                if entries_by_file is not None:
+                    entry = _catalogue_entry(info)
+                    if entry is not None:
+                        entries_by_file[fname] = entry
     return written
 
 
