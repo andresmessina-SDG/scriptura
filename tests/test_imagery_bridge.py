@@ -29,6 +29,7 @@ _SCHEMA = """
         photo_source_url TEXT);
     CREATE TABLE place_verses (
         place_id TEXT, book TEXT, chapter INTEGER, verse INTEGER);
+    CREATE TABLE place_photos (place_id TEXT, file_path TEXT);
     CREATE TABLE pack_meta (key TEXT PRIMARY KEY, value TEXT);
 """
 
@@ -251,6 +252,83 @@ def test_captions_and_passages_follow_the_language(pack, monkeypatch):
     assert imagery_bridge.passage_label('The Gospels') == 'Los Evangelios'
     assert imagery_bridge.passage_label('1 Kings 12 – 2 Kings 17') \
         == '1 Reyes 12 – 2 Reyes 17'
+
+
+def test_photographs_stand_at_their_verse_and_their_places(pack):
+    _seed(pack, imagery=[
+        _img('photo', 'photo', 'Hebron', '2 Samuel', 2, 3,
+             file_path='images/h.jpg'),
+        _img('photo', 'photo', 'Mamre', 'Genesis', 13, 18,
+             file_path='images/m.jpg')],
+        places=[('h', 'Hebron', None, None, None, 100, None)],
+        place_verses=[('h', 'Genesis', 13, 18), ('h', '2 Samuel', 2, 3)])
+    conn = sqlite3.connect(pack)
+    conn.execute("INSERT INTO place_photos VALUES ('h', 'images/h.jpg')")
+    conn.commit()
+    conn.close()
+
+    def titles(*ref):
+        return [i['title'] for i in imagery_bridge.photos_for(*ref)]
+    assert titles('Genesis', 13, 18) == ['Mamre', 'Hebron']
+    assert titles('2 Samuel', 2, 3) == ['Hebron']
+    assert titles('Genesis', 1, 1) == []
+    # Not among the pictures: they have their own place under Where.
+    assert imagery_bridge.art_for('Genesis', 13, 18) == []
+
+
+def test_a_pack_without_place_photographs_still_opens(pack):
+    _seed(pack, imagery=[_img('painting', 'old_master', 'A', 'Genesis', 1, 1)])
+    conn = sqlite3.connect(pack)
+    conn.execute('DROP TABLE place_photos')
+    conn.commit()
+    conn.close()
+    assert imagery_bridge.photos_for('Genesis', 1, 1) == []
+    assert imagery_bridge.art_for('Genesis', 1, 1)
+
+
+def _plate_lists():
+    """name → plates, for every picture list the pack is built from."""
+    import glob
+    import tomllib
+    tools = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), 'tools')
+    out = {}
+    for path in glob.glob(os.path.join(tools, '*_plates.toml')):
+        with open(path, 'rb') as f:
+            (out[os.path.basename(path)],) = tomllib.load(f).values()
+    return out
+
+
+def test_no_scan_stands_twice_in_one_book():
+    """Eight prophets did, once from each of two lists."""
+    seen = {}
+    for name, plates in _plate_lists().items():
+        for p in plates:
+            if 'file' in p:
+                key = p['file'], p.get('book'), str(p.get('crop'))
+                assert key not in seen, (name, p['n'], seen[key])
+                seen[key] = name, p['n']
+
+
+def test_every_crop_lies_inside_its_picture():
+    for name, plates in _plate_lists().items():
+        for p in plates:
+            if 'crop' in p:
+                left, top, w, h = p['crop']
+                assert (left >= 0 and top >= 0 and w > 0 and h > 0
+                        and left + w <= 1.0001 and top + h <= 1.0001), (
+                            name, p['n'])
+
+
+def test_the_photograph_list_is_whole():
+    """Every note has its translation entry, and no number is used twice."""
+    plates = _plate_lists()['photo_plates.toml']
+    assert len({p['n'] for p in plates}) == len(plates)
+    assert {p['caption'] for p in plates if 'caption' in p} == set(
+        imagery_bridge.PHOTO_NOTES)
+    for p in plates:
+        assert p['kind'] in ('photo', 'illustration'), p['n']
+        assert p['kind'] == 'photo' or 'places' not in p, p['n']
 
 
 def test_places_join_and_confidence_order(pack):

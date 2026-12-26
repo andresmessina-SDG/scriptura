@@ -234,7 +234,8 @@ def _item(row: sqlite3.Row | tuple) -> ImageryItem:
     # on — the navigation target for the card's clickable passage label.
     loc = row[13] or 0
     return ImageryItem(
-        kind=row[0], tradition=row[1], title=row[2], caption=row[3],
+        kind=row[0], tradition=row[1], title=row[2],
+        caption=_(row[3]) if row[3] else None,
         passage_label=row[4], path=_abs(row[5]), source=row[6],
         source_url=row[7], license=row[8], attribution=row[9],
         artist=row[10], year=row[11],
@@ -295,6 +296,27 @@ def art_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
     items.sort(key=lambda it: (it['until'] - _encode(it['chapter'], it['verse']),
                                *_kind_and_year(it)))
     return items
+
+
+def photos_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
+    """Older photographs of a verse's places: those chosen for the verse
+    itself first, then those of any place it names."""
+    conn = _db()
+    if conn is None:
+        return []
+    key = _encode(chapter, verse)
+    here = 'book = ? AND loc_start <= ? AND loc_end >= ?'
+    try:
+        rows = conn.execute(
+            f"SELECT {_ITEM_COLS} FROM imagery WHERE kind = 'photo' AND "
+            f'(({here}) OR file_path IN (SELECT file_path FROM place_photos '
+            f'JOIN place_verses USING (place_id) '
+            f'WHERE book = ? AND chapter = ? AND verse = ?)) '
+            f'ORDER BY ({here}) DESC, loc_start, title',
+            (book, key, key, book, chapter, verse, book, key, key)).fetchall()
+    except sqlite3.OperationalError:
+        return []       # a pack built before the photographs came
+    return [_item(r) for r in rows]
 
 
 def maps_for(book: str, chapter: int, verse: int) -> list[ImageryItem]:
@@ -424,6 +446,25 @@ _CAPTIONS = {
     'citadel of': N_('Citadel of {place}'),
     'beehive houses at': N_('Beehive houses at {place}'),
 }
+
+
+#: What the Holy Land photographs need said (`caption` in
+#: tools/photo_plates.toml), here to be translated.
+PHOTO_NOTES = (
+    N_('Traditional site'),
+    N_('One suggested site'),
+    N_('Walls uncovered by excavation. Scholars differ on their date'),
+    N_('The Nabataeans cut this front long after the time of the prophets'),
+    N_('Ancient Shechem lay at Tell Balata, just east of the town'),
+    N_('Lake Huleh, once taken for the waters of Merom'),
+    N_('Abu Ghosh, the village below the ancient site'),
+    N_('The ruins are of a synagogue built after the time of Jesus'),
+    N_('Josephus names this as the place where John was put to death'),
+    N_('A Jerusalem tomb of the first century, closed by a rolling stone'),
+    N_('The pool known in 1900. The pool of the time of Jesus was found '
+       'nearby in 2004'),
+    N_('The fort is Ottoman, of the sixteenth century'),
+)
 
 
 def _caption(english: str | None, place: str, shown: str) -> str | None:

@@ -1,0 +1,1644 @@
+# Photographs of the Holy Land, from the G. Eric and Edith Matson Collection in
+# the Library of Congress (the American Colony's photographers, Jerusalem), by
+# way of Wikimedia Commons. All public domain. Added 2026-12-25.
+#
+# kind "photo": a place. It stands on the Where page at its own verse and at
+#   every verse naming one of its `places` (OpenBible's names).
+# kind "illustration": daily life. It stands among the pictures.
+# caption: what the reader should know of the site, each checked against the
+#   places table and a current source. The wordings are translated from
+#   PHOTO_NOTES in imagery_bridge.py; a new one goes there too.
+# Half of a stereo pair is cut from the 3,840 px scan, by `url`.
+# Reversed writing on a negative does not mean a mirrored picture: MAT077 has
+#   both, and its domes stand on their right sides.
+
+[[plate]]
+n = "MAT001"
+file = "Iraq, Ziggurat, Ur LOC matpc.13224.jpg"
+crop = [0.0872, 0.1064, 0.84, 0.8208]
+title = "The Ziggurat at Ur"
+book = "Genesis"
+chapter = 11
+verse = 31
+places = ["Ur 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1932) — Library of Congress"
+
+[[plate]]
+n = "MAT002"
+file = "Southern Palestine, Hebron, Beersheba and Gaza area. Beersheba, Abraham's Well. Gen. 26-15 LOC matpc.22885.jpg"
+crop = [0.0392, 0.0488, 0.9216, 0.9024]
+title = "Abraham's Well at Beersheba"
+caption = "Traditional site"
+book = "Genesis"
+chapter = 21
+verse = 25
+verse_end = 33
+places = ["Beersheba 2"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT003"
+file = "Southern Palestine, Hebron, Beersheba and Gaza area. Hebron, mosque over Cave of Machpelah. Gen. 23-3-17 LOC matpc.22872.jpg"
+crop = [0.0344, 0.0296, 0.9264, 0.936]
+title = "The Cave of Machpelah at Hebron"
+book = "Genesis"
+chapter = 23
+verse = 19
+verse_end = 20
+places = ["Machpelah"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT004"
+file = "Southern Palestine, Hebron, Beersheba and Gaza area. Ramet el-Khalil, Mamre excavations. Gen. 25-9 LOC matpc.22876.jpg"
+crop = [0.0344, 0.0392, 0.9312, 0.9168]
+title = "Mamre"
+book = "Genesis"
+chapter = 13
+verse = 18
+places = ["Mamre"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT005"
+file = "East of the Jordan and Dead Sea. Wady Zerka, the Jabbok LOC matpc.01720.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/East_of_the_Jordan_and_Dead_Sea._Wady_Zerka%2C_the_Jabbok_LOC_matpc.01720.jpg?width=3840"
+crop = [0.0411, 0.1086, 0.4441, 0.8385]
+title = "The Jabbok"
+book = "Genesis"
+chapter = 32
+verse = 22
+verse_end = 23
+places = ["Jabbok"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT006"
+file = "Bethlehem (Beit-Lahm) and surroundings. Rachel's Tomb LOC matpc.06758.jpg"
+crop = [0.0344, 0.042, 0.9216, 0.8448]
+title = "Rachel's Tomb"
+caption = "Traditional site"
+book = "Genesis"
+chapter = 35
+verse = 19
+verse_end = 20
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT007"
+file = "Northern views. Ruins at Dothan LOC matpc.15106.jpg"
+crop = [0.0536, 0.0776, 0.8448, 0.8496]
+title = "Dothan"
+book = "Genesis"
+chapter = 37
+verse = 17
+places = ["Dothan"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT008"
+file = "To Sinai via the Red Sea, Tor, and Wady Hebran. Shepherds and flocks before Mount Sinai. LOC matpc.02010.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/To_Sinai_via_the_Red_Sea%2C_Tor%2C_and_Wady_Hebran._Shepherds_and_flocks_before_Mount_Sinai._LOC_matpc.02010.jpg?width=3840"
+crop = [0.5195, 0.1086, 0.4441, 0.8256]
+title = "Shepherds Before Mount Sinai"
+caption = "Traditional site"
+book = "Exodus"
+chapter = 3
+verse = 1
+places = ["Mount Horeb"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT009"
+file = "Sinai. Springs of Moses. Exodus 15-23 LOC matpc.23007.jpg"
+crop = [0.0488, 0.0632, 0.8976, 0.8688]
+title = "The Springs of Moses"
+caption = "Traditional site"
+book = "Exodus"
+chapter = 15
+verse = 23
+verse_end = 25
+places = ["Marah"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT010"
+file = "Sinai. Wilderness of Shur. Exodus 15-22 LOC matpc.23008.jpg"
+crop = [0.0392, 0.0488, 0.9216, 0.8928]
+title = "The Wilderness of Shur"
+book = "Exodus"
+chapter = 15
+verse = 22
+places = ["Shur"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT011"
+file = "Sinai. Caravan in the heart of the desert of el-Ka'a (Wilderness of Sin). LOC matpc.07228.jpg"
+crop = [0.0315, 0.0536, 0.9149, 0.9072]
+title = "The Wilderness of Sin"
+caption = "One suggested site"
+book = "Exodus"
+chapter = 16
+verse = 1
+verse_end = 3
+places = ["Sin"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT012"
+file = "Sinai. Oasis in Wady Feiran (Rephidim), and distant view of Jebel Serbal. LOC matpc.07236.jpg"
+crop = [0.0315, 0.0536, 0.9245, 0.9072]
+title = "The Oasis of Feiran"
+caption = "Traditional site"
+book = "Exodus"
+chapter = 17
+verse = 1
+places = ["Rephidim"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT013"
+file = "Sinai. Ras Safsaf (Mt. Sinai), near view from Wady er-Raha. LOC matpc.07246.jpg"
+crop = [0.0344, 0.044, 0.9216, 0.912]
+title = "The Plain Before Mount Sinai"
+caption = "Traditional site"
+book = "Exodus"
+chapter = 19
+verse = 2
+places = ["Mount Sinai", "Wilderness of Sinai"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT014"
+file = "To Sinai via the Red Sea, Tor, and Wady Hebran. Mount Sinai in 'Smoke,' mist. LOC matpc.02007.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/To_Sinai_via_the_Red_Sea%2C_Tor%2C_and_Wady_Hebran._Mount_Sinai_in_%27Smoke%2C%27_mist._LOC_matpc.02007.jpg?width=3840"
+crop = [0.5148, 0.1086, 0.4489, 0.8127]
+title = "Mount Sinai in Mist"
+caption = "Traditional site"
+book = "Exodus"
+chapter = 19
+verse = 18
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT015"
+file = "Sinai. The Summit of Jebel Mousa. LOC matpc.07262.jpg"
+crop = [0.0344, 0.044, 0.9216, 0.912]
+title = "The Summit of Mount Sinai"
+caption = "Traditional site"
+book = "Exodus"
+chapter = 24
+verse = 18
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT016"
+file = "Southern Palestine, Hebron, Beersheba and Gaza area. Valley of Eshcol. Num. 13-23 LOC matpc.22877.jpg"
+crop = [0.0392, 0.0344, 0.9072, 0.9264]
+title = "The Valley of Eshcol"
+caption = "Traditional site"
+book = "Numbers"
+chapter = 13
+verse = 23
+verse_end = 24
+places = ["Valley of Eshcol"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT017"
+file = "To Sinai by car. Ain Gedeirat. The large pool LOC matpc.15545.jpg"
+crop = [0.1016, 0.0968, 0.8208, 0.8256]
+title = "The Spring at Kadesh-barnea"
+book = "Numbers"
+chapter = 20
+verse = 1
+places = ["Kadesh-barnea"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT018"
+file = "Northern views. Nablous (Shechem) and Mount Gerizim LOC matpc.07368.jpg"
+crop = [0.0344, 0.042, 0.9264, 0.8448]
+title = "Nablus and Mount Gerizim"
+caption = "Ancient Shechem lay at Tell Balata, just east of the town"
+book = "Deuteronomy"
+chapter = 27
+verse = 12
+verse_end = 13
+places = ["Shechem", "Mount Gerizim"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT019"
+file = "Road to Jericho, Jordan, etc. Remains of ancient Jericho city wall. LOC matpc.01038.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Road_to_Jericho%2C_Jordan%2C_etc._Remains_of_ancient_Jericho_city_wall._LOC_matpc.01038.jpg?width=3840"
+crop = [0.0247, 0.1086, 0.4582, 0.8041]
+title = "Excavated Walls at Jericho"
+caption = "Walls uncovered by excavation. Scholars differ on their date"
+book = "Joshua"
+chapter = 6
+verse = 20
+places = ["Jericho 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT020"
+file = "Jaffa to Jerusalem. Valley of Ajalon. Joshua 10-12-15 LOC matpc.22719.jpg"
+crop = [0.0392, 0.0488, 0.9216, 0.8976]
+title = "The Valley of Aijalon"
+book = "Joshua"
+chapter = 10
+verse = 12
+places = ["Valley of Aijalon"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT021"
+file = "Jaffa to Jerusalem. Ascent to Beth Horon LOC matpc.22720.jpg"
+crop = [0.0392, 0.0536, 0.9168, 0.8832]
+grey = true
+title = "The Ascent of Beth-horon"
+book = "Joshua"
+chapter = 10
+verse = 10
+verse_end = 11
+places = ["Beth-horon", "Upper Beth-horon", "Lower Beth-horon"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT022"
+file = "Northern views. Lake Merom and Mt. Hermon LOC matpc.07037.jpg"
+crop = [0.0296, 0.3412, 0.9312, 0.5456]
+title = "Lake Huleh and Mount Hermon"
+caption = "Lake Huleh, once taken for the waters of Merom"
+book = "Joshua"
+chapter = 11
+verse = 5
+verse_end = 7
+places = ["Waters of Merom"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT023"
+file = "Northern views. Mt. Tabor from Esdraelon LOC matpc.05151.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Mt._Tabor_from_Esdraelon_LOC_matpc.05151.jpg?width=3840"
+crop = [0.0411, 0.1172, 0.4394, 0.8213]
+title = "Mount Tabor"
+book = "Judges"
+chapter = 4
+verse = 6
+places = ["Mount Tabor"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT024"
+file = "Northern views. Gideon's Fountain ('Ain Jalud) LOC matpc.06984.jpg"
+crop = [0.0344, 0.042, 0.9264, 0.8404]
+title = "Gideon's Spring"
+book = "Judges"
+chapter = 7
+verse = 1
+verse_end = 7
+places = ["Harod 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT025"
+file = "Jaffa to Jerusalem. Zorah (Sar'a) the home of Samson LOC matpc.00837.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Jaffa_to_Jerusalem._Zorah_%28Sar%27a%29_the_home_of_Samson_LOC_matpc.00837.jpg?width=3840"
+crop = [0.0247, 0.2247, 0.4559, 0.7138]
+title = "Zorah, the Home of Samson"
+book = "Judges"
+chapter = 13
+verse = 2
+places = ["Zorah"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT026"
+file = "Southern Palestine, Hebron, Beersheba and Gaza area. Gaza. Judges 16-1 LOC matpc.22886.jpg"
+crop = [0.0344, 0.044, 0.9264, 0.9024]
+title = "Gaza"
+book = "Judges"
+chapter = 16
+verse = 1
+verse_end = 3
+places = ["Gaza"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT027"
+file = "Northern views. Dan (Tell el-Kadi) LOC matpc.07031.jpg"
+crop = [0.0315, 0.042, 0.9245, 0.8448]
+title = "The Waters of Dan"
+book = "Judges"
+chapter = 18
+verse = 29
+places = ["Dan"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT028"
+file = "Bethlehem and surroundings. A reaper in the Fields of Boaz. A typical picturesque subject LOC matpc.02613.jpg"
+crop = [0.0536, 0.0596, 0.864, 0.8228]
+title = "Reaping in the Fields of Bethlehem"
+book = "Ruth"
+chapter = 2
+verse = 3
+verse_end = 9
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT029"
+file = "Bethlehem and surroundings. Winnowing near Bethlehem. Depicting the story of Ruth and Boaz LOC matpc.02615.jpg"
+crop = [0.0392, 0.2936, 0.912, 0.6384]
+title = "A Threshing Floor near Bethlehem"
+book = "Ruth"
+chapter = 3
+verse = 2
+verse_end = 7
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT030"
+file = "Northern views. Ruins of Shiloh (Seilun) LOC matpc.01051.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Ruins_of_Shiloh_%28Seilun%29_LOC_matpc.01051.jpg?width=3840"
+crop = [0.5148, 0.1086, 0.437, 0.817]
+title = "Shiloh"
+book = "1 Samuel"
+chapter = 1
+verse = 3
+places = ["Shiloh"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT031"
+file = "Southern Palestine. General view of Ashdod. LOC matpc.01373.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Southern_Palestine._General_view_of_Ashdod._LOC_matpc.01373.jpg?width=3840"
+crop = [0.5148, 0.2118, 0.4322, 0.731]
+title = "Ashdod"
+book = "1 Samuel"
+chapter = 5
+verse = 1
+verse_end = 5
+places = ["Ashdod"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT032"
+file = "Jaffa to Jerusalem. Beth Shemesh from Beit Jamal LOC matpc.22714.jpg"
+crop = [0.044, 0.0488, 0.912, 0.888]
+grey = true
+title = "The Fields of Beth-shemesh"
+book = "1 Samuel"
+chapter = 6
+verse = 12
+verse_end = 14
+places = ["Beth-shemesh 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT033"
+file = "Jaffa to Jerusalem. Kirjath Jearim. Abu Ghosh. I Sam. 7-1-2 LOC matpc.22724.jpg"
+crop = [0.0344, 0.044, 0.9264, 0.9024]
+grey = true
+title = "Kiriath-jearim"
+caption = "Abu Ghosh, the village below the ancient site"
+book = "1 Samuel"
+chapter = 7
+verse = 1
+verse_end = 2
+places = ["Kiriath-jearim"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT034"
+file = "Air views of Palestine. Various points of interest around Jerusalem. Tell el-Nasbeh. Indentified (i.e., Identified) as Mizpah LOC matpc.22166.jpg"
+crop = [0.0248, 0.0296, 0.9504, 0.9408]
+title = "Mizpah from the Air"
+book = "1 Samuel"
+chapter = 7
+verse = 5
+verse_end = 7
+places = ["Mizpah 3"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1931) — Library of Congress"
+
+[[plate]]
+n = "MAT035"
+file = "Air views of Palestine. Various points of interest around Jerusalem. Tell el-Ful. Indentified (i.e., identified) as Gibeah of Saul. I Sam. 10- 26 LOC matpc.22167.jpg"
+crop = [0.0248, 0.0296, 0.9504, 0.9408]
+title = "Gibeah of Saul from the Air"
+book = "1 Samuel"
+chapter = 10
+verse = 26
+places = ["Gibeah 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1931) — Library of Congress"
+
+[[plate]]
+n = "MAT036"
+file = "Northern views. Gorge at Michmash LOC matpc.01043.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Gorge_at_Michmash_LOC_matpc.01043.jpg?width=3840"
+crop = [0.5148, 0.186, 0.4536, 0.7224]
+title = "The Gorge at Michmash"
+book = "1 Samuel"
+chapter = 14
+verse = 4
+verse_end = 5
+places = ["Michmash", "Bozez"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT037"
+file = "Southern Palestine, Hebron, Beersheba and Gaza area. Valley of Elah. I Sam. 17-1 LOC matpc.22878.jpg"
+crop = [0.0392, 0.044, 0.9072, 0.9072]
+title = "The Valley of Elah"
+book = "1 Samuel"
+chapter = 17
+verse = 2
+verse_end = 3
+places = ["Valley of Elah"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT038"
+file = "Shepherd boy slinging (LC-DIG-matpc-05262).jpg"
+crop = [0.0392, 0.3368, 0.9216, 0.6288]
+title = "A Shepherd Boy with a Sling"
+book = "1 Samuel"
+chapter = 17
+verse = 40
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1900–1920) — Library of Congress"
+
+[[plate]]
+n = "MAT039"
+file = "Southern Palestine, Hebron, Beersheba and Gaza area. Carmel of southern Palestine. I Sam. 25-5 LOC matpc.22882.jpg"
+crop = [0.044, 0.0536, 0.9024, 0.8928]
+grey = true
+title = "Carmel of Judah"
+book = "1 Samuel"
+chapter = 25
+verse = 5
+places = ["Carmel 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT040"
+file = "Northern views. Endor LOC matpc.06992.jpg"
+crop = [0.0373, 0.042, 0.9235, 0.8404]
+title = "Endor"
+book = "1 Samuel"
+chapter = 28
+verse = 7
+places = ["En-dor"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT041"
+file = "Northern views. The excavations at Bethshean. The tell at Bethshean LOC matpc.05144.jpg"
+crop = [0.0584, 0.068, 0.8496, 0.8496]
+title = "The Mound of Beth-shean"
+book = "1 Samuel"
+chapter = 31
+verse = 10
+verse_end = 12
+places = ["Beth-shan"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT042"
+file = "Southern Palestine, Hebron, Beersheba and Gaza area. Hebron, the town. II Sam. 2-3- 4 LOC matpc.22871.jpg"
+crop = [0.0315, 0.0488, 0.9293, 0.8928]
+title = "Hebron"
+book = "2 Samuel"
+chapter = 2
+verse = 3
+verse_end = 4
+places = ["Hebron"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT043"
+file = "Air views of Palestine. Jerusalem from the air (the Old City). Temple area from the south. Ophel in the foreground LOC matpc.15846.jpg"
+crop = [0.0296, 0.0296, 0.9408, 0.9312]
+title = "The City of David and the Temple Mount from the Air"
+book = "2 Samuel"
+chapter = 5
+verse = 7
+verse_end = 9
+places = ["City of David", "Ophel"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1931) — Library of Congress"
+
+[[plate]]
+n = "MAT044"
+file = "East of the Jordan and Dead Sea. Amman (Rabbat-Ammon, Philadelphia) LOC matpc.01710.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/East_of_the_Jordan_and_Dead_Sea._Amman_%28Rabbat-Ammon%2C_Philadelphia%29_LOC_matpc.01710.jpg?width=3840"
+crop = [0.027, 0.1086, 0.4465, 0.8385]
+title = "Amman, the Ancient Rabbah"
+book = "2 Samuel"
+chapter = 11
+verse = 1
+places = ["Rabbah 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT045"
+file = "Jerusalem (El-Kouds). Joab's Well (En-Rogel) LOC matpc.06747.jpg"
+crop = [0.0536, 0.0464, 0.9024, 0.8052]
+title = "En-rogel"
+book = "1 Kings"
+chapter = 1
+verse = 9
+places = ["En-rogel"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT046"
+file = "Jerusalem (El-Kouds). Solomon's Quarries LOC matpc.06659.jpg"
+crop = [0.0632, 0.0508, 0.8976, 0.8316]
+title = "The Quarries Called Solomon's"
+caption = "Traditional site"
+book = "1 Kings"
+chapter = 5
+verse = 17
+verse_end = 18
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT047"
+file = "Northern views. Megiddo. Tell el-Mutesellim. Distant view of the entire mound. (Haifa Road) LOC matpc.15359.jpg"
+crop = [0.0824, 0.092, 0.8544, 0.8112]
+title = "The Mound of Megiddo"
+book = "1 Kings"
+chapter = 9
+verse = 15
+places = ["Megiddo"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT048"
+file = "Northern views. General view of Samaria LOC matpc.06978.jpg"
+crop = [0.0344, 0.0464, 0.9264, 0.836]
+title = "The Hill of Samaria"
+book = "1 Kings"
+chapter = 16
+verse = 24
+places = ["Samaria 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT049"
+file = "Northern views. Village of Jezreel (Zerin) LOC matpc.00042.jpg"
+crop = [0.092, 0.0536, 0.84, 0.8976]
+title = "Jezreel"
+book = "1 Kings"
+chapter = 21
+verse = 1
+places = ["Jezreel 2"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT050"
+file = "Northern views. The excavations at Samaria. Ruins of Ahab's Palace LOC matpc.22582.jpg"
+crop = [0.1016, 0.0596, 0.7872, 0.8228]
+title = "Digging at Ahab's Palace, Samaria"
+book = "1 Kings"
+chapter = 22
+verse = 39
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT051"
+file = "Road to Jericho, Jordan, etc. Elisha's Fountain and Mill. LOC matpc.06475.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Road_to_Jericho%2C_Jordan%2C_etc._Elisha%27s_Fountain_and_Mill._LOC_matpc.06475.jpg?width=3840"
+crop = [0.0294, 0.1172, 0.4512, 0.8256]
+title = "Elisha's Spring at Jericho"
+caption = "Traditional site"
+book = "2 Kings"
+chapter = 2
+verse = 21
+verse_end = 22
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT052"
+file = "East of the Jordan and Dead Sea. General view of Kerak (Kir of Moab) LOC matpc.01692.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/East_of_the_Jordan_and_Dead_Sea._General_view_of_Kerak_%28Kir_of_Moab%29_LOC_matpc.01692.jpg?width=3840"
+crop = [0.0247, 0.3279, 0.4559, 0.6106]
+title = "Kir of Moab"
+book = "2 Kings"
+chapter = 3
+verse = 25
+verse_end = 27
+places = ["Kir-hareseth"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT053"
+file = "Jerusalem (El-Kouds). Jerusalem from Junction of Valleys of Hinnom and Jehoshaphat LOC matpc.06716.jpg"
+crop = [0.0315, 0.0728, 0.9245, 0.8096]
+title = "The Valley of Hinnom"
+book = "2 Kings"
+chapter = 23
+verse = 10
+places = ["Valley of Hinnom", "Topheth"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT054"
+file = "Southern Palestine. Wilderness of Tekoah LOC matpc.00086.jpg"
+crop = [0.0392, 0.0376, 0.9024, 0.8448]
+title = "The Wilderness of Tekoa"
+book = "2 Chronicles"
+chapter = 20
+verse = 20
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT055"
+file = "Shepherd leading sheep from sheep fold. Shepherd near Shepherds' Fields. LOC matpc.03291.jpg"
+crop = [0.0392, 0.0728, 0.9101, 0.8496]
+title = "A Shepherd and His Flock"
+book = "Psalms"
+chapter = 23
+verse = 1
+verse_end = 2
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1934–1939) — Library of Congress"
+
+[[plate]]
+n = "MAT056"
+file = "Northern views. Cedars of Lebanon near Baruk LOC matpc.01130.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Cedars_of_Lebanon_near_Baruk_LOC_matpc.01130.jpg?width=3840"
+crop = [0.0247, 0.1086, 0.4582, 0.8385]
+title = "A Cedar of Lebanon"
+book = "Psalms"
+chapter = 92
+verse = 12
+places = ["Lebanon"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT057"
+file = "Jerusalem (El-Kouds). Jerusalem from Olivet LOC matpc.06719.jpg"
+crop = [0.0344, 0.0728, 0.9264, 0.8096]
+title = "Jerusalem from the Mount of Olives"
+book = "Psalms"
+chapter = 125
+verse = 2
+places = ["Jerusalem"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT058"
+file = "Northern views. Mount Hermon LOC matpc.07038.jpg"
+crop = [0.0315, 0.0596, 0.9197, 0.8228]
+title = "Mount Hermon"
+book = "Psalms"
+chapter = 133
+verse = 3
+places = ["Mount Hermon"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT059"
+file = "Jaffa to Jerusalem. Plain of Sharon from the tower LOC matpc.00687.jpg"
+crop = [0.0392, 0.1688, 0.9024, 0.744]
+title = "The Plain of Sharon"
+book = "Song of Solomon"
+chapter = 2
+verse = 1
+places = ["Sharon 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT060"
+file = "Agriculture, etc. A watch-tower near Taibeh. Silhouette effect with evening glow LOC matpc.15633.jpg"
+crop = [0.0248, 0.0248, 0.9504, 0.9504]
+title = "A Vineyard Watchtower"
+book = "Isaiah"
+chapter = 5
+verse = 2
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT061"
+file = "Galilee trip. Nazareth. A potter at work, showing table & wheel LOC matpc.20729.jpg"
+crop = [0.0248, 0.0296, 0.9504, 0.9408]
+title = "A Potter at His Wheel"
+book = "Jeremiah"
+chapter = 18
+verse = 3
+verse_end = 4
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (about 1940) — Library of Congress"
+
+[[plate]]
+n = "MAT062"
+file = "Petra in Transjordan. Temple of el-Khazne LOC matpc.00106.jpg"
+crop = [0.0392, 0.086, 0.9168, 0.792]
+title = "The Rock-cut Front at Petra"
+caption = "The Nabataeans cut this front long after the time of the prophets"
+book = "Jeremiah"
+chapter = 49
+verse = 16
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT063"
+file = "Agriculture, etc. Shepherd scenes. 'Passing under the Rod.' Ezek. 20-37. Sheep counted by shepherd while entering the sheep-cote LOC matpc.02986.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Agriculture%2C_etc._Shepherd_scenes._%27Passing_under_the_Rod.%27_Ezek._20-37._Sheep_counted_by_shepherd_while_entering_the_sheep-cote_LOC_matpc.02986.jpg?width=3840"
+crop = [0.0411, 0.1172, 0.4371, 0.7912]
+title = "Passing Under the Rod"
+book = "Ezekiel"
+chapter = 20
+verse = 37
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT064"
+file = "Road to Jericho (Er-Riha), etc. The Dead Sea. LOC matpc.07527.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Road_to_Jericho_%28Er-Riha%29%2C_etc._The_Dead_Sea._LOC_matpc.07527.jpg?width=3840"
+crop = [0.3783, 0.0764, 0.5764, 0.7452]
+title = "The Dead Sea"
+book = "Ezekiel"
+chapter = 47
+verse = 8
+verse_end = 10
+places = ["Salt Sea"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT065"
+file = "Iraq. Babylon. The Ishtar Gate LOC matpc.07385.jpg"
+crop = [0.0632, 0.0584, 0.8496, 0.8688]
+title = "The Ishtar Gate at Babylon"
+book = "Daniel"
+chapter = 1
+verse = 1
+verse_end = 2
+places = ["Babylon 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1932) — Library of Congress"
+
+[[plate]]
+n = "MAT066"
+file = "Southern Palestine. Tekoah. LOC matpc.01385.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Southern_Palestine._Tekoah._LOC_matpc.01385.jpg?width=3840"
+crop = [0.5157, 0.1172, 0.4265, 0.8256]
+title = "Tekoa"
+book = "Amos"
+chapter = 1
+verse = 1
+places = ["Tekoa"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT067"
+file = "Petra. The Sik from el-Khazneh LOC matpc.06885.jpg"
+crop = [0.0584, 0.0536, 0.8784, 0.864]
+title = "The Narrow Way into Petra"
+book = "Obadiah"
+chapter = 1
+verse = 3
+verse_end = 4
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT068"
+file = "Jaffa to Jerusalem. Jaffa from the sea LOC matpc.22706.jpg"
+crop = [0.0344, 0.044, 0.9168, 0.8976]
+title = "Joppa from the Sea"
+book = "Jonah"
+chapter = 1
+verse = 3
+places = ["Joppa"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT069"
+file = "Bethlehem and surroundings. View of Bethlehem from the east LOC matpc.00972.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Bethlehem_and_surroundings._View_of_Bethlehem_from_the_east_LOC_matpc.00972.jpg?width=3840"
+crop = [0.0294, 0.1086, 0.4535, 0.7654]
+title = "Bethlehem"
+book = "Micah"
+chapter = 5
+verse = 2
+places = ["Bethlehem 1"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT070"
+file = "Jerusalem (El-Kouds). Mount of Olives from the west LOC matpc.06681.jpg"
+crop = [0.0344, 0.0536, 0.9264, 0.8928]
+title = "The Mount of Olives"
+book = "Zechariah"
+chapter = 14
+verse = 4
+places = ["Mount of Olives"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT071"
+file = "Road to Jericho, Jordan, etc. Wilderness of Judea. LOC matpc.01006.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Road_to_Jericho%2C_Jordan%2C_etc._Wilderness_of_Judea._LOC_matpc.01006.jpg?width=3840"
+crop = [0.0388, 0.1086, 0.4441, 0.8385]
+title = "The Wilderness of Judea"
+book = "Matthew"
+chapter = 3
+verse = 1
+verse_end = 3
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT072"
+file = "Air views of Palestine. Flying south over the Jordan Rift. Jordan's zigzag meanderings. Many miles of river in comparatively short distance LOC matpc.22082.jpg"
+crop = [0.0296, 0.0296, 0.9072, 0.9312]
+title = "The Jordan from the Air"
+book = "Matthew"
+chapter = 3
+verse = 13
+places = ["Jordan"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1931) — Library of Congress"
+
+[[plate]]
+n = "MAT073"
+file = "Northern views. Fisherman casting his net LOC matpc.00691.jpg"
+crop = [0.0584, 0.0536, 0.864, 0.8784]
+title = "Casting a Net on the Sea of Galilee"
+book = "Matthew"
+chapter = 4
+verse = 18
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT074"
+file = "Northern views. Fisherman mending their nets LOC matpc.01101.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Fisherman_mending_their_nets_LOC_matpc.01101.jpg?width=3840"
+crop = [0.0341, 0.1086, 0.4488, 0.8385]
+title = "Mending the Nets"
+book = "Matthew"
+chapter = 4
+verse = 21
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT075"
+file = "Northern views. Safed, 'a city built on a hill' LOC matpc.01114.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Safed%2C_%27a_city_built_on_a_hill%27_LOC_matpc.01114.jpg?width=3840"
+crop = [0.5157, 0.1086, 0.4432, 0.8342]
+title = "Safed, a City on a Hill"
+book = "Matthew"
+chapter = 5
+verse = 14
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT076"
+file = "Northern views. Ruins of a synagogue at Chorazin LOC matpc.01111.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Ruins_of_a_synagogue_at_Chorazin_LOC_matpc.01111.jpg?width=3840"
+crop = [0.0318, 0.1086, 0.4488, 0.8299]
+title = "The Synagogue at Chorazin"
+caption = "The ruins are of a synagogue built after the time of Jesus"
+book = "Matthew"
+chapter = 11
+verse = 21
+places = ["Chorazin"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT077"
+file = "Agriculture, etc. Sowing grain. 'Behold, a sower went forth to sow' LOC matpc.02971.jpg"
+crop = [0.044, 0.0728, 0.9024, 0.8544]
+title = "A Sower"
+book = "Matthew"
+chapter = 13
+verse = 3
+verse_end = 9
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT078"
+file = "Northern views. Gathering tares from wheat at Bethel LOC matpc.01050.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Gathering_tares_from_wheat_at_Bethel_LOC_matpc.01050.jpg?width=3840"
+crop = [0.5148, 0.1129, 0.4417, 0.8342]
+title = "Gathering Tares from the Wheat"
+book = "Matthew"
+chapter = 13
+verse = 30
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT079"
+file = "Galilee. Galilee Sea and Plain of Gennesareth LOC matpc.04568.jpg"
+crop = [0.0536, 0.0632, 0.8784, 0.8592]
+title = "The Sea of Galilee and the Plain of Gennesaret"
+book = "Matthew"
+chapter = 14
+verse = 34
+places = ["Gennesaret", "Sea of Galilee"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1940–1946) — Library of Congress"
+
+[[plate]]
+n = "MAT080"
+file = "Northern views. Shrines to the God Pan, Banias LOC matpc.07573.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Shrines_to_the_God_Pan%2C_Banias_LOC_matpc.07573.jpg?width=3840"
+crop = [0.0294, 0.1086, 0.4535, 0.8385]
+title = "The Shrines at Caesarea Philippi"
+book = "Matthew"
+chapter = 16
+verse = 13
+places = ["Caesarea Philippi"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT081"
+file = "Agriculture, etc. Primitive methods of rubbing and grinding wheat. Woman grinding with present-day hand mill. Before her modest home on southern Sharon LOC matpc.15642.jpg"
+crop = [0.0248, 0.0296, 0.9504, 0.9408]
+title = "Grinding at the Mill"
+book = "Matthew"
+chapter = 24
+verse = 41
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT082"
+file = "Jerusalem (El-Kouds). Old olive tree in Garden of Gethsemane LOC matpc.06698.jpg"
+crop = [0.0392, 0.0376, 0.912, 0.8448]
+title = "An Old Olive Tree in Gethsemane"
+caption = "Traditional site"
+book = "Matthew"
+chapter = 26
+verse = 36
+places = ["Gethsemane"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT083"
+file = "Northern views. Great storm on Sea of Galilee LOC matpc.22603.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Great_storm_on_Sea_of_Galilee_LOC_matpc.22603.jpg?width=3840"
+crop = [0.178, 0.1078, 0.665, 0.6552]
+title = "A Storm on the Sea of Galilee"
+book = "Mark"
+chapter = 4
+verse = 37
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT084"
+file = "Transjordan. East of the Dead Sea. Machaerus. The Castle Hill. El-Meshneka, where Herod beheaded John. LOC matpc.02724.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Transjordan._East_of_the_Dead_Sea._Machaerus._The_Castle_Hill._El-Meshneka%2C_where_Herod_beheaded_John._LOC_matpc.02724.jpg?width=3840"
+crop = [0.0294, 0.1086, 0.4559, 0.8385]
+title = "Machaerus"
+caption = "Josephus names this as the place where John was put to death"
+book = "Mark"
+chapter = 6
+verse = 17
+verse_end = 29
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT085"
+file = "Jerusalem (El-Kouds). Rolling stone at Tombs of the Kings LOC matpc.06674.jpg"
+crop = [0.0373, 0.042, 0.9139, 0.8404]
+title = "A Tomb with a Rolling Stone"
+caption = "A Jerusalem tomb of the first century, closed by a rolling stone"
+book = "Mark"
+chapter = 16
+verse = 3
+verse_end = 4
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT086"
+file = "Bethlehem and surroundings. Flocks on the Shepherds' Fields. Evening scene with Bethlehem in the distance LOC matpc.02611.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Bethlehem_and_surroundings._Flocks_on_the_Shepherds%27_Fields._Evening_scene_with_Bethlehem_in_the_distance_LOC_matpc.02611.jpg?width=3840"
+crop = [0.0396, 0.23, 0.4459, 0.48]
+title = "Flocks on the Shepherds' Fields"
+caption = "Traditional site"
+book = "Luke"
+chapter = 2
+verse = 8
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT087"
+file = "Northern views. General view of Nazareth (En-Nasirah) LOC matpc.06996.jpg"
+crop = [0.0315, 0.262, 0.9245, 0.6204]
+title = "Nazareth"
+book = "Luke"
+chapter = 4
+verse = 16
+places = ["Nazareth"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT088"
+file = "Northern views. Remarkable remains of the synagogue at Capernaum. General view of the ruins from the north LOC matpc.00694.jpg"
+crop = [0.0392, 0.044, 0.7872, 0.8784]
+title = "The Synagogue at Capernaum"
+caption = "The ruins are of a synagogue built after the time of Jesus"
+book = "Luke"
+chapter = 7
+verse = 1
+verse_end = 5
+places = ["Capernaum"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT089"
+file = "Northern views. Nain and Mt. Tabor LOC matpc.00043.jpg"
+crop = [0.068, 0.0728, 0.864, 0.8496]
+title = "Nain and Mount Tabor"
+book = "Luke"
+chapter = 7
+verse = 11
+places = ["Nain"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT090"
+file = "Road to Jericho, Jordan, etc. Road from Jerusalem to Jericho. LOC matpc.01002.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Road_to_Jericho%2C_Jordan%2C_etc._Road_from_Jerusalem_to_Jericho._LOC_matpc.01002.jpg?width=3840"
+crop = [0.0364, 0.1172, 0.4465, 0.7697]
+title = "The Road from Jerusalem to Jericho"
+book = "Luke"
+chapter = 10
+verse = 30
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT091"
+file = "Northern views. Cana (Kafr Kenn) of Galilee LOC matpc.07007.jpg"
+crop = [0.0344, 0.042, 0.9264, 0.8404]
+title = "Kafr Kanna, Cana of Galilee"
+caption = "Traditional site"
+book = "John"
+chapter = 2
+verse = 1
+verse_end = 2
+places = ["Cana"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT092"
+file = "Northern views. Jacob's Well, interior LOC matpc.06484.jpg"
+crop = [0.0344, 0.0728, 0.8256, 0.8688]
+title = "Jacob's Well"
+caption = "Traditional site"
+book = "John"
+chapter = 4
+verse = 6
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT093"
+file = "Jerusalem (El-Kouds). Pool of Bethesda LOC matpc.06591.jpg"
+crop = [0.0392, 0.044, 0.912, 0.8784]
+title = "The Pool of Bethesda"
+book = "John"
+chapter = 5
+verse = 2
+places = ["Bethesda"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT094"
+file = "Northern views. Fishing boats arriving at Tiberias LOC matpc.05157.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Northern_views._Fishing_boats_arriving_at_Tiberias_LOC_matpc.05157.jpg?width=3840"
+crop = [0.5338, 0.1172, 0.4227, 0.8256]
+title = "Fishing Boats at Tiberias"
+book = "John"
+chapter = 6
+verse = 23
+places = ["Tiberias"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT095"
+file = "Jerusalem (El-Kouds). Pool of Siloam LOC matpc.06745.jpg"
+crop = [0.0872, 0.042, 0.864, 0.8404]
+title = "The Pool of Siloam"
+caption = "The pool known in 1900. The pool of the time of Jesus was found nearby in 2004"
+book = "John"
+chapter = 9
+verse = 7
+places = ["Siloam"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT096"
+file = "Shepherd going before his flock LOC matpc.14880.jpg"
+crop = [0.0344, 0.0968, 0.9168, 0.8448]
+title = "He Goes Before Them"
+book = "John"
+chapter = 10
+verse = 4
+kind = "illustration"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1925–1946) — Library of Congress"
+
+[[plate]]
+n = "MAT097"
+file = "Jerusalem (El-Kouds). Valley of Jehoshaphat. LOC matpc.06739.jpg"
+crop = [0.068, 0.108, 0.8832, 0.7744]
+title = "The Kidron Valley"
+book = "John"
+chapter = 18
+verse = 1
+places = ["Kidron"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1914) — Library of Congress"
+
+[[plate]]
+n = "MAT098"
+file = "Syria. Damascus. In Straight Street. LOC matpc.05986.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Syria._Damascus._In_Straight_Street._LOC_matpc.05986.jpg?width=3840"
+crop = [0.0482, 0.1172, 0.4324, 0.8256]
+title = "The Street Called Straight"
+book = "Acts"
+chapter = 9
+verse = 11
+places = ["Straight Street"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1946) — Library of Congress"
+
+[[plate]]
+n = "MAT099"
+file = "Jaffa to Jerusalem. General view of Lydda (Lod) LOC matpc.00833.jpg"
+url = "https://commons.wikimedia.org/wiki/Special:FilePath/Jaffa_to_Jerusalem._General_view_of_Lydda_%28Lod%29_LOC_matpc.00833.jpg?width=3840"
+crop = [0.5157, 0.1301, 0.4218, 0.7095]
+title = "Lydda"
+book = "Acts"
+chapter = 9
+verse = 32
+verse_end = 35
+places = ["Lod"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT100"
+file = "Ancient Corinth LOC matpc.07406.jpg"
+crop = [0.0248, 0.0296, 0.936, 0.9312]
+title = "Ancient Corinth"
+book = "Acts"
+chapter = 18
+verse = 1
+places = ["Corinth"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (1898–1946) — Library of Congress"
+
+[[plate]]
+n = "MAT101"
+file = "Asia Minor. Ephesus, the Great Theatre LOC matpc.23107.jpg"
+crop = [0.044, 0.0344, 0.9024, 0.9264]
+title = "The Great Theatre at Ephesus"
+book = "Acts"
+chapter = 19
+verse = 29
+verse_end = 31
+places = ["Ephesus"]
+kind = "photo"
+tradition = "photo"
+artist = "Osmo Visuri"
+license = "PD"
+attribution = "Osmo Visuri (1950–1960) — Matson Collection, Library of Congress"
+
+[[plate]]
+n = "MAT102"
+file = "Asia Minor. Ephesus, site of Great Temple of Artemis LOC matpc.23106.jpg"
+crop = [0.0392, 0.0584, 0.912, 0.8928]
+grey = true
+title = "The Site of the Temple of Artemis"
+book = "Acts"
+chapter = 19
+verse = 35
+kind = "photo"
+tradition = "photo"
+artist = "Osmo Visuri"
+license = "PD"
+attribution = "Osmo Visuri (1950–1960) — Matson Collection, Library of Congress"
+
+[[plate]]
+n = "MAT103"
+file = "Jaffa to Jerusalem. Antipatris. Old caravansaray from the days of St. Paul. Acts 23-11 LOC matpc.22713.jpg"
+crop = [0.0392, 0.0488, 0.9216, 0.8976]
+title = "Antipatris"
+caption = "The fort is Ottoman, of the sixteenth century"
+book = "Acts"
+chapter = 23
+verse = 31
+places = ["Aphek 2"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (mid-20th century) — Library of Congress"
+
+[[plate]]
+n = "MAT104"
+file = "Northern views. Caesarea. Ruins of ancient sea-front from where Paul set sail for Rome LOC matpc.15362.jpg"
+crop = [0.0776, 0.0824, 0.8304, 0.8352]
+title = "The Sea-front of Caesarea"
+book = "Acts"
+chapter = 27
+verse = 1
+verse_end = 2
+places = ["Caesarea"]
+kind = "photo"
+tradition = "photo"
+artist = "Matson Collection"
+license = "PD"
+attribution = "Matson Collection (early 20th century) — Library of Congress"

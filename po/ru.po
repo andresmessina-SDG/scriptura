@@ -8723,6 +8723,66 @@ msgstr[0] "{n} изображение"
 msgstr[1] "{n} изображения"
 msgstr[2] "{n} изображений"
 
+#: imagery_browse.py
+msgid "Photographs"
+msgstr "Фотографии"
+
+#: imagery_reader.py
+msgid "Older photographs"
+msgstr "Старые фотографии"
+
+#: imagery_bridge.py
+msgid "Traditional site"
+msgstr "Место, указанное преданием"
+
+#: imagery_bridge.py
+msgid "One suggested site"
+msgstr "Одно из предполагаемых мест"
+
+#: imagery_bridge.py
+msgid "Walls uncovered by excavation. Scholars differ on their date"
+msgstr "Стены, открытые при раскопках. Учёные расходятся в их датировке"
+
+#: imagery_bridge.py
+msgid "The Nabataeans cut this front long after the time of the prophets"
+msgstr "Набатеи высекли этот фасад намного позже времени пророков"
+
+#: imagery_bridge.py
+msgid "Ancient Shechem lay at Tell Balata, just east of the town"
+msgstr "Древний Сихем находился в Телль-Балате, чуть восточнее города"
+
+#: imagery_bridge.py
+msgid "Lake Huleh, once taken for the waters of Merom"
+msgstr "Озеро Хула, которое прежде принимали за воды Меромские"
+
+#: imagery_bridge.py
+msgid "Abu Ghosh, the village below the ancient site"
+msgstr "Абу-Гош, деревня ниже древнего места"
+
+#: imagery_bridge.py
+msgid "The ruins are of a synagogue built after the time of Jesus"
+msgstr "Это руины синагоги, построенной после времени Иисуса"
+
+#: imagery_bridge.py
+msgid "Josephus names this as the place where John was put to death"
+msgstr "Иосиф Флавий называет это место местом казни Иоанна"
+
+#: imagery_bridge.py
+msgid "A Jerusalem tomb of the first century, closed by a rolling stone"
+msgstr "Иерусалимская гробница I века, закрывавшаяся катящимся камнем"
+
+#: imagery_bridge.py
+msgid ""
+"The pool known in 1900. The pool of the time of Jesus was found nearby in "
+"2004"
+msgstr ""
+"Купальня, известная в 1900 году. Купальню времени Иисуса нашли рядом в 2004 "
+"году"
+
+#: imagery_bridge.py
+msgid "The fort is Ottoman, of the sixteenth century"
+msgstr "Крепость османская, XVI века"
+
 #: imagery_reader.py
 #, python-brace-format
 msgid "Today {place}"

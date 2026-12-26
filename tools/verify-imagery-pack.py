@@ -59,6 +59,7 @@ PLATE_SOURCES = {
     'manuscript_plates.toml': ('manuscripts', 'mss'),
     'curated_plates.toml': ('curated', 'curated'),
     'psalter_plates.toml': ('psalter', 'psalter'),
+    'photo_plates.toml': ('matson', 'matson'),
     'hurlbut_maps.toml': ('hurlbut_1882', 'map'),
     'modern_maps.toml': ('wikimedia_svg', 'modern'),
 }
@@ -67,7 +68,7 @@ PLATE_SOURCES = {
 #: should record for a complete pack.
 ALL_CLI_SOURCES = {
     'curated', 'dore', 'genmaps', 'glass', 'hurlbut', 'icons', 'manuscripts',
-    'modern', 'oils', 'openbible', 'psalter', 'schnorr', 'tissot',
+    'modern', 'oils', 'openbible', 'photos', 'psalter', 'schnorr', 'tissot',
 }
 
 _FAILED = re.compile(r'^\s*!\s+(\S+)\s+(\S+)\s+fetch failed: (.*)$')
@@ -167,6 +168,13 @@ def gate_coverage(rep: Report, conn: sqlite3.Connection,
     ours = conn.execute("SELECT COUNT(DISTINCT file_path) FROM imagery "
                         "WHERE source = 'generated_maps'").fetchone()[0]
     rep.check(ours == 4, 'coverage', f'our own journey maps: {ours} of 4')
+
+    # A place name that matches no place would drop the photograph silently.
+    with open(os.path.join(HERE, 'photo_plates.toml'), 'rb') as f:
+        want = sum(len(p.get('places', [])) for p in tomllib.load(f)['plate'])
+    have = conn.execute('SELECT COUNT(*) FROM place_photos').fetchone()[0]
+    rep.check(have == want, 'coverage',
+              f'photographs tied to their places: {have} of {want}')
 
 
 def gate_epistles(rep: Report, conn: sqlite3.Connection) -> None:
