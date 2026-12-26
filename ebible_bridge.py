@@ -377,6 +377,8 @@ _V11N_MARGIN = 0.02
 
 _v11n_cache: dict[str, str | None] = {}  # tid → versification name | None
 _verse_max_cache: dict[str, dict[tuple[str, int], int]] = {}  # versification name → {(book, chapter): max verse}
+_v11n_lock = threading.Lock()
+_v11n_gen = 0
 
 
 def _canonical_books() -> Any:
@@ -392,24 +394,29 @@ def _canonical_books() -> Any:
 def _verse_max_profile(v11n: str) -> dict[tuple[str, int], int]:
     """{(book, chapter): last verse number} for one versification system.
     Books the system does not hold are absent rather than guessed at."""
-    if v11n in _verse_max_cache:
-        return _verse_max_cache[v11n]
+    with _v11n_lock:
+        cached = _verse_max_cache.get(v11n)
+    if cached is not None:
+        return cached
     import Sword
+    import sword_bridge
     out = {}
-    for book in _canonical_books():
-        try:
-            vk = Sword.VerseKey()
-            vk.setVersificationSystem(v11n)
-            vk.setText(f'{book} 1:1')
-            if str(vk.getBookName()).lower() != book.lower():
+    with sword_bridge._lock:
+        for book in _canonical_books():
+            try:
+                vk = Sword.VerseKey()
+                vk.setVersificationSystem(v11n)
+                vk.setText(f'{book} 1:1')
+                if str(vk.getBookName()).lower() != book.lower():
+                    continue
+                for ch in range(1, vk.getChapterMax() + 1):
+                    vk.setChapter(ch)
+                    out[(book, ch)] = vk.getVerseMax()
+            except Exception:
+                _log.exception('no verse counts for %s in %s', book, v11n)
                 continue
-            for ch in range(1, vk.getChapterMax() + 1):
-                vk.setChapter(ch)
-                out[(book, ch)] = vk.getVerseMax()
-        except Exception:
-            _log.exception('no verse counts for %s in %s', book, v11n)
-            continue
-    _verse_max_cache[v11n] = out
+    with _v11n_lock:
+        _verse_max_cache[v11n] = out
     return out
 
 
@@ -459,22 +466,31 @@ def module_v11n(module_name: str) -> str | None:
     matches the app space. Same contract as sword_bridge._module_v11n,
     which delegates here so that one mapping layer serves both backends."""
     tid = _tid(module_name)
-    if tid not in _v11n_cache:
-        try:
-            _v11n_cache[tid] = _detect_v11n(tid)
-        except Exception:
-            _log.exception('versification detection failed for %s', tid)
-            _v11n_cache[tid] = None
-    return _v11n_cache[tid]
+    with _v11n_lock:
+        if tid in _v11n_cache:
+            return _v11n_cache[tid]
+        gen = _v11n_gen
+    try:
+        detected = _detect_v11n(tid)
+    except Exception:
+        _log.exception('versification detection failed for %s', tid)
+        detected = None
+    with _v11n_lock:
+        if gen == _v11n_gen:
+            _v11n_cache[tid] = detected
+    return detected
 
 
 def _forget_v11n(tid: str | None=None) -> None:
     """Drop cached detections — one translation's, or all of them. A
     re-import can change the numbering under us."""
-    if tid is None:
-        _v11n_cache.clear()
-    else:
-        _v11n_cache.pop(tid, None)
+    global _v11n_gen
+    with _v11n_lock:
+        _v11n_gen += 1
+        if tid is None:
+            _v11n_cache.clear()
+        else:
+            _v11n_cache.pop(tid, None)
 
 
 def _module_ref(module_name: str, book: str, chapter: int) -> tuple[str, int]:

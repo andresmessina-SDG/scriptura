@@ -31,7 +31,8 @@ _listeners: list = []
 
 def pending() -> set:
     """The keys with an update: 'sword:NAME', 'ebible:ID', 'pack:…'."""
-    return set(settings.get('module_updates') or [])
+    raw = settings.get('module_updates') or []
+    return {k for k in raw if isinstance(k, str)}
 
 
 def set_pending(keys) -> None:

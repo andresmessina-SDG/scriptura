@@ -61,9 +61,11 @@ def card_rows(module, book, chapter, verses, smallcaps=True,
     markup, and literal capitals (BSB, Webster) by the same inscription-aware
     rule. With it off, the card shows the name as the reading view does.
     """
+    from inks import valid_paper
     from page_markup import (
         _DROPCAP_SPAN, _dropcap_split, _normalize_divine,
         _smallcap_divine_literals)
+    initial_ink = valid_paper(initial_ink)
     rows: list[Any] = []
     for verse, html in passage_export.passage_rows(module, book, chapter,
                                                    list(verses)):

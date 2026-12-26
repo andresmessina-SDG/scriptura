@@ -463,6 +463,8 @@ class WelcomeWindow(Adw.ApplicationWindow):
             self._stack.set_visible_child_name('language')
         self._sync_back_button()
 
+        self._handoff_source = 0
+        self._closed = False
         # The download runs on a daemon thread with no cancellation point, so
         # closing the window mid-install ends the process with part of a
         # library on disk, no opening pair recorded, and nothing said about
@@ -924,10 +926,16 @@ class WelcomeWindow(Adw.ApplicationWindow):
         return box
 
     def _on_close_request(self, _win):
-        if not getattr(self, '_installing', False):
-            return False
-        self._ask_stop_install()
-        return True
+        if (getattr(self, '_installing', False)
+                and not getattr(self, '_quit_anyway', False)):
+            self._ask_stop_install()
+            return True
+        self._closed = True
+        handoff = getattr(self, '_handoff_source', 0)
+        if handoff:
+            GLib.source_remove(handoff)
+            self._handoff_source = 0
+        return False
 
     def _ask_stop_install(self):
         dialog = Adw.AlertDialog(
@@ -1116,10 +1124,17 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self._spinner.set_visible(False)
 
         # Hand off to main.py to construct the real window.
-        GLib.timeout_add(600, self._handoff)
+        if not getattr(self, '_closed', False):
+            handoff = getattr(self, '_handoff_source', 0)
+            if handoff:
+                GLib.source_remove(handoff)
+            self._handoff_source = GLib.timeout_add(600, self._handoff)
         return GLib.SOURCE_REMOVE
 
     def _handoff(self):
+        self._handoff_source = 0
+        if getattr(self, '_closed', False):
+            return GLib.SOURCE_REMOVE
         self._on_ready()
         self.close()
         return GLib.SOURCE_REMOVE

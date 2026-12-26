@@ -3265,6 +3265,24 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         show_updates = getattr(self, '_show_updates', None)
         if show_updates is not None:
             updates.unlisten(show_updates)
+        night_monitor = getattr(self, '_night_monitor', None)
+        if night_monitor is not None:
+            night_monitor.stop()
+            self._night_monitor = None
+        stop_today = getattr(self, '_stop_today_listen', None)
+        if stop_today is not None:
+            stop_today()
+        present = getattr(self, '_present', None)
+        if present is not None:
+            if getattr(present, '_present_dark_handler', 0):
+                Adw.StyleManager.get_default().disconnect(
+                    present._present_dark_handler)
+                present._present_dark_handler = 0
+            tasks.cancel(f'present:{id(present)}')
+        tools_fold = getattr(self, '_tools_fold_timer', 0)
+        if tools_fold:
+            GLib.source_remove(tools_fold)
+            self._tools_fold_timer = 0
         dark_handler = getattr(self, '_today_dark_handler', None)
         if dark_handler is not None:
             Adw.StyleManager.get_default().disconnect(dark_handler)

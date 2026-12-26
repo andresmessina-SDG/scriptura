@@ -65,14 +65,18 @@ def _load() -> list[Bookmark]:
 def _save(data: list[Bookmark]) -> bool:
     """Write the store, reporting whether it reached disk.
     Atomic write — see annotations.py for the rationale."""
+    tmp = _FILE + '.tmp'
     try:
-        tmp = _FILE + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, _FILE)
     except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
         _log.exception('save failed')
         if _on_save_error is not None:
             try:

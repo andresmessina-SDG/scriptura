@@ -56,6 +56,7 @@ def _parse(query):
     negatives: list[tuple[str, str]] = []
     connectors: list[str] = []
     next_conn = 'AND'
+    query = (query or '').replace('\x00', '')
     for raw in _TOKEN_RE.findall(query):
         neg = raw.startswith('-')
         body = raw[1:] if neg else raw

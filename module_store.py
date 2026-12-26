@@ -635,8 +635,11 @@ def _module_source(module_name: str) -> str | None:
         return None
     try:
         with open(os.path.join(path, _SOURCES_FILE), encoding='utf-8') as fh:
-            source: str | None = json.load(fh).get(module_name)
-            return source
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            return None
+        source = data.get(module_name)
+        return source if isinstance(source, str) else None
     except (OSError, ValueError):
         # No file, or an unreadable one: every module is from the released
         # repository. That is the state every shadow dir written before this

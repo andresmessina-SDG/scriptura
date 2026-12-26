@@ -473,7 +473,7 @@ class ReadingAudio(_Surface):
                                on_rate=self._on_reading_rate,
                                on_switch=self._on_reading_switch,
                                on_return=self._on_reading_return)
-        self._pill.set_rate(settings.get('reading_rate'))
+        self._pill.set_rate(sane_rate(settings.get('reading_rate')))
         self._pill.connect('unrealize', lambda _w: self.stop())
 
     @property

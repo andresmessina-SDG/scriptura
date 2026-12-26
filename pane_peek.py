@@ -241,6 +241,8 @@ class PeekController:
             GLib.timeout_add(50, self._label_dict_lookup, label, int(x), int(y))
 
     def _label_dict_lookup(self, label, x, y):
+        if label.get_root() is None or not label.get_mapped():
+            return GLib.SOURCE_REMOVE
         non_empty, s, e = label.get_selection_bounds()
         if non_empty:
             word = label.get_text()[s:e].strip()
@@ -255,6 +257,12 @@ class PeekController:
         the self-heal note in _show_dict_popup). Still invisible (opacity 0)
         until it survives long enough to be revealed."""
         if self.pop is pop and not self._dict_user_closed:
+            get_parent = getattr(pop, 'get_parent', None)
+            if get_parent is not None:
+                parent = get_parent()
+                if (parent is None or parent.get_root() is None
+                        or not parent.get_mapped()):
+                    return GLib.SOURCE_REMOVE
             pop.set_opacity(0.0)
             pop.popup()
             self._dict_arm_reveal(pop)
@@ -718,6 +726,9 @@ class PeekController:
         # it. We dismiss it ourselves instead — on any click in the view
         # (_on_dict_click), a new lookup, or a module change.
 
+        root = anchor_widget.get_root()
+        if root is None or not anchor_widget.get_mapped():
+            return
         pop = self._ensure_peek_popover(anchor_widget)
 
         # Open the peek on whichever side of the word has more room, and cap
@@ -726,11 +737,10 @@ class PeekController:
         # the original edge (pointing away from the word) — capping avoids the
         # flip entirely. Room is measured in the window, where the popover
         # actually lives (it can extend up over the toolbar).
-        root = anchor_widget.get_root()
         ok, pt = anchor_widget.compute_point(
             root, Graphene.Point().init(float(rect.x), float(rect.y)))
         word_y = pt.y if ok else rect.y
-        win_h = root.get_height() if root is not None else anchor_widget.get_height()
+        win_h = root.get_height()
         room_above = word_y
         room_below = win_h - (word_y + rect.height)
         if room_above > room_below:

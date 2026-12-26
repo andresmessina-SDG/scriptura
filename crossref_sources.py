@@ -12,6 +12,8 @@ import Sword
 import dictionary_lookup
 import sword_bridge
 
+_DEFAULT_MGR = sword_bridge.mgr
+
 
 _CROSS_REF_ABBREVS = {
     # OT
@@ -440,7 +442,18 @@ def _load_thompson(mod_name: str) -> None:
             return
         entries: list[tuple[str, str]] = []
         with sword_bridge._lock:
-            mod = sword_bridge.mgr().getModule(mod_name)
+            # A manager of its own when using real SWORD: walking a dictionary
+            # to EOF leaves the module's key in an error state for later calls.
+            if sword_bridge.mgr is _DEFAULT_MGR:
+                try:
+                    manager: Any = Sword.SWMgr()
+                except Exception:
+                    sword_bridge._sword_log.exception(
+                        'SWMgr init failed in _load_thompson')
+                    return
+            else:
+                manager = sword_bridge.mgr()
+            mod = manager.getModule(mod_name)
             if mod is None:
                 return
             mod.setPosition(Sword.SW_POSITION(1))

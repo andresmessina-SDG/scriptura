@@ -21,6 +21,7 @@ import logging
 import os
 import re
 import threading
+import zlib
 
 import sword_bridge
 
@@ -52,7 +53,7 @@ def _load(module_name: str) -> dict[tuple, str]:
                         book, chapter, verse, number, key = (
                             line.rstrip('\n').split('\t'))
                         table[(book, int(chapter), int(verse), number)] = key
-            except (OSError, ValueError, EOFError):
+            except (OSError, ValueError, EOFError, zlib.error):
                 _log.exception('unreadable word links in %s', module_name)
                 table = {}
         _links[module_name] = (mtime, table)

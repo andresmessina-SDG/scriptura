@@ -276,7 +276,8 @@ class Smooth(GObject.Object, Gdk.Paintable):
         shown = self._texture
         widget = self._widget()
         native = widget.get_native() if widget is not None else None
-        scale = native.get_surface().get_scale() if native is not None else 1
+        surface = native.get_surface() if native is not None else None
+        scale = surface.get_scale() if surface is not None else 1
         size = max(1, round(w * scale)), max(1, round(h * scale))
         if size[0] < shown.get_width():
             if size != self._size and self._rested:

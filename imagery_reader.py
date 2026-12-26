@@ -20,6 +20,7 @@ import logging
 import os
 import re
 import threading
+import weakref
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -40,6 +41,42 @@ if Rsvg is not None:
     import cairo
 
 _log = logging.getLogger('scriptura.imagery')
+
+
+def _crisp_worker(viewer_ref, state, svg_lock, gen, svg, w, h, ox, oy, dw, dh):
+    """Render the zoomed SVG viewport on a worker thread without holding a
+    strong reference to the ZoomViewer widget."""
+    if gen != state[0] or w <= 0 or h <= 0:
+        return
+    with svg_lock:
+        if gen != state[0]:
+            return
+        try:
+            surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        except (cairo.Error, MemoryError):
+            _log.warning('crisp SVG surface allocation failed (%dx%d)', w, h)
+            return
+        cr = cairo.Context(surf)
+        cr.translate(-ox, -oy)
+        vp = Rsvg.Rectangle()
+        vp.x = vp.y = 0
+        vp.width, vp.height = dw, dh
+        try:
+            svg.render_document(cr, vp)
+        except GLib.Error:
+            return
+        surf.flush()
+        data = GLib.Bytes.new(bytes(surf.get_data()))
+        stride = surf.get_stride()
+    if gen == state[0]:
+        GLib.idle_add(_deliver_crisp, viewer_ref, gen, data, w, h, stride)
+
+
+def _deliver_crisp(viewer_ref, gen, data, w, h, stride):
+    viewer = viewer_ref()
+    if viewer is not None:
+        return viewer._apply_crisp(gen, data, w, h, stride)
+    return GLib.SOURCE_REMOVE
 
 
 def _credit_line(item):
@@ -187,6 +224,9 @@ class ZoomViewer(Gtk.ScrolledWindow):
         self.crisp_layer.set_can_target(False)   # input falls through
         self._render_id = 0
         self._render_gen = 0
+        # Plain single-element counter shared with crisp-render worker threads
+        # so workers never hold a strong reference to this GTK widget.
+        self._render_state = [0]
         self._svg_lock = threading.Lock()
         self._anchor_tick = 0
         self._grab_cursor: Gdk.Cursor | None = None
@@ -233,6 +273,7 @@ class ZoomViewer(Gtk.ScrolledWindow):
 
     def _on_unrealize(self, *_a):
         self._render_gen += 1
+        self._render_state[0] = self._render_gen
         if self._render_id:
             GLib.source_remove(self._render_id)
             self._render_id = 0
@@ -315,6 +356,7 @@ class ZoomViewer(Gtk.ScrolledWindow):
 
     def _invalidate_crisp(self):
         self._render_gen += 1
+        self._render_state[0] = self._render_gen
         if self._render_id:
             GLib.source_remove(self._render_id)
             self._render_id = 0
@@ -332,6 +374,7 @@ class ZoomViewer(Gtk.ScrolledWindow):
         if svg is None or self._scale is None:
             return GLib.SOURCE_REMOVE
         self._render_gen += 1
+        self._render_state[0] = self._render_gen
         s = min(self._eff(), self._MAX)
         sf = self.get_scale_factor() or 1
         vw, vh = self.get_width(), self.get_height()
@@ -341,33 +384,12 @@ class ZoomViewer(Gtk.ScrolledWindow):
         ox = self.get_hadjustment().get_value() - max(0.0, (vw - dw) / 2)
         oy = self.get_vadjustment().get_value() - max(0.0, (vh - dh) / 2)
         threading.Thread(
-            target=self._crisp_worker, daemon=True,
-            args=(self._render_gen, svg, sf,
+            target=_crisp_worker, daemon=True,
+            args=(weakref.ref(self), self._render_state, self._svg_lock,
+                  self._render_gen, svg,
                   int(vw * sf), int(vh * sf),
                   ox * sf, oy * sf, dw * sf, dh * sf)).start()
         return GLib.SOURCE_REMOVE
-
-    def _crisp_worker(self, gen, svg, sf, w, h, ox, oy, dw, dh):
-        if gen != self._render_gen or w <= 0 or h <= 0:
-            return
-        with self._svg_lock:
-            if gen != self._render_gen:
-                return
-            surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-            cr = cairo.Context(surf)
-            cr.translate(-ox, -oy)
-            vp = Rsvg.Rectangle()
-            vp.x = vp.y = 0
-            vp.width, vp.height = dw, dh
-            try:
-                svg.render_document(cr, vp)
-            except GLib.Error:
-                return
-            surf.flush()
-            data = GLib.Bytes.new(bytes(surf.get_data()))
-            stride = surf.get_stride()
-        if gen == self._render_gen:
-            GLib.idle_add(self._apply_crisp, gen, data, w, h, stride)
 
     def _apply_crisp(self, gen, data, w, h, stride):
         # a pan/zoom after this render started has already queued a fresh one

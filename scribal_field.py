@@ -489,7 +489,7 @@ def _write_disk(path: str, data: bytes) -> None:
     try:
         folder = os.path.dirname(path)
         os.makedirs(folder, exist_ok=True)
-        tmp = f'{path}.{os.getpid()}.tmp'
+        tmp = f'{path}.{os.getpid()}.{threading.get_ident()}.tmp'
         with open(tmp, 'wb') as f:
             f.write(data)
         os.replace(tmp, path)

@@ -64,7 +64,7 @@ def question_for(day: datetime.date, start: str | None) -> dict:
     chosen; a missing or unreadable one counts from this week."""
     try:
         began = datetime.date.fromisoformat(start) if start else day
-    except ValueError:
+    except (TypeError, ValueError):
         began = day
     weeks = (lords_day_of(day) - lords_day_of(began)).days // 7
     qs = questions()

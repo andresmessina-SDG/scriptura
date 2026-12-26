@@ -265,38 +265,47 @@ class _Bus:
     def _on_call(self, _connection: Gio.DBusConnection, _sender: str,
                  _path: str, interface: str, method: str,
                  params: GLib.Variant, invocation: Any) -> None:
-        reading = self._reading
-        if interface == ROOT_IFACE:
-            if method == 'Raise':
-                _raise_window()
-            elif method == 'Quit':
-                _quit()
+        replied = False
+        try:
+            reading = self._reading
+            if interface == ROOT_IFACE:
+                if method == 'Raise':
+                    _raise_window()
+                elif method == 'Quit':
+                    _quit()
+                invocation.return_value(None)
+                replied = True
+                return
+            if method == 'PlayPause' and reading is not None:
+                (reading.on_pause if reading.playing else reading.on_play)()
+            elif method == 'Play' and reading is not None and not reading.playing:
+                reading.on_play()
+            elif method == 'Pause' and reading is not None and reading.playing:
+                reading.on_pause()
+            elif method == 'Stop' and reading is not None:
+                reading.on_stop()
+            elif method == 'Seek' and reading is not None:
+                if reading.player is not None:
+                    if reading.player.seek_relative(params.unpack()[0] / 1e6):
+                        pos = reading.player.position()
+                        if pos is not None:
+                            self._emit_seeked(pos)
+            elif method == 'SetPosition' and reading is not None:
+                if reading.player is not None:
+                    target = max(0.0, params.unpack()[1] / 1e6)
+                    if reading.player.seek_to(target):
+                        self._emit_seeked(target)
+            # Next, Previous and OpenUri are declared because the interface
+            # requires them and answered with nothing because this player has
+            # neither a queue nor a way to be handed a file.
             invocation.return_value(None)
-            return
-        if method == 'PlayPause' and reading is not None:
-            (reading.on_pause if reading.playing else reading.on_play)()
-        elif method == 'Play' and reading is not None and not reading.playing:
-            reading.on_play()
-        elif method == 'Pause' and reading is not None and reading.playing:
-            reading.on_pause()
-        elif method == 'Stop' and reading is not None:
-            reading.on_stop()
-        elif method == 'Seek' and reading is not None:
-            if reading.player is not None:
-                if reading.player.seek_relative(params.unpack()[0] / 1e6):
-                    pos = reading.player.position()
-                    if pos is not None:
-                        self._emit_seeked(pos)
-        elif method == 'SetPosition' and reading is not None:
-            if reading.player is not None:
-                target = max(0.0, params.unpack()[1] / 1e6)
-                if reading.player.seek_to(target):
-                    self._emit_seeked(target)
-        # Next, Previous and OpenUri are declared because the interface
-        # requires them and answered with nothing because this player has
-        # neither a queue nor a way to be handed a file.
-        invocation.return_value(None)
-        self.changed()
+            replied = True
+            self.changed()
+        except Exception as exc:
+            _log.exception('MPRIS %s.%s failed', interface, method)
+            if not replied:
+                invocation.return_dbus_error(
+                    'org.freedesktop.DBus.Error.Failed', str(exc))
 
     def _on_get(self, _connection: Gio.DBusConnection, _sender: str,
                 _path: str, interface: str,

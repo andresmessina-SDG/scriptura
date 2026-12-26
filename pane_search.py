@@ -556,7 +556,8 @@ class PaneSearch:
         self._next_btn.set_sensitive(False)
         # Highlights die with the query (they otherwise persist — the
         # browser find-in-page convention).
-        if self._clear_hl_tags(self._pane._buffer):
+        buf = getattr(self._pane, '_buffer', None)
+        if buf is not None and self._clear_hl_tags(buf):
             self._pane.view.queue_draw()
 
     def _on_search_changed(self, entry):

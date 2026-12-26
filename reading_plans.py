@@ -303,14 +303,18 @@ def _save(d: dict[str, Any]) -> bool:
     # Atomic write (tmp + fsync + os.replace) so a crash mid-write can't
     # truncate the user's plan progress — matching settings/annotations/
     # bookmarks. See annotations._save for the rationale.
+    tmp = _FILE + '.tmp'
     try:
-        tmp = _FILE + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(d, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, _FILE)
     except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
         _log.exception('save failed')
         if _on_save_error is not None:
             try:
@@ -321,13 +325,35 @@ def _save(d: dict[str, Any]) -> bool:
     return True
 
 
+def _section(d: dict[str, Any], key: str) -> dict[str, Any]:
+    """Return `d[key]` as a dict, repairing a non-dict value in place."""
+    val = d.get(key)
+    if not isinstance(val, dict):
+        val = {}
+        d[key] = val
+    return val
+
+
+def _completed_days(d: dict[str, Any], plan_id: str) -> list[int]:
+    comp = d.get('completed')
+    if not isinstance(comp, dict):
+        return []
+    raw = comp.get(plan_id, [])
+    if not isinstance(raw, list):
+        return []
+    return [x for x in raw if type(x) is int and x >= 0]
+
+
 def get_active() -> tuple[str | None, str | None]:
     """Return (plan_id, start_date_str_or_None) for the currently selected plan."""
     d = _load()
     plan_id = d.get('plan_id')
-    if not plan_id:
+    if not isinstance(plan_id, str) or not plan_id:
         return None, None
-    start_date = d.get('start_dates', {}).get(plan_id)
+    starts = d.get('start_dates')
+    start_date = starts.get(plan_id) if isinstance(starts, dict) else None
+    if not isinstance(start_date, str):
+        start_date = None
     return plan_id, start_date
 
 
@@ -340,13 +366,13 @@ def set_plan(plan_id: str) -> None:
 def set_start_date(plan_id: str, date_str: str) -> None:
     d = _load()
     d['plan_id'] = plan_id
-    d.setdefault('start_dates', {})[plan_id] = date_str
+    _section(d, 'start_dates')[plan_id] = date_str
     _save(d)
 
 
 def clear_start_date(plan_id: str) -> None:
     d = _load()
-    d.setdefault('start_dates', {}).pop(plan_id, None)
+    _section(d, 'start_dates').pop(plan_id, None)
     _save(d)
 
 
@@ -354,16 +380,19 @@ def reset_progress(plan_id: str) -> None:
     """Wipe a plan's start date and every completed day — a full reset back
     to the not-started state, so a later Start begins genuinely fresh."""
     d = _load()
-    d.setdefault('start_dates', {}).pop(plan_id, None)
-    d.setdefault('completed', {}).pop(plan_id, None)
+    _section(d, 'start_dates').pop(plan_id, None)
+    _section(d, 'completed').pop(plan_id, None)
     _save(d)
 
 
 def progress(plan_id: str) -> tuple[str | None, list[int]]:
     """A plan's start date and completed days, for `restore_progress`."""
     d = _load()
-    return (d.get('start_dates', {}).get(plan_id),
-            list(d.get('completed', {}).get(plan_id, [])))
+    starts = d.get('start_dates')
+    start_date = starts.get(plan_id) if isinstance(starts, dict) else None
+    if not isinstance(start_date, str):
+        start_date = None
+    return start_date, _completed_days(d, plan_id)
 
 
 def restore_progress(plan_id: str,
@@ -372,18 +401,20 @@ def restore_progress(plan_id: str,
     start, completed = saved
     d = _load()
     if start is not None:
-        d.setdefault('start_dates', {})[plan_id] = start
-    d.setdefault('completed', {})[plan_id] = completed
+        _section(d, 'start_dates')[plan_id] = start
+    _section(d, 'completed')[plan_id] = completed
     _save(d)
 
 
 def get_completed(plan_id: str) -> set[int]:
-    return set(_load().get('completed', {}).get(plan_id, []))
+    return set(_completed_days(_load(), plan_id))
 
 
 def set_day_done(plan_id: str, day_idx: int, done: bool) -> None:
     d = _load()
-    comp = d.setdefault('completed', {}).setdefault(plan_id, [])
+    comp_map = _section(d, 'completed')
+    comp = _completed_days(d, plan_id)
+    comp_map[plan_id] = comp
     if done and day_idx not in comp:
         comp.append(day_idx)
     elif not done and day_idx in comp:
@@ -395,9 +426,9 @@ def mark_done_through(plan_id: str, last_idx: int) -> set[int]:
     """Mark days 0..last_idx (inclusive) read, preserving any later days
     already done. Returns the resulting completed set."""
     d = _load()
-    comp = set(d.setdefault('completed', {}).get(plan_id, []))
+    comp = set(_completed_days(d, plan_id))
     comp.update(range(last_idx + 1))
-    d['completed'][plan_id] = sorted(comp)
+    _section(d, 'completed')[plan_id] = sorted(comp)
     _save(d)
     return comp
 

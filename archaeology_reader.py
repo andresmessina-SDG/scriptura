@@ -21,7 +21,9 @@ chapter beside it, or else where the reader left it.
 from collections import OrderedDict, deque
 from concurrent.futures import ThreadPoolExecutor
 import functools
+import itertools
 import logging
+import weakref
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -137,6 +139,11 @@ class ArchaeologyReader:
         self._tex_inflight: set[str] = set()
         self._decode_pool: ThreadPoolExecutor | None = None
         self._decode_gen = 0
+        self._job_ids = itertools.count()
+        # Main-thread tables for in-flight image decodes: workers receive only
+        # an integer job id and a weakref to this reader, never a GTK widget.
+        self._pending_cards: dict[int, tuple[int, Gtk.Picture]] = {}
+        self._pending_decodes: dict[int, tuple[str, int, Gtk.Picture, dict]] = {}
         self._awaiting_alloc = False
         self._focus_idle = 0
         self._pump_idle = 0
@@ -296,6 +303,8 @@ class ArchaeologyReader:
         self._mat_queue.clear()
         self._to_load.clear()
         self._decode_gen += 1
+        self._pending_cards.clear()
+        self._pending_decodes.clear()
         self._tex_inflight.clear()
         self._tex_cache.clear()
         self._tex_cache_bytes = 0
@@ -1111,16 +1120,35 @@ class ArchaeologyReader:
                 or top > self._front.get_height()):
             return
         cards, self._cards = self._cards, []
+        gen = self._decode_gen
+        reader_ref = weakref.ref(self)
         for pic, path in cards:
+            job_id = next(self._job_ids)
+            self._pending_cards[job_id] = (gen, pic)
             self._pool().submit(self._decode_card, path).add_done_callback(
-                functools.partial(self._on_card, pic))
+                functools.partial(self._on_card_done, reader_ref, job_id))
 
     @staticmethod
-    def _on_card(pic, fut):
-        if fut.exception() is None:
-            GLib.idle_add(pic.set_paintable, fut.result())
-        else:
+    def _on_card_done(reader_ref, job_id, fut):
+        GLib.idle_add(ArchaeologyReader._deliver_card, reader_ref, job_id, fut)
+
+    @staticmethod
+    def _deliver_card(reader_ref, job_id, fut):
+        reader = reader_ref()
+        if reader is None:
+            return GLib.SOURCE_REMOVE
+        entry = reader._pending_cards.pop(job_id, None)
+        if fut.cancelled():
+            return GLib.SOURCE_REMOVE
+        if fut.exception() is not None:
             _log.warning('a chapter photograph failed: %s', fut.exception())
+            return GLib.SOURCE_REMOVE
+        if entry is None:
+            return GLib.SOURCE_REMOVE
+        gen, pic = entry
+        if gen == reader._decode_gen and pic.get_root() is not None:
+            pic.set_paintable(fut.result())
+        return GLib.SOURCE_REMOVE
 
     def _pool(self):
         if self._decode_pool is None:
@@ -1175,12 +1203,26 @@ class ArchaeologyReader:
                 continue
             self._tex_inflight.add(path)
             gen = self._decode_gen
+            job_id = next(self._job_ids)
+            self._pending_decodes[job_id] = (path, gen, pic, state)
             fut = self._pool().submit(self._decode_texture, path, _PAGE_PX)
             fut.add_done_callback(functools.partial(
-                self._on_decoded, path, gen, pic, state))
+                self._on_decoded, weakref.ref(self), job_id))
 
-    def _on_decoded(self, path, gen, pic, state, fut):
-        GLib.idle_add(self._finish_decode, fut, path, gen, pic, state)
+    @staticmethod
+    def _on_decoded(reader_ref, job_id, fut):
+        GLib.idle_add(ArchaeologyReader._deliver_decode, reader_ref, job_id, fut)
+
+    @staticmethod
+    def _deliver_decode(reader_ref, job_id, fut):
+        reader = reader_ref()
+        if reader is None:
+            return GLib.SOURCE_REMOVE
+        entry = reader._pending_decodes.pop(job_id, None)
+        if entry is None:
+            return GLib.SOURCE_REMOVE
+        path, gen, pic, state = entry
+        return reader._finish_decode(fut, path, gen, pic, state)
 
     @staticmethod
     def _decode_texture(path, longest):
@@ -1198,7 +1240,7 @@ class ArchaeologyReader:
         where the subject is, and not its middle."""
         buf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, _CARD_PX, _CARD_PX, True)
         w, h = buf.get_width(), buf.get_height()
-        if h > w:
+        if h > w and w >= 4:
             buf = buf.new_subpixbuf(0, h // 12, w, w * 3 // 4).copy()
         return ArchaeologyReader._texture(buf)
 
@@ -1212,6 +1254,8 @@ class ArchaeologyReader:
 
     def _finish_decode(self, fut, path, gen, pic, state):
         self._tex_inflight.discard(path)
+        if fut.cancelled():
+            return GLib.SOURCE_REMOVE
         try:
             tex = fut.result()
         except Exception:
@@ -1229,7 +1273,8 @@ class ArchaeologyReader:
                    and self._tex_cache_bytes > _TEX_CACHE_MAX_BYTES):
                 _k, (_old_tex, old_size) = self._tex_cache.popitem(last=False)
                 self._tex_cache_bytes -= old_size
-            if state['built'] and pic.get_paintable() is None:
+            if (state['built'] and pic.get_paintable() is None
+                    and pic.get_root() is not None):
                 pic.set_paintable(tex)
         if gen == self._decode_gen:
             self._dispatch_decodes()
