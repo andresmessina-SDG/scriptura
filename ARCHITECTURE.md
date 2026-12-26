@@ -94,7 +94,8 @@ scriptura/
 +-- inks.py               # Paper and ink colours and their contrast; theme_ink
 +-- commentary_text.py    # A commentary note's markup → tidied paragraphs, links and note markers (no GTK)
 +-- catena_reader.py      # CatenaReader — verse-synced commentary card view (pane subsystem)
-+-- imagery_reader.py     # ImageryReader — Art/Where tabs, traditions expander, zoom viewer
++-- imagery_reader.py     # ImageryReader — Art/Where tabs, enlarged view, zoom viewer
++-- imagery_browse.py     # its small pictures and its Contents page
 +-- archaeology_reader.py # ArchaeologyReader — Scripture in Stone bundled gallery
 +-- archaeology_layout.py # Its layouts: photo beside or above words, verses, chapter cards, timeline lanes
 +-- archaeology_charts.py # Its map and timeline windows, each with a list beside it
@@ -725,16 +726,24 @@ narrative **art**, **maps**, and **photos of the places** named in the verse.
   demand with multi-part support (`imagery_bridge._resolve_parts`).
 - **`imagery_bridge.py`** is the read layer: read-only thread-local
   connection with a generation counter, `art_for` / `maps_for` /
-  `places_for(book, ch, v)`. Items carry `book`/`chapter`/`verse` decoded
+  `places_for(book, ch, v)`, `catalog()`, `art_in_chapter`, `nearest_art`.
+  Items carry `book`/`chapter`/`verse` decoded
   from `loc_start` — the navigation target for the reader's clickable map
   passage chips.
 - **`imagery_reader.py`** (`ImageryReader`) renders two tabs: **Art**
-  (house engraving first, the rest behind a "See this scene in other
-  traditions" expander) and **Where** (modern map first, then antique
-  maps, then place cards with credit + a low-confidence cue). Cards
-  click-through to a zoom/pan dialog (`ZoomViewer`: pinch, wheel,
-  drag, header-bar zoom buttons). Map cards carry an outline passage chip that
-  drives the partnered Bible pane to the start of the covered range.
+  (the kind of the picture closest to the verse, large; the other kinds
+  small under "More pictures"; for a verse with none, the chapter's
+  pictures, or the nearest before and after) and **Where** (the places the
+  verse names, satellite views last and small, then maps). The tab chosen
+  holds from verse to verse, and a verse that shows the same pictures
+  changes only the heading. A picture is a button that opens the enlarged
+  view (`ZoomViewer`: pinch, wheel, drag, keys), with its credit, its
+  source page and Previous / Next. A map's passage drives the partnered
+  Bible pane to its start.
+- **`imagery_browse.py`** holds the small pictures, decoded on two worker
+  threads as they come near the window, the drawing of vector maps
+  (librsvg, 2,000 px at most), and **Contents**: the whole pack in the
+  Bible's order, by book, kind or artist.
 - **Catena cross-link:** the catena pane shows outline chips for the
   places named in the verse under commentary (`imagery_bridge.places_for`,
   silent when the pack isn't installed); clicking opens a small place

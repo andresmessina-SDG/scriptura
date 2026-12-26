@@ -4787,14 +4787,6 @@ msgstr ""
 msgid "Compiled from the HistoricalChristianFaith Commentaries Database."
 msgstr "Составлено по базе комментариев HistoricalChristianFaith."
 
-#: content.py:84
-msgid ""
-"Public-domain illustrations, historical maps, and photographs of the places "
-"named in Scripture, shown beside the verse you are reading."
-msgstr ""
-"Иллюстрации в общественном достоянии, исторические карты и фотографии мест, "
-"названных в Писании, рядом со стихом, который вы читаете."
-
 #: content.py:88
 #, python-brace-format
 msgid "{n} images"
@@ -4803,14 +4795,6 @@ msgstr "Изображений: {n}"
 #: content.py:89
 msgid "Public domain & Creative Commons (per-item credits)"
 msgstr "Общественное достояние и Creative Commons (указание для каждого)"
-
-#: content.py:90
-msgid ""
-"Engravings (Doré, Schnorr, Merian), historical maps, and place photography "
-"from public-domain and openly-licensed sources."
-msgstr ""
-"Гравюры (Доре, Шнорр, Мериан), исторические карты и фотографии мест из "
-"источников в общественном достоянии и под свободными лицензиями."
 
 #: content.py:99
 msgid ""
@@ -8573,6 +8557,209 @@ msgstr "Кто был отцом Иосифа? Матфей называет И�
 msgid "Scripture in Art"
 msgstr "Писание в искусстве"
 
+#: content.py
+msgid ""
+"Paintings, engravings, icons and manuscripts of Scripture, with maps and "
+"photographs of the places it names, shown beside the verse you are reading."
+msgstr ""
+"Картины, гравюры, иконы и рукописи на темы Писания, а также карты и "
+"фотографии названных в нём мест — рядом с читаемым стихом."
+
+#: content.py
+msgid ""
+"Engravings by Doré, Schnorr and Luyken, James Tissot’s watercolours, "
+"paintings, icons, stained glass and illuminated manuscripts such as the "
+"Utrecht Psalter, with historical maps and photographs of the places. All "
+"from public-domain and openly-licensed sources."
+msgstr ""
+"Гравюры Доре, Шнорра и Лёйкена, акварели Джеймса Тиссо, картины, иконы, "
+"витражи и иллюминированные рукописи, среди них Утрехтская псалтирь, а также "
+"исторические карты и фотографии мест. Всё из источников в общественном "
+"достоянии или под свободными лицензиями."
+
+#: imagery_bridge.py
+msgid "The Gospels"
+msgstr "Евангелия"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Ruins at {place}"
+msgstr "Руины: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Recent ruins at {place}"
+msgstr "Недавние руины: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Satellite view of the region around {place}"
+msgstr "Вид из космоса на окрестности: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Panorama of {place}"
+msgstr "Панорама: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Panorama of the ruins at {place}"
+msgstr "Панорама руин: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "{place} from the air"
+msgstr "{place} с воздуха"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "The ruins at {place} from the air"
+msgstr "Руины с воздуха: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Historical panorama of {place}"
+msgstr "Старинная панорама: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "View of {place}"
+msgstr "Вид: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Street in {place}"
+msgstr "Улица: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Building at {place}"
+msgstr "Здание: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Artifact from {place}"
+msgstr "Находка: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Art from {place}"
+msgstr "Произведение искусства: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "The Ishtar Gate, from {place}"
+msgstr "Ворота Иштар: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "{place} up close"
+msgstr "{place} вблизи"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Gate at {place}"
+msgstr "Ворота: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Pool at {place}"
+msgstr "Водоём: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Well at {place}"
+msgstr "Колодец: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Church at {place}"
+msgstr "Церковь: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Castle at {place}"
+msgstr "Замок: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Citadel of {place}"
+msgstr "Цитадель: {place}"
+
+#: imagery_bridge.py
+#, python-brace-format
+msgid "Beehive houses at {place}"
+msgstr "Дома-ульи: {place}"
+
+#: imagery_browse.py
+msgid "All kinds"
+msgstr "Все виды"
+
+#: imagery_browse.py
+msgid "Kind"
+msgstr "Вид"
+
+#: imagery_browse.py
+msgid "All artists"
+msgstr "Все художники"
+
+#: imagery_browse.py
+msgid "Artist"
+msgstr "Художник"
+
+#: imagery_browse.py
+msgid "No pictures found"
+msgstr "Изображения не найдены"
+
+#: imagery_browse.py
+msgid "Try another book, kind or artist."
+msgstr "Попробуйте другую книгу, вид или художника."
+
+#: imagery_browse.py
+#, python-brace-format
+msgid "{n} picture"
+msgid_plural "{n} pictures"
+msgstr[0] "{n} изображение"
+msgstr[1] "{n} изображения"
+msgstr[2] "{n} изображений"
+
+#: imagery_reader.py
+#, python-brace-format
+msgid "Today {place}"
+msgstr "Сегодня {place}"
+
+#: imagery_reader.py
+#, python-brace-format
+msgid "More pictures ({n})"
+msgid_plural "More pictures ({n})"
+msgstr[0] "Ещё изображения ({n})"
+msgstr[1] "Ещё изображения ({n})"
+msgstr[2] "Ещё изображения ({n})"
+
+#: imagery_reader.py
+msgid "Pictures in this chapter"
+msgstr "Изображения к этой главе"
+
+#: imagery_reader.py
+msgid "Nearest pictures"
+msgstr "Ближайшие изображения"
+
+#: imagery_reader.py
+msgid "This chapter has none."
+msgstr "К этой главе изображений нет."
+
+#: imagery_reader.py
+msgid "Next picture"
+msgstr "Следующее изображение"
+
+#: imagery_reader.py
+msgid "Previous picture"
+msgstr "Предыдущее изображение"
+
+#: imagery_reader.py
+msgid "Open the source page"
+msgstr "Открыть страницу источника"
+
 #: imagery_reader.py:72
 msgid "Engravings"
 msgstr "Гравюры"
@@ -8601,11 +8788,6 @@ msgstr "Акварели"
 msgid "Maps"
 msgstr "Карты"
 
-#: imagery_reader.py:120
-#, python-brace-format
-msgid "{ancient} · today {modern}"
-msgstr "{ancient} · сегодня {modern}"
-
 #: imagery_reader.py:150
 msgid "Traditional / uncertain identification"
 msgstr "Традиционное / неточное отождествление"
@@ -8630,40 +8812,9 @@ msgstr ""
 msgid "No illustration for this verse"
 msgstr "Нет иллюстрации к этому стиху"
 
-#: imagery_reader.py:603
-msgid ""
-"Try a neighbouring verse, or a scene the artists depicted more often. The "
-"Where tab may still have a map or places."
-msgstr ""
-"Попробуйте соседний стих или сцену, которую художники изображали чаще. На "
-"вкладке «Где» всё ещё может быть карта или места."
-
-#: imagery_reader.py:618
-#, python-brace-format
-msgid "See this scene in other traditions ({n})"
-msgid_plural "See this scene in other traditions ({n})"
-msgstr[0] "Посмотреть эту сцену в других традициях ({n})"
-msgstr[1] "Посмотреть эту сцену в других традициях ({n})"
-msgstr[2] "Посмотреть эту сцену в других традициях ({n})"
-
-#: imagery_reader.py:649
-msgid "No places mapped for this verse"
-msgstr "Для этого стиха нет мест на карте"
-
-#: imagery_reader.py:650
-msgid ""
-"Not every verse names a place. The Art tab may still have an illustration."
-msgstr ""
-"Не каждый стих называет место. На вкладке «Искусство» всё ещё может быть "
-"иллюстрация."
-
 #: imagery_reader.py:664
 msgid "Places in this verse"
 msgstr "Места в этом стихе"
-
-#: imagery_reader.py:796
-msgid "Image"
-msgstr "Изображение"
 
 #: imagery_reader.py:837
 msgid "Image copied"

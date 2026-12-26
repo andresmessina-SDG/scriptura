@@ -41,6 +41,7 @@ genealogy_reader.py
 genealogy_strings.py
 i18n.py
 imagery_bridge.py
+imagery_browse.py
 imagery_reader.py
 interlinear_data.py
 interlinear_view.py

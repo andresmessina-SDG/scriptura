@@ -70,14 +70,17 @@ class PhotoLayout(_ByWidth):
     #: The page's width below which every photograph goes above.
     NARROW = 480
 
-    def __init__(self, ratio, pixels):
+    def __init__(self, ratio, pixels, tall=(300, 360, 0.45)):
+        """`tall` is the most a photograph takes beside its words: its width,
+        its height, and its share of the page."""
         super().__init__()
-        self.ratio, self.pixels = ratio, pixels
+        self.ratio, self.pixels, self.tall = ratio, pixels, tall
 
     def size(self, width):
         """(photograph's width, height, whether it stands beside)."""
         if self.ratio <= self.BESIDE and width >= self.NARROW:
-            w = min(300.0, 360 * self.ratio, width * 0.45)
+            most_w, most_h, share = self.tall
+            w = min(float(most_w), most_h * self.ratio, width * share)
             return w, w / self.ratio, True
         most = 380 if self.ratio <= self.BESIDE else 524
         w = min(float(width), most * self.ratio, self.pixels)

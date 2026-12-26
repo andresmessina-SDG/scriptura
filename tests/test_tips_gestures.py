@@ -138,7 +138,7 @@ EXPECTED_GESTURE_SITES = {
     'gtk_utils.py': 1,
     # The last two let a mouse's wheel zoom a photograph of Scripture in Stone
     # where the pointer is; the header's buttons zoom as well.
-    'imagery_reader.py': 6,
+    'imagery_reader.py': 5,
     'interlinear_view.py': 1,
     'lexicon_panel.py': 1,
     # The find bar's field takes Shift+Enter for the previous match. A key,
