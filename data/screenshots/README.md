@@ -13,7 +13,7 @@ They are rendered from the real app, not captured by hand:
 python3 tools/render-site-shots.py --store
 ```
 
-renders the ten below in English, at twice the pixels, each window with
+renders the eleven below in English, at twice the pixels, each window with
 its corners and shadow on a clear ground. `--shots 08-today,10-hymnal`
 renders only those. Only open Bible texts appear: the tool runs the app
 with a scratch home that holds nothing else.
@@ -45,7 +45,7 @@ URL that does not answer yet, without an error.
 
 ## The files
 
-Versions already out point at all ten, so keep their names and their
+Versions already out point at the first ten, so keep their names and their
 subjects. Renaming one means editing the metainfo to match.
 
 | File | Caption (as in the metainfo) |
@@ -60,3 +60,4 @@ subjects. Renaming one means editing the metainfo to match.
 | `08-today.png` | The Today page on Christmas Day: the psalms, lessons and collect from the Book of Common Prayer |
 | `09-scripture-in-stone.png` | Scripture in Stone: the Ishtar Gate of Babylon beside Daniel 1 |
 | `10-hymnal.png` | The hymnal: Abide with Me, with its tune above the words |
+| `11-book-of-generations.png` | The Book of Generations: the whole line from Adam to Jesus, and the families that leave it |

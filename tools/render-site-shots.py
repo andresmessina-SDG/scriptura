@@ -40,6 +40,7 @@ SIZE = (1200, 772)
 # and some end higher, where the lines at the foot of both panes are whole.
 SIZES = {'reading-narrow': (760, 860), 'read': (1200, 734),
          'voices': (1200, 742), 'stone': (1200, 762), 'art': (1200, 766),
+         'generations': (1200, 752),
          ('ru', 'read'): (1200, 772), ('ru', 'writing'): (1200, 792)}
 # Pixels to a point: a picture stays sharp on a dense screen.
 SCALE = 2
@@ -109,8 +110,12 @@ STORE_SHOTS = {
     'hymn': lambda lang: {
         'pane1_module': BIBLE[lang], 'last_book': 'Psalms', 'last_chapter': 23,
         'hymn': 'Abide with Me'},
+    # The Book of Generations at its first page, the whole line on one map.
+    'generations': lambda lang: {
+        'pane1_module': 'BookOfGenerations', 'pane2_module': BIBLE[lang],
+        'last_book': 'John', 'last_chapter': 1, 'split_pane_mode': False},
 }
-# File: the shot, and light or dark. All ten names are in the
+# File: the shot, and light or dark. The first ten names are in the
 # metainfo of versions already out, so each keeps its subject.
 STORE = {
     '01-read-the-difference': ('read', 'light'),
@@ -123,6 +128,7 @@ STORE = {
     '08-today': ('today', 'light'),
     '09-scripture-in-stone': ('stone', 'light'),
     '10-hymnal': ('hymn', 'light'),
+    '11-book-of-generations': ('generations', 'light'),
 }
 # Every shot in the app's light and dark: the page shows the one that
 # matches the reader's paper.

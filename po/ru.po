@@ -12797,6 +12797,12 @@ msgid "One verse in every English Bible you have, with the Hebrew above, beside 
 msgstr "Один стих во всех ваших английских Библиях, с еврейским текстом над ними, рядом с Библией, которую вы читаете"
 
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in
+msgid ""
+"The Book of Generations: the whole line from Adam to Jesus, and the families "
+"that leave it"
+msgstr "Книга родословий: вся линия от Адама до Иисуса и роды, отходящие от неё"
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in
 msgid "The Bible Family Tree: the English Bibles read today and the Bibles they came from"
 msgstr "Родословное древо Библии: английские Библии, которые читают сегодня, и Библии, от которых они произошли"
 
