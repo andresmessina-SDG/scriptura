@@ -192,6 +192,34 @@ msgid "Commentary"
 msgstr "Comentario"
 
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
+msgid "This release brings back words that some Bibles and books were missing."
+msgstr "Esta versión recupera palabras que faltaban en algunas Biblias y libros."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:177
+msgid "Spurgeon's Morning and Evening shows every word, with the hymns he quotes."
+msgstr "Morning and Evening, de Spurgeon, muestra todas sus palabras, con los himnos que cita."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:178
+msgid "Missing words are back in the Berean Standard Bible, La Biblia de las Américas, the Nueva Biblia de las Américas and the Menge Bible."
+msgstr "Vuelven las palabras que faltaban en la Berean Standard Bible, La Biblia de las Américas, la Nueva Biblia de las Américas y la Biblia de Menge."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:179
+msgid "Bibles from eBible.org no longer show stray codes in the text. To get the clean text, press Update beside each one in the Module Manager."
+msgstr "Las Biblias de eBible.org ya no muestran códigos sueltos en el texto. Para obtener el texto limpio, pulse Actualizar junto a cada una en el Gestor de módulos."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:180
+msgid "Headings in those Bibles stand above the verse, and none are left out."
+msgstr "En esas Biblias los títulos están encima del versículo, y no falta ninguno."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:181
+msgid "Short notes in commentaries are shown."
+msgstr "Se muestran las notas breves de los comentarios."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:182
+msgid "More Bibles show the Hebrew letters of Psalm 119 and Lamentations."
+msgstr "Más Biblias muestran las letras hebreas del Salmo 119 y de Lamentaciones."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
 msgid "The pages for art, archaeology and genealogies are rebuilt, with hundreds of new pictures."
 msgstr "Las páginas de arte, arqueología y genealogías están rehechas, con cientos de imágenes nuevas."
 

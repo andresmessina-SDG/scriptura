@@ -6,6 +6,8 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+## [1.16.1] — 2026-12-26
+
 ### Fixed
 - **Spurgeon's *Morning and Evening* shows every word.** On 9 days a paragraph of the text was taken for a heading and lost, 26 December among them, and the 137 hymn stanzas he quotes were left out all year. Italics, small capitals and the links inside the text are back too, and each reading has its own title, where 12 days said "Part 1, Part 2, Part 3".
 - **Bible text that was missing.** Some Bibles file the last words of a verse where a heading goes, or set a tag around them wrongly, and Scriptura left them out: 66 verses of the Berean Standard Bible, most in 1 Chronicles and Joshua, seven of La Biblia de las Américas, four of the Nueva Biblia de las Américas, and one near the start of 116 psalms in the German Menge Bible. They are back, and search finds them.
