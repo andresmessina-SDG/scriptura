@@ -45,6 +45,10 @@
 #             verse follows that. Some stand at a second telling of the event
 #             they show, such as 1 Chronicles 13 for 2 Samuel 6, to give art to
 #             a chapter that had none.
+#   TAB001–037  The tabernacle and the temples (added 2026-12-25): Jan Luyken's
+#             1705 prints for Cunaeus, and plans and views from nineteenth-
+#             century books. Plans and rebuilt views say "A reconstruction" in
+#             the credit, since the books do not agree.
 
 # ── Dürer — The Apocalypse (1498) ────────────────────────────────────────────
 
@@ -6958,3 +6962,599 @@ artist = "After David van der Plas and Philip Tidemann"
 year = 1700
 license = "PD"
 attribution = "After David van der Plas and Philip Tidemann, The Seven Angels Pour Out the Vials (1700) — Rijksmuseum, Amsterdam"
+
+# ── The tabernacle and the temples ──────────────────────────────────────────
+
+[[plate]]
+n = "TAB001"
+url = "https://iiif.micr.io/KZlin/pct:3.25,2.25,93.75,91.79/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226090"
+title = "The Tabernacle and Its Coverings"
+book = "Exodus"
+chapter = 26
+verse = 1
+verse_end = 14
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Tabernacle and Its Coverings (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB002"
+url = "https://archive.org/download/tabernacleitspri00brow/page/n63_w2400.jpg"
+source_url = "https://archive.org/details/tabernacleitspri00brow/page/n63"
+crop = [0.1233, 0.1178, 0.8040, 0.7856]
+rotate = 90
+title = "The Framework of Boards"
+book = "Exodus"
+chapter = 26
+verse = 15
+verse_end = 30
+kind = "illustration"
+tradition = "engraving"
+artist = "William Brown"
+year = 1874
+license = "PD"
+attribution = "William Brown, The Framework of Boards, The Tabernacle and Its Priests and Services (Edinburgh, 1874). A reconstruction"
+
+[[plate]]
+n = "TAB003"
+file = "The Jewish tabernacle and priesthood (1874) (14781992135).jpg"
+title = "Inside the Holy Place"
+book = "Exodus"
+chapter = 26
+verse = 31
+verse_end = 37
+kind = "illustration"
+tradition = "engraving"
+artist = "Unknown artist"
+year = 1874
+license = "PD"
+attribution = "Inside the Holy Place, The Jewish Tabernacle and Priesthood (1874)"
+
+[[plate]]
+n = "TAB004"
+file = "The tabernacle and its priests and services - described and considered in relation to Christ and the Church (1874) (14596755510).jpg"
+crop = [0.0165, 0.0491, 0.9790, 0.8629]
+title = "The Bronze Altar"
+book = "Exodus"
+chapter = 27
+verse = 1
+verse_end = 8
+kind = "illustration"
+tradition = "engraving"
+artist = "William Brown"
+year = 1874
+license = "PD"
+attribution = "William Brown, The Bronze Altar, The Tabernacle and Its Priests and Services (Edinburgh, 1874). A reconstruction"
+
+[[plate]]
+n = "TAB005"
+file = "The Jewish tabernacle and priesthood (1874) (14595322139).jpg"
+title = "The Tabernacle and Its Court"
+book = "Exodus"
+chapter = 27
+verse = 9
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "Unknown artist"
+year = 1874
+license = "PD"
+attribution = "The Tabernacle and Its Court, The Jewish Tabernacle and Priesthood (1874)"
+
+[[plate]]
+n = "TAB006"
+url = "https://archive.org/download/solomonstemplein00pain/page/n18_w2400.jpg"
+source_url = "https://archive.org/details/solomonstemplein00pain/page/n18"
+crop = [0.0479, 0.2168, 0.8735, 0.6562]
+rotate = 90
+title = "The Tent in Its Court"
+book = "Exodus"
+chapter = 27
+verse = 9
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "Timothy Otis Paine"
+year = 1861
+license = "PD"
+attribution = "Timothy Otis Paine, The Tent in Its Court, Solomon's Temple (Boston, 1861). A reconstruction"
+
+[[plate]]
+n = "TAB007"
+url = "https://archive.org/download/templesofjewsoth00ferg/page/n48_w2400.jpg"
+source_url = "https://archive.org/details/templesofjewsoth00ferg/page/n48"
+crop = [0.2872, 0.2428, 0.3350, 0.4683]
+title = "Plan of the Tabernacle, in Cubits"
+book = "Exodus"
+chapter = 27
+verse = 9
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "James Fergusson"
+year = 1878
+license = "PD"
+attribution = "James Fergusson, Plan of the Tabernacle, in Cubits, The Temples of the Jews (London, 1878). A reconstruction"
+
+[[plate]]
+n = "TAB008"
+url = "https://iiif.micr.io/yPYOM/pct:6.42,4.78,88.25,89.63/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226052"
+title = "The High Priest in His Golden Garments"
+book = "Exodus"
+chapter = 28
+verse = 1
+verse_end = 43
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The High Priest in His Golden Garments (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB009"
+file = "The Jewish tabernacle and priesthood (1874) (14758999626).jpg"
+title = "The High Priest"
+book = "Exodus"
+chapter = 28
+verse = 4
+verse_end = 39
+kind = "illustration"
+tradition = "engraving"
+artist = "Unknown artist"
+year = 1874
+license = "PD"
+attribution = "The High Priest, The Jewish Tabernacle and Priesthood (1874)"
+
+[[plate]]
+n = "TAB010"
+url = "https://archive.org/download/diestiftshtteinb00neum/page/n198_w2400.jpg"
+source_url = "https://archive.org/details/diestiftshtteinb00neum/page/n198"
+crop = [0.1150, 0.1305, 0.7549, 0.7375]
+title = "The Breastplate, the Shoulder Stones and the Gold Plate"
+book = "Exodus"
+chapter = 28
+verse = 9
+verse_end = 38
+kind = "illustration"
+tradition = "engraving"
+artist = "Wilhelm Neumann"
+year = 1861
+license = "PD"
+attribution = "Wilhelm Neumann, The Breastplate, the Shoulder Stones and the Gold Plate, Die Stiftshütte in Bild und Wort (Gotha, 1861). A reconstruction"
+
+[[plate]]
+n = "TAB011"
+url = "https://iiif.micr.io/pFWVV/pct:2.75,1.40,94.58,96.78/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226077"
+title = "The Altar of Incense"
+book = "Exodus"
+chapter = 30
+verse = 1
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Altar of Incense (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB012"
+url = "https://iiif.micr.io/PIthm/pct:3.00,2.36,93.67,91.70/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226086"
+title = "The Bronze Laver"
+book = "Exodus"
+chapter = 30
+verse = 17
+verse_end = 21
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Bronze Laver (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB013"
+file = "The erection of the Tabernacle and the Sacred vessels (5753033).jpg"
+title = "The Tabernacle Set Up, with Its Vessels"
+book = "Exodus"
+chapter = 40
+verse = 1
+verse_end = 33
+kind = "illustration"
+tradition = "engraving"
+artist = "Gerard Hoet and others"
+year = 1728
+license = "PD"
+attribution = "Gerard Hoet and others, The Tabernacle Set Up, with Its Vessels, Figures de la Bible (The Hague, 1728)"
+
+[[plate]]
+n = "TAB014"
+file = "Holman The Tabernacle in the Wilderness.jpg"
+title = "The Tabernacle in the Wilderness"
+book = "Exodus"
+chapter = 40
+verse = 34
+verse_end = 38
+kind = "illustration"
+tradition = "engraving"
+artist = "Illustrators of the Holman Bible"
+year = 1890
+license = "PD"
+attribution = "The Tabernacle in the Wilderness, The Holman Bible (Philadelphia, 1890)"
+
+[[plate]]
+n = "TAB015"
+url = "https://iiif.micr.io/sPIqU/pct:3.17,1.83,94.25,96.28/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226098"
+title = "A Priest at the Burning Altar"
+book = "Leviticus"
+chapter = 6
+verse = 8
+verse_end = 13
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, A Priest at the Burning Altar (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB016"
+url = "https://iiif.micr.io/xdIfB/pct:5.08,4.42,90.92,89.90/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226053"
+title = "The High Priest on the Day of Atonement"
+book = "Leviticus"
+chapter = 16
+verse = 3
+verse_end = 34
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The High Priest on the Day of Atonement (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB017"
+url = "https://iiif.micr.io/aPLDn/pct:0.25,2.01,99.25,92.28/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226111"
+title = "The Tithe of the Flock"
+book = "Leviticus"
+chapter = 27
+verse = 30
+verse_end = 33
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Tithe of the Flock (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB018"
+url = "https://archive.org/download/tabernacleitspri00brow/page/n238_w2400.jpg"
+source_url = "https://archive.org/details/tabernacleitspri00brow/page/n238"
+crop = [0.0600, 0.1472, 0.7961, 0.6530]
+title = "Plan of the Camp of Israel"
+book = "Numbers"
+chapter = 2
+verse = 1
+chapter_end = 4
+verse_end = 49
+kind = "illustration"
+tradition = "engraving"
+artist = "William Brown"
+year = 1874
+license = "PD"
+attribution = "William Brown, Plan of the Camp of Israel, The Tabernacle and Its Priests and Services (Edinburgh, 1874). A reconstruction"
+
+[[plate]]
+n = "TAB019"
+url = "https://iiif.micr.io/ShYYM/pct:1.50,3.07,96.67,92.09/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226093"
+title = "The Tribes Camped around the Tabernacle"
+book = "Numbers"
+chapter = 3
+verse = 21
+verse_end = 39
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Tribes Camped around the Tabernacle (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB020"
+file = "The Levites carrying the tabernacle.jpg"
+title = "The Levites Carry the Tabernacle"
+book = "Numbers"
+chapter = 7
+verse = 1
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Unknown artist"
+year = 1873
+license = "PD"
+attribution = "The Levites Carry the Tabernacle, The Story of the Bible from Genesis to Revelation (1873)"
+
+[[plate]]
+n = "TAB021"
+url = "https://iiif.micr.io/mwHHa/pct:0.67,2.28,98.67,93.35/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226088"
+title = "The Levites Set Up the Tabernacle"
+book = "Numbers"
+chapter = 9
+verse = 15
+verse_end = 23
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Levites Set Up the Tabernacle (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB022"
+url = "https://iiif.micr.io/uJQNZ/pct:5.75,4.42,88.08,90.11/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226055"
+title = "The Urim and Thummim"
+book = "Numbers"
+chapter = 27
+verse = 18
+verse_end = 23
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Urim and Thummim (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "TAB023"
+url = "https://archive.org/download/templesofjewsoth00ferg/page/n53_w2400.jpg"
+source_url = "https://archive.org/details/templesofjewsoth00ferg/page/n53"
+crop = [0.1342, 0.3834, 0.7933, 0.3788]
+title = "Plan and Section of Solomon's Temple"
+book = "1 Kings"
+chapter = 6
+verse = 1
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "James Fergusson"
+year = 1878
+license = "PD"
+attribution = "James Fergusson, Plan and Section of Solomon's Temple, The Temples of the Jews (London, 1878). A reconstruction"
+
+[[plate]]
+n = "TAB024"
+url = "https://iiif.micr.io/vcfAp/pct:2.67,5.09,94.67,90.25/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226057"
+title = "Solomon's Temple"
+book = "1 Kings"
+chapter = 6
+verse = 11
+verse_end = 38
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, Solomon's Temple (1705) — Rijksmuseum, Amsterdam. A reconstruction"
+
+[[plate]]
+n = "TAB025"
+url = "https://archive.org/download/solomonstemplein00pain/page/n78_w2400.jpg"
+source_url = "https://archive.org/details/solomonstemplein00pain/page/n78"
+crop = [0.0561, 0.0434, 0.8674, 0.8965]
+title = "The House of the Forest of Lebanon"
+book = "1 Kings"
+chapter = 7
+verse = 1
+verse_end = 12
+kind = "illustration"
+tradition = "engraving"
+artist = "Timothy Otis Paine"
+year = 1861
+license = "PD"
+attribution = "Timothy Otis Paine, The House of the Forest of Lebanon, Solomon's Temple (Boston, 1861). A reconstruction"
+
+[[plate]]
+n = "TAB026"
+file = "Histoire de l'art dans l'antiquite. T. 4 1887 (143262135).jpg"
+crop = [0.1348, 0.1450, 0.5256, 0.6780]
+title = "A Bronze Pillar and Its Capital"
+book = "1 Kings"
+chapter = 7
+verse = 15
+verse_end = 22
+kind = "illustration"
+tradition = "engraving"
+artist = "Charles Chipiez"
+year = 1887
+license = "PD"
+attribution = "Charles Chipiez, A Bronze Pillar and Its Capital, Histoire de l'art dans l'antiquité, vol. 4 (Paris, 1887). A reconstruction"
+
+[[plate]]
+n = "TAB027"
+file = "Biblia, (1547?) \"Descriptio MARIS, ide est vasis continentis aquae vim maximan\" (9239452658).jpg"
+title = "The Bronze Sea"
+book = "1 Kings"
+chapter = 7
+verse = 23
+verse_end = 26
+kind = "illustration"
+tradition = "engraving"
+artist = "Unknown artist"
+year = 1547
+license = "PD"
+attribution = "The Bronze Sea, from a Latin Bible (c. 1547) — University of Seville"
+
+[[plate]]
+n = "TAB028"
+file = "A dictionary of the Bible.. (1887) (14595038290).jpg"
+title = "A Bronze Stand on Wheels"
+book = "1 Kings"
+chapter = 7
+verse = 27
+verse_end = 39
+kind = "illustration"
+tradition = "engraving"
+artist = "Unknown artist"
+year = 1887
+license = "PD"
+attribution = "A Bronze Stand on Wheels, Philip Schaff's Dictionary of the Bible (Philadelphia, 1887). A reconstruction"
+
+[[plate]]
+n = "TAB029"
+file = "Johann Bernhard Fischer von Erlach, Prospect des Temples Salomonis, wie er von der Seiten des Berges Moriae, anzusehen gewesen (FL184621016 2368060).jpg"
+crop = [0.0560, 0.1530, 0.9075, 0.7144]
+title = "Solomon's Temple on Mount Moriah"
+book = "2 Chronicles"
+chapter = 3
+verse = 1
+verse_end = 17
+kind = "illustration"
+tradition = "engraving"
+artist = "Johann Bernhard Fischer von Erlach"
+year = 1721
+license = "PD"
+attribution = "Johann Bernhard Fischer von Erlach, Solomon's Temple on Mount Moriah, Entwurff einer historischen Architectur (Vienna, 1721). A reconstruction"
+
+[[plate]]
+n = "TAB030"
+file = "Holman Molten Sea.jpg"
+title = "The Molten Sea"
+book = "2 Chronicles"
+chapter = 4
+verse = 1
+verse_end = 6
+kind = "illustration"
+tradition = "engraving"
+artist = "Illustrators of the Holman Bible"
+year = 1890
+license = "PD"
+attribution = "The Molten Sea, The Holman Bible (Philadelphia, 1890)"
+
+[[plate]]
+n = "TAB031"
+file = "Histoire de l'art dans l'antiquite. T. 4 1887 (143262039).jpg"
+crop = [0.0150, 0.0770, 0.8982, 0.7920]
+title = "The Temple in Ezekiel's Vision"
+book = "Ezekiel"
+chapter = 40
+verse = 1
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Charles Chipiez"
+year = 1887
+license = "PD"
+attribution = "Charles Chipiez, The Temple in Ezekiel's Vision, Histoire de l'art dans l'antiquité, vol. 4 (Paris, 1887). A reconstruction"
+
+[[plate]]
+n = "TAB032"
+file = "Histoire de l'art dans l'antiquite. T. 4 1887 (143262057).jpg"
+crop = [0.1680, 0.2510, 0.6619, 0.6506]
+rotate = 90
+title = "A Gate of the Temple Courts"
+book = "Ezekiel"
+chapter = 40
+verse = 6
+verse_end = 37
+kind = "illustration"
+tradition = "engraving"
+artist = "Charles Chipiez"
+year = 1887
+license = "PD"
+attribution = "Charles Chipiez, A Gate of the Temple Courts, Histoire de l'art dans l'antiquité, vol. 4 (Paris, 1887). A reconstruction"
+
+[[plate]]
+n = "TAB033"
+url = "https://archive.org/download/templesofjewsoth00ferg/page/n89_w2400.jpg"
+source_url = "https://archive.org/details/templesofjewsoth00ferg/page/n89"
+crop = [0.2597, 0.4368, 0.4848, 0.3678]
+title = "Plan of the Temple Courts"
+book = "Ezekiel"
+chapter = 42
+verse = 1
+verse_end = 20
+kind = "illustration"
+tradition = "engraving"
+artist = "James Fergusson"
+year = 1878
+license = "PD"
+attribution = "James Fergusson, Plan of the Temple Courts, The Temples of the Jews (London, 1878). A reconstruction"
+
+[[plate]]
+n = "TAB034"
+url = "https://iiif.micr.io/VZxKr/pct:1.83,2.38,96.67,91.11/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226108"
+title = "Two Ideas of the Altar"
+book = "Ezekiel"
+chapter = 43
+verse = 13
+verse_end = 17
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, Two Ideas of the Altar (1705) — Rijksmuseum, Amsterdam. A reconstruction"
+
+[[plate]]
+n = "TAB035"
+file = "Jones, C.H.; Hamilton, T.H.; Williams, J.David. 1873. View of the Temple of Herod, from Olivet.jpg"
+title = "Herod's Temple from the Mount of Olives"
+book = "Mark"
+chapter = 13
+verse = 1
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "C. H. Jones and others"
+year = 1873
+license = "PD"
+attribution = "C. H. Jones and others, Herod's Temple from the Mount of Olives, after James Fergusson's design (1873). A reconstruction"
+
+[[plate]]
+n = "TAB036"
+file = "183 of 'The Holy Land in Geography and in History. (With maps and plans.)' (11250386345).jpg"
+crop = [0.1004, 0.0642, 0.7741, 0.8499]
+title = "Plan of Herod's Temple"
+book = "Luke"
+chapter = 21
+verse = 1
+verse_end = 6
+kind = "illustration"
+tradition = "engraving"
+artist = "Townsend MacCoun"
+year = 1899
+license = "PD"
+attribution = "Townsend MacCoun, Plan of Herod's Temple, The Holy Land in Geography and in History (New York, 1899). A reconstruction"
+
+[[plate]]
+n = "TAB037"
+url = "https://iiif.micr.io/uSpIR/pct:1.75,3.51,96.17,92.21/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226060"
+title = "The Romans Destroy the Temple"
+book = "Luke"
+chapter = 21
+verse = 20
+verse_end = 24
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Romans Destroy the Temple (1705) — Rijksmuseum, Amsterdam"
