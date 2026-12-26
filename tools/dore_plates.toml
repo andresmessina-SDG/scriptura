@@ -510,7 +510,7 @@ verse = 15
 [[plate]]
 n = "062"
 file = "062.Samson Carries away the Gates of Gaza.jpg"
-title = "Samson Carries away the Gates of Gaza"
+title = "Samson Carries Away the Gates of Gaza"
 book = "Judges"
 chapter = 16
 verse = 3
@@ -1347,15 +1347,6 @@ verse = 7
 source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
 
 [[plate]]
-n = "NT08"
-file = "Dore Bible Sermon on the Mount.jpg"
-title = "The Sermon on the Mount"
-book = "Matthew"
-chapter = 5
-verse = 1
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
-
-[[plate]]
 n = "NT09"
 file = "Jesus healing the sick (89476181).jpg"
 title = "Jesus Healing the Sick"
@@ -1511,6 +1502,7 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 [[plate]]
 n = "NT26"
 file = "Gustave Doré - The Holy Bible - Plate CXLI, The Judas Kiss.jpg"
+crop = [0.024, 0.022, 0.95, 0.935]
 title = "The Judas Kiss"
 book = "Matthew"
 chapter = 26
@@ -1520,6 +1512,7 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 [[plate]]
 n = "NT27"
 file = "Gustave Doré, St Peter Denying Christ.jpg"
+crop = [0, 0, 1, 0.89]
 title = "Peter Denying Christ"
 book = "Matthew"
 chapter = 26
@@ -1592,6 +1585,7 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 [[plate]]
 n = "NT35"
 file = "DoreTheDeadchrist.jpg"
+crop = [0.02, 0.016, 0.955, 0.962]
 title = "The Dead Christ"
 book = "John"
 chapter = 19
@@ -1673,6 +1667,7 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 [[plate]]
 n = "NT44"
 file = "Gustave Doré - St. John's vision of death.jpg"
+crop = [0.022, 0.026, 0.95, 0.9]
 title = "The Vision of Death"
 book = "Revelation"
 chapter = 6

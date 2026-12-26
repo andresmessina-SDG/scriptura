@@ -11,11 +11,13 @@ from concurrent.futures import ThreadPoolExecutor
 import functools
 import itertools
 import logging
+import weakref
 
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('GdkPixbuf', '2.0')
-from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango
+from gi.repository import (
+    Gdk, GdkPixbuf, Gio, GLib, GObject, Graphene, Gsk, Gtk, Pango)
 
 # librsvg draws the vector maps at the size asked for. Without it they are
 # opened like photographs.
@@ -40,6 +42,7 @@ TRADITION_LABEL = {
     'illumination': N_('Illuminated manuscripts'),
     'stained_glass': N_('Stained glass'),
     'watercolor': N_('Watercolours'),
+    'photo': N_('Photographs'),
     'cartography': N_('Maps'),
 }
 
@@ -232,6 +235,69 @@ def texture(path: str) -> Gdk.Texture:
     return Gdk.Texture.new_from_filename(path)
 
 
+def _shrink(whole: Gdk.Texture, w: int, h: int) -> Gdk.Texture:
+    loader = Gdk.TextureDownloader.new(whole)
+    loader.set_format(Gdk.MemoryFormat.R8G8B8A8)
+    data, stride = loader.download_bytes()
+    buf = GdkPixbuf.Pixbuf.new_from_bytes(
+        data, GdkPixbuf.Colorspace.RGB, True, 8, whole.get_width(),
+        whole.get_height(), stride).scale_simple(
+            w, h, GdkPixbuf.InterpType.BILINEAR)
+    return Gdk.MemoryTexture.new(w, h, Gdk.MemoryFormat.R8G8B8A8,
+                                 buf.read_pixel_bytes(), buf.get_rowstride())
+
+
+class Smooth(GObject.Object, Gdk.Paintable):
+    """A picture that stays clean when `widget` draws it small. The graphics
+    card skips pixels, and the fine lines of an engraving turn into waves, so
+    this keeps a copy at the size on screen. While that size changes, the card
+    does it; the copy follows once it rests."""
+    __gtype_name__ = 'ImagerySmooth'
+
+    def __init__(self, texture: Gdk.Texture, widget: Gtk.Widget) -> None:
+        super().__init__()
+        self._texture = texture
+        self._widget = weakref.ref(widget)
+        self._small: Gdk.Texture | None = None
+        self._size: tuple[int, int] | None = None
+        self._rested = True
+        self._timer = 0
+
+    def do_get_flags(self) -> Gdk.PaintableFlags:
+        return Gdk.PaintableFlags.SIZE
+
+    def do_get_intrinsic_width(self) -> int:
+        return int(self._texture.get_width())
+
+    def do_get_intrinsic_height(self) -> int:
+        return int(self._texture.get_height())
+
+    def do_snapshot(self, snapshot: Gtk.Snapshot, w: float, h: float) -> None:
+        shown = self._texture
+        widget = self._widget()
+        native = widget.get_native() if widget is not None else None
+        scale = native.get_surface().get_scale() if native is not None else 1
+        size = max(1, round(w * scale)), max(1, round(h * scale))
+        if size[0] < shown.get_width():
+            if size != self._size and self._rested:
+                self._small, self._size = _shrink(shown, *size), size
+                self._rested = False
+            if size == self._size:
+                shown = self._small
+            else:
+                if self._timer:
+                    GLib.source_remove(self._timer)
+                self._timer = GLib.timeout_add(100, self._rest)
+        snapshot.append_scaled_texture(shown, Gsk.ScalingFilter.LINEAR,
+                                       Graphene.Rect().init(0, 0, w, h))
+
+    def _rest(self) -> bool:
+        self._timer = 0
+        self._rested = True
+        self.invalidate_contents()
+        return bool(GLib.SOURCE_REMOVE)
+
+
 def forget() -> None:
     """The pack has changed: its files may have too, under the same names."""
     _kept.clear()
@@ -253,7 +319,8 @@ def fill(picture: Gtk.Picture, path: str) -> None:
         GLib.idle_add(done, drawn)
 
     def done(drawn: Gdk.Texture | None) -> bool:
-        _busy.pop(number).set_paintable(drawn)
+        shown = _busy.pop(number)
+        shown.set_paintable(drawn and Smooth(drawn, shown))
         return bool(GLib.SOURCE_REMOVE)
 
     _pool.submit(work)

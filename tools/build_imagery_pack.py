@@ -53,6 +53,7 @@ CREATE TABLE places (
     photo_source_url TEXT);
 CREATE TABLE place_verses (place_id TEXT, book TEXT, chapter INTEGER, verse INTEGER);
 CREATE INDEX idx_place_verses ON place_verses (book, chapter, verse);
+CREATE TABLE place_photos (place_id TEXT, file_path TEXT);
 CREATE TABLE pack_meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE imagery_lang (
     file_path TEXT, lang TEXT, lang_path TEXT, source_url TEXT,
@@ -95,10 +96,11 @@ def fetch(url, dest):
     return len(data)
 
 
-def fetch_cropped(url, dest, box, turn, width):
+def fetch_cropped(url, dest, box, turn, width, grey=False):
     """Fetch a page or a photograph and keep only the picture. `turn` is the
     degrees counterclockwise that set it straight; `box` is left, top, width
-    and height as fractions of the straightened page."""
+    and height as fractions of the straightened page. `grey` is for a colour
+    slide whose colours have gone."""
     if REUSE_IMAGES and os.path.exists(dest) and os.path.getsize(dest) > 0:
         return os.path.getsize(dest)
     from PIL import Image
@@ -114,9 +116,46 @@ def fetch_cropped(url, dest, box, turn, width):
             plate = plate.resize(
                 (width, round(plate.height * width / plate.width)),
                 Image.Resampling.LANCZOS)
+        if grey:
+            plate = plate.convert('L')
         plate.save(dest, quality=90)
     os.remove(page)
     return os.path.getsize(dest)
+
+
+def trim_blank(path):
+    """Cut the blank paper from the edges of an engraving's scan, at most a
+    tenth of each side, and stop at the first line drawn. Return its size."""
+    from PIL import Image
+    with Image.open(path) as im:
+        im.load()
+    lit = im.convert('L').point(lambda v: 255 if v > 205 else 0)
+
+    def blank(line):
+        n = len(line)
+        cut = next((i for i in range(n // 10) if line[i] < 237), 0)
+        # A scan that leans leaves a sliver, lighter than what lies inside.
+        inside = sorted(line[cut + n // 40:cut + n // 15])
+        most = min(237, inside[len(inside) // 2] + 40)
+        return next((i for i in range(cut, cut + n // 50) if line[i] < most),
+                    cut)
+
+    box = Image.Resampling.BOX
+    across = lit.resize((im.width, 1), box).tobytes()
+    down = lit.resize((1, im.height), box).tobytes()
+    edges = (blank(across), blank(down),
+             im.width - blank(across[::-1]), im.height - blank(down[::-1]))
+    if edges != (0, 0, im.width, im.height):
+        im.crop(edges).save(path, quality=92)
+    return os.path.getsize(path)
+
+
+def fetch_plate(p, dest, width):
+    """A plate from Commons, trimmed where its list gives a `crop`."""
+    if 'crop' in p:
+        url = p.get('url') or commons_filepath_url(p['file'], _PAGE_WIDTH)
+        return fetch_cropped(url, dest, p['crop'], p.get('rotate', 0), width)
+    return fetch(commons_filepath_url(p['file'], width), dest)
 
 
 # Protestant 66 in canonical order — index = OpenBible `sort` book number (BB).
@@ -152,7 +191,8 @@ def ingest_schnorr(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'schnorr_{num:03d}.png')
             try:
-                size = fetch(commons_filepath_url(commons, width), dest)
+                fetch(commons_filepath_url(commons, width), dest)
+                size = trim_blank(dest)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! plate {num:03d} fetch failed: {e}')
                 continue
@@ -205,14 +245,8 @@ def ingest_dore(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'dore_{n}{ext}')
             try:
-                if 'crop' in p:
-                    url = p.get('url') or commons_filepath_url(
-                        p['file'], _PAGE_WIDTH)
-                    size = fetch_cropped(url, dest, p['crop'],
-                                         p.get('rotate', 0), _DORE_WIDTH)
-                else:
-                    size = fetch(commons_filepath_url(p['file'], _DORE_WIDTH),
-                                 dest)
+                fetch_plate(p, dest, _DORE_WIDTH)
+                size = trim_blank(dest)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! dore {n} fetch failed: {e}')
                 continue
@@ -253,7 +287,8 @@ def ingest_tissot(conn, images_dir, width, limit, fetch_images):
     the Life of Our Lord Jesus Christ (NT) and the Old Testament. The first
     'watercolor' tradition, so a verse Tissot shares with an engraving now
     offers both styles. License/attribution are per-plate (NT + English OT are
-    PD; the Medhurst Genesis reproductions are CC BY-SA 4.0)."""
+    PD; the Medhurst OT reproductions are CC BY-SA 4.0). `crop` trims the
+    museum's mount."""
     with open(os.path.join(_HERE, 'tissot_plates.toml'), 'rb') as f:
         plates = tomllib.load(f)['plate']
     if limit:
@@ -267,7 +302,7 @@ def ingest_tissot(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'tissot_{n}{ext}')
             try:
-                size = fetch(commons_filepath_url(p['file'], _TISSOT_WIDTH), dest)
+                size = fetch_plate(p, dest, _TISSOT_WIDTH)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! tissot {n} fetch failed: {e}')
                 continue
@@ -354,7 +389,7 @@ def ingest_glass(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'glass_{n}{ext}')
             try:
-                size = fetch(commons_filepath_url(p['file'], _GLASS_WIDTH), dest)
+                size = fetch_plate(p, dest, _GLASS_WIDTH)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! glass {n} fetch failed: {e}')
                 continue
@@ -445,7 +480,7 @@ def ingest_manuscript(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'mss_{n}{ext}')
             try:
-                size = fetch(commons_filepath_url(p['file'], _MSS_WIDTH), dest)
+                size = fetch_plate(p, dest, _MSS_WIDTH)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! mss {n} fetch failed: {e}')
                 continue
@@ -479,7 +514,8 @@ def _ingest_plate_file(conn, images_dir, limit, fetch_images,
     fetched from Commons via `file`, or from any direct `url` (e.g. the
     Utrecht IIIF server) — `url` plates must also carry `source_url`. A
     `crop` trims a picture that comes with a margin, after a `rotate` where
-    the page lies on its side."""
+    the page lies on its side. `places` names the places a photograph shows,
+    as OpenBible does: it then stands at every verse that names one."""
     with open(os.path.join(_HERE, toml_name), 'rb') as f:
         plates = tomllib.load(f)['plate']
     if limit:
@@ -497,7 +533,8 @@ def _ingest_plate_file(conn, images_dir, limit, fetch_images,
             try:
                 if 'crop' in p:
                     size = fetch_cropped(url, dest, p['crop'],
-                                         p.get('rotate', 0), _CURATED_WIDTH)
+                                         p.get('rotate', 0), _CURATED_WIDTH,
+                                         p.get('grey', False))
                 else:
                     size = fetch(url, dest)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
@@ -514,11 +551,14 @@ def _ingest_plate_file(conn, images_dir, limit, fetch_images,
             'loc_start, loc_end, passage_label, file_path, file_size, source, '
             'source_url, license, attribution, artist, year, iconclass) '
             'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            (p['kind'], p['tradition'], p['title'], None, p['book'],
+            (p['kind'], p['tradition'], p['title'], p.get('caption'), p['book'],
              encode(p['chapter'], v), encode(ch_end, v_end),
              p.get('passage_label'), rel, size, source_name, src_url,
              p['license'], p['attribution'], p['artist'], p.get('year'),
              None))
+        for place in p.get('places', []):
+            conn.execute('INSERT INTO place_photos SELECT place_id, ? '
+                         'FROM places WHERE ancient_name = ?', (rel, place))
         rows += 1
         print(f'  + {source_name} {n}  {p["book"]} {p["chapter"]}:{v}  '
               f'{p["title"]}')
@@ -539,6 +579,13 @@ def ingest_psalter(conn, images_dir, width, limit, fetch_images):
     psalm, fetched from Utrecht University's IIIF image server."""
     return _ingest_plate_file(conn, images_dir, limit, fetch_images,
                               'psalter_plates.toml', 'psalter', 'psa')
+
+
+def ingest_photos(conn, images_dir, width, limit, fetch_images):
+    """Photographs of the Holy Land from tools/photo_plates.toml. Those of a
+    place (`kind` "photo") need the places, so this runs after openbible."""
+    return _ingest_plate_file(conn, images_dir, limit, fetch_images,
+                              'photo_plates.toml', 'matson', 'photo')
 
 
 # ── OpenBible.info geocoding — places named in each verse ───────────────────
@@ -923,7 +970,8 @@ _SOURCES = {'schnorr': ingest_schnorr, 'dore': ingest_dore,
             'glass': ingest_glass, 'oils': ingest_oils,
             'manuscripts': ingest_manuscript, 'curated': ingest_curated,
             'psalter': ingest_psalter,
-            'openbible': ingest_openbible, 'hurlbut': ingest_hurlbut,
+            'openbible': ingest_openbible, 'photos': ingest_photos,
+            'hurlbut': ingest_hurlbut,
             'modern': ingest_modern, 'genmaps': ingest_genmaps}
 
 

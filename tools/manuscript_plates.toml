@@ -63,7 +63,8 @@ attribution = "Psalter of Saint Louis (BnF MS lat. 10525), Paris, c. 1270 路 Bib
 
 [[plate]]
 n = "MS05"
-file = "Maciejowski Tower of Babel.jpg"
+file = "Maciejowski Bible - Morgan Library & Museum MS M.638, fol. 3r.jpg"
+crop = [0.478, 0.112, 0.364, 0.325]
 title = "The Tower of Babel"
 book = "Genesis"
 chapter = 11
@@ -81,7 +82,8 @@ attribution = "Morgan Crusader Bible (MS M.638), France, c. 1250 路 Morgan Libra
 
 [[plate]]
 n = "MS07"
-file = "AchanStone-MaciejowskiBible.jpg"
+file = "Maciejowski Bible - Morgan Library & Museum MS M.638, fol. 10r.jpg"
+crop = [0.475, 0.462, 0.36, 0.306]
 title = "The Stoning of Achan"
 book = "Joshua"
 chapter = 7
@@ -90,7 +92,8 @@ attribution = "Morgan Crusader Bible (MS M.638), France, c. 1250 路 Morgan Libra
 
 [[plate]]
 n = "MS08"
-file = "Jephthah's sacrifice - Maciejowski Bible.JPG"
+file = "Maciejowski Bible - Morgan Library & Museum MS M.638, fol. 13v.jpg"
+crop = [0.158, 0.455, 0.355, 0.293]
 title = "Jephthah and His Daughter"
 book = "Judges"
 chapter = 11
@@ -117,7 +120,8 @@ attribution = "Morgan Crusader Bible (MS M.638), France, c. 1250 路 Morgan Libra
 
 [[plate]]
 n = "MS11"
-file = "Mephibosheth kneels before David.gif"
+file = "Maciejowski Bible - Morgan Library & Museum MS M.638, fol. 40v.jpg"
+crop = [0.523, 0.117, 0.347, 0.32]
 title = "Mephibosheth before David"
 book = "2 Samuel"
 chapter = 9
@@ -126,7 +130,8 @@ attribution = "Morgan Crusader Bible (MS M.638), France, c. 1250 路 Morgan Libra
 
 [[plate]]
 n = "MS12"
-file = "Hanun humiliates David's ambassadors.gif"
+file = "Maciejowski Bible - Morgan Library & Museum MS M.638, fol. 40v.jpg"
+crop = [0.523, 0.447, 0.372, 0.321]
 title = "Hanun Humiliates David's Envoys"
 book = "2 Samuel"
 chapter = 10
@@ -228,6 +233,7 @@ attribution = "Tr猫s Riches Heures du Duc de Berry, Limbourg brothers, c. 1412鈥
 [[plate]]
 n = "MS23"
 file = "Folio 142v - Christ in Gethsemane.jpg"
+crop = [0.04, 0.05, 0.93, 0.872]
 title = "The Agony in the Garden"
 book = "Matthew"
 chapter = 26

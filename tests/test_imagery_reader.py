@@ -39,7 +39,7 @@ def _item(title, tradition='engraving', path=None, **more):
 def _place(name, licence='CC BY 2.0', path=None):
     return {'place_id': name, 'ancient_name': name, 'modern_name': name,
             'confidence': 90, 'path': path, 'caption': 'Ruins', 'credit': 'Deensel',
-            'license': licence, 'source_url': 'https://example.org/p'}
+            'license': licence, 'source_url': f'https://example.org/{name}'}
 
 
 def _labels(widget):
@@ -54,7 +54,7 @@ def _labels(widget):
 
 @pytest.fixture
 def pages(display, monkeypatch):
-    """A reader over a small made-up pack: verse → (art, maps, places)."""
+    """A reader over a small made-up pack: verse → (art, maps, places, *photos)."""
     from gi.repository import Adw
     Adw.init()
     import imagery_bridge
@@ -65,8 +65,10 @@ def pages(display, monkeypatch):
                         lambda b, c, v: pack.get(v, ([], [], []))[1])
     monkeypatch.setattr(imagery_bridge, 'places_for',
                         lambda b, c, v: pack.get(v, ([], [], []))[2])
+    monkeypatch.setattr(imagery_bridge, 'photos_for',
+                        lambda b, c, v: list(pack.get(v, ())[3:]))
     monkeypatch.setattr(imagery_bridge, 'catalog', lambda: [
-        it for art, _maps, _places in pack.values() for it in art])
+        it for art, *_rest in pack.values() for it in art])
     return imagery_reader.ImageryReader(), pack
 
 
@@ -128,6 +130,19 @@ def test_places_come_before_maps_and_satellite_views_last(pages):
     assert order == sorted(order)
 
 
+def test_places_with_one_photograph_share_one_plate(pages):
+    reader, pack = pages
+    sodom, gomorrah = _place('Sodom'), _place('Gomorrah 2')
+    gomorrah |= {'source_url': sodom['source_url'], 'confidence': 24}
+    pack[1] = ([], [], [sodom, gomorrah, _place('Zoar')])
+    reader.render_for('John', 3, 1)
+    said = _labels(reader._where_box)
+    assert 'Sodom · Gomorrah' in said and 'Zoar' in said
+    assert said.count('Ruins') == 2
+    # The less certain of the two speaks for both.
+    assert said.count('Traditional / uncertain identification') == 1
+
+
 def test_a_picture_is_a_button_that_enlarges_it(pages, tmp_path, monkeypatch):
     from gi.repository import Gdk, GLib, Gtk
     path = str(tmp_path / 'a.png')
@@ -181,6 +196,7 @@ def test_render_for_rebuilds_after_pack_reset(display, monkeypatch):
                         lambda b, c, v: calls.append((b, c, v)) or [])
     monkeypatch.setattr(imagery_bridge, 'maps_for', lambda b, c, v: [])
     monkeypatch.setattr(imagery_bridge, 'places_for', lambda b, c, v: [])
+    monkeypatch.setattr(imagery_bridge, 'photos_for', lambda b, c, v: [])
     monkeypatch.setattr(imagery_bridge, 'catalog', lambda: [])
     reader = imagery_reader.ImageryReader()
     reader.render_for('John', 3, 16)
@@ -360,3 +376,50 @@ def test_a_closed_picture_is_let_go(display):
     assert viewer._pic.get_paintable() is not None
     viewer.let_go()
     assert viewer._pic.get_paintable() is None and viewer.texture is None
+
+
+def test_older_photographs_stand_between_the_places_and_the_maps(pages):
+    reader, pack = pages
+    old = _item('Hebron in 1900', 'photo', kind='photo',
+                caption='Traditional site')
+    pack[1] = ([], [_item('Atlas', 'cartography', kind='map')],
+               [_place('Hebron')], old)
+    reader.render_for('John', 3, 1)
+    words = _labels(reader._where_box)
+    heads = [w for w in words
+             if w in ('Places in this verse', 'Older photographs', 'Maps')]
+    assert heads == ['Places in this verse', 'Older photographs', 'Maps']
+    at = words.index('Hebron in 1900')
+    assert words[at + 1] == 'Traditional site'
+    # Nothing but a photograph: the page still has a Where side.
+    pack[2] = ([], [], [], old)
+    reader.render_for('John', 3, 2)
+    assert reader._stack.get_visible_child_name() == 'where'
+
+
+def test_a_picture_drawn_small_has_no_waves(display):
+    """Lines one pixel wide, drawn at a third of the size, are an even grey."""
+    from gi.repository import Gdk, GLib, Gtk
+    from imagery_browse import Smooth
+    row = (b'\x00' * 3 + b'\xff' * 3) * 150
+    whole = Gdk.MemoryTexture.new(300, 300, Gdk.MemoryFormat.R8G8B8,
+                                  GLib.Bytes.new(row * 300), 900)
+    picture = Smooth(whole, Gtk.Picture())
+    assert (picture.get_intrinsic_width(), picture.get_intrinsic_height()) == (300, 300)
+    picture.snapshot(Gtk.Snapshot(), 100, 100)
+    assert picture._size == (100, 100)
+    loader = Gdk.TextureDownloader.new(picture._small)
+    data, _stride = loader.download_bytes()
+    line = data.get_data()[4 * 10:4 * 90:4]
+    assert max(line) - min(line) < 90
+    # Another size waits until it rests, and then gets its own copy.
+    picture.snapshot(Gtk.Snapshot(), 120, 120)
+    assert picture._size == (100, 100)
+    end = GLib.get_monotonic_time() + 2_000_000
+    while not picture._rested and GLib.get_monotonic_time() < end:
+        GLib.MainContext.default().iteration(False)
+    picture.snapshot(Gtk.Snapshot(), 120, 120)
+    assert picture._size == (120, 120)
+    # At its own size it needs no copy.
+    picture.snapshot(Gtk.Snapshot(), 300, 300)
+    assert picture._size == (120, 120)

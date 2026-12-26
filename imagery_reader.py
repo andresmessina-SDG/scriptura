@@ -95,6 +95,21 @@ def _place_labels(place, pane=None):
     return out
 
 
+def _one_per_photograph(places):
+    """Sodom and Gomorrah are shown by one photograph: one plate, both names."""
+    out: dict = {}
+    for place in places:
+        name = imagery_bridge.place_display_name(place['ancient_name'])
+        first = out.setdefault(place['source_url'] or place['place_id'],
+                               dict(place, ancient_name=name))
+        if name not in first['ancient_name'].split(' · '):
+            first['ancient_name'] += f' · {name}'
+            first['confidence'] = min(
+                (c for c in (first['confidence'], place['confidence'])
+                 if c is not None), default=None)
+    return list(out.values())
+
+
 def _words(text, css):
     label = Gtk.Label(label=text, xalign=0, wrap=True)
     label.add_css_class(css)
@@ -123,7 +138,8 @@ def present_place_dialog(root, place):
     box.set_margin_bottom(16)
 
     if place['path'] and os.path.exists(place['path']):
-        pic = Gtk.Picture.new_for_filename(place['path'])
+        pic = Gtk.Picture()
+        pic.set_paintable(imagery_browse.Smooth(_texture(place['path']), pic))
         pic.set_content_fit(Gtk.ContentFit.CONTAIN)
         pic.set_can_shrink(True)
         pic.set_alternative_text(
@@ -183,7 +199,8 @@ class ZoomViewer(Gtk.ScrolledWindow):
         self._pinch = None        # (base_scale, frac_x, frac_y, cx, cy) during pinch
         self._changed_cb = None
 
-        self._pic = Gtk.Picture.new_for_paintable(texture)
+        self._pic = Gtk.Picture()
+        self._pic.set_paintable(imagery_browse.Smooth(texture, self._pic))
         self._pic.set_content_fit(Gtk.ContentFit.CONTAIN)
         self._pic.set_can_shrink(True)
         self._pic.set_halign(Gtk.Align.CENTER)
@@ -279,7 +296,7 @@ class ZoomViewer(Gtk.ScrolledWindow):
         self.texture = texture
         self._nw = texture.get_width() or 1
         self._nh = texture.get_height() or 1
-        self._pic.set_paintable(texture)
+        self._pic.set_paintable(imagery_browse.Smooth(texture, self._pic))
         if self._scale is not None:
             self._pic.set_size_request(int(self._nw * self._scale),
                                        int(self._nh * self._scale))
@@ -643,17 +660,18 @@ class ImageryReader:
             art = imagery_bridge.art_for(book, chapter, verse)
             maps = imagery_bridge.maps_for(book, chapter, verse)
             places = imagery_bridge.places_for(book, chapter, verse)
+            photos = imagery_bridge.photos_for(book, chapter, verse)
             near = [] if art else imagery_bridge.art_in_chapter(book, chapter)
             nearest = ([] if art or near
                        else imagery_bridge.nearest_art(book, chapter))
         except Exception:
             _log.exception('imagery lookup failed')
-            art, maps, places, near, nearest = [], [], [], [], []
+            art, maps, places, photos, near, nearest = [], [], [], [], [], []
 
         self._name_page()
         # Half of all steps from verse to verse change nothing here: the page
         # then stays as it is, where the reader had it.
-        shown = (at[3], art, maps, places, near, nearest)
+        shown = (at[3], art, maps, places, photos, near, nearest)
         if shown == self._shown:
             return
         self._shown = shown
@@ -666,8 +684,8 @@ class ImageryReader:
             self._build_art(art)
         else:
             self._build_near(near, nearest)
-        self._build_where(maps, places)
-        self._show_tab(bool(maps or places), bool(art or near))
+        self._build_where(maps, places, photos)
+        self._show_tab(bool(maps or places or photos), bool(art or near))
 
     def _name_page(self):
         if self._contents_btn.get_active() or not (self._at and all(self._at[:3])):
@@ -758,7 +776,7 @@ class ImageryReader:
         """Turn the Bible, and this page with it, to a picture's verse, on
         the tab that has it."""
         self._contents_btn.set_active(False)
-        self._choice = 'where' if item['kind'] == 'map' else 'art'
+        self._choice = 'where' if item['kind'] in ('map', 'photo') else 'art'
         self._show_tab(self._has_where, self._has_art)
         cb = getattr(self._pane, '_on_word_study_navigate', None)
         if cb is not None:
@@ -768,15 +786,17 @@ class ImageryReader:
 
     # ── where tab ───────────────────────────────────────────────────────────
 
-    def _build_where(self, maps, places):
-        """The places the verse names, then the maps of its passage."""
+    def _build_where(self, maps, places, photos):
+        """The places the verse names, older photographs of them, then the
+        maps of its passage."""
+        places = _one_per_photograph(places)
         # A view from space shows little: last among the places, and small.
         far = [p for p in places if 'Copernicus' in (p['license'] or '')]
         near = [p for p in places if p not in far]
         # The modern map leads the antique ones for the same passage.
         maps = sorted(maps, key=lambda m: m['tradition'] != 'modern_map')
         views = [self._place_view(p) for p in near + far]
-        views += [self._view(m) for m in maps]
+        views += [self._view(it) for it in photos + maps]
         if places:
             self._where_box.append(self._head(_('Places in this verse')))
         plates = [self._plate(p['path'] if self._has(p) else None,
@@ -793,11 +813,14 @@ class ImageryReader:
             box = tiles(grid)
             box.add_css_class('imagery-after-head')
             self._where_box.append(box)
-        if maps:
-            self._where_box.append(self._head(_('Maps')))
-            self._where_box.append(self._plates(
-                [self._image_plate(m, views, at)
-                 for at, m in enumerate(maps, len(places))]))
+        at = len(places)
+        for head, items in ((_('Older photographs'), photos), (_('Maps'), maps)):
+            if items:
+                self._where_box.append(self._head(head))
+                self._where_box.append(self._plates(
+                    [self._image_plate(it, views, at + k)
+                     for k, it in enumerate(items)]))
+            at += len(items)
 
     # ── plates ───────────────────────────────────────────────────────────────
 
@@ -828,6 +851,8 @@ class ImageryReader:
             chip = self._passage_chip(item)
             if chip is not None:
                 words.append(chip)
+        if item['caption']:
+            words.append(_words(item['caption'], 'stone-small'))
         words.append(_words(_credit_line(item), 'stone-small'))
         return self._plate(item['path'] if self._has(item) else None,
                            words, views, at)
@@ -848,7 +873,7 @@ class ImageryReader:
             else:
                 texture = Gdk.Texture.new_from_filename(path)
                 w, h = texture.get_width(), texture.get_height()
-                pic.set_paintable(texture)
+                pic.set_paintable(imagery_browse.Smooth(texture, pic))
         except GLib.Error as err:
             _log.warning('%s cannot be read: %s', path, err.message)
             return text
@@ -907,8 +932,10 @@ class ImageryReader:
 
     @staticmethod
     def _view(item):
+        about = [item['caption'], _credit_line(item)]
         return {'path': item['path'], 'title': item['title'],
-                'about': _credit_line(item), 'link': item['source_url']}
+                'about': ' · '.join(b for b in about if b),
+                'link': item['source_url']}
 
     @staticmethod
     def _place_view(place):

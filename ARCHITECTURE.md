@@ -149,8 +149,8 @@ scriptura/
 +-- po/                   # gettext scaffolding (LINGUAS, POTFILES.in)
 +-- tools/                # pack builders and headless harnesses (dev-only, not shipped)
 |   +-- build_catena_pack.py   # HCF database -> catena pack
-|   +-- build_imagery_pack.py  # ten ingest sources -> imagery pack (see *_plates.toml)
-|   +-- gen_tissot.py          # Tissot plate-list generator
+|   +-- build_imagery_pack.py  # eleven ingest sources -> imagery pack (see *_plates.toml)
+|   +-- gen_tissot.py          # wrote the Tissot plate list, since corrected by hand
 |   +-- verify-scroll-stability.py # the "reading text never moves" matrix (in CI)
 |   +-- verify-a11y.py         # the accessible tree: roles, relations, live regions (in CI)
 |   +-- verify-live-paths.py   # drives the real app and fails on anything the log calls
@@ -716,17 +716,21 @@ narrative **art**, **maps**, and **photos of the places** named in the verse.
 
 - **The pack** is a directory (`$XDG_DATA_HOME/bible-reader/imagery/`)
   holding `imagery.sqlite` plus an `images/` tree, built offline by
-  `tools/build_imagery_pack.py` from ten ingest sources, each driven by a
+  `tools/build_imagery_pack.py` from eleven ingest sources, each driven by a
   hand-curated per-plate TOML in `tools/`: Schnorr + Doré engravings,
-  Tissot watercolours (via `gen_tissot.py`), Byzantine icons, stained
+  Tissot watercolours, Byzantine icons, stained
   glass, Old Master oils, illuminated manuscripts, OpenBible place photos,
-  Hurlbut atlas maps, and modern PD vector SVG journey maps. Verse ranges
+  Hurlbut atlas maps, modern PD vector SVG journey maps, and the Matson
+  Collection's older photographs (`photo_plates.toml`; its `places` fill the
+  `place_photos` table, so a photograph stands at every verse that names its
+  place). A plate's `crop` trims a mount or a margin; `trim_blank` cuts the
+  blank paper from the edges of the Schnorr and Doré scans. Verse ranges
   use the catena encoding (`chapter*1_000_000 + verse`, `[loc_start,
   loc_end]`). Hosted on GitHub Releases; large pack — downloaded on
   demand with multi-part support (`imagery_bridge._resolve_parts`).
 - **`imagery_bridge.py`** is the read layer: read-only thread-local
   connection with a generation counter, `art_for` / `maps_for` /
-  `places_for(book, ch, v)`, `catalog()`, `art_in_chapter`, `nearest_art`.
+  `places_for` / `photos_for(book, ch, v)`, `catalog()`, `art_in_chapter`, `nearest_art`.
   Items carry `book`/`chapter`/`verse` decoded
   from `loc_start` — the navigation target for the reader's clickable map
   passage chips.
@@ -734,7 +738,9 @@ narrative **art**, **maps**, and **photos of the places** named in the verse.
   (the kind of the picture closest to the verse, large; the other kinds
   small under "More pictures"; for a verse with none, the chapter's
   pictures, or the nearest before and after) and **Where** (the places the
-  verse names, satellite views last and small, then maps). The tab chosen
+  verse names, satellite views last and small, then older photographs of
+  them, then maps; places OpenBible shows by one photograph share one
+  plate). The tab chosen
   holds from verse to verse, and a verse that shows the same pictures
   changes only the heading. A picture is a button that opens the enlarged
   view (`ZoomViewer`: pinch, wheel, drag, keys), with its credit, its
@@ -743,7 +749,9 @@ narrative **art**, **maps**, and **photos of the places** named in the verse.
 - **`imagery_browse.py`** holds the small pictures, decoded on two worker
   threads as they come near the window, the drawing of vector maps
   (librsvg, 2,000 px at most), and **Contents**: the whole pack in the
-  Bible's order, by book, kind or artist.
+  Bible's order, by book, kind or artist. `Smooth` is the paintable every
+  larger picture goes through: it resamples to the exact size on screen,
+  since the graphics card's own scaling turns engraved lines into waves.
 - **Catena cross-link:** the catena pane shows outline chips for the
   places named in the verse under commentary (`imagery_bridge.places_for`,
   silent when the pack isn't installed); clicking opens a small place

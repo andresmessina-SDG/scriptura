@@ -2,9 +2,10 @@
 # NT: *The Life of Our Lord Jesus Christ* (~1886–1894, Brooklyn
 # Museum, Public Domain). OT: *The Old Testament* (PD gouaches, plus
 # Phillip Medhurst colour reproductions for some Genesis scenes which
-# are CC BY-SA 4.0 — license/attribution carried per plate). Generated
-# by tools/gen_tissot.py; do not hand-edit. `n` keys are "TN###"/
-# "TO###" so dest filenames never collide with other sources.
+# are CC BY-SA 4.0 — license/attribution carried per plate). First written
+# by tools/gen_tissot.py, since corrected by hand: titles, verses, better scans
+# and a `crop` where the museum's mount shows. Running that script again would
+# undo it. `n` keys are "TN###"/"TO###" so dest filenames never collide.
 
 [[plate]]
 n = "TN001"
@@ -42,6 +43,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN004"
 file = "Brooklyn Museum - All the City Was Gathered at His Door (Toute la ville étant à sa porte) - James Tissot - overall.jpg"
+crop = [0.0263, 0.0104, 0.9494, 0.9609]
 title = "All the City Was Gathered at His Door"
 book = "Mark"
 chapter = 1
@@ -53,6 +55,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN005"
 file = "Brooklyn Museum - Annas and Caiaphas (Anne et Caïphe) - James Tissot.jpg"
+crop = [0.0391, 0.0221, 0.9349, 0.9591]
 title = "Annas and Caiaphas"
 book = "John"
 chapter = 18
@@ -75,6 +78,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN007"
 file = "Brooklyn Museum - Behold the Man (Ecce Homo) - James Tissot.jpg"
+crop = [0.0438, 0.026, 0.9102, 0.957]
 title = "Behold the Man"
 book = "John"
 chapter = 19
@@ -86,6 +90,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN008"
 file = "Brooklyn Museum - But No Man Laid Hands Upon Him (Les satellites ne prirent point Jésus) - James Tissot.jpg"
+crop = [0.0104, 0.012, 0.9805, 0.9726]
 title = "But No Man Laid Hands Upon Him"
 book = "John"
 chapter = 7
@@ -119,6 +124,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN011"
 file = "Brooklyn Museum - Conspiracy of the Jews (Conspiration des juifs) - James Tissot.jpg"
+crop = [0.0185, 0.0169, 0.9614, 0.9583]
 title = "Conspiracy of the Jews"
 book = "Matthew"
 chapter = 26
@@ -130,6 +136,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN012"
 file = "Brooklyn Museum - Curses Against the Pharisees (Imprécations contre les pharisiens) - James Tissot.jpg"
+crop = [0.0234, 0.0333, 0.9544, 0.9187]
 title = "Curses Against the Pharisees"
 book = "Matthew"
 chapter = 23
@@ -141,6 +148,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN013"
 file = "Brooklyn Museum - Feed My Lambs (Pais mes brebis) - James Tissot.jpg"
+crop = [0.0308, 0.0143, 0.9441, 0.9688]
 title = "Feed My Lambs"
 book = "John"
 chapter = 21
@@ -152,6 +160,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN014"
 file = "Brooklyn Museum - Get Thee Behind Me Satan (Rétire-toi Satan) - James Tissot.jpg"
+crop = [0.0221, 0.087, 0.9609, 0.8854]
 title = "Get Thee Behind Me Satan"
 book = "Matthew"
 chapter = 4
@@ -174,6 +183,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN016"
 file = "Brooklyn Museum - He Did No Miracles But He Healed Them (Il ne fit pas des miracles mais il guérit) - James Tissot.jpg"
+crop = [0.0307, 0.0169, 0.943, 0.9648]
 title = "He Did No Miracles But He Healed Them"
 book = "Matthew"
 chapter = 13
@@ -185,6 +195,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN017"
 file = "Brooklyn Museum - He Heals the Lame (Il guérit les boiteux) - James Tissot.jpg"
+crop = [0.0195, 0.034, 0.9661, 0.9304]
 title = "He Heals the Lame"
 book = "Matthew"
 chapter = 21
@@ -196,7 +207,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN018"
 file = "Brooklyn Museum - He Sent them out Two by Two (Il les envoya deux à deux) - James Tissot - overall.jpg"
-title = "He Sent them out Two by Two"
+crop = [0.0143, 0.0532, 0.9714, 0.9064]
+title = "He Sent Them Out Two by Two"
 book = "Mark"
 chapter = 6
 verse = 7
@@ -207,6 +219,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN019"
 file = "Brooklyn Museum - He Vanished from Their Sight (Il disparut à leurs yeux) - James Tissot.jpg"
+crop = [0.0451, 0.0247, 0.9116, 0.9492]
 title = "He Vanished from Their Sight"
 book = "Luke"
 chapter = 24
@@ -218,6 +231,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN020"
 file = "Brooklyn Museum - He Went on His Way to Ephraim (Il s'en alla à Ephrem) - James Tissot.jpg"
+crop = [0.0372, 0.0117, 0.922, 0.9766]
 title = "He Went on His Way to Ephraim"
 book = "John"
 chapter = 11
@@ -229,6 +243,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN021"
 file = "Brooklyn Museum - He Went Through the Villages on the Way to Jerusalem (Il allait par les villages en route pour Jérusalem) - James Tissot - overall.jpg"
+crop = [0.0156, 0.0215, 0.9727, 0.9548]
 title = "He Went Through the Villages on the Way to Jerusalem"
 book = "Luke"
 chapter = 13
@@ -240,6 +255,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN022"
 file = "Brooklyn Museum - He Who is of God Hears the Word of God (Celui de Dieu entend la parole de Dieu) - James Tissot.jpg"
+crop = [0.0378, 0.0304, 0.9284, 0.9393]
 title = "He Who is of God Hears the Word of God"
 book = "John"
 chapter = 8
@@ -251,6 +267,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN023"
 file = "Brooklyn Museum - He Who Winnows His Wheat (Celui qui vane le blé) - James Tissot.jpg"
+crop = [0.0594, 0.0104, 0.8908, 0.9792]
 title = "He Who Winnows His Wheat"
 book = "Matthew"
 chapter = 3
@@ -262,6 +279,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN024"
 file = "Brooklyn Museum - Healing of the Lepers at Capernaum (Guérison des lépreux à Capernaum) - James Tissot - overall.jpg"
+crop = [0.0258, 0.0208, 0.9485, 0.9609]
 title = "Healing of the Lepers at Capernaum"
 book = "Mark"
 chapter = 1
@@ -273,7 +291,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN025"
 file = "Brooklyn Museum - \"I Thirst\" The Vinegar Given to Jesus (\"J'ai soif.\" Le vinaigre donné à Jésus) - James Tissot.jpg"
-title = "\"I Thirst\" The Vinegar Given to Jesus"
+crop = [0.0278, 0.0156, 0.9478, 0.9635]
+title = "\"I Thirst\": The Vinegar Given to Jesus"
 book = "John"
 chapter = 19
 verse = 28
@@ -284,6 +303,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN026"
 file = "Brooklyn Museum - In the Villages the Sick Were Presented to Him (Dans les villages on lui présentait des malades) - James Tissot.jpg"
+crop = [0.0374, 0.0299, 0.929, 0.9466]
 title = "In the Villages the Sick Were Presented to Him"
 book = "Mark"
 chapter = 6
@@ -295,6 +315,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN027"
 file = "Brooklyn Museum - Interview between Jesus and Nicodemus (Entretien de Jésus et de Nicodème) - James Tissot.jpg"
+crop = [0.0407, 0.0326, 0.9254, 0.9349]
 title = "Interview between Jesus and Nicodemus"
 book = "John"
 chapter = 3
@@ -306,6 +327,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN028"
 file = "Brooklyn Museum - It Is Finished (Consummatum Est) - James Tissot.jpg"
+crop = [0.0577, 0.0247, 0.8919, 0.9453]
 title = "It Is Finished"
 book = "John"
 chapter = 19
@@ -317,6 +339,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN029"
 file = "Brooklyn Museum - Jesus Alone on the Cross (Jésus seul sur la Croix) - James Tissot.jpg"
+crop = [0.0286, 0.0195, 0.9445, 0.9583]
 title = "Jesus Alone on the Cross"
 book = "John"
 chapter = 19
@@ -328,6 +351,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN030"
 file = "Brooklyn Museum - Jesus Among the Doctors (Jésus parmi les docteurs) - James Tissot - overall.jpg"
+crop = [0.0214, 0.0156, 0.9609, 0.9688]
 title = "Jesus Among the Doctors"
 book = "Luke"
 chapter = 2
@@ -339,6 +363,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN031"
 file = "Brooklyn Museum - Jesus and his Mother at the Fountain (Jésus et sa mère à la fontaine) - James Tissot - overall.jpg"
+crop = [0.065, 0.035, 0.87, 0.93]
 title = "Jesus and his Mother at the Fountain"
 book = "Luke"
 chapter = 2
@@ -350,6 +375,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN032"
 file = "Brooklyn Museum - Jesus and the Little Child (Jésus et le petit enfant) - James Tissot - overall.jpg"
+crop = [0.0156, 0.0739, 0.9714, 0.8598]
 title = "Jesus and the Little Child"
 book = "Matthew"
 chapter = 18
@@ -361,6 +387,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN033"
 file = "Brooklyn Museum - Jesus Appears to Mary Magdalene (Apparition de Jésus à Madeleine) - James Tissot.jpg"
+crop = [0.06, 0.03, 0.89, 0.935]
 title = "Jesus Appears to Mary Magdalene"
 book = "John"
 chapter = 20
@@ -372,6 +399,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN034"
 file = "Brooklyn Museum - Jesus Appears to the Holy Women (Apparition de Jésus aux saintes femmes) - James Tissot.jpg"
+crop = [0.0195, 0.0221, 0.9622, 0.9614]
 title = "Jesus Appears to the Holy Women"
 book = "Matthew"
 chapter = 28
@@ -383,6 +411,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN035"
 file = "Brooklyn Museum - Jesus Bearing the Cross (Jésus chargé de la Croix) - James Tissot.jpg"
+crop = [0.0273, 0.0288, 0.9531, 0.9299]
 title = "Jesus Bearing the Cross"
 book = "John"
 chapter = 19
@@ -394,6 +423,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN036"
 file = "Brooklyn Museum - Jesus Before Herod (Jésus devant Hérode) - James Tissot.jpg"
+crop = [0.0187, 0.0182, 0.9551, 0.9688]
 title = "Jesus Before Herod"
 book = "Luke"
 chapter = 23
@@ -405,7 +435,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN037"
 file = "Brooklyn Museum - Jesus Before Pilate First Interview (Jésus devant Pilate. Premier entretien). - James Tissot.jpg"
-title = "Jesus Before Pilate First Interview."
+crop = [0.012, 0.07, 0.974, 0.855]
+title = "Jesus Before Pilate, First Interview"
 book = "John"
 chapter = 18
 verse = 33
@@ -416,6 +447,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN038"
 file = "Brooklyn Museum - Jesus Before Pilate Second Interview (Jésus devant Pilate. Deuxième entretien) - James Tissot.jpg"
+crop = [0.0559, 0.0625, 0.8919, 0.9193]
 title = "Jesus Before Pilate Second Interview"
 book = "John"
 chapter = 19
@@ -427,6 +459,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN039"
 file = "Brooklyn Museum - Jesus Carried to the Tomb (Jésus porté au tombeau) - James Tissot.jpg"
+crop = [0.0205, 0.0286, 0.9555, 0.9479]
 title = "Jesus Carried to the Tomb"
 book = "John"
 chapter = 19
@@ -438,6 +471,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN040"
 file = "Brooklyn Museum - Jesus Carried up to a Pinnacle of the Temple (Jésus porté sur le pinacle du Temple) - James Tissot - overall.jpg"
+crop = [0.0144, 0.0078, 0.9694, 0.9844]
 title = "Jesus Carried up to a Pinnacle of the Temple"
 book = "Matthew"
 chapter = 4
@@ -449,6 +483,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN041"
 file = "Brooklyn Museum - Jesus Chases a Possessed Man from the Synagogue (Jésus chasse un possédé de la synagogue) - James Tissot.jpg"
+crop = [0.0117, 0.0104, 0.9733, 0.9779]
 title = "Jesus Chases a Possessed Man from the Synagogue"
 book = "Mark"
 chapter = 1
@@ -460,6 +495,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN042"
 file = "Brooklyn Museum - Jesus Commands the Apostles to Rest (Jésus engage les apôtres à se reposer) - James Tissot.jpg"
+crop = [0.0156, 0.0247, 0.9674, 0.947]
 title = "Jesus Commands the Apostles to Rest"
 book = "Mark"
 chapter = 6
@@ -471,6 +507,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN043"
 file = "Brooklyn Museum - Jesus Falls Beneath the Cross (Jésus tombe sous la Croix) - James Tissot.jpg"
+crop = [0.0326, 0.0449, 0.9414, 0.9026]
 title = "Jesus Falls Beneath the Cross"
 book = "John"
 chapter = 19
@@ -482,6 +519,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN044"
 file = "Brooklyn Museum - Jesus Forbids the Carrying of Loads in the Forecourt of the Temple - James Tissot.jpg"
+crop = [0.0317, 0.0208, 0.9349, 0.9453]
 title = "Jesus Forbids the Carrying of Loads in the Forecourt of the Temple"
 book = "Mark"
 chapter = 11
@@ -504,6 +542,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN046"
 file = "Brooklyn Museum - Jesus Goes in the Evening to Bethany (Jésus va le soir à Béthanie) - James Tissot.jpg"
+crop = [0.0315, 0.0208, 0.9348, 0.9648]
 title = "Jesus Goes in the Evening to Bethany"
 book = "Mark"
 chapter = 11
@@ -515,7 +554,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN047"
 file = "Brooklyn Museum - Jesus Goes Up Alone onto a Mountain to Pray (Jésus monte seul sur une montagne pour prier) - James Tissot - overall.jpg"
-title = "Jesus Goes Up Alone onto a Mountain to Pray"
+title = "Jesus Goes Up Alone Onto a Mountain to Pray"
 book = "Matthew"
 chapter = 14
 verse = 23
@@ -526,6 +565,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN048"
 file = "Brooklyn Museum - Jesus Heals a Mute Possessed Man (Jésus guérit un possédé muet) - James Tissot.jpg"
+crop = [0.0381, 0.0195, 0.9218, 0.9505]
 title = "Jesus Heals a Mute Possessed Man"
 book = "Matthew"
 chapter = 9
@@ -537,6 +577,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN049"
 file = "Brooklyn Museum - Jesus Heals the Blind and Lame on the Mountain (Sur la montagne Jésus guérit les aveugles et les boiteux) - James Tissot - overall.jpg"
+crop = [0.0352, 0.0457, 0.9414, 0.9156]
 title = "Jesus Heals the Blind and Lame on the Mountain"
 book = "Matthew"
 chapter = 15
@@ -548,6 +589,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN050"
 file = "Brooklyn Museum - Jesus in the Sepulchre (Jésus dans le sépulcre) - James Tissot.jpg"
+crop = [0.0147, 0.026, 0.9658, 0.944]
 title = "Jesus in the Sepulchre"
 book = "Matthew"
 chapter = 27
@@ -570,6 +612,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN052"
 file = "Brooklyn Museum - Jesus Led from Caiaphas to Pilate (Jésus conduit de Caïphe à Pilate) - James Tissot.jpg"
+crop = [0.026, 0.0287, 0.9518, 0.9493]
 title = "Jesus Led from Caiaphas to Pilate"
 book = "John"
 chapter = 18
@@ -581,6 +624,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN053"
 file = "Brooklyn Museum - Jesus Led from Herod to Pilate (Jésus emmené de Hérode à Pilate) - James Tissot.jpg"
+crop = [0.025, 0.04, 0.95, 0.915]
 title = "Jesus Led from Herod to Pilate"
 book = "Luke"
 chapter = 23
@@ -592,6 +636,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN054"
 file = "Brooklyn Museum - Jesus Mary Magdalene and Martha at Bethany (Jésus à Bethanie Marie Madeleine et Marthe) - James Tissot.jpg"
+crop = [0.0273, 0.0271, 0.9505, 0.9332]
 title = "Jesus Mary Magdalene and Martha at Bethany"
 book = "Luke"
 chapter = 10
@@ -603,6 +648,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN055"
 file = "Brooklyn Museum - Jesus Meets His Mother (Jésus rencontre sa mère) - James Tissot.jpg"
+crop = [0.0404, 0.0336, 0.9258, 0.9186]
 title = "Jesus Meets His Mother"
 book = "Luke"
 chapter = 23
@@ -614,6 +660,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN056"
 file = "Brooklyn Museum - Jesus Ministered to by Angels (Jésus assisté par les anges) - James Tissot - overall.jpg"
+crop = [0.0117, 0.0186, 0.9792, 0.9572]
 title = "Jesus Ministered to by Angels"
 book = "Matthew"
 chapter = 4
@@ -636,6 +683,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN058"
 file = "Brooklyn Museum - Jesus Sits by the Seashore and Preaches (Jésus s'assied au bord de la mer et prêche) - James Tissot.jpg"
+crop = [0.0159, 0.0156, 0.9699, 0.9661]
 title = "Jesus Sits by the Seashore and Preaches"
 book = "Matthew"
 chapter = 13
@@ -647,6 +695,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN059"
 file = "Brooklyn Museum - Jesus Sleeping During the Tempest (Jésus dormant pendant la tempête) - James Tissot - overall.jpg"
+crop = [0.0299, 0.0309, 0.944, 0.9328]
 title = "Jesus Sleeping During the Tempest"
 book = "Mark"
 chapter = 4
@@ -658,6 +707,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN060"
 file = "Brooklyn Museum - Jesus Speaks Near the Treasury (Jésus parle près du trésor) - James Tissot.jpg"
+crop = [0.0104, 0.0182, 0.9792, 0.9635]
 title = "Jesus Speaks Near the Treasury"
 book = "John"
 chapter = 8
@@ -680,6 +730,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN062"
 file = "Brooklyn Museum - Jesus Stripped of His Clothing (Jésus dépouillé des ses vêtements) - James Tissot.jpg"
+crop = [0.028, 0.0234, 0.9439, 0.9557]
 title = "Jesus Stripped of His Clothing"
 book = "Mark"
 chapter = 15
@@ -691,6 +742,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN063"
 file = "Brooklyn Museum - Jesus Taken from the Cistern (Jésus tiré de la citerne) - James Tissot.jpg"
+crop = [0.0195, 0.0114, 0.9635, 0.9673]
 title = "Jesus Taken from the Cistern"
 book = "Luke"
 chapter = 22
@@ -702,6 +754,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN064"
 file = "Brooklyn Museum - Jesus Teaches in the Synagogues (Jésus enseigne dans les synagogues) - James Tissot.jpg"
+crop = [0.0512, 0.0312, 0.8905, 0.9388]
 title = "Jesus Teaches in the Synagogues"
 book = "Matthew"
 chapter = 4
@@ -724,6 +777,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN066"
 file = "Brooklyn Museum - Jesus Tempted in the Wilderness (Jésus tenté dans le désert) - James Tissot - overall.jpg"
+crop = [0.0104, 0.0175, 0.9779, 0.9669]
 title = "Jesus Tempted in the Wilderness"
 book = "Matthew"
 chapter = 4
@@ -735,7 +789,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN067"
 file = "Brooklyn Museum - Jesus Transported by a Spirit onto a High Mountain (Jésus transporté par l'esprit sur une haute montagne) - James Tissot - overall.jpg"
-title = "Jesus Transported by a Spirit onto a High Mountain"
+crop = [0.0414, 0.0221, 0.9153, 0.9609]
+title = "Jesus Transported by a Spirit Onto a High Mountain"
 book = "Matthew"
 chapter = 4
 verse = 8
@@ -746,6 +801,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN068"
 file = "Brooklyn Museum - Jesus Unrolls the Book in the Synagogue (Jésus dans la synagogue déroule le livre) - James Tissot - overall.jpg"
+crop = [0.0337, 0.0195, 0.9362, 0.9635]
 title = "Jesus Unrolls the Book in the Synagogue"
 book = "Luke"
 chapter = 4
@@ -757,6 +813,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN069"
 file = "Brooklyn Museum - Jesus Walks in the Portico of Solomon (Jésus se promène dans le portique de Salomon) - James Tissot.jpg"
+crop = [0.026, 0.032, 0.9531, 0.9272]
 title = "Jesus Walks in the Portico of Solomon"
 book = "John"
 chapter = 10
@@ -768,6 +825,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN070"
 file = "Brooklyn Museum - Jesus Walks on the Sea (Jésus marche sur la mer) - James Tissot - overall.jpg"
+crop = [0.0395, 0.0182, 0.9341, 0.9681]
 title = "Jesus Walks on the Sea"
 book = "Matthew"
 chapter = 14
@@ -779,6 +837,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN071"
 file = "Brooklyn Museum - Jesus Went Out into a Desert Place (Jésus va dans un endroit désert) - James Tissot - overall.jpg"
+crop = [0.0177, 0.0253, 0.9677, 0.9478]
 title = "Jesus Went Out into a Desert Place"
 book = "Matthew"
 chapter = 14
@@ -790,6 +849,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN072"
 file = "Brooklyn Museum - Jesus Wept (Jésus pleura) - James Tissot.jpg"
+crop = [0.015, 0.02, 0.965, 0.95]
 title = "Jesus Wept"
 book = "John"
 chapter = 11
@@ -801,6 +861,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN073"
 file = "Brooklyn Museum - Joseph of Arimathaea Seeks Pilate to Beg Permission to Remove the Body of Jesus - James Tissot.jpg"
+crop = [0.0234, 0.0379, 0.9427, 0.9224]
 title = "Joseph of Arimathaea Seeks Pilate to Beg Permission to Remove the Body of Jesus"
 book = "Mark"
 chapter = 15
@@ -812,6 +873,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN074"
 file = "Brooklyn Museum - Judas Goes to Find the Jews (Judas va trouver les Juifs) - James Tissot.jpg"
+crop = [0.0195, 0.0303, 0.9596, 0.9376]
 title = "Judas Goes to Find the Jews"
 book = "Matthew"
 chapter = 26
@@ -823,6 +885,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN075"
 file = "Brooklyn Museum - Judas Hangs Himself (Judas se pend) - James Tissot.jpg"
+crop = [0.093, 0.0482, 0.8209, 0.9102]
 title = "Judas Hangs Himself"
 book = "Matthew"
 chapter = 27
@@ -834,6 +897,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN076"
 file = "Brooklyn Museum - Judas Leaves the Cenacle (Judas quitte le Cénacle) - James Tissot.jpg"
+crop = [0.0712, 0.0326, 0.8538, 0.9284]
 title = "Judas Leaves the Cenacle"
 book = "John"
 chapter = 13
@@ -845,6 +909,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN077"
 file = "Brooklyn Museum - Judas Returns the Money (Judas rend l'argent) - James Tissot.jpg"
+crop = [0.0309, 0.013, 0.9382, 0.974]
 title = "Judas Returns the Money"
 book = "Matthew"
 chapter = 27
@@ -856,7 +921,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN078"
 file = "Brooklyn Museum - Le possédé au pied du Thabor (The Possessed Boy at the Foot of Mount Tabor) - James Tissot.jpg"
-title = "Le possédé au pied du Thabor"
+crop = [0.0257, 0.0273, 0.9413, 0.9557]
+title = "The Possessed Boy at the Foot of Mount Tabor"
 book = "Mark"
 chapter = 9
 verse = 18
@@ -867,6 +933,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN079"
 file = "Brooklyn Museum - Let Him Be Crucified (Qu'il soit crucifié) - James Tissot.jpg"
+crop = [0.0823, 0.0187, 0.8438, 0.9605]
 title = "Let Him Be Crucified"
 book = "Matthew"
 chapter = 27
@@ -878,6 +945,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN080"
 file = "Brooklyn Museum - Lord, I Am Not Worthy (Domine Non Sum Dignus) - James Tissot - overall.jpg"
+crop = [0.036, 0.0117, 0.9369, 0.9779]
 title = "Lord, I Am Not Worthy"
 book = "Matthew"
 chapter = 8
@@ -889,6 +957,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN081"
 file = "Brooklyn Museum - Maltreatments in the House of Caiaphas (Les mauvais traitements chez Caïphe) - James Tissot.jpg"
+crop = [0.035, 0.026, 0.93, 0.9466]
 title = "Maltreatments in the House of Caiaphas"
 book = "Matthew"
 chapter = 26
@@ -900,6 +969,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN082"
 file = "Brooklyn Museum - Mary Magdalene and the Holy Women at the Tomb (Madeleine et les saintes femmes au tombeau) - James Tissot.jpg"
+crop = [0.024, 0.0482, 0.9488, 0.9115]
 title = "Mary Magdalene and the Holy Women at the Tomb"
 book = "Mark"
 chapter = 16
@@ -911,6 +981,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN083"
 file = "Brooklyn Museum - Mary Magdalene at the Feet of Jesus - James Tissot.jpg"
+crop = [0.0143, 0.0203, 0.9701, 0.9644]
 title = "Mary Magdalene at the Feet of Jesus"
 book = "Luke"
 chapter = 7
@@ -922,6 +993,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN084"
 file = "Brooklyn Museum - Mary Magdalene Questions the Angels in the Tomb (Madeleine dans le tombeau interroge les anges) - James Tissot.jpg"
+crop = [0.0387, 0.0378, 0.921, 0.9284]
 title = "Mary Magdalene Questions the Angels in the Tomb"
 book = "John"
 chapter = 20
@@ -933,6 +1005,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN085"
 file = "Brooklyn Museum - Meal of Our Lord and the Apostles (Repas de Notre-Seigneur et des apôtres) - James Tissot.jpg"
+crop = [0.0117, 0.0657, 0.9792, 0.8777]
 title = "Meal of Our Lord and the Apostles"
 book = "Luke"
 chapter = 22
@@ -944,7 +1017,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN086"
 file = "Brooklyn Museum - My God My God why hast thou forsaken me (Eli Eli lama sabactani) - James Tissot.jpg"
-title = "My God My God why hast thou forsaken me"
+crop = [0.0339, 0.0234, 0.9373, 0.9466]
+title = "My God, My God, Why Hast Thou Forsaken Me?"
 book = "Matthew"
 chapter = 27
 verse = 46
@@ -955,6 +1029,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN087"
 file = "Brooklyn Museum - My Name is Legion (Je m'appelle Légion) - James Tissot - overall.jpg"
+crop = [0.0143, 0.0317, 0.974, 0.9404]
 title = "My Name is Legion"
 book = "Mark"
 chapter = 5
@@ -966,6 +1041,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN088"
 file = "Brooklyn Museum - My Soul is Sorrowful unto Death (Mon âme est triste jusqu'à la mort) - James Tissot.jpg"
+crop = [0.0406, 0.0339, 0.9244, 0.9388]
 title = "My Soul is Sorrowful unto Death"
 book = "Matthew"
 chapter = 26
@@ -977,6 +1053,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN089"
 file = "Brooklyn Museum - Nathaniel Under the Fig Tree (Nathanaël sous le figuier) - James Tissot - overall.jpg"
+crop = [0.03, 0.06, 0.935, 0.88]
 title = "Nathaniel Under the Fig Tree"
 book = "John"
 chapter = 1
@@ -988,6 +1065,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN090"
 file = "Brooklyn Museum - On Entering the House, Salute It (En entrant la maison salue-la) - James Tissot - overall.jpg"
+crop = [0.0478, 0.0312, 0.9044, 0.9401]
 title = "On Entering the House, Salute It"
 book = "Matthew"
 chapter = 10
@@ -999,6 +1077,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN091"
 file = "Brooklyn Museum - On Return from Jerusalem, It is Noticed that Jesus is Lost - James Tissot.jpg"
+crop = [0.0221, 0.0519, 0.9557, 0.9141]
 title = "On Return from Jerusalem, It is Noticed that Jesus is Lost"
 book = "Luke"
 chapter = 2
@@ -1010,6 +1089,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN092"
 file = "Brooklyn Museum - Ordaining of the Twelve Apostles (Election des douze apôtres) - James Tissot.jpg"
+crop = [0.026, 0.0515, 0.9466, 0.901]
 title = "Ordaining of the Twelve Apostles"
 book = "Mark"
 chapter = 3
@@ -1021,6 +1101,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN093"
 file = "Brooklyn Museum - Pilate Washes His Hands (Pilate se lave les mains) - James Tissot.jpg"
+crop = [0.0246, 0.0247, 0.9557, 0.9414]
 title = "Pilate Washes His Hands"
 book = "Matthew"
 chapter = 27
@@ -1054,6 +1135,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN096"
 file = "Brooklyn Museum - Saint Joseph Seeks a Lodging in Bethlehem (Saint Joseph cherche un gîte à Bethléem) - James Tissot - overall.jpg"
+crop = [0.0242, 0.0143, 0.9556, 0.9753]
 title = "Saint Joseph Seeks a Lodging in Bethlehem"
 book = "Luke"
 chapter = 2
@@ -1065,6 +1147,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN097"
 file = "Brooklyn Museum - Saint Peter Alerted by Saint John to the Presence of the Lord Casts Himself into the Water - James Tissot.jpg"
+crop = [0.0234, 0.0288, 0.957, 0.9155]
 title = "Saint Peter Alerted by Saint John to the Presence of the Lord Casts Himself into the Water"
 book = "John"
 chapter = 21
@@ -1076,6 +1159,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN098"
 file = "Brooklyn Museum - Saint Peter and Saint John Follow from Afar (Saint Pierre et Saint Jean suivent de loin) - James Tissot.jpg"
+crop = [0.0209, 0.0169, 0.9624, 0.9701]
 title = "Saint Peter and Saint John Follow from Afar"
 book = "Luke"
 chapter = 22
@@ -1087,6 +1171,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN099"
 file = "Brooklyn Museum - Saint Peter and Saint John Run to the Sepulchre (Saint Pierre et Saint Jean courent au sépulcre) - James Tissot.jpg"
+crop = [0.0311, 0.0247, 0.9377, 0.9479]
 title = "Saint Peter and Saint John Run to the Sepulchre"
 book = "John"
 chapter = 20
@@ -1098,6 +1183,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN100"
 file = "Brooklyn Museum - Saint Peter Walks on the Sea (Saint Pierre marche sur la mer) - James Tissot - overall.jpg"
+crop = [0.0813, 0.0215, 0.8292, 0.9509]
 title = "Saint Peter Walks on the Sea"
 book = "Matthew"
 chapter = 14
@@ -1120,6 +1206,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN102"
 file = "Brooklyn Museum - Simon the Cyrenian Compelled to Carry the Cross with Jesus (Simon de Cyrène contraint de porter la Croix avec Jésus) - James Tissot.jpg"
+crop = [0.0326, 0.0583, 0.9427, 0.8488]
 title = "Simon the Cyrenian Compelled to Carry the Cross with Jesus"
 book = "Matthew"
 chapter = 27
@@ -1131,6 +1218,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN103"
 file = "Brooklyn Museum - Suffer the Little Children to Come unto Me (Laisser venir à moi les petits enfants) - James Tissot.jpg"
+crop = [0.0417, 0.0296, 0.9362, 0.9426]
 title = "Suffer the Little Children to Come unto Me"
 book = "Mark"
 chapter = 10
@@ -1142,6 +1230,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN104"
 file = "Brooklyn Museum - The Accursed Fig Tree (Le figuier maudit) - James Tissot.jpg"
+crop = [0.013, 0.0185, 0.974, 0.9579]
 title = "The Accursed Fig Tree"
 book = "Matthew"
 chapter = 21
@@ -1153,6 +1242,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN105"
 file = "Brooklyn Museum - The Adoration of the Magi (L'adoration des mages) - James Tissot - overall.jpg"
+crop = [0.0096, 0.0104, 0.9777, 0.9792]
 title = "The Adoration of the Magi"
 book = "Matthew"
 chapter = 2
@@ -1164,6 +1254,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN106"
 file = "Brooklyn Museum - The Adoration of the Shepherds (L'adoration des bergers) - James Tissot - overall.jpg"
+crop = [0.0117, 0.0204, 0.9753, 0.9608]
 title = "The Adoration of the Shepherds"
 book = "Luke"
 chapter = 2
@@ -1175,6 +1266,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN107"
 file = "Brooklyn Museum - The Adulterous Woman Alone with Jesus (La femme adultère seule avec Jésus) - James Tissot.jpg"
+crop = [0.0264, 0.0156, 0.9405, 0.9557]
 title = "The Adulterous Woman Alone with Jesus"
 book = "John"
 chapter = 8
@@ -1186,7 +1278,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN108"
 file = "Brooklyn Museum - The Adulterous Woman--Christ Writing upon the Ground (La femme adultère--Christ écrit par terre) - James Tissot.jpg"
-title = "The Adulterous Woman--Christ Writing upon the Ground"
+crop = [0.0166, 0.0208, 0.9635, 0.9544]
+title = "The Adulterous Woman: Christ Writing upon the Ground"
 book = "John"
 chapter = 8
 verse = 6
@@ -1197,6 +1290,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN109"
 file = "Brooklyn Museum - The Angel and the Shepherds (L'ange et les bergers) - James Tissot.jpg"
+crop = [0.0456, 0.0501, 0.918, 0.8964]
 title = "The Angel and the Shepherds"
 book = "Luke"
 chapter = 2
@@ -1208,6 +1302,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN110"
 file = "Brooklyn Museum - The Angel Seated on the Stone of the Tomb (L'ange assis sur la pierre du tombeau) - James Tissot.jpg"
+crop = [0.0261, 0.0169, 0.9521, 0.9674]
 title = "The Angel Seated on the Stone of the Tomb"
 book = "Matthew"
 chapter = 28
@@ -1219,6 +1314,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN111"
 file = "Brooklyn Museum - The Annunciation (L'annonciation) - James Tissot - overall.jpg"
+crop = [0.013, 0.0117, 0.9779, 0.9783]
 title = "The Annunciation"
 book = "Luke"
 chapter = 1
@@ -1230,6 +1326,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN112"
 file = "Brooklyn Museum - The Anxiety of Saint Joseph (L'anxiété de Saint Joseph) - James Tissot - overall.jpg"
+crop = [0.0221, 0.0308, 0.9401, 0.9465]
 title = "The Anxiety of Saint Joseph"
 book = "Matthew"
 chapter = 1
@@ -1252,6 +1349,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN114"
 file = "Brooklyn Museum - The Ascension (L'Ascension) - James Tissot.jpg"
+crop = [0.0238, 0.0156, 0.9502, 0.9727]
 title = "The Ascension"
 book = "Acts"
 chapter = 1
@@ -1274,6 +1372,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN116"
 file = "Brooklyn Museum - The Bad Rich Man in Hell (Le mauvais riche dans l'Enfer) - James Tissot - overall.jpg"
+crop = [0.1105, 0.0221, 0.7978, 0.9544]
 title = "The Bad Rich Man in Hell"
 book = "Luke"
 chapter = 16
@@ -1285,6 +1384,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN117"
 file = "Brooklyn Museum - The Baptism of Jesus (Baptême de Jésus) - James Tissot - overall.jpg"
+crop = [0.0493, 0.0221, 0.8956, 0.9531]
 title = "The Baptism of Jesus"
 book = "Matthew"
 chapter = 3
@@ -1296,6 +1396,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN118"
 file = "Brooklyn Museum - The Betrothal of the Holy Virgin and Saint Joseph (Fiançailles de la sainte vierge et de saint Joseph) - James Tissot - overall.jpg"
+crop = [0.0304, 0.0156, 0.9431, 0.9714]
 title = "The Betrothal of the Holy Virgin and Saint Joseph"
 book = "Matthew"
 chapter = 1
@@ -1307,6 +1408,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN119"
 file = "Brooklyn Museum - The Betrothed of Cana (Les fiancés de Cana) - James Tissot - overall.jpg"
+crop = [0.065, 0.03, 0.885, 0.93]
 title = "The Betrothed of Cana"
 book = "John"
 chapter = 2
@@ -1318,6 +1420,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN120"
 file = "Brooklyn Museum - The Birth of Our Lord Jesus Christ (La nativité de Notre-Seigneur Jésus-Christ) - James Tissot - overall.jpg"
+crop = [0.0117, 0.0156, 0.9766, 0.9735]
 title = "The Birth of Our Lord Jesus Christ"
 book = "Luke"
 chapter = 2
@@ -1329,6 +1432,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN121"
 file = "Brooklyn Museum - The Blind and Mute Man Possessed by Devils (Le démoniaque aveugle et muet) - James Tissot.jpg"
+crop = [0.0307, 0.0169, 0.9387, 0.9661]
 title = "The Blind and Mute Man Possessed by Devils"
 book = "Matthew"
 chapter = 12
@@ -1340,6 +1444,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN122"
 file = "Brooklyn Museum - The Blind in the Ditch (Les aveugles dans le fossé) - James Tissot.jpg"
+crop = [0.0326, 0.0272, 0.9401, 0.9423]
 title = "The Blind in the Ditch"
 book = "Matthew"
 chapter = 15
@@ -1351,6 +1456,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN123"
 file = "Brooklyn Museum - The Blind Man Washes in the Pool of Siloam (Le aveugle-né se lave à la piscine de Siloë) - James Tissot.jpg"
+crop = [0.0117, 0.0249, 0.9766, 0.9591]
 title = "The Blind Man Washes in the Pool of Siloam"
 book = "John"
 chapter = 9
@@ -1362,6 +1468,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN124"
 file = "Brooklyn Museum - The Blind of Capernaum (Les aveugles de Capharnum) - James Tissot - overall.jpg"
+crop = [0.0629, 0.0326, 0.8695, 0.9479]
 title = "The Blind of Capernaum"
 book = "Matthew"
 chapter = 9
@@ -1373,6 +1480,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN125"
 file = "Brooklyn Museum - The Body of Jesus Carried to the Anointing Stone (Le corps de Jésus porté à la pierre de l'onction) - James Tissot.jpg"
+crop = [0.0445, 0.0195, 0.9146, 0.9583]
 title = "The Body of Jesus Carried to the Anointing Stone"
 book = "John"
 chapter = 19
@@ -1384,6 +1492,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN126"
 file = "Brooklyn Museum - The Brow of the Hill near Nazareth (L'escarpement de Nazareth) - James Tissot.jpg"
+crop = [0.0747, 0.0286, 0.8621, 0.9414]
 title = "The Brow of the Hill near Nazareth"
 book = "Luke"
 chapter = 4
@@ -1395,6 +1504,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN127"
 file = "Brooklyn Museum - The Calling of Saint James and Saint John (Vocation de Saint Jacques et de Saint Jean) - James Tissot - overall.jpg"
+crop = [0.0452, 0.0573, 0.9043, 0.9102]
 title = "The Calling of Saint James and Saint John"
 book = "Matthew"
 chapter = 4
@@ -1406,6 +1516,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN128"
 file = "Brooklyn Museum - The Calling of Saint John and Saint Andrew (Vocation de Saint Jean et de Saint André) - James Tissot - overall.jpg"
+crop = [0.061, 0.0156, 0.8858, 0.9648]
 title = "The Calling of Saint John and Saint Andrew"
 book = "John"
 chapter = 1
@@ -1417,6 +1528,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN129"
 file = "Brooklyn Museum - The Calling of Saint Matthew (Vocation de Saint Mathieu) - James Tissot - overall.jpg"
+crop = [0.0216, 0.0117, 0.9529, 0.9792]
 title = "The Calling of Saint Matthew"
 book = "Matthew"
 chapter = 9
@@ -1428,6 +1540,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN130"
 file = "Brooklyn Museum - The Calling of Saint Peter and Saint Andrew (Vocation de Saint Pierre et Saint André) - James Tissot - overall.jpg"
+crop = [0.024, 0.0117, 0.9539, 0.9792]
 title = "The Calling of Saint Peter and Saint Andrew"
 book = "Matthew"
 chapter = 4
@@ -1439,6 +1552,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN131"
 file = "Brooklyn Museum - The Canaanite's Daughter (La Chananéenne) - James Tissot.jpg"
+crop = [0.0643, 0.0286, 0.8795, 0.9427]
 title = "The Canaanite's Daughter"
 book = "Matthew"
 chapter = 15
@@ -1461,6 +1575,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN133"
 file = "Brooklyn Museum - The Chief Priests Ask Jesus by What Right Does He Act in This Way - James Tissot.jpg"
+crop = [0.0182, 0.0289, 0.9688, 0.9439]
 title = "The Chief Priests Ask Jesus by What Right Does He Act in This Way"
 book = "Matthew"
 chapter = 21
@@ -1472,6 +1587,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN134"
 file = "Brooklyn Museum - The Chief Priests Take Counsel Together (Les princes des prêtres se consultent) - James Tissot.jpg"
+crop = [0.02, 0.055, 0.96, 0.895]
 title = "The Chief Priests Take Counsel Together"
 book = "Matthew"
 chapter = 26
@@ -1483,6 +1599,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN135"
 file = "Brooklyn Museum - The Childhood of Saint John the Baptist (L'enfance de saint Jean-Baptiste) - James Tissot - overall.jpg"
+crop = [0.0342, 0.0208, 0.9396, 0.9609]
 title = "The Childhood of Saint John the Baptist"
 book = "Luke"
 chapter = 1
@@ -1494,6 +1611,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN136"
 file = "Brooklyn Museum - The Cock Crowed (Le coq chanta) - James Tissot.jpg"
+crop = [0.106, 0.0234, 0.7838, 0.957]
 title = "The Cock Crowed"
 book = "Matthew"
 chapter = 26
@@ -1505,6 +1623,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN137"
 file = "Brooklyn Museum - The Communion of the Apostles (La communion des apôtres) - James Tissot.jpg"
+crop = [0.0078, 0.0148, 0.9805, 0.9686]
 title = "The Communion of the Apostles"
 book = "Matthew"
 chapter = 26
@@ -1538,6 +1657,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN140"
 file = "Brooklyn Museum - The Corner Stone (Le pierre angulaire) - James Tissot.jpg"
+crop = [0.0345, 0.0247, 0.9257, 0.9531]
 title = "The Corner Stone"
 book = "Matthew"
 chapter = 21
@@ -1549,6 +1669,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN141"
 file = "Brooklyn Museum - The Crowd Left Calvary While Beating Their Breasts (La foule quitte le calvaire en se frappant la poitrine) - James Tissot.jpg"
+crop = [0.0262, 0.0117, 0.9439, 0.9714]
 title = "The Crowd Left Calvary While Beating Their Breasts"
 book = "Luke"
 chapter = 23
@@ -1560,6 +1681,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN142"
 file = "Brooklyn Museum - The Crowning of Thorns (Le couronnement d'épines) - James Tissot.jpg"
+crop = [0.0451, 0.0143, 0.9116, 0.9674]
 title = "The Crowning of Thorns"
 book = "Matthew"
 chapter = 27
@@ -1571,6 +1693,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN143"
 file = "Brooklyn Museum - The Daughter of Herodias Dancing (Hérodiade dansant) - James Tissot - overall.jpg"
+crop = [0.0233, 0.0234, 0.9551, 0.9531]
 title = "The Daughter of Herodias Dancing"
 book = "Mark"
 chapter = 6
@@ -1582,6 +1705,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN144"
 file = "Brooklyn Museum - The Daughter of Jairus (La fille de Zäire) - James Tissot - overall.jpg"
+crop = [0.026, 0.0263, 0.9583, 0.9381]
 title = "The Daughter of Jairus"
 book = "Mark"
 chapter = 5
@@ -1593,6 +1717,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN145"
 file = "Brooklyn Museum - The Daughters of Jerusalem (Les filles de Jérusalem) - James Tissot.jpg"
+crop = [0.0331, 0.0286, 0.9282, 0.9414]
 title = "The Daughters of Jerusalem"
 book = "Luke"
 chapter = 23
@@ -1604,6 +1729,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN146"
 file = "Brooklyn Museum - The Dead Appear in Jerusalem (Les morts apparaissent dans Jérusalem) - James Tissot.jpg"
+crop = [0.0591, 0.0273, 0.8853, 0.9414]
 title = "The Dead Appear in Jerusalem"
 book = "Matthew"
 chapter = 27
@@ -1615,6 +1741,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN147"
 file = "Brooklyn Museum - The Dead Appear in the Temple (Les morts apparaissent dans le Temple) - James Tissot.jpg"
+crop = [0.0195, 0.0191, 0.9596, 0.9584]
 title = "The Dead Appear in the Temple"
 book = "Matthew"
 chapter = 27
@@ -1626,6 +1753,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN148"
 file = "Brooklyn Museum - The Death of Jesus (La mort de Jésus) - James Tissot.jpg"
+crop = [0.0186, 0.0117, 0.9594, 0.974]
 title = "The Death of Jesus"
 book = "Luke"
 chapter = 23
@@ -1637,6 +1765,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN149"
 file = "Brooklyn Museum - The Descent from the Cross (La descent de croix) - James Tissot.jpg"
+crop = [0.0256, 0.0247, 0.9542, 0.9401]
 title = "The Descent from the Cross"
 book = "John"
 chapter = 19
@@ -1648,6 +1777,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN150"
 file = "Brooklyn Museum - The Disbelief of Saint Thomas (Incredulité de Saint Thomas) - James Tissot.jpg"
+crop = [0.0281, 0.0238, 0.9417, 0.9582]
 title = "The Disbelief of Saint Thomas"
 book = "John"
 chapter = 20
@@ -1659,6 +1789,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN151"
 file = "Brooklyn Museum - The Disciples Admire the Buildings of the Temple (Les disciples admirent les constructions du Temple) - James Tissot.jpg"
+crop = [0.0195, 0.0316, 0.9661, 0.9368]
 title = "The Disciples Admire the Buildings of the Temple"
 book = "Mark"
 chapter = 13
@@ -1670,6 +1801,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN152"
 file = "Brooklyn Museum - The Disciples Eat Wheat on the Sabbath (Les disciples mangent du blé au sabbat) - James Tissot - overall.jpg"
+crop = [0.0336, 0.0286, 0.9408, 0.9427]
 title = "The Disciples Eat Wheat on the Sabbath"
 book = "Matthew"
 chapter = 12
@@ -1681,6 +1813,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN153"
 file = "Brooklyn Museum - The Disciples Having Left Their Hiding Place Watch from Afar in Agony - James Tissot.jpg"
+crop = [0.0221, 0.0566, 0.9596, 0.8889]
 title = "The Disciples Having Left Their Hiding Place Watch from Afar in Agony"
 book = "Luke"
 chapter = 23
@@ -1692,6 +1825,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN154"
 file = "Brooklyn Museum - The Disciples of Jesus Baptize (Les disciples de Jésus baptisent) - James Tissot - overall.jpg"
+crop = [0.0279, 0.0221, 0.9407, 0.957]
 title = "The Disciples of Jesus Baptize"
 book = "John"
 chapter = 3
@@ -1714,6 +1848,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN156"
 file = "Brooklyn Museum - The Earthquake (Le tremblement de terre ) - James Tissot.jpg"
+crop = [0.013, 0.0405, 0.9727, 0.917]
 title = "The Earthquake"
 book = "Matthew"
 chapter = 27
@@ -1725,6 +1860,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN157"
 file = "Brooklyn Museum - The Enemy Who Sows (L'Ennemi qui sème) - James Tissot.jpg"
+crop = [0.0377, 0.0221, 0.9264, 0.9466]
 title = "The Enemy Who Sows"
 book = "Matthew"
 chapter = 13
@@ -1736,6 +1872,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN158"
 file = "Brooklyn Museum - The Evil Counsel (Le mauvais conseil) - James Tissot.jpg"
+crop = [0.0491, 0.0208, 0.9018, 0.9518]
 title = "The Evil Counsel"
 book = "John"
 chapter = 11
@@ -1747,6 +1884,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN159"
 file = "Brooklyn Museum - The Exhortation to the Apostles (Recommandation aux apôtres) - James Tissot.jpg"
+crop = [0.0104, 0.0167, 0.9823, 0.9638]
 title = "The Exhortation to the Apostles"
 book = "Matthew"
 chapter = 10
@@ -1758,6 +1896,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN160"
 file = "Brooklyn Museum - The False Witnesses (Les faux témoins) - James Tissot.jpg"
+crop = [0.0299, 0.0436, 0.9479, 0.9203]
 title = "The False Witnesses"
 book = "Matthew"
 chapter = 26
@@ -1769,6 +1908,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN161"
 file = "Brooklyn Museum - The First Denial of Saint Peter (Premier reniement de Saint Pierre ) - James Tissot.jpg"
+crop = [0.0231, 0.0221, 0.9558, 0.9635]
 title = "The First Denial of Saint Peter"
 book = "John"
 chapter = 18
@@ -1780,6 +1920,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN162"
 file = "Brooklyn Museum - The First Nail (Le premier clou) - James Tissot.jpg"
+crop = [0.0234, 0.0369, 0.957, 0.9303]
 title = "The First Nail"
 book = "Matthew"
 chapter = 27
@@ -1802,6 +1943,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN164"
 file = "Brooklyn Museum - The Flight into Egypt (La fuite en Égypte) - James Tissot - overall.jpg"
+crop = [0.0299, 0.0502, 0.944, 0.9176]
 title = "The Flight into Egypt"
 book = "Matthew"
 chapter = 2
@@ -1813,6 +1955,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN165"
 file = "Brooklyn Museum - The Flight of the Apostles (La fuite des Apôtres) - James Tissot.jpg"
+crop = [0.0385, 0.0443, 0.9229, 0.9362]
 title = "The Flight of the Apostles"
 book = "Mark"
 chapter = 14
@@ -1824,6 +1967,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN166"
 file = "Brooklyn Museum - The Foal of Bethpage (L'ânon de Bethphagé) - James Tissot.jpg"
+crop = [0.013, 0.0181, 0.974, 0.9656]
 title = "The Foal of Bethpage"
 book = "Matthew"
 chapter = 21
@@ -1835,6 +1979,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN167"
 file = "Brooklyn Museum - The Foolish Virgins (Les vierges folles) - James Tissot.jpg"
+crop = [0.0234, 0.0443, 0.9544, 0.9037]
 title = "The Foolish Virgins"
 book = "Matthew"
 chapter = 25
@@ -1846,6 +1991,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN168"
 file = "Brooklyn Museum - The Four Guards Sat Down and Watched Him (Les quatre gardes s'assirent et le gardèrent) - James Tissot.jpg"
+crop = [0.0104, 0.0797, 0.9753, 0.8595]
 title = "The Four Guards Sat Down and Watched Him"
 book = "Matthew"
 chapter = 27
@@ -1857,6 +2003,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN169"
 file = "Brooklyn Museum - The Garments Divided by Cast Lots (Les vêtements tirés au sort) - James Tissot.jpg"
+crop = [0.0286, 0.0326, 0.9444, 0.9414]
 title = "The Garments Divided by Cast Lots"
 book = "John"
 chapter = 19
@@ -1868,6 +2015,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN170"
 file = "Brooklyn Museum - The Gentiles Ask to See Jesus (Les gentils demandent à voir Jésus) - James Tissot.jpg"
+crop = [0.0234, 0.0425, 0.9362, 0.9271]
 title = "The Gentiles Ask to See Jesus"
 book = "John"
 chapter = 12
@@ -1879,6 +2027,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN171"
 file = "Brooklyn Museum - The Good Samaritan (Le bon samaritain) - James Tissot.jpg"
+crop = [0.0287, 0.0208, 0.947, 0.9648]
 title = "The Good Samaritan"
 book = "Luke"
 chapter = 10
@@ -1901,6 +2050,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN173"
 file = "Brooklyn Museum - The Grotto of the Agony (La Grotte de l'agonie) - James Tissot.jpg"
+crop = [0.0143, 0.0153, 0.9688, 0.9659]
 title = "The Grotto of the Agony"
 book = "Matthew"
 chapter = 26
@@ -1912,6 +2062,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN174"
 file = "Brooklyn Museum - The Guards Falling Backwards (Les gardes tombant à la renverse) - James Tissot.jpg"
+crop = [0.0156, 0.0207, 0.9674, 0.9552]
 title = "The Guards Falling Backwards"
 book = "John"
 chapter = 18
@@ -1923,6 +2074,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN175"
 file = "Brooklyn Museum - The Head of Saint John the Baptist on a Charger (La tête de saint Jean-Baptiste dans le plat) - James Tissot - overall.jpg"
+crop = [0.0143, 0.0196, 0.9766, 0.9543]
 title = "The Head of Saint John the Baptist on a Charger"
 book = "Mark"
 chapter = 6
@@ -1934,6 +2086,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN176"
 file = "Brooklyn Museum - The Healed Blind Man Tells His Story to the Jews (L'aveugle-né guéri s'explique avec les Juifs) - James Tissot.jpg"
+crop = [0.0312, 0.0452, 0.9297, 0.8738]
 title = "The Healed Blind Man Tells His Story to the Jews"
 book = "John"
 chapter = 9
@@ -1945,6 +2098,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN177"
 file = "Brooklyn Museum - The Healing of Malchus (La guérison de Malchus) - James Tissot.jpg"
+crop = [0.0247, 0.0451, 0.9466, 0.917]
 title = "The Healing of Malchus"
 book = "Luke"
 chapter = 22
@@ -1956,6 +2110,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN178"
 file = "Brooklyn Museum - The Healing of Peter's Mother-in-law (La guérison de la belle-mère de Pierre) - James Tissot - overall.jpg"
+crop = [0.0378, 0.028, 0.9245, 0.9393]
 title = "The Healing of Peter's Mother-in-law"
 book = "Mark"
 chapter = 1
@@ -1967,6 +2122,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN179"
 file = "Brooklyn Museum - The Healing of Ten Lepers (Guérison de dix lépreux) - James Tissot - overall.jpg"
+crop = [0.0271, 0.0296, 0.951, 0.9309]
 title = "The Healing of Ten Lepers"
 book = "Luke"
 chapter = 17
@@ -1978,6 +2134,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN180"
 file = "Brooklyn Museum - The Healing of the Officer's Son (La guérison du fils de l'officier) - James Tissot.jpg"
+crop = [0.0117, 0.0156, 0.9792, 0.9689]
 title = "The Healing of the Officer's Son"
 book = "John"
 chapter = 4
@@ -1989,6 +2146,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN181"
 file = "Brooklyn Museum - The Hidden Treasure (Le trésor enfoui) - James Tissot - overall.jpg"
+crop = [0.0208, 0.0413, 0.9596, 0.9252]
 title = "The Hidden Treasure"
 book = "Matthew"
 chapter = 13
@@ -2000,6 +2158,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN182"
 file = "Brooklyn Museum - The Holy Virgin Kisses the Face of Jesus Before He is Enshrouded on the Anointing Stone - James Tissot.jpg"
+crop = [0.026, 0.034, 0.9622, 0.9187]
 title = "The Holy Virgin Kisses the Face of Jesus Before He is Enshrouded on the Anointing Stone"
 book = "John"
 chapter = 19
@@ -2011,6 +2170,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN183"
 file = "Brooklyn Museum - The Holy Virgin Receives the Body of Jesus (La Sainte Vierge reçoit le corps de Jésus) - James Tissot.jpg"
+crop = [0.0273, 0.0532, 0.9505, 0.8989]
 title = "The Holy Virgin Receives the Body of Jesus"
 book = "John"
 chapter = 19
@@ -2022,6 +2182,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN184"
 file = "Brooklyn Museum - The Holy Women (Les femmes saintes) - James Tissot - overall.jpg"
+crop = [0.0443, 0.0674, 0.9219, 0.8764]
 title = "The Holy Women"
 book = "Luke"
 chapter = 23
@@ -2033,6 +2194,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN185"
 file = "Brooklyn Museum - The Holy Women Watch from Afar (Les saintes femmes observent de loin) - James Tissot.jpg"
+crop = [0.0312, 0.0333, 0.9323, 0.9316]
 title = "The Holy Women Watch from Afar"
 book = "Mark"
 chapter = 15
@@ -2044,6 +2206,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN186"
 file = "Brooklyn Museum - The Jews Took Up Rocks to Stone Jesus (Les juifs prirent des pierres pour lapider Jésus) - James Tissot.jpg"
+crop = [0.0169, 0.0157, 0.9661, 0.9652]
 title = "The Jews Took Up Rocks to Stone Jesus"
 book = "John"
 chapter = 8
@@ -2055,6 +2218,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN187"
 file = "Brooklyn Museum - The Judgment on the Gabbatha (Le jugement sur le Gabatha) - James Tissot.jpg"
+crop = [0.026, 0.0295, 0.9557, 0.9489]
 title = "The Judgment on the Gabbatha"
 book = "John"
 chapter = 19
@@ -2077,6 +2241,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN189"
 file = "Brooklyn Museum - The Last Sermon of Our Lord (Dernier Sermon de Notre-Seigneur) - James Tissot.jpg"
+crop = [0.0273, 0.0291, 0.944, 0.9386]
 title = "The Last Sermon of Our Lord"
 book = "John"
 chapter = 12
@@ -2088,6 +2253,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN190"
 file = "Brooklyn Museum - The Last Supper (La Cène légale) - James Tissot.jpg"
+crop = [0.0195, 0.0321, 0.9583, 0.934]
 title = "The Last Supper"
 book = "Matthew"
 chapter = 26
@@ -2099,6 +2265,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN191"
 file = "Brooklyn Museum - The Last Supper Judas Dipping his Hand in the Dish (La Céne. Judas met la main dans le plat) - James Tissot.jpg"
+crop = [0.0156, 0.0709, 0.9674, 0.8723]
 title = "The Last Supper Judas Dipping his Hand in the Dish"
 book = "Matthew"
 chapter = 26
@@ -2110,6 +2277,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN192"
 file = "Brooklyn Museum - The Lord Wept (Le Seigneur pleura) - James Tissot.jpg"
+crop = [0.0386, 0.013, 0.9189, 0.9714]
 title = "The Lord Wept"
 book = "Luke"
 chapter = 19
@@ -2121,6 +2289,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN193"
 file = "Brooklyn Museum - The Lord's Prayer (Le Pater Noster) - James Tissot.jpg"
+crop = [0.0219, 0.0208, 0.9563, 0.9656]
 title = "The Lord's Prayer"
 book = "Matthew"
 chapter = 6
@@ -2132,6 +2301,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN194"
 file = "Brooklyn Museum - The Lost Drachma (La drachme perdue) - James Tissot - overall.jpg"
+crop = [0.0326, 0.0455, 0.9323, 0.9091]
 title = "The Lost Drachma"
 book = "Luke"
 chapter = 15
@@ -2143,7 +2313,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN195"
 file = "Brooklyn Museum - The Madgalene Runs to the Cenacle to Tell the Apostles that the Body of Jesus is No Longer in the Tomb - James Tissot.jpg"
-title = "The Madgalene Runs to the Cenacle to Tell the Apostles that the Body of Jesus is No Longer in the Tomb"
+crop = [0.0339, 0.0851, 0.9284, 0.783]
+title = "The Magdalene Runs to the Cenacle to Tell the Apostles that the Body of Jesus is No Longer in the Tomb"
 book = "John"
 chapter = 20
 verse = 2
@@ -2154,6 +2325,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN196"
 file = "Brooklyn Museum - The Magi in the House of Herod (Les rois mages chez Hérode) - James Tissot.jpg"
+crop = [0.0365, 0.0146, 0.9375, 0.9675]
 title = "The Magi in the House of Herod"
 book = "Matthew"
 chapter = 2
@@ -2187,6 +2359,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN199"
 file = "Brooklyn Museum - The Man at the Plough (L'homme à la charrue) - James Tissot - overall.jpg"
+crop = [0.0638, 0.0208, 0.8711, 0.9501]
 title = "The Man at the Plough"
 book = "Luke"
 chapter = 9
@@ -2198,6 +2371,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN200"
 file = "Brooklyn Museum - The Man Bearing a Pitcher (L'homme à la cruche) - James Tissot.jpg"
+crop = [0.064, 0.0286, 0.8682, 0.944]
 title = "The Man Bearing a Pitcher"
 book = "Mark"
 chapter = 14
@@ -2209,6 +2383,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN201"
 file = "Brooklyn Museum - The Man Who Hoards (L'homme qui thésaurise) - James Tissot.jpg"
+crop = [0.0378, 0.0247, 0.9263, 0.9583]
 title = "The Man Who Hoards"
 book = "Luke"
 chapter = 12
@@ -2220,6 +2395,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN202"
 file = "Brooklyn Museum - The Man with an Infirmity of Thirty-Eight Years (Le malade de trente-huit ans) - James Tissot.jpg"
+crop = [0.0721, 0.0299, 0.8324, 0.9388]
 title = "The Man with an Infirmity of Thirty-Eight Years"
 book = "John"
 chapter = 5
@@ -2231,6 +2407,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN203"
 file = "Brooklyn Museum - The Man with the Withered Hand (L'homme à la main desséchée) - James Tissot - overall.jpg"
+crop = [0.0194, 0.0182, 0.9558, 0.9674]
 title = "The Man with the Withered Hand"
 book = "Mark"
 chapter = 3
@@ -2242,6 +2419,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN204"
 file = "Brooklyn Museum - The Marriage at Cana (Les noces de Cana) - James Tissot - overall.jpg"
+crop = [0.0298, 0.0286, 0.9374, 0.9258]
 title = "The Marriage at Cana"
 book = "John"
 chapter = 2
@@ -2253,6 +2431,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN205"
 file = "Brooklyn Museum - The Massacre of the Innocents (Le massacre des innocents) - James Tissot - overall.jpg"
+crop = [0.0729, 0.0195, 0.8637, 0.9583]
 title = "The Massacre of the Innocents"
 book = "Matthew"
 chapter = 2
@@ -2264,6 +2443,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN206"
 file = "Brooklyn Museum - The Meal in the House of Matthew (Le repas chez Mathieu) - James Tissot.jpg"
+crop = [0.013, 0.0212, 0.9727, 0.9524]
 title = "The Meal in the House of Matthew"
 book = "Matthew"
 chapter = 9
@@ -2286,6 +2466,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN208"
 file = "Brooklyn Museum - The Merchants Chased from the Temple (Les vendeurs chassés du Temple) - James Tissot.jpg"
+crop = [0.0169, 0.0579, 0.9688, 0.8729]
 title = "The Merchants Chased from the Temple"
 book = "John"
 chapter = 2
@@ -2297,6 +2478,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN209"
 file = "Brooklyn Museum - The Message of Pilate's Wife. Pilate - James Tissot.jpg"
+crop = [0.0315, 0.0103, 0.9466, 0.964]
 title = "The Message of Pilate's Wife. Pilate"
 book = "Matthew"
 chapter = 27
@@ -2308,6 +2490,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN210"
 file = "Brooklyn Museum - The Miracle of the Loaves and Fishes (La multiplication des pains) by James Tissot.jpg"
+crop = [0.0195, 0.0226, 0.9661, 0.9566]
 title = "The Miracle of the Loaves and Fishes by James Tissot"
 book = "Matthew"
 chapter = 14
@@ -2319,6 +2502,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN211"
 file = "Brooklyn Museum - The Miraculous Draught of Fishes (La pêche miraculeuse) - James Tissot - overall.jpg"
+crop = [0.0156, 0.024, 0.9714, 0.9556]
 title = "The Miraculous Draught of Fishes"
 book = "Luke"
 chapter = 5
@@ -2330,6 +2514,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN212"
 file = "Brooklyn Museum - The Morning Judgment (Le jugement du matin) - James Tissot.jpg"
+crop = [0.0274, 0.0299, 0.9451, 0.9401]
 title = "The Morning Judgment"
 book = "Matthew"
 chapter = 27
@@ -2341,6 +2526,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN213"
 file = "Brooklyn Museum - The Nail for the Feet (Le clou des pieds) - James Tissot.jpg"
+crop = [0.026, 0.0483, 0.9531, 0.9014]
 title = "The Nail for the Feet"
 book = "Matthew"
 chapter = 27
@@ -2363,6 +2549,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN215"
 file = "Brooklyn Museum - The Palsied Man Let Down through the Roof (Le paralytique descendu du toit) - James Tissot - overall.jpg"
+crop = [0.0184, 0.0117, 0.9669, 0.9805]
 title = "The Palsied Man Let Down through the Roof"
 book = "Mark"
 chapter = 2
@@ -2374,6 +2561,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN216"
 file = "Brooklyn Museum - The Pardon of the Good Thief (Le pardon du bon Larron) - James Tissot.jpg"
+crop = [0.0452, 0.013, 0.9032, 0.9023]
 title = "The Pardon of the Good Thief"
 book = "Luke"
 chapter = 23
@@ -2385,6 +2573,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN217"
 file = "Brooklyn Museum - The People Seek Jesus to Make Him King (On cherche Jésus pour le faire roi) - James Tissot - overall.jpg"
+crop = [0.0091, 0.0134, 0.9792, 0.9733]
 title = "The People Seek Jesus to Make Him King"
 book = "John"
 chapter = 6
@@ -2396,6 +2585,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN218"
 file = "Brooklyn Museum - The Pharisees and the Herodians Conspire Against Jesus (Les pharisiens et les hérodiens conspirent contre Jésus) - James Tissot - overall.jpg"
+crop = [0.0299, 0.0108, 0.944, 0.9712]
 title = "The Pharisees and the Herodians Conspire Against Jesus"
 book = "Mark"
 chapter = 3
@@ -2407,6 +2597,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN219"
 file = "Brooklyn Museum - The Pharisees and the Saduccees Come to Tempt Jesus (Les pharisiens et les saducéens viennent pour tenter Jésus) - James Tissot - overall.jpg"
+crop = [0.0143, 0.0247, 0.9714, 0.9487]
 title = "The Pharisees and the Saduccees Come to Tempt Jesus"
 book = "Matthew"
 chapter = 16
@@ -2418,6 +2609,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN220"
 file = "Brooklyn Museum - The Pharisees Question Jesus (Les pharisiens questionnent Jésus) - James Tissot.jpg"
+crop = [0, 0, 0.9651, 1]
 title = "The Pharisees Question Jesus"
 book = "Matthew"
 chapter = 22
@@ -2429,6 +2621,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN221"
 file = "Brooklyn Museum - The Pilgrims of Emmaus on the Road (Les pèlerins d'Emmaüs en chemin) - James Tissot.jpg"
+crop = [0.013, 0.0152, 0.974, 0.9678]
 title = "The Pilgrims of Emmaus on the Road"
 book = "Luke"
 chapter = 24
@@ -2440,6 +2633,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN222"
 file = "Brooklyn Museum - The Piscina Probatica or Pool of Bethesda (La piscine probatique ou de Bethesda) - James Tissot - overall.jpg"
+crop = [0.0226, 0.0182, 0.9588, 0.9609]
 title = "The Piscina Probatica or Pool of Bethesda"
 book = "John"
 chapter = 5
@@ -2451,6 +2645,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN223"
 file = "Brooklyn Museum - The Poor Lazarus at the Rich Man's Door (Le pauvre Lazare à la porte du riche) - James Tissot.jpg"
+crop = [0.0539, 0.0169, 0.8882, 0.9674]
 title = "The Poor Lazarus at the Rich Man's Door"
 book = "Luke"
 chapter = 16
@@ -2462,6 +2657,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN224"
 file = "Brooklyn Museum - The Possessed Man in the Synagogue (Le possédé dans la Synagogue) - James Tissot.jpg"
+crop = [0.0208, 0.0221, 0.9537, 0.9596]
 title = "The Possessed Man in the Synagogue"
 book = "Mark"
 chapter = 1
@@ -2473,6 +2669,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN225"
 file = "Brooklyn Museum - The Presentation of Jesus in the Temple (La présentation de Jésus au Temple) - James Tissot - overall.jpg"
+crop = [0.015, 0.0234, 0.968, 0.9674]
 title = "The Presentation of Jesus in the Temple"
 book = "Luke"
 chapter = 2
@@ -2484,6 +2681,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN226"
 file = "Brooklyn Museum - The Primacy of Saint Peter (La primauté de Saint-Pierre) - James Tissot.jpg"
+crop = [0.0352, 0.0567, 0.9284, 0.896]
 title = "The Primacy of Saint Peter"
 book = "John"
 chapter = 21
@@ -2495,6 +2693,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN227"
 file = "Brooklyn Museum - The Procession in the Streets of Jerusalem (Le cortège dans les rues de Jérusalem) - James Tissot.jpg"
+crop = [0.0283, 0.0234, 0.9451, 0.9557]
 title = "The Procession in the Streets of Jerusalem"
 book = "Matthew"
 chapter = 21
@@ -2506,6 +2705,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN228"
 file = "Brooklyn Museum - The Procession in the Temple (Le cortège dans le Temple) - James Tissot.jpg"
+crop = [0.0247, 0.0357, 0.9531, 0.925]
 title = "The Procession in the Temple"
 book = "Matthew"
 chapter = 21
@@ -2517,6 +2717,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN229"
 file = "Brooklyn Museum - The Procession Nearing Calvary (Le cortège arrivant au calvaire) - James Tissot.jpg"
+crop = [0.0391, 0.0315, 0.9232, 0.9387]
 title = "The Procession Nearing Calvary"
 book = "Luke"
 chapter = 23
@@ -2528,6 +2729,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN230"
 file = "Brooklyn Museum - The Procession of Judas (Le cortège de Judas) - James Tissot.jpg"
+crop = [0.0244, 0.0247, 0.9448, 0.944]
 title = "The Procession of Judas"
 book = "Matthew"
 chapter = 26
@@ -2539,6 +2741,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN231"
 file = "Brooklyn Museum - The Procession on the Mount of Olives (Le cortège sur le mont des Oliviers) - James Tissot.jpg"
+crop = [0.0281, 0.0177, 0.9469, 0.9673]
 title = "The Procession on the Mount of Olives"
 book = "Luke"
 chapter = 19
@@ -2550,6 +2753,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN232"
 file = "Brooklyn Museum - The Prodigal Son Begging (L'enfant prodigue mendiant) - James Tissot.jpg"
+crop = [0.0311, 0.0208, 0.9444, 0.9635]
 title = "The Prodigal Son Begging"
 book = "Luke"
 chapter = 15
@@ -2561,6 +2765,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN233"
 file = "Brooklyn Museum - The Prophecy of the Destruction of the Temple (La prédication de la ruine du Temple) - James Tissot.jpg"
+crop = [0.0104, 0.0362, 0.9792, 0.9371]
 title = "The Prophecy of the Destruction of the Temple"
 book = "Matthew"
 chapter = 24
@@ -2572,6 +2777,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN234"
 file = "Brooklyn Museum - The Protestations of Saint Peter (Protestations de Saint Pierre) - James Tissot.jpg"
+crop = [0.0273, 0.041, 0.9505, 0.9262]
 title = "The Protestations of Saint Peter"
 book = "Matthew"
 chapter = 26
@@ -2583,6 +2789,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN235"
 file = "Brooklyn Museum - The Raising of the Cross (L'élévation de la Croix) - James Tissot.jpg"
+crop = [0.0247, 0.044, 0.9518, 0.9101]
 title = "The Raising of the Cross"
 book = "John"
 chapter = 19
@@ -2594,6 +2801,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN236"
 file = "Brooklyn Museum - The Repentant Mary Magdalene (Madeleine répentante) - James Tissot - overall.jpg"
+crop = [0.0301, 0.0117, 0.9452, 0.9766]
 title = "The Repentant Mary Magdalene"
 book = "Luke"
 chapter = 7
@@ -2605,6 +2813,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN237"
 file = "Brooklyn Museum - The Resurrection (La Résurrection) - James Tissot.jpg"
+crop = [0.0426, 0.0156, 0.9207, 0.9609]
 title = "The Resurrection"
 book = "Matthew"
 chapter = 28
@@ -2616,6 +2825,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN238"
 file = "Brooklyn Museum - The Resurrection of Lazarus (La résurrection de Lazare) - James Tissot.jpg"
+crop = [0.0287, 0.0182, 0.9479, 0.9596]
 title = "The Resurrection of Lazarus"
 book = "John"
 chapter = 11
@@ -2627,6 +2837,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN239"
 file = "Brooklyn Museum - The Resurrection of the Widow's Son at Nain (La résurrection du fils de la veuve de Naïm) - James Tissot - overall.jpg"
+crop = [0.0221, 0.0182, 0.9661, 0.9564]
 title = "The Resurrection of the Widow's Son at Nain"
 book = "Luke"
 chapter = 7
@@ -2638,6 +2849,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN240"
 file = "Brooklyn Museum - The Return from Egypt (Retour d'Égypte) - James Tissot - overall.jpg"
+crop = [0.0339, 0.0354, 0.9388, 0.9221]
 title = "The Return from Egypt"
 book = "Matthew"
 chapter = 2
@@ -2649,6 +2861,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN241"
 file = "Brooklyn Museum - The Return of the Prodigal Son (Le retour de l'enfant prodigue) - James Tissot.jpg"
+crop = [0.0247, 0.0195, 0.9527, 0.9714]
 title = "The Return of the Prodigal Son"
 book = "Luke"
 chapter = 15
@@ -2671,6 +2884,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN243"
 file = "Brooklyn Museum - The Scourging on the Back (La flagellation de dos) - James Tissot.jpg"
+crop = [0.0356, 0.0169, 0.9268, 0.9609]
 title = "The Scourging on the Back"
 book = "Matthew"
 chapter = 27
@@ -2682,6 +2896,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN244"
 file = "Brooklyn Museum - The Scourging on the Front (La flagellation de face) - James Tissot.jpg"
+crop = [0.0263, 0.013, 0.9437, 0.9727]
 title = "The Scourging on the Front"
 book = "John"
 chapter = 19
@@ -2693,6 +2908,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN245"
 file = "Brooklyn Museum - The Scribe Stood to Tempt Jesus (Le scribe se leva pour tenter Jésus) - James Tissot - overall.jpg"
+crop = [0.0195, 0.0757, 0.9609, 0.8592]
 title = "The Scribe Stood to Tempt Jesus"
 book = "Luke"
 chapter = 10
@@ -2704,6 +2920,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN246"
 file = "Brooklyn Museum - The Second Denial of Saint Peter (Deuxième reniement de Saint Pierre) - James Tissot.jpg"
+crop = [0.0208, 0.0271, 0.9622, 0.9396]
 title = "The Second Denial of Saint Peter"
 book = "Matthew"
 chapter = 26
@@ -2715,6 +2932,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN247"
 file = "Brooklyn Museum - The Second Miraculous Draught of Fishes (La seconde pêche miraculeuse) - James Tissot.jpg"
+crop = [0.026, 0.0457, 0.9531, 0.8966]
 title = "The Second Miraculous Draught of Fishes"
 book = "John"
 chapter = 21
@@ -2726,6 +2944,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN248"
 file = "Brooklyn Museum - The Sermon of the Beatitudes (La sermon des béatitudes) - James Tissot.jpg"
+crop = [0.0188, 0.0143, 0.9606, 0.9727]
 title = "The Sermon of the Beatitudes"
 book = "Matthew"
 chapter = 5
@@ -2737,6 +2956,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN249"
 file = "Brooklyn Museum - The Sick Awaiting the Passage of Jesus (Les malades attendant le passage de Jésus) - James Tissot - overall.jpg"
+crop = [0.0339, 0.0191, 0.9544, 0.9637]
 title = "The Sick Awaiting the Passage of Jesus"
 book = "Mark"
 chapter = 6
@@ -2748,6 +2968,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN250"
 file = "Brooklyn Museum - The Sojourn in Egypt (Le séjour en Égypte) - James Tissot - overall.jpg"
+crop = [0.03, 0.012, 0.95, 0.976]
 title = "The Sojourn in Egypt"
 book = "Matthew"
 chapter = 2
@@ -2770,6 +2991,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN252"
 file = "Brooklyn Museum - The Sorrow of Saint Peter (La douleur de Saint Pierre) - James Tissot.jpg"
+crop = [0.0233, 0.0195, 0.9569, 0.9688]
 title = "The Sorrow of Saint Peter"
 book = "Luke"
 chapter = 22
@@ -2781,6 +3003,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN253"
 file = "Brooklyn Museum - The Sorrowful Mother (Mater Dolorosa) - James Tissot.jpg"
+crop = [0.0239, 0.0234, 0.9503, 0.9544]
 title = "The Sorrowful Mother"
 book = "John"
 chapter = 19
@@ -2792,6 +3015,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN254"
 file = "Brooklyn Museum - The Soul of the Good Thief (L'âme du bon Larron) - James Tissot.jpg"
+crop = [0.0369, 0.0234, 0.9301, 0.9609]
 title = "The Soul of the Good Thief"
 book = "Luke"
 chapter = 23
@@ -2803,6 +3027,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN255"
 file = "Brooklyn Museum - The Sower (Le semeur) - James Tissot - overall.jpg"
+crop = [0.0276, 0.0078, 0.9425, 0.9831]
 title = "The Sower"
 book = "Matthew"
 chapter = 13
@@ -2814,6 +3039,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN256"
 file = "Brooklyn Museum - The Strike of the Lance (Le coup de lance) - James Tissot.jpg"
+crop = [0.0379, 0.0169, 0.931, 0.9609]
 title = "The Strike of the Lance"
 book = "John"
 chapter = 19
@@ -2825,6 +3051,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN257"
 file = "Brooklyn Museum - The Swine Driven into the Sea (Les porcs précipités dans la mer) - James Tissot.jpg"
+crop = [0.0196, 0.0156, 0.9608, 0.974]
 title = "The Swine Driven into the Sea"
 book = "Mark"
 chapter = 5
@@ -2836,6 +3063,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN258"
 file = "Brooklyn Museum - The Thieves Legs Are Broken (On rompt les jambes aux larrons) - James Tissot.jpg"
+crop = [0.0142, 0.013, 0.97, 0.9661]
 title = "The Thieves Legs Are Broken"
 book = "John"
 chapter = 19
@@ -2847,6 +3075,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN259"
 file = "Brooklyn Museum - The Third Denial of Peter. Jesus' Look of Reproach - James Tissot.jpg"
+crop = [0.0184, 0.0195, 0.9631, 0.9648]
 title = "The Third Denial of Peter. Jesus' Look of Reproach"
 book = "Luke"
 chapter = 22
@@ -2869,7 +3098,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN261"
 file = "Brooklyn Museum - The Torn Cloak--Jesus Condemned to Death by the Jews - James Tissot.jpg"
-title = "The Torn Cloak--Jesus Condemned to Death by the Jews"
+crop = [0.0143, 0.0409, 0.9766, 0.925]
+title = "The Torn Cloak: Jesus Condemned to Death by the Jews"
 book = "Matthew"
 chapter = 26
 verse = 65
@@ -2880,6 +3110,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN262"
 file = "Brooklyn Museum - The Tower of Siloam (Le tour de Siloë) - James Tissot.jpg"
+crop = [0.0441, 0.0156, 0.9079, 0.9635]
 title = "The Tower of Siloam"
 book = "Luke"
 chapter = 13
@@ -2902,6 +3133,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN264"
 file = "Brooklyn Museum - The Tribunal of Annas (Le tribunal d'Anne) - James Tissot.jpg"
+crop = [0.0443, 0.0274, 0.9128, 0.9316]
 title = "The Tribunal of Annas"
 book = "John"
 chapter = 18
@@ -2913,6 +3145,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN265"
 file = "Brooklyn Museum - The Tribute Money (Le denier de César) - James Tissot.jpg"
+crop = [0.0117, 0.0194, 0.9766, 0.9541]
 title = "The Tribute Money"
 book = "Matthew"
 chapter = 22
@@ -2924,6 +3157,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN266"
 file = "Brooklyn Museum - The Two Blind Men at Jericho (Les deux aveugles à Jericho) - James Tissot.jpg"
+crop = [0.0221, 0.0205, 0.957, 0.9575]
 title = "The Two Blind Men at Jericho"
 book = "Matthew"
 chapter = 20
@@ -2935,6 +3169,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN267"
 file = "Brooklyn Museum - The Two Marys Watch the Tomb (Les deux Maries observent le tombeau) - James Tissot.jpg"
+crop = [0.0468, 0.0286, 0.9026, 0.9375]
 title = "The Two Marys Watch the Tomb"
 book = "Matthew"
 chapter = 27
@@ -2946,6 +3181,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN268"
 file = "Brooklyn Museum - The Two Men Possessed with Devils (Les deux démoniaques) - James Tissot.jpg"
+crop = [0.0117, 0.0172, 0.9792, 0.9656]
 title = "The Two Men Possessed with Devils"
 book = "Matthew"
 chapter = 8
@@ -2957,6 +3193,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN269"
 file = "Brooklyn Museum - The Two Women at the Mill (Les deux femmes au moulin) - James Tissot - overall.jpg"
+crop = [0.0352, 0.0236, 0.9362, 0.9497]
 title = "The Two Women at the Mill"
 book = "Matthew"
 chapter = 24
@@ -2979,6 +3216,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN271"
 file = "Brooklyn Museum - The Vine Dresser and the Fig Tree (Le vigneron et le figuier) - James Tissot.jpg"
+crop = [0.0195, 0.0307, 0.9661, 0.9454]
 title = "The Vine Dresser and the Fig Tree"
 book = "Luke"
 chapter = 13
@@ -2990,6 +3228,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN272"
 file = "Brooklyn Museum - The Vision of Saint Joseph (Vision de Saint Joseph) - James Tissot - overall.jpg"
+crop = [0.036, 0.0247, 0.9314, 0.9492]
 title = "The Vision of Saint Joseph"
 book = "Matthew"
 chapter = 1
@@ -3001,6 +3240,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN273"
 file = "Brooklyn Museum - The Vision of Zacharias (Vision de Zacharie) - James Tissot - overall.jpg"
+crop = [0.0424, 0.0247, 0.9174, 0.957]
 title = "The Vision of Zacharias"
 book = "Luke"
 chapter = 1
@@ -3012,6 +3252,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN274"
 file = "Brooklyn Museum - The Visitation (La visitation) - James Tissot - overall.jpg"
+crop = [0.04, 0.03, 0.92, 0.955]
 title = "The Visitation"
 book = "Luke"
 chapter = 1
@@ -3023,6 +3264,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN275"
 file = "Brooklyn Museum - The Voice from on High (La voix d'en haut) - James Tissot.jpg"
+crop = [0.0169, 0.0199, 0.9688, 0.9602]
 title = "The Voice from on High"
 book = "Matthew"
 chapter = 3
@@ -3034,6 +3276,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN276"
 file = "Brooklyn Museum - The Voice in the Desert (La voix dans le désert) - James Tissot - overall.jpg"
+crop = [0.0242, 0.0182, 0.9516, 0.9661]
 title = "The Voice in the Desert"
 book = "Matthew"
 chapter = 3
@@ -3045,6 +3288,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN277"
 file = "Brooklyn Museum - The Washing of the Feet (Le lavement des pieds) - James Tissot.jpg"
+crop = [0.0221, 0.0434, 0.9557, 0.9262]
 title = "The Washing of the Feet"
 book = "John"
 chapter = 13
@@ -3056,6 +3300,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN278"
 file = "Brooklyn Museum - The Watch Over the Tomb (La garde du Tombeau) - James Tissot.jpg"
+crop = [0.0277, 0.0312, 0.9414, 0.9427]
 title = "The Watch Over the Tomb"
 book = "Matthew"
 chapter = 27
@@ -3078,6 +3323,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN280"
 file = "Brooklyn Museum - The Wise Virgins (Les vierges sages) - James Tissot.jpg"
+crop = [0.0117, 0.0238, 0.9779, 0.9359]
 title = "The Wise Virgins"
 book = "Matthew"
 chapter = 25
@@ -3089,6 +3335,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN281"
 file = "Brooklyn Museum - The Woman of Samaria at the Well (La Samaritaine à la fontaine) - James Tissot - overall.jpg"
+crop = [0.03, 0.03, 0.945, 0.935]
 title = "The Woman of Samaria at the Well"
 book = "John"
 chapter = 4
@@ -3111,6 +3358,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN283"
 file = "Brooklyn Museum - The Woman with an Issue of Blood (L'hémoroïsse) - James Tissot.jpg"
+crop = [0.0391, 0.0221, 0.9219, 0.9609]
 title = "The Woman with an Issue of Blood"
 book = "Mark"
 chapter = 5
@@ -3133,6 +3381,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN285"
 file = "Brooklyn Museum - They Dressed Him in His Own Garments (On remet à Jésus ses vêtements) - James Tissot.jpg"
+crop = [0.0387, 0.0339, 0.9209, 0.931]
 title = "They Dressed Him in His Own Garments"
 book = "Matthew"
 chapter = 27
@@ -3144,6 +3393,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN286"
 file = "Brooklyn Museum - Touch Me Not (Noli me tangere) - James Tissot.jpg"
+crop = [0.0409, 0.0273, 0.9145, 0.9544]
 title = "Touch Me Not"
 book = "John"
 chapter = 20
@@ -3155,7 +3405,8 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN287"
 file = "Brooklyn Museum - Two or Three Gathered in my Name (Deux ou trois personnes assemblées en mon nom) - James Tissot.jpg"
-title = "Two or Three Gathered in my Name"
+crop = [0.0429, 0.0833, 0.9127, 0.8594]
+title = "Two or Three Gathered in My Name"
 book = "Matthew"
 chapter = 18
 verse = 20
@@ -3177,6 +3428,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN289"
 file = "Brooklyn Museum - With Passover Approaching, Jesus Goes Up to Jerusalem - James Tissot - overall.jpg"
+crop = [0.0156, 0.0324, 0.9701, 0.9387]
 title = "With Passover Approaching, Jesus Goes Up to Jerusalem"
 book = "John"
 chapter = 11
@@ -3199,6 +3451,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN291"
 file = "Brooklyn Museum - Woman Behold Thy Son (Stabat Mater) - James Tissot.jpg"
+crop = [0.0424, 0.0247, 0.9177, 0.9414]
 title = "Woman Behold Thy Son"
 book = "John"
 chapter = 19
@@ -3210,6 +3463,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN292"
 file = "Brooklyn Museum - You Could Not Watch One Hour With Me (Vous n'avez pu veiller une heure avec moi) - James Tissot.jpg"
+crop = [0.0312, 0.037, 0.9414, 0.93]
 title = "You Could Not Watch One Hour With Me"
 book = "Matthew"
 chapter = 26
@@ -3221,6 +3475,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN293"
 file = "Brooklyn Museum - You Follow Me for the Miracles (Vous me suivez pour des miracles) - James Tissot.jpg"
+crop = [0, 0.0155, 1, 0.9707]
 title = "You Follow Me for the Miracles"
 book = "John"
 chapter = 6
@@ -3243,6 +3498,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN295"
 file = "Brooklyn Museum - Zacharias Killed Between the Temple and the Altar (Zacharie tué entre le temple et l'autel) - James Tissot - overall.jpg"
+crop = [0.0236, 0.0143, 0.9494, 0.9635]
 title = "Zacharias Killed Between the Temple and the Altar"
 book = "Matthew"
 chapter = 23
@@ -3254,6 +3510,7 @@ attribution = "James Tissot, The Life of Our Lord Jesus Christ (Brooklyn Museum)
 [[plate]]
 n = "TN296"
 file = "Tissot The Pharisee and the publican Brooklyn.jpg"
+crop = [0.0254, 0.0156, 0.9511, 0.9661]
 title = "The Pharisee and the Publican"
 book = "Luke"
 chapter = 18
@@ -3275,14 +3532,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO002"
-file = "Tissot Solomon Dedicates the Temple at Jerusalem.jpg"
+file = "La dédicace par Salomon du temple (1 Kings 10 2) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Solomon Dedicates the Temple at Jerusalem"
 book = "1 Kings"
 chapter = 8
 verse = 22
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO003"
@@ -3297,14 +3554,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO004"
-file = "Saul meets Samuel.jpg"
-title = "Saul meets Samuel"
+file = "Saül rencontre Samuel (1 Samuel 9 18) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Saul Meets Samuel"
 book = "1 Samuel"
 chapter = 9
 verse = 18
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO005"
@@ -3320,7 +3577,7 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO006"
 file = "David returns to Achish.jpg"
-title = "David returns to Achish"
+title = "David Returns to Achish"
 book = "1 Samuel"
 chapter = 29
 verse = 2
@@ -3330,7 +3587,7 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO007"
-file = "Tissot The Chaldees Destroy the Brazen Sea.jpg"
+file = "Tissot, James — The Chaldees Destroy the Brazen Sea — c. 1896-1902 — Jewish Museum, New York (official online image) uploaded by Mattes.jpg"
 title = "The Chaldees Destroy the Brazen Sea"
 book = "2 Kings"
 chapter = 25
@@ -3352,14 +3609,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO009"
-file = "Tissot Nathan Rebukes David.jpg"
+file = "Nathan fait des reproches à David (2 Samuel 11 9) • invenit James Tissot • pinxit Louis de Parys • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Nathan Rebukes David"
 book = "2 Samuel"
 chapter = 12
 verse = 7
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Louis de Parys · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO010"
@@ -3395,17 +3652,6 @@ license = "PD"
 attribution = "James Tissot, The Old Testament"
 
 [[plate]]
-n = "TO013"
-file = "Tissot Amos.jpg"
-title = "Amos"
-book = "Amos"
-chapter = 1
-verse = 1
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
 n = "TO014"
 file = "Tissot Daniel in the Lion's Den.jpg"
 title = "Daniel in the Lion's Den"
@@ -3418,14 +3664,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO015"
-file = "Tissot Pharaoh Notes the Importance of the Jewish People.jpg"
+file = "Pharaon médite sur l'importance des Établissements Juifs (Exodus 1 10) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Pharaoh Notes the Importance of the Jewish People"
 book = "Exodus"
 chapter = 1
 verse = 9
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO016"
@@ -3506,36 +3752,36 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO023"
-file = "Tissot Passover.jpg"
+file = "La pâque des Juifs (Exodus 12 11) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Passover"
 book = "Exodus"
 chapter = 12
 verse = 11
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO024"
-file = "Tissot The Exodus.jpg"
+file = "L'Exode (Exodus 13 22) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "The Exodus"
 book = "Exodus"
 chapter = 12
 verse = 37
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO025"
-file = "Tissot Pharaoh Pursues the Israelites.jpg"
+file = "Pharaon poursuit les Israélites (Exodus 14 7) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Pharaoh Pursues the Israelites"
 book = "Exodus"
 chapter = 14
 verse = 9
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO026"
@@ -3550,14 +3796,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO027"
-file = "Tissot The Egyptians Are Destroyed.jpg"
+file = "L'armée égyptienne engloutie (Exodus 14 28) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "The Egyptians Are Destroyed"
 book = "Exodus"
 chapter = 14
 verse = 28
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO028"
@@ -3572,7 +3818,7 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO029"
-file = "Tissot The Gathering of the Manna.jpg"
+file = "Tissot The Gathering of the Manna (color).jpg"
 title = "The Gathering of the Manna"
 book = "Exodus"
 chapter = 16
@@ -3583,14 +3829,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO030"
-file = "Tissot Moses Strikes the Rock.jpg"
+file = "L'eau sortant du rocher (Exodus 17 6) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Moses Strikes the Rock"
 book = "Exodus"
 chapter = 17
 verse = 6
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO031"
@@ -3605,14 +3851,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO032"
-file = "Tissot Moses and the Ten Commandments.jpg"
+file = "Moïse et les tables de la loi (Exodus 34 30) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Moses and the Ten Commandments"
 book = "Exodus"
 chapter = 31
 verse = 18
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO033"
@@ -3638,14 +3884,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO035"
-file = "Tissot Ezekiel.jpg"
+file = "Ézéchiel (Ezekiel 1 3) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Ezekiel"
 book = "Ezekiel"
 chapter = 1
 verse = 1
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO036"
@@ -3661,7 +3907,7 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO037"
 file = "Adam et Éve dans le Paradis terrestre (Genesis 2 25) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Adam et Éve dans le Paradis terrestre"
+title = "Adam and Eve in the Garden"
 book = "Genesis"
 chapter = 2
 verse = 25
@@ -3672,7 +3918,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO038"
 file = "Tentation d'Éve par le serpent (Genesis 3 1) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Tentation d'Éve par le serpent"
+title = "The Serpent Tempts Eve"
 book = "Genesis"
 chapter = 3
 verse = 1
@@ -3694,7 +3940,7 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO040"
 file = "Adam et Éve s'aperçoivent qu'ils sont nus (Genesis 3 7) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Adam et Éve s'aperçoivent qu'ils sont nus"
+title = "Adam and Eve Know That They Are Naked"
 book = "Genesis"
 chapter = 3
 verse = 7
@@ -3703,30 +3949,19 @@ license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
-n = "TO041"
-file = "Tissot God's Curse.jpg"
+n = "TO042"
+file = "Remontrances de Dieu (Genesis 3 16) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
 title = "God's Curse"
 book = "Genesis"
 chapter = 3
 verse = 14
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO042"
-file = "Remontrances de Dieu (Genesis 3 16) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Remontrances de Dieu"
-book = "Genesis"
-chapter = 3
-verse = 16
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO043"
-file = "Tissot Adam and Eve Driven from Paradise.jpg"
+file = "James Jacques Joseph Tissot - Adam and Eve Driven From Paradise - Google Art Project.jpg"
 title = "Adam and Eve Driven from Paradise"
 book = "Genesis"
 chapter = 3
@@ -3738,7 +3973,7 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO044"
 file = "Cain leadeth abel to death tissot.jpg"
-title = "Cain leadeth abel to death"
+title = "Cain Leads Abel to Death"
 book = "Genesis"
 chapter = 4
 verse = 8
@@ -3749,7 +3984,7 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO045"
 file = "Châtiment de Caïn (Genesis 4 13) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Châtiment de Caïn"
+title = "The Punishment of Cain"
 book = "Genesis"
 chapter = 4
 verse = 13
@@ -3760,7 +3995,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO046"
 file = "Tubalcaïn (Genesis 4 22) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Tubalcaïn"
+title = "Tubal-cain"
 book = "Genesis"
 chapter = 4
 verse = 22
@@ -3771,29 +4006,18 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO047"
 file = "Naissance de Noé (Genesis 5 20) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Naissance de Noé"
+title = "The Birth of Noah"
 book = "Genesis"
 chapter = 5
-verse = 20
+verse = 29
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
-n = "TO048"
-file = "Birth of Noah.jpg"
-title = "Birth of Noah"
-book = "Genesis"
-chapter = 5
-verse = 29
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
 n = "TO049"
 file = "Noé (Genesis 6 9) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Noé"
+title = "Noah"
 book = "Genesis"
 chapter = 6
 verse = 9
@@ -3803,14 +4027,14 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO050"
-file = "Tissot God Appears to Noah.jpg"
+file = "Apparition de Dieu à Noé (Genesis 6 14) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
 title = "God Appears to Noah"
 book = "Genesis"
 chapter = 6
 verse = 13
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO051"
@@ -3835,37 +4059,15 @@ license = "PD"
 attribution = "James Tissot, The Old Testament"
 
 [[plate]]
-n = "TO053"
-file = "Les animaux entrant dans l'Arche (Genesis 7 14-15) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Les animaux entrant dans l'Arche"
-book = "Genesis"
-chapter = 7
-verse = 14
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
-
-[[plate]]
 n = "TO054"
 file = "Tissot The Deluge.jpg"
 title = "The Deluge"
 book = "Genesis"
 chapter = 7
-verse = 17
+verse = 23
 testament = "OT"
 license = "PD"
 attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO055"
-file = "Le Déluge (Genesis 7 23) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Le Déluge"
-book = "Genesis"
-chapter = 7
-verse = 23
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO056"
@@ -3880,22 +4082,11 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO057"
-file = "Tissot Noah's Sacrifice.jpg"
+file = "Le sacrifice de l'arc-en-ciel (Genesis 8 20) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
 title = "Noah's Sacrifice"
 book = "Genesis"
 chapter = 8
 verse = 20
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO058"
-file = "Sem, Cham et Japhet (Genesis 9 18) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Sem, Cham et Japhet"
-book = "Genesis"
-chapter = 9
-verse = 18
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
@@ -3917,7 +4108,7 @@ file = "Shem, Ham and Japheth.jpg"
 title = "Shem, Ham and Japheth"
 book = "Genesis"
 chapter = 9
-verse = 23
+verse = 18
 testament = "OT"
 license = "PD"
 attribution = "James Tissot, The Old Testament"
@@ -3925,7 +4116,7 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO061"
 file = "Nemrod (Genesis 10 8) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Nemrod"
+title = "Nimrod"
 book = "Genesis"
 chapter = 10
 verse = 8
@@ -3956,26 +4147,15 @@ license = "PD"
 attribution = "James Tissot, The Old Testament"
 
 [[plate]]
-n = "TO064"
-file = "La caravane d'Abram (Genesis 12 6) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "La caravane d'Abram"
-book = "Genesis"
-chapter = 12
-verse = 6
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
-
-[[plate]]
 n = "TO065"
-file = "Tissot The Egyptians Admire Sarai's Beauty.jpg"
+file = "Les Égyptiens trouvent Saraï belle (Genesis 12 14) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
 title = "The Egyptians Admire Sarai's Beauty"
 book = "Genesis"
 chapter = 12
 verse = 14
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO066"
@@ -3996,10 +4176,10 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO068"
 file = "Les cinq rois de la Pentapole (Genesis 14 1) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Les cinq rois de la Pentapole"
+title = "The Five Kings of the Cities of the Plain"
 book = "Genesis"
 chapter = 14
-verse = 1
+verse = 2
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
@@ -4007,7 +4187,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO069"
 file = "L'offrande de Melchisédech (Genesis 14 18) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "L'offrande de Melchisédech"
+title = "The Offering of Melchizedek"
 book = "Genesis"
 chapter = 14
 verse = 18
@@ -4040,7 +4220,7 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO072"
 file = "Dispute de Saraï et d'Agar (Genesis 16 6) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Dispute de Saraï et d'Agar"
+title = "The Quarrel of Sarai and Hagar"
 book = "Genesis"
 chapter = 16
 verse = 6
@@ -4049,42 +4229,31 @@ license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
-n = "TO073"
-file = "Tissot God Renews His Promises to Abraham.jpg"
+n = "TO074"
+file = "Nouvelles promesses de Dieu à Abraham (Genesis 17 19) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
 title = "God Renews His Promises to Abraham"
 book = "Genesis"
 chapter = 17
 verse = 1
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO074"
-file = "Nouvelles promesses de Dieu à Abraham (Genesis 17 19) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Nouvelles promesses de Dieu à Abraham"
-book = "Genesis"
-chapter = 17
-verse = 19
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO075"
-file = "Tissot Abraham and the Three Angels.jpg"
+file = "Abraham et les trois Anges (Genesis 18 2) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
 title = "Abraham and the Three Angels"
 book = "Genesis"
 chapter = 18
 verse = 2
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO076"
 file = "Sara rit en écoutant (Genesis 18 10) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Sara rit en écoutant"
+title = "Sarah Laughs as She Listens"
 book = "Genesis"
 chapter = 18
 verse = 10
@@ -4095,7 +4264,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO077"
 file = "Les Sodomites (Genesis 19 5) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
-title = "Les Sodomites"
+title = "The Men of Sodom"
 book = "Genesis"
 chapter = 19
 verse = 5
@@ -4105,19 +4274,19 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO078"
-file = "Tissot Abraham Sees Sodom in Flames.jpg"
+file = "Abram voit Sodome en flammes (Genesis 19 28) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
 title = "Abraham Sees Sodom in Flames"
 book = "Genesis"
 chapter = 19
 verse = 28
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO079"
 file = "038.3 403 Les filles de Lot (Genesis 19 30) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Les filles de Lot"
+title = "The Daughters of Lot"
 book = "Genesis"
 chapter = 19
 verse = 30
@@ -4127,52 +4296,52 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO080"
-file = "Tissot Sarai Sends Hagar Away.jpg"
-title = "Sarai Sends Hagar Away"
+file = "040.3 402 Agar quitte Abraham (Genesis 21 14) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Hagar Leaves Abraham"
 book = "Genesis"
 chapter = 21
 verse = 14
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO081"
-file = "Tissot Hagar and the Angel in the Desert.jpg"
+file = "L'Ange et Agar dans le désert (Genesis 16 6) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst..jpg"
 title = "Hagar and the Angel in the Desert"
 book = "Genesis"
-chapter = 21
-verse = 17
+chapter = 16
+verse = 7
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO082"
-file = "Tissot Ishmael.jpg"
+file = "041.3 402 Ismaël tire de l'arc (Genesis 21 20) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Ishmael"
 book = "Genesis"
 chapter = 21
 verse = 20
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO083"
-file = "Tissot Isaac Bears the Wood for His Sacrifice.jpg"
+file = "042.3 402 Isaac porte le bois pour son sacrifice (Genesis 22 6) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Isaac Bears the Wood for His Sacrifice"
 book = "Genesis"
 chapter = 22
 verse = 6
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO084"
 file = "043.3 403 Le sacrifice d'Abraham (Genesis 22 12) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Le sacrifice d'Abraham"
+title = "The Sacrifice of Isaac"
 book = "Genesis"
 chapter = 22
 verse = 12
@@ -4182,25 +4351,25 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO085"
-file = "Tissot Abraham's Servant Meets Rebecca.jpg"
+file = "044.3 402 Le serviteur d'Abraham rencontre Rébecca (Genesis 24 17) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Abraham's Servant Meets Rebecca"
 book = "Genesis"
 chapter = 24
 verse = 17
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO086"
-file = "045.3 402 Rébecca rencontre sur le chemin Isaac (Genesis 24 65) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Rébecca rencontre sur le chemin Isaac"
+file = "James Jacques Joseph Tissot - Rebecca Meets Isaac by the Way - Google Art Project.jpg"
+title = "Rebekah Meets Isaac by the Way"
 book = "Genesis"
 chapter = 24
 verse = 65
 testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+license = "PD"
+attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO087"
@@ -4216,10 +4385,10 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO088"
 file = "048.3 402 Recommandations d'Isaac à Esaü (Genesis 27 21) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Recommandations d'Isaac à Esaü"
+title = "Isaac Sends Esau to Hunt"
 book = "Genesis"
 chapter = 27
-verse = 21
+verse = 3
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
@@ -4238,21 +4407,10 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO090"
 file = "050.3 402 Le songe de Jacob (Genesis 28 12) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Le songe de Jacob"
+title = "Jacob's Dream"
 book = "Genesis"
 chapter = 28
 verse = 12
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
-
-[[plate]]
-n = "TO091"
-file = "051.3 402 Jacob et Rachel à la fontaine (Genesis 29 9) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Jacob et Rachel à la fontaine"
-book = "Genesis"
-chapter = 29
-verse = 9
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
@@ -4270,19 +4428,19 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO093"
-file = "Tissot Rachel and Leah.jpg"
+file = "052.3 402 Rachel et Lia (Genesis 29 16) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Rachel and Leah"
 book = "Genesis"
 chapter = 29
 verse = 16
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO094"
 file = "053.3 402 La lutte de l'Ange avec Jacob (Genesis 32 24) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "La lutte de l'Ange avec Jacob"
+title = "Jacob Wrestles with the Angel"
 book = "Genesis"
 chapter = 32
 verse = 24
@@ -4324,34 +4482,12 @@ license = "PD"
 attribution = "James Tissot, The Old Testament"
 
 [[plate]]
-n = "TO098"
-file = "056.3 402 Enlèvement de Dinah, fille de Lia (Genesis 34 2) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Enlèvement de Dinah, fille de Lia"
-book = "Genesis"
-chapter = 34
-verse = 2
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
-
-[[plate]]
 n = "TO099"
 file = "057.3 402 Le massacre des Sichémites (Genesis 35 5) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Le massacre des Sichémites"
+title = "The Slaughter of the Shechemites"
 book = "Genesis"
-chapter = 35
-verse = 5
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
-
-[[plate]]
-n = "TO100"
-file = "058 403 Joseph raconte ses songes (Genesis 37 8) • invenit James Tissot • pinxit James Tissot et alia • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Joseph raconte ses songes"
-book = "Genesis"
-chapter = 37
-verse = 8
+chapter = 34
+verse = 25
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
@@ -4370,7 +4506,7 @@ attribution = "James Tissot, The Old Testament"
 [[plate]]
 n = "TO102"
 file = "059.3 402 Joseph cherche ses frères (Genesis 37 15) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Joseph cherche ses frères"
+title = "Joseph Seeks His Brothers"
 book = "Genesis"
 chapter = 37
 verse = 15
@@ -4381,7 +4517,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO103"
 file = "060.3 402 Joseph descendu dans la citerne (Genesis 37 24) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Joseph descendu dans la citerne"
+title = "Joseph Let Down into the Pit"
 book = "Genesis"
 chapter = 37
 verse = 24
@@ -4394,8 +4530,8 @@ n = "TO104"
 file = "Tissot Joseph Sold into Egypt.jpg"
 title = "Joseph Sold into Egypt"
 book = "Genesis"
-chapter = 37
-verse = 28
+chapter = 39
+verse = 1
 testament = "OT"
 license = "PD"
 attribution = "James Tissot, The Old Testament"
@@ -4412,34 +4548,12 @@ license = "PD"
 attribution = "James Tissot, The Old Testament"
 
 [[plate]]
-n = "TO106"
-file = "061.3 402 La douleur de Jacob (Genesis 37 35) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "La douleur de Jacob"
-book = "Genesis"
-chapter = 37
-verse = 35
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
-
-[[plate]]
 n = "TO107"
-file = "Judah and Tamar by J.Tissot.jpg"
+file = "062.3 402 Thamar et Juda se rencontrent (Genesis 38 18) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Judah and Tamar"
 book = "Genesis"
 chapter = 38
 verse = 18
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO108"
-file = "063.3 403 Joseph vendu en Egypt (Genesis 39 1) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Joseph vendu en Egypt"
-book = "Genesis"
-chapter = 39
-verse = 1
 testament = "OT"
 license = "CC-BY-SA-4.0"
 attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
@@ -4447,7 +4561,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO109"
 file = "064.3 402 Joseph jeune (Genesis 39 6) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Joseph jeune"
+title = "The Young Joseph"
 book = "Genesis"
 chapter = 39
 verse = 6
@@ -4458,7 +4572,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO110"
 file = "065.3 402 Joseph et la Femme de Putiphar (Genesis 39 7) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Joseph et la Femme de Putiphar"
+title = "Joseph and Potiphar's Wife"
 book = "Genesis"
 chapter = 39
 verse = 7
@@ -4469,7 +4583,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 [[plate]]
 n = "TO111"
 file = "066.3 402 Joseph distribue du pain dans le prison (Genesis 39 22) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Joseph distribue du pain dans le prison"
+title = "Joseph Gives Out Bread in the Prison"
 book = "Genesis"
 chapter = 39
 verse = 22
@@ -4500,28 +4614,6 @@ license = "PD"
 attribution = "James Tissot, The Old Testament"
 
 [[plate]]
-n = "TO114"
-file = "069.3 402 Le songe des vaches, le songe des épis (Genesis 41 2,5)• invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Le songe des vaches, le songe des épis"
-book = "Genesis"
-chapter = 41
-verse = 2
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
-
-[[plate]]
-n = "TO115"
-file = "068.3 402 Joseph explique les songes à Pharaon (Genesis 41 15) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Joseph explique les songes à Pharaon"
-book = "Genesis"
-chapter = 41
-verse = 15
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
-
-[[plate]]
 n = "TO116"
 file = "Tissot Joseph Interprets Pharaoh's Dream.jpg"
 title = "Joseph Interprets Pharaoh's Dream"
@@ -4542,17 +4634,6 @@ verse = 41
 testament = "OT"
 license = "PD"
 attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO118"
-file = "070.3 402 Gloire de Joseph (Genesis 41 46) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
-title = "Gloire de Joseph"
-book = "Genesis"
-chapter = 41
-verse = 46
-testament = "OT"
-license = "CC-BY-SA-4.0"
-attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO119"
@@ -4600,7 +4681,7 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO123"
-file = "Tissot Joseph Dwells in Egypt.jpg"
+file = "James Jacques Joseph Tissot - Joseph Dwelleth in Egypt - Google Art Project.jpg"
 title = "Joseph Dwells in Egypt"
 book = "Genesis"
 chapter = 47
@@ -4611,69 +4692,36 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO124"
-file = "Tissot Habakkuk.jpg"
+file = "Habacuc (Habakkuk 1 12) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Habakkuk"
 book = "Habakkuk"
 chapter = 1
 verse = 1
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO125"
-file = "Tissot Haggai.jpg"
-title = "Haggai"
-book = "Haggai"
-chapter = 1
-verse = 1
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO126"
-file = "Hosea by James Tissot.jpg"
-title = "Hosea"
-book = "Hosea"
-chapter = 1
-verse = 1
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO127"
-file = "Tissot Isaiah.jpg"
+file = "Isaïe (Isaiah 7 13) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Isaiah"
 book = "Isaiah"
 chapter = 1
 verse = 1
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO128"
-file = "Tissot Joel.jpg"
-title = "Joel"
-book = "Joel"
-chapter = 1
-verse = 1
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO129"
-file = "Tissot Jonah.jpg"
+file = "Jonas (Jonah 2 11) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Jonah"
 book = "Jonah"
 chapter = 1
 verse = 1
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO130"
@@ -4688,25 +4736,25 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO131"
-file = "Tissot The Seven Trumpets of Jericho.jpg"
+file = "Les trompettes de Jéricho (Joshua 6 13) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "The Seven Trumpets of Jericho"
 book = "Joshua"
 chapter = 6
 verse = 4
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO132"
-file = "Tissot The Taking of Jericho.jpg"
+file = "La prise de Jéricho (Joshua 6 20) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "The Taking of Jericho"
 book = "Joshua"
 chapter = 6
 verse = 20
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO133"
@@ -4721,29 +4769,30 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO134"
-file = "Tissot Deborah Beneath the Palm Tree.jpg"
+file = "Débora sous son palmier (Judges 4 4) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Deborah Beneath the Palm Tree"
 book = "Judges"
 chapter = 4
 verse = 5
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO135"
-file = "Tissot Jael Smote Sisera, and Slew Him.jpg"
+file = "Jahel tue Sisara (Judges 4 21) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Jael Smote Sisera, and Slew Him"
 book = "Judges"
 chapter = 4
 verse = 21
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO136"
 file = "Tissot Jael Shows to Barak, Sisera Lying Dead.jpg"
+crop = [0, 0, 1, 0.95]
 title = "Jael Shows to Barak, Sisera Lying Dead"
 book = "Judges"
 chapter = 4
@@ -4754,8 +4803,8 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO137"
-file = "Jephthah’s Daughter by James Tissot.jpg"
-title = "Jephthah’s Daughter"
+file = "Tissot Jephthah's Daughter.jpg"
+title = "Jephthah's Daughter"
 book = "Judges"
 chapter = 11
 verse = 34
@@ -4776,14 +4825,14 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO139"
-file = "The Levite Before The Corpse Of His Wife by James Tissot.jpg"
-title = "The Levite Before The Corpse Of His Wife"
+file = "Le Lévite devant le corps de sa femme (Judges 19 29) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Levite Before the Corpse of His Wife"
 book = "Judges"
 chapter = 19
 verse = 27
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO140"
@@ -4792,28 +4841,6 @@ title = "The Fire of Atonement"
 book = "Leviticus"
 chapter = 9
 verse = 24
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO141"
-file = "Tissot Malachi.jpg"
-title = "Malachi"
-book = "Malachi"
-chapter = 1
-verse = 1
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO142"
-file = "Micah by James Tissot.jpg"
-title = "Micah"
-book = "Micah"
-chapter = 1
-verse = 1
 testament = "OT"
 license = "PD"
 attribution = "James Tissot, The Old Testament"
@@ -4831,25 +4858,25 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO144"
-file = "Tissot Miriam Shut Out from the Camp.jpg"
+file = "La vieille femme au dehors du camp (Numbers 12 15) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Miriam Shut Out from the Camp"
 book = "Numbers"
 chapter = 12
 verse = 14
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO145"
-file = "Tissot The Grapes of Canaan.jpg"
+file = "Les raisins de Chanaan (Numbers 13 24) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "The Grapes of Canaan"
 book = "Numbers"
 chapter = 13
 verse = 23
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO146"
@@ -4864,25 +4891,25 @@ attribution = "James Tissot, The Old Testament"
 
 [[plate]]
 n = "TO147"
-file = "Tissot The Sabbath-Breaker Stoned.jpg"
+file = "Lapidation (Numbers 15 36) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "The Sabbath-Breaker Stoned"
 book = "Numbers"
 chapter = 15
 verse = 36
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO148"
-file = "Tissot Balaam and the Ass.jpg"
+file = "L'âne de Balaam (Numbers 22 30) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Balaam and the Ass"
 book = "Numbers"
 chapter = 22
 verse = 28
 testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO149"
@@ -4891,17 +4918,6 @@ title = "The Women of Midian Led Captive by the Hebrews"
 book = "Numbers"
 chapter = 31
 verse = 9
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"
-
-[[plate]]
-n = "TO150"
-file = "Obadiah by James Tissot.jpg"
-title = "Obadiah"
-book = "Obadiah"
-chapter = 1
-verse = 1
 testament = "OT"
 license = "PD"
 attribution = "James Tissot, The Old Testament"
@@ -4917,13 +4933,3 @@ testament = "OT"
 license = "PD"
 attribution = "James Tissot, The Old Testament"
 
-[[plate]]
-n = "TO152"
-file = "Tissot Zechariah.jpg"
-title = "Zechariah"
-book = "Zechariah"
-chapter = 1
-verse = 1
-testament = "OT"
-license = "PD"
-attribution = "James Tissot, The Old Testament"

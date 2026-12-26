@@ -13,6 +13,7 @@ rest of the OT scenes are mapped by hand (OT_MAP). Non-scene material
 architectural reconstructions, non-canonical relics) is dropped.
 
 Run:  python tools/gen_tissot.py   →  writes tools/tissot_plates.toml
+That list has been corrected by hand since; running this again would undo it.
 It prints any Brooklyn scene that is neither mapped nor dropped, so the map can
 be driven to full coverage.
 """

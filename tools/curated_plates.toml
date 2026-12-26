@@ -1479,6 +1479,7 @@ attribution = "Raphael, Ezekiel's Vision (c. 1518) — Palazzo Pitti, Florence"
 [[plate]]
 n = "GAP10"
 file = "The Vision of The Valley of The Dry Bones.jpg"
+crop = [0.026, 0.02, 0.948, 0.96]
 title = "The Vision of the Valley of Dry Bones"
 book = "Ezekiel"
 chapter = 37
@@ -1512,7 +1513,7 @@ attribution = "James Tissot, Hosea (c. 1888–1902) — The Jewish Museum, New Y
 
 [[plate]]
 n = "GAP12"
-file = "Tissot Joel.jpg"
+file = "Joël (Joel 1 1) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Joel"
 book = "Joel"
 chapter = 1
@@ -1524,8 +1525,8 @@ kind = "painting"
 tradition = "watercolor"
 artist = "James Tissot"
 year = 1896
-license = "PD"
-attribution = "James Tissot, Joel (c. 1888–1902) — The Jewish Museum, New York"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "GAP13"
@@ -1546,7 +1547,7 @@ attribution = "James Tissot, Amos (c. 1888–1902) — The Jewish Museum, New Yo
 
 [[plate]]
 n = "GAP14"
-file = "Tissot Obadiah.jpg"
+file = "Obadiah by James Tissot.jpg"
 title = "Obadiah"
 book = "Obadiah"
 chapter = 1
@@ -1563,7 +1564,7 @@ attribution = "James Tissot, Obadiah (c. 1888–1902) — The Jewish Museum, New
 
 [[plate]]
 n = "GAP15"
-file = "Tissot Micah.jpg"
+file = "Micah by James Tissot.jpg"
 title = "Micah"
 book = "Micah"
 chapter = 1
@@ -1648,7 +1649,7 @@ attribution = "James Tissot, Zechariah (c. 1888–1902) — The Jewish Museum, N
 
 [[plate]]
 n = "GAP20"
-file = "Tissot Malachi.jpg"
+file = "Malachie (Malachi 3 1) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Malachi"
 book = "Malachi"
 chapter = 1
@@ -1660,8 +1661,8 @@ kind = "painting"
 tradition = "watercolor"
 artist = "James Tissot"
 year = 1896
-license = "PD"
-attribution = "James Tissot, Malachi (c. 1888–1902) — The Jewish Museum, New York"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 # GAP21 replaces Tissot's TO067 (Genesis 13:16), whose Commons file went to a
 # permanent 404 in the 2026-08-01 rebuild — the only surviving scan of that
@@ -2029,7 +2030,7 @@ attribution = "Jean-Baptiste-Camille Corot, Hagar in the Wilderness (1835) — M
 [[plate]]
 n = "NC22"
 file = "Jean-Léon Gérôme Consummatum est.jpg"
-title = "Consummatum est"
+title = "Consummatum Est"
 book = "Luke"
 chapter = 23
 verse = 44
@@ -7260,7 +7261,7 @@ attribution = "William Brown, Plan of the Camp of Israel, The Tabernacle and Its
 n = "TAB019"
 url = "https://iiif.micr.io/ShYYM/pct:1.50,3.07,96.67,92.09/960,/0/default.jpg"
 source_url = "https://id.rijksmuseum.nl/200226093"
-title = "The Tribes Camped around the Tabernacle"
+title = "The Tribes Camped Around the Tabernacle"
 book = "Numbers"
 chapter = 3
 verse = 21
@@ -7270,7 +7271,7 @@ tradition = "engraving"
 artist = "Jan Luyken"
 year = 1705
 license = "PD"
-attribution = "Jan Luyken, The Tribes Camped around the Tabernacle (1705) — Rijksmuseum, Amsterdam"
+attribution = "Jan Luyken, The Tribes Camped Around the Tabernacle (1705) — Rijksmuseum, Amsterdam"
 
 [[plate]]
 n = "TAB020"
@@ -7434,6 +7435,7 @@ attribution = "Johann Bernhard Fischer von Erlach, Solomon's Temple on Mount Mor
 [[plate]]
 n = "TAB030"
 file = "Holman Molten Sea.jpg"
+crop = [0, 0, 1, 0.905]
 title = "The Molten Sea"
 book = "2 Chronicles"
 chapter = 4

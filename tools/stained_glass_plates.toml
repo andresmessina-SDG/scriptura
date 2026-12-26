@@ -27,6 +27,7 @@ attribution = "Chartres Cathedral, c. 1145"
 [[glass]]
 n = "GL02"
 file = "Sainte-Chapelle - God creates plants and trees.jpg"
+crop = [0, 0, 1, 0.88]
 title = "The Creation"
 book = "Genesis"
 chapter = 1

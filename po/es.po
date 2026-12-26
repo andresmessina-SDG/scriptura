@@ -8770,6 +8770,68 @@ msgid_plural "{n} pictures"
 msgstr[0] "{n} imagen"
 msgstr[1] "{n} imágenes"
 
+#: imagery_browse.py
+msgid "Photographs"
+msgstr "Fotografías"
+
+#: imagery_reader.py
+msgid "Older photographs"
+msgstr "Fotografías antiguas"
+
+#: imagery_bridge.py
+msgid "Traditional site"
+msgstr "Lugar según la tradición"
+
+#: imagery_bridge.py
+msgid "One suggested site"
+msgstr "Uno de los lugares propuestos"
+
+#: imagery_bridge.py
+msgid "Walls uncovered by excavation. Scholars differ on their date"
+msgstr ""
+"Muros descubiertos en excavaciones. Los estudiosos discrepan sobre su fecha"
+
+#: imagery_bridge.py
+msgid "The Nabataeans cut this front long after the time of the prophets"
+msgstr ""
+"Los nabateos tallaron esta fachada mucho después del tiempo de los profetas"
+
+#: imagery_bridge.py
+msgid "Ancient Shechem lay at Tell Balata, just east of the town"
+msgstr "La antigua Siquem estaba en Tell Balata, justo al este de la ciudad"
+
+#: imagery_bridge.py
+msgid "Lake Huleh, once taken for the waters of Merom"
+msgstr "El lago Hula, que antes se tomaba por las aguas de Merom"
+
+#: imagery_bridge.py
+msgid "Abu Ghosh, the village below the ancient site"
+msgstr "Abu Gosh, la aldea al pie del lugar antiguo"
+
+#: imagery_bridge.py
+msgid "The ruins are of a synagogue built after the time of Jesus"
+msgstr "Las ruinas son de una sinagoga construida después del tiempo de Jesús"
+
+#: imagery_bridge.py
+msgid "Josephus names this as the place where John was put to death"
+msgstr "Josefo señala este lugar como el de la muerte de Juan"
+
+#: imagery_bridge.py
+msgid "A Jerusalem tomb of the first century, closed by a rolling stone"
+msgstr ""
+"Una tumba de Jerusalén del siglo I, que se cerraba con una piedra rodante"
+
+#: imagery_bridge.py
+msgid ""
+"The pool known in 1900. The pool of the time of Jesus was found nearby in "
+"2004"
+msgstr ""
+"El estanque conocido en 1900. El del tiempo de Jesús se halló cerca en 2004"
+
+#: imagery_bridge.py
+msgid "The fort is Ottoman, of the sixteenth century"
+msgstr "La fortaleza es otomana, del siglo XVI"
+
 #: imagery_reader.py
 #, python-brace-format
 msgid "Today {place}"
