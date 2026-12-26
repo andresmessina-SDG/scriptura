@@ -150,12 +150,13 @@ def test_typing_coalesces_into_one_write():
     """The point of the debounce: a store write is a whole-file fsync, and
     a sentence must not pay for it once per letter."""
     writes = []
-    auto = Autosave(lambda: writes.append(1), delay_ms=40)
+    # Long enough that a busy machine's pause is not taken for the reader's.
+    auto = Autosave(lambda: writes.append(1), delay_ms=400)
     for _ in range(5):
         auto.schedule()
         _pump(10)                # keystrokes closer together than the delay
     assert writes == []
-    _pump(80)
+    _pump(500)
     assert writes == [1]
 
 
