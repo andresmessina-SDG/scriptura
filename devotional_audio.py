@@ -275,7 +275,12 @@ def _load_index(feed: str = FEED_URL):
         return hit[1]
     try:
         with open(path, encoding='utf-8') as fh:
-            episodes = json.load(fh).get('episodes', {})
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            return {}
+        episodes = data.get('episodes', {})
+        if not isinstance(episodes, dict):
+            return {}
     except (OSError, ValueError):
         return {}
     with _index_cache_lock:
@@ -614,6 +619,9 @@ class Player:
                 msg = bus.pop()
                 if msg is None:
                     break
+                if msg.type & Gst.MessageType.ERROR:
+                    err, debug = msg.parse_error()
+                    _log.warning('audio playback error: %s (%s)', err, debug)
                 if msg.type & stop_types:
                     reached = True
             if reached:

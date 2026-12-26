@@ -230,7 +230,11 @@ def _walk(name):
     with sword_bridge._lock:
         # A manager of its own: a walk run to the end leaves the module's
         # key in an error state that the next lookup would inherit.
-        manager = Sword.SWMgr()   # held: the module dies with it
+        try:
+            manager = Sword.SWMgr()   # held: the module dies with it
+        except Exception:
+            _log.exception('SWMgr init failed in _walk for %s', name)
+            return entries, 0
         mod = manager.getModule(name)
         if mod is None:
             return entries, 0
@@ -442,7 +446,11 @@ def article_text(name, key, nth=0):
     with sword_bridge._lock:
         # Fresh, as lookup_dict_entry does: a failed set spoils the
         # shared module's key for every later lookup.
-        manager = Sword.SWMgr()   # held: the module dies with it
+        try:
+            manager = Sword.SWMgr()   # held: the module dies with it
+        except Exception:
+            _log.exception('SWMgr init failed in article_text for %s', name)
+            return ''
         mod = manager.getModule(name)
         if mod is None:
             return ''

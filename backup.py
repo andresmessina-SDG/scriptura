@@ -81,12 +81,27 @@ def validate(payload: Any) -> dict[str, Any]:
     # (get_active does start_dates.get(...)), so a damaged section must be
     # rejected here rather than crash the plan UI after a restore.
     plans = payload.get('reading_plans', {})
-    if (not isinstance(plans.get('start_dates', {}), dict)
-            or not isinstance(plans.get('completed', {}), dict)
+    plan_id = plans.get('plan_id')
+    starts = plans.get('start_dates', {})
+    completed = plans.get('completed', {})
+    if ((plan_id is not None and not isinstance(plan_id, str))
+            or not isinstance(starts, dict)
+            or not all(isinstance(k, str)
+                       and (v is None or isinstance(v, str))
+                       for k, v in starts.items())
+            or not isinstance(completed, dict)
             or not all(isinstance(days, list)
                        and all(type(day) is int and day >= 0 for day in days)
-                       for days in plans.get('completed', {}).values())):
+                       for days in completed.values())):
         raise ValueError('file is damaged')
+    for bm in payload.get('bookmarks', []):
+        if (not isinstance(bm, dict)
+                or not isinstance(bm.get('book'), str)
+                or type(bm.get('chapter')) is not int or bm['chapter'] < 1
+                or (bm.get('verse') is not None
+                    and (type(bm.get('verse')) is not int
+                         or bm['verse'] < 0))):
+            raise ValueError('file is damaged')
     return payload
 
 

@@ -492,9 +492,11 @@ def _on_session_end(app):
 
     Close the windows first, because close-request is where the editors
     write what they still hold and the main window records its session; a
-    bare exit would lose up to the autosave delay of typing. Then quit.
+    bare exit would lose up to the autosave delay of typing. Bypass any
+    mid-download prompt so close-request always reaches its flushes. Then quit.
     """
     for win in app.get_windows():
+        win._quit_anyway = True
         win.close()
     app.quit()
     return GLib.SOURCE_REMOVE

@@ -569,11 +569,16 @@ def _open_ro(name: str, *, migrate: bool = True) -> Optional[sqlite3.Connection]
         _close_thread_conn(name)
         return None
     if migrate and name not in _migrated:
-        wconn = sqlite3.connect(db_file)
         try:
-            _migrate(wconn, name)
-        finally:
-            wconn.close()
+            wconn = sqlite3.connect(db_file)
+            try:
+                _migrate(wconn, name)
+            finally:
+                wconn.close()
+        except sqlite3.Error as exc:
+            _log.warning('interlinear %s migration failed: %s', name, exc)
+            _close_thread_conn(name)
+            return None
         try:
             st = os.stat(db_file)
         except OSError:
@@ -590,7 +595,11 @@ def _open_ro(name: str, *, migrate: bool = True) -> Optional[sqlite3.Connection]
         return hit[1]
     _close_thread_conn(name)
     uri_path = db_file.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
-    conn = sqlite3.connect(f'file:{uri_path}?mode=ro', uri=True)
+    try:
+        conn = sqlite3.connect(f'file:{uri_path}?mode=ro', uri=True)
+    except sqlite3.Error as exc:
+        _log.warning('could not open interlinear %s: %s', name, exc)
+        return None
     conns[name] = (sig, conn)
     return conn
 
@@ -636,12 +645,18 @@ def load_chapter(name: str, book: str, chapter: int) -> list[Word]:
     conn = _open_ro(name)
     if conn is None:
         return []
-    rows = conn.execute(
-        'SELECT verse, pos, surface, translit, gloss, strongs, '
-        'strongs_all, morph, lemma, lemma_gloss FROM words '
-        'WHERE book=? AND chapter=? AND in_stream=1 '
-        'ORDER BY verse, pos',
-        (book, chapter)).fetchall()
+    try:
+        rows = conn.execute(
+            'SELECT verse, pos, surface, translit, gloss, strongs, '
+            'strongs_all, morph, lemma, lemma_gloss FROM words '
+            'WHERE book=? AND chapter=? AND in_stream=1 '
+            'ORDER BY verse, pos',
+            (book, chapter)).fetchall()
+    except sqlite3.Error as exc:
+        _log.warning('interlinear %s read failed for %s %s: %s',
+                     name, book, chapter, exc)
+        _close_thread_conn(name)
+        return []
     return [Word(*r) for r in rows]
 
 
@@ -652,12 +667,18 @@ def load_chapter_full(name: str, book: str, chapter: int) -> list[Word]:
     conn = _open_ro(name)
     if conn is None:
         return []
-    rows = conn.execute(
-        'SELECT verse, pos, surface, translit, gloss, strongs, '
-        'strongs_all, morph, lemma, lemma_gloss, in_stream, wtype, '
-        'editions, variant, note FROM words '
-        'WHERE book=? AND chapter=? ORDER BY verse, pos',
-        (book, chapter)).fetchall()
+    try:
+        rows = conn.execute(
+            'SELECT verse, pos, surface, translit, gloss, strongs, '
+            'strongs_all, morph, lemma, lemma_gloss, in_stream, wtype, '
+            'editions, variant, note FROM words '
+            'WHERE book=? AND chapter=? ORDER BY verse, pos',
+            (book, chapter)).fetchall()
+    except sqlite3.Error as exc:
+        _log.warning('interlinear %s full read failed for %s %s: %s',
+                     name, book, chapter, exc)
+        _close_thread_conn(name)
+        return []
     return [Word(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9],
                  bool(r[10]), r[11], r[12], r[13], r[14]) for r in rows]
 
@@ -680,7 +701,12 @@ def needs_rebuild(name: str) -> bool:
     conn = _open_ro(name, migrate=False)
     if conn is None:
         return False
-    res = int(conn.execute('PRAGMA user_version').fetchone()[0]) < SCHEMA_VERSION
+    try:
+        res = int(conn.execute('PRAGMA user_version').fetchone()[0]) < SCHEMA_VERSION
+    except sqlite3.Error as exc:
+        _log.warning('interlinear %s version check failed: %s', name, exc)
+        _close_thread_conn(name)
+        return False
     _needs_rebuild_cache[name] = (sig, res)
     return res
 
@@ -698,11 +724,17 @@ def chapter_variants(name: str, book: str, chapter: int) -> list[VariantWord]:
     conn = _open_ro(name)
     if conn is None:
         return []
-    rows = conn.execute(
-        'SELECT verse, pos, surface, gloss, editions, in_stream, wtype, '
-        'variant, note FROM words WHERE book=? AND chapter=? '
-        'ORDER BY verse, pos',
-        (book, chapter)).fetchall()
+    try:
+        rows = conn.execute(
+            'SELECT verse, pos, surface, gloss, editions, in_stream, wtype, '
+            'variant, note FROM words WHERE book=? AND chapter=? '
+            'ORDER BY verse, pos',
+            (book, chapter)).fetchall()
+    except sqlite3.Error as exc:
+        _log.warning('interlinear %s variants failed for %s %s: %s',
+                     name, book, chapter, exc)
+        _close_thread_conn(name)
+        return []
     return [VariantWord(v, p, s, g, e, bool(i), t, va, n)
             for v, p, s, g, e, i, t, va, n in rows]
 
@@ -877,10 +909,15 @@ def chapter_count(name: str, book: str) -> int:
     conn = _open_ro(name, migrate=False)
     if conn is None:
         return 0
-    counts = {
-        str(b): int(c or 0)
-        for b, c in conn.execute(
-            'SELECT book, MAX(chapter) FROM words GROUP BY book')
-    }
+    try:
+        counts = {
+            str(b): int(c or 0)
+            for b, c in conn.execute(
+                'SELECT book, MAX(chapter) FROM words GROUP BY book')
+        }
+    except sqlite3.Error as exc:
+        _log.warning('interlinear %s chapter counts failed: %s', name, exc)
+        _close_thread_conn(name)
+        return 0
     _chapter_count_cache[name] = (sig, counts)
     return counts.get(book, 0)

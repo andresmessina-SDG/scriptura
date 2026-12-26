@@ -1047,11 +1047,17 @@ def _show_note_window(pane, verse, current_note, current_tags):
 
     box.append(build_suggested_tags(tags_entry))
 
+    # Capture the chapter when the dialog opens: a navigation arriving while
+    # the sheet is open (e.g. a bible: link) must not redirect its autosave
+    # onto a different passage.
+    module, book, chapter = pane.module, pane.book, pane.chapter
+
     # Connected after the fields are filled above: set_text() emits
     # `changed`, and connecting first would queue a write for every editor
     # merely opened.
     auto = Autosave(
-        lambda: _save_note_window(pane, verse, note_buf, tags_entry))
+        lambda: _save_note_window(pane, module, book, chapter, verse,
+                                  note_buf, tags_entry))
     note_buf.connect('changed', lambda _b: auto.schedule())
     tags_entry.connect('changed', lambda _e: auto.schedule())
     dialog.connect('closed', lambda _d: auto.flush())
@@ -1061,14 +1067,15 @@ def _show_note_window(pane, verse, current_note, current_tags):
     return GLib.SOURCE_REMOVE
 
 
-def _save_note_window(pane, verse, note_buf, tags_entry):
+def _save_note_window(pane, module, book, chapter, verse, note_buf, tags_entry):
     start, end = note_buf.get_bounds()
     raw = tags_entry.get_text().strip()
     tags = [t.strip() for t in raw.split(',') if t.strip()] if raw else []
     annotations.save_note_and_tags(
-        pane.module, pane.book, pane.chapter, verse,
+        module, book, chapter, verse,
         note_buf.get_text(start, end, True), tags)
-    pane._refresh_verse_annotation(verse)
+    if (pane.module, pane.book, pane.chapter) == (module, book, chapter):
+        pane._refresh_verse_annotation(verse)
 
 
 # ── Suggested tags chip row ─────────────────────────────────────────────────
@@ -1209,7 +1216,9 @@ def show_chapter_note(pane):
     tags_entry.set_placeholder_text(_('e.g. prayer, faith, covenant'))
     box.append(tags_entry)
 
-    auto = Autosave(lambda: _save_chapter_note(pane, buf, tags_entry))
+    module, book, chapter = pane.module, pane.book, pane.chapter
+    auto = Autosave(
+        lambda: _save_chapter_note(pane, module, book, chapter, buf, tags_entry))
     buf.connect('changed', lambda _b: auto.schedule())
     tags_entry.connect('changed', lambda _e: auto.schedule())
     dialog.connect('closed', lambda _d: auto.flush())
@@ -1218,11 +1227,12 @@ def show_chapter_note(pane):
     GLib.idle_add(_grab_focus_once, tv)
 
 
-def _save_chapter_note(pane, buf, tags_entry):
+def _save_chapter_note(pane, module, book, chapter, buf, tags_entry):
     start, end = buf.get_bounds()
     raw = tags_entry.get_text().strip()
     tags = [t.strip() for t in raw.split(',') if t.strip()] if raw else []
     annotations.save_chapter_note_and_tags(
-        pane.module, pane.book, pane.chapter,
+        module, book, chapter,
         buf.get_text(start, end, True), tags)
-    pane._update_chapter_note_indicator()
+    if (pane.module, pane.book, pane.chapter) == (module, book, chapter):
+        pane._update_chapter_note_indicator()

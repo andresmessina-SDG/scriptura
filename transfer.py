@@ -174,7 +174,13 @@ def partial(part: str) -> tuple[int, int] | None:
         have = os.path.getsize(part)
     except (OSError, ValueError):
         return None
-    total = sum(meta.get('sizes', []))
+    if not isinstance(meta, dict):
+        return None
+    sizes = meta.get('sizes', [])
+    if not isinstance(sizes, list) or not all(
+            type(s) is int and s >= 0 for s in sizes):
+        return None
+    total = sum(sizes)
     if not have or not total or have >= total:
         return None
     return have, total

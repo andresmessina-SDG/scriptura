@@ -154,9 +154,9 @@ DROPCAP_GOLD_DARK = '#d0ac5c'
 
 def dropcap_color_hex(dark):
     """Effective drop-cap colour (shared with the Appearance swatch)."""
-    custom = settings.get('dropcap_color')
+    custom = valid_paper(settings.get('dropcap_color'))
     if custom:
-        return str(custom)
+        return custom
     return DROPCAP_GOLD_DARK if dark else DROPCAP_GOLD_LIGHT
 
 

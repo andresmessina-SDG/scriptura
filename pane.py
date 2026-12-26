@@ -2116,7 +2116,20 @@ class BiblePane(Gtk.Box):
             lambda res: self._display(res[0], book, chapter, module,
                                       res[1], task, headings=res[2],
                                       titles=res[3]),
-            on_error=lambda _exc: setattr(self, '_render_pending', False))
+            on_error=lambda exc: self._on_chapter_fetch_error(
+                module, book, chapter, exc))
+
+    def _on_chapter_fetch_error(self, module, book, chapter, exc):
+        self._render_pending = False
+        self._scroll.unveil()
+        self._reading_scroll.release_scroll_hold()
+        if module != self._module:
+            return
+        if self._buffer.get_char_count() == 0:
+            self._show_status_page(
+                'scriptura-help-about-symbolic',
+                f'{book_label(book)} {chapter}',
+                _("Couldn't load chapter — {error}").format(error=exc))
 
     def _show_status_page(self, icon, title, description, action=None):
         self._cancel_all_flashes()

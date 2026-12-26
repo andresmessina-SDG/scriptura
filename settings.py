@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import os
 import threading
 from typing import Any
@@ -230,14 +231,18 @@ def _save_now() -> None:
     with _write_lock:
         with _save_lock:
             snapshot = dict(_cache) if _cache is not None else {}
+        tmp = _FILE + '.tmp'
         try:
-            tmp = _FILE + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
                 json.dump(snapshot, f, indent=2, ensure_ascii=False)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp, _FILE)
         except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
             _log.exception('save failed')
 
 
@@ -284,7 +289,9 @@ def _fits(value: Any, default: Any) -> bool:
     if isinstance(default, bool):
         return isinstance(value, bool)
     if isinstance(default, float):
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
+        return (isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and math.isfinite(value))
     return type(value) is type(default)
 
 

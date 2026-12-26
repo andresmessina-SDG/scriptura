@@ -322,9 +322,14 @@ def _lookup(table: str, strongs: str) -> Optional[str]:
     conn = _db()
     if conn is None:
         return None
-    row = conn.execute(
-        f'SELECT entry FROM {table} WHERE strongs = ?',
-        (_norm_key(strongs),)).fetchone()
+    try:
+        row = conn.execute(
+            f'SELECT entry FROM {table} WHERE strongs = ?',
+            (_norm_key(strongs),)).fetchone()
+    except sqlite3.Error as exc:
+        _log.warning('lexicon %s lookup failed: %s', table, exc)
+        _close_thread_conn()
+        return None
     return to_panel_html(row[0]) if row else None
 
 
@@ -342,9 +347,14 @@ def _has(table: str, strongs: str) -> bool:
     conn = _db()
     if conn is None:
         return False
-    row = conn.execute(
-        f'SELECT 1 FROM {table} WHERE strongs = ?',
-        (_norm_key(strongs),)).fetchone()
+    try:
+        row = conn.execute(
+            f'SELECT 1 FROM {table} WHERE strongs = ?',
+            (_norm_key(strongs),)).fetchone()
+    except sqlite3.Error as exc:
+        _log.warning('lexicon %s probe failed: %s', table, exc)
+        _close_thread_conn()
+        return False
     return row is not None
 
 

@@ -125,7 +125,10 @@ def read(text: str, name: str, modified: float | None = None
         if named:
             when = _as_date('-'.join(named.groups()))
     if not when and modified is not None:
-        when = datetime.fromtimestamp(modified).date().isoformat()
+        try:
+            when = datetime.fromtimestamp(modified).date().isoformat()
+        except (OverflowError, OSError, ValueError):
+            when = ''
     if not when:
         when = date.today().isoformat()
 
