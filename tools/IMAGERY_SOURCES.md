@@ -21,6 +21,7 @@ three pending sources with `--source oils --source glass --source manuscripts`.
 | Illuminated manuscripts | Art (illumination) | ✅ built — host pending | 27 |
 | Great paintings (`PNT` plates) | Art (painting) | ✅ built 2026-12-25 — host pending | 171 |
 | Old prints: Holbein, Luyken, Hoet, Dalziel and others (`PRT` plates) | Art (engraving) | ✅ built 2026-12-25 — host pending | 149 |
+| Tabernacle and temple prints and plans (`TAB` plates) | Art (engraving) | ✅ built 2026-12-25 — host pending | 37 |
 | Doré and Schnorr plates the Commons category lacks | Art (engraving) | ✅ built 2026-12-25 — host pending | 47 |
 | Maps — Hurlbut antique | Where (maps) | ✅ shipped | 30 |
 | Maps — modern SVG | Where (maps) | ✅ shipped | 11 |

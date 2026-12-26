@@ -477,7 +477,8 @@ def _ingest_plate_file(conn, images_dir, limit, fetch_images,
     carries its own kind/tradition/artist/license metadata). A plate is
     fetched from Commons via `file`, or from any direct `url` (e.g. the
     Utrecht IIIF server) — `url` plates must also carry `source_url`. A
-    `crop` trims a picture that comes with a margin."""
+    `crop` trims a picture that comes with a margin, after a `rotate` where
+    the page lies on its side."""
     with open(os.path.join(_HERE, toml_name), 'rb') as f:
         plates = tomllib.load(f)['plate']
     if limit:
@@ -494,8 +495,8 @@ def _ingest_plate_file(conn, images_dir, limit, fetch_images,
                 p['file'], _PAGE_WIDTH if 'crop' in p else _CURATED_WIDTH)
             try:
                 if 'crop' in p:
-                    size = fetch_cropped(url, dest, p['crop'], 0,
-                                         _CURATED_WIDTH)
+                    size = fetch_cropped(url, dest, p['crop'],
+                                         p.get('rotate', 0), _CURATED_WIDTH)
                 else:
                     size = fetch(url, dest)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
