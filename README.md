@@ -54,11 +54,8 @@ Preferences. Your study is your own.
 | _The Bible Family Tree_ | _Today_ |
 | ![A sermon manuscript on John 1, in the writing room](data/screenshots/06-sermon-writing.png) | ![Abide with Me in the hymnal, with its tune above the words](data/screenshots/10-hymnal.png) |
 | _Sermon writing_ | _Hymnal_ |
-
-<p align="center">
-  <img src="data/screenshots/07-reading-mode-dark.png" width="50%" alt="Psalm 23 in reading mode, dark"><br>
-  <em>Reading mode (dark)</em>
-</p>
+| ![The Book of Generations: the whole line from Adam to Jesus on one map](data/screenshots/11-book-of-generations.png) | ![Psalm 23 in reading mode, dark](data/screenshots/07-reading-mode-dark.png) |
+| _The Book of Generations_ | _Reading mode (dark)_ |
 
 ---
 
