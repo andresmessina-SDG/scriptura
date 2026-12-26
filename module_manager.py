@@ -294,8 +294,8 @@ def _tab_of_type(sword_type):
 _RENDER_CAP = 150
 
 
-#: The imagery pack's download, as its row states it (~525 MB).
-_IMAGERY_BYTES = 525 * 1024 * 1024
+#: The imagery pack's download, as its row states it (~693 MB).
+_IMAGERY_BYTES = 693 * 1024 * 1024
 
 
 def _size_bytes(raw):
@@ -1141,7 +1141,7 @@ class ModuleManagerWindow(Adw.Window):
         return self._pack_row(
             'pack:imagery', _('Scripture in Art'), installed,
             _('Illustrations, historical maps, and photographs of the '
-              'places named in each verse · ~525 MB download'),
+              'places named in each verse · ~693 MB download'),
             installed is not None and imagery_bridge.update_available()
             and _('A newer pack is available'),
             self._on_imagery_download, self._do_imagery_remove,

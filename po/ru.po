@@ -189,6 +189,50 @@ msgstr "Ежедневное чтение"
 msgid "Commentary"
 msgstr "Комментарий"
 
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
+msgid "The pages for art, archaeology and genealogies are rebuilt, with hundreds of new pictures."
+msgstr "Страницы искусства, археологии и родословий сделаны заново, с сотнями новых изображений."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:177
+msgid "Scripture in Art has more than 500 new pictures. To get them, press Update beside it in the Module Manager."
+msgstr "В «Писании в искусстве» более 500 новых изображений. Чтобы получить их, нажмите «Обновить» рядом с ним в Менеджере модулей."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:178
+msgid "It shows the picture closest to your verse first, and its Contents lists them all in Bible order."
+msgstr "Сначала показано изображение, ближайшее к вашему стиху, а в «Содержании» собраны все в порядке книг Библии."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:179
+msgid "Old photographs of the Holy Land stand at the verses that name each place."
+msgstr "Старые фотографии Святой земли стоят у стихов, где названо каждое место."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:180
+msgid "Four new maps follow Paul's journeys."
+msgstr "Четыре новые карты показывают путешествия Павла."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:181
+msgid "Engravings are drawn cleanly at every size."
+msgstr "Гравюры видны чётко в любом размере."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:182
+msgid "Scripture in Stone opens at the object for your chapter, and you can zoom in on its photographs."
+msgstr "«Писание в камне» открывается на предмете к вашей главе, а его фотографии можно увеличить."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:183
+msgid "Links to Scripture in Stone now open the right object."
+msgstr "Ссылки на «Писание в камне» теперь открывают нужный предмет."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:184
+msgid "The Book of Generations opens on a map of the whole line from Adam to Jesus."
+msgstr "«Книга родословий» открывается картой всего рода от Адама до Иисуса."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:185
+msgid "Press a name in a chart to see what it means, the person's family and the verses."
+msgstr "Нажмите имя на схеме, чтобы увидеть его значение, семью этого человека и стихи."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:186
+msgid "The charts work from the keyboard, and you can print them."
+msgstr "Схемами можно управлять с клавиатуры, и их можно напечатать."
+
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "Every page of the app looks like the page you read, and the commentaries are mended."
 msgstr "Все страницы приложения выглядят как страница, которую вы читаете, а комментарии исправлены."
@@ -9386,10 +9430,10 @@ msgstr "Иллюстрации, карты и фотографии мест, с�
 #: module_manager.py:638
 msgid ""
 "Illustrations, historical maps, and photographs of the places named in each "
-"verse · ~525 MB download"
+"verse · ~693 MB download"
 msgstr ""
 "Иллюстрации, исторические карты и фотографии мест, названных в каждом стихе "
-"· загрузка ~525 МБ"
+"· загрузка ~693 МБ"
 
 #: module_manager.py:653
 msgid ""
