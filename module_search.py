@@ -51,7 +51,10 @@ MAX_SEARCH_RESULTS = 5000  # cap result count so a common word can't flood the U
 # and never found). Again only the modules that carry it rebuild.
 # v6: The Fourfold Gospel (TFG) without its codes ("#Mr 14:3|"). It alone
 # rebuilds.
-_FTS_INDEX_VERSION = 6
+# v7: the words four Bibles file in the wrong place (see
+# sword_bridge._verse_text_from_raw and _LOST_TEXT). They alone rebuild.
+_FTS_INDEX_VERSION = 7
+_V7_MODULES = ('BSB', 'LBLA', 'NBLA', 'GerMenge')
 
 
 def _get_index_path(module_name: str) -> str:
@@ -76,12 +79,12 @@ def _index_is_valid(idx_path: str, module_name: str) -> bool:
         return False
     # An older index stays valid wherever what the newer ones index is the
     # same: v4 changed only mapped psalters, v5 only the appendix books, v6
-    # only TFG.
+    # only TFG, v7 only the Bibles named above.
     if ver == _FTS_INDEX_VERSION:
         return True
-    if module_name == 'TFG':
+    if module_name in _V7_MODULES or (module_name == 'TFG' and ver < 6):
         return False
-    if ver == 5:
+    if ver in (5, 6):
         return True
     if ver not in (3, 4) or sword_bridge.module_books(module_name):
         return False

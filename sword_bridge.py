@@ -804,6 +804,26 @@ def _log_unread(module_name: str, book: str, chapter: int, error: str) -> None:
                        book, chapter, module_name, error)
 
 
+#: The text SWORD drops from a verse for a tag the module set wrong. LBLA opens
+#: a note over the last sentence of Leviticus 13:56, 1 Kings 10:20 and Song of
+#: Solomon 3:7 and never closes it. GerMenge closes 116 psalm titles in the
+#: middle of verse 1 or 2.
+_LOST_TEXT = {
+    'LBLA': re.compile(r'<note\b[^>]*>((?:(?!</?note\b).)*)$', re.DOTALL),
+    'GerMenge': re.compile(
+        r'(?:^|subType="x-preverse" eID="[^"]*"/>)'
+        r'(?:(?!<title\b).)*?</title>(.*)$', re.DOTALL),
+}
+
+
+def _verse_html(mod: Any, module_name: str) -> str:
+    """The verse `mod` stands on, with what _LOST_TEXT finds put back."""
+    fault = _LOST_TEXT.get(module_name)
+    lost = fault.search(str(mod.getRawEntry())) if fault else None
+    html = str(mod.renderText())
+    return html + _NOTE_RE.sub('', lost.group(1)) if lost else html
+
+
 def _load_chapter_for_index(module_name: str, book: str,
                             chapter: int) -> Verses:
     """Render one chapter's verse HTML without collecting entry attributes or
@@ -843,7 +863,11 @@ def _load_chapter_for_index(module_name: str, book: str,
                     vk.setText(f'{book} {m_ch}:1')
                 vk.setVerse(m_v)
                 mod.setKey(vk)
-                results.append((v, mod.renderText()))
+                results.append((v, _verse_html(mod, module_name)))
+                if 'x-preverse' in str(mod.getRawEntry()):
+                    before = _collect_entry_attrs(mod)[3]
+                    if before:
+                        _give_back(results, {}, _TITLE_RE.sub('', before))
             except Exception as e:
                 failed = repr(e)       # not e: its traceback holds SWORD objects
                 continue
@@ -916,17 +940,19 @@ def load_chapter(module_name: str, book: str, chapter: int) -> Verses:
                     vk.setText(f'{book} {m_ch}:1')
                 vk.setVerse(m_v)
                 mod.setKey(vk)
-                results.append((v, mod.renderText()))
+                results.append((v, _verse_html(mod, module_name)))
             except Exception as e:
                 failed = repr(e)
                 continue
-            v_notes, v_heads, v_titles = _collect_entry_attrs(mod)
+            v_notes, v_heads, v_titles, before = _collect_entry_attrs(mod)
             if v_notes:
                 notes[v] = v_notes
             if v_heads:
                 headings[v] = v_heads
             if v_titles:
                 titles[v] = v_titles
+            if before:
+                _give_back(results, notes, before)
 
         if failed:
             _log_unread(module_name, book, chapter, failed)
@@ -937,13 +963,38 @@ def load_chapter(module_name: str, book: str, chapter: int) -> Verses:
 _DEFAULT_LOAD_CHAPTER = load_chapter
 
 
-def _collect_entry_attrs(mod: Any) -> tuple[list[Footnote], list[str], list[str]]:
-    """Collect footnotes, section headings and scripture titles in a single
-    walk of `mod.getEntryAttributesMap()`, avoiding three SWIG map traversals
+def _give_back(results: Verses, notes: dict[int, list[Footnote]],
+               text: str) -> None:
+    """Put the last line's `text` from _verse_text_from_raw on the end of the
+    line before it, with its footnotes. A page's first line has none before
+    it and keeps the words itself."""
+    v, html = results[-1]
+    if len(results) == 1:
+        results[-1] = (v, f'{text} {html}')
+        return
+    before, before_html = results[-2]
+    moved = set(_NOTE_ANCHOR_RE.findall(text))
+    own = notes.get(v, [])
+    taken = notes.get(before, [])
+    top = max((int(n[0]) for n in taken if n[0].isdigit()), default=0)
+    text = _NOTE_ANCHOR_RE.sub(lambda m: str(top + int(m.group())), text)
+    results[-2] = (before, f'{before_html} {text}')
+    if moved:
+        notes[before] = taken + [(str(top + int(n)), kind, body)
+                                 for n, kind, body in own if n in moved]
+        notes[v] = [n for n in own if n[0] not in moved]
+
+
+def _collect_entry_attrs(
+        mod: Any) -> tuple[list[Footnote], list[str], list[str], str]:
+    """Collect footnotes, section headings, scripture titles and the text
+    that belongs to the verse before, in a single walk of
+    `mod.getEntryAttributesMap()`, avoiding four SWIG map traversals
     per verse."""
     v_notes = []
     v_heads = []
     v_titles = []
+    v_before = ''
     try:
         ea = mod.getEntryAttributesMap()
         for k1 in ea.keys():
@@ -964,13 +1015,17 @@ def _collect_entry_attrs(mod: Any) -> tuple[list[Footnote], list[str], list[str]
                     pmap = hmap[k2]
                     for k3 in pmap.keys():
                         raw = str(pmap[k3])       # copy out immediately
-                        v_heads.extend(_titles_from_raw(raw))
+                        before = _verse_text_from_raw(raw)
+                        if before:
+                            v_before += before
+                        else:
+                            v_heads.extend(_titles_from_raw(raw))
                         v_titles.extend(_scripture_titles_from_raw(raw))
     except Exception:
         _sword_log.exception('entry attribute read failed')
     if len(v_notes) > 1:
         v_notes.sort(key=lambda t: int(t[0]) if t[0].isdigit() else 0)
-    return v_notes, v_heads, v_titles
+    return v_notes, v_heads, v_titles, v_before
 
 
 def _collect_footnotes(mod: Any) -> list[Footnote]:
@@ -1029,6 +1084,8 @@ _SKIP_TITLE_TYPES = frozenset({'parallel', 'psalm', 'acrostic', 'sub'})
 # Hebrew letter over each stanza of Psalm 119. _scripture_titles_from_raw
 # reads these for the pane to set as text.
 _SCRIPTURE_TITLE_TYPES = frozenset({'psalm', 'acrostic'})
+_NOTE_RE = re.compile(r'<note\b[^>]*>.*?</note>', re.DOTALL)
+_NOTE_ANCHOR_RE = re.compile(r'(?<=swordFootnote=")\d+')
 
 
 def _titles_from_raw(raw: str) -> list[str]:
@@ -1069,6 +1126,27 @@ def _scripture_titles_from_raw(raw: str) -> list[str]:
         if _TITLE_EMPTY_RE.sub('', body):
             out.append(body)
     return out
+
+
+def _verse_text_from_raw(raw: str) -> str:
+    """A preverse blob that holds text of the verse before it, or ''.
+
+    Some modules break a verse across a list line or a section heading and
+    file its last words here, before the next verse: BSB in 66 places
+    (Numbers 1:32, "From the sons of Ephraim…"), LBLA and NBLA in four. The
+    headings among those words stay with them. What follows a scripture
+    title belongs to it (see _scripture_titles_from_raw)."""
+    matches = list(_TITLE_RE.finditer(raw))
+    ends = [m.start() for m in matches[1:]] + [len(raw)]
+    out = raw[:matches[0].start()] if matches else raw
+    for m, end in zip(matches, ends):
+        kind = _TITLE_TYPE_RE.search(m.group(1))
+        if not kind or kind.group(1).lower() not in _SCRIPTURE_TITLE_TYPES:
+            out += raw[m.start():end]
+    plain = _STRIP_TAG_RE.sub('', _NOTE_RE.sub('', _TITLE_RE.sub('', out)))
+    if not re.search(r'\w', plain):
+        return ''
+    return re.sub(r'(?<=</title>)\s+', '', out.strip())
 
 
 def _collect_preverse(mod: Any,
