@@ -6,6 +6,24 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+### Added
+- **The Book of Generations opens on a map** of the whole line from Adam to Jesus, and each branch opens its page. New pages: the nations of Genesis 10, Terah's house, Levi and the priests, and David's house with his sons and the kings of Judah. Cain's line stands beside Seth's.
+- **Press a name for a small card**: what the name means, father, mother, marriage and children with a verse for each, and the other charts that draw the person.
+- **The lives of Genesis 11** on one axis beside those of Genesis 5, by the Hebrew's numbers or the Septuagint's. Abraham is drawn twice, for his birth can be reckoned two ways.
+- **Two more questions with their old answers**: the curse on Jeconiah, and who Zerubbabel's father was.
+- **Print a page's charts** with Ctrl+P or the button above them.
+- **The charts work from the keyboard**: arrows go from name to name, Enter opens one.
+
+### Changed
+- **Every name in a list is printed.** Long runs were folded away; now they stand in columns, numbered as Matthew counts them, with his third set of 13 marked.
+- **Names in the form modern Bibles use**, with the King James spelling beneath where it differs.
+- **The Book of Generations opens at the chart for the chapter beside it**, or else where you left it.
+- **Charts fit half a window**, and their small print is darker.
+
+### Fixed
+- **Double-clicking a name no longer gives another man's family**: Joseph in Acts 1 is not Mary's husband, and Judah the kingdom is not Judah the man. Where the app cannot tell, it says nothing.
+- **Jesus is given one parent, Mary**, and is "son, as was supposed, of Joseph" (Luke 3:23). Joseph is one man in both lists.
+
 ## [1.15.0] — 2026-12-25
 
 ### Changed

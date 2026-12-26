@@ -110,7 +110,7 @@ STORE_SHOTS = {
         'pane1_module': BIBLE[lang], 'last_book': 'Psalms', 'last_chapter': 23,
         'hymn': 'Abide with Me'},
 }
-# File: the shot, and light or dark. The first seven names are in the
+# File: the shot, and light or dark. All ten names are in the
 # metainfo of versions already out, so each keeps its subject.
 STORE = {
     '01-read-the-difference': ('read', 'light'),

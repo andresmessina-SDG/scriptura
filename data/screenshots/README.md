@@ -16,8 +16,17 @@ python3 tools/render-site-shots.py --store
 renders the ten below in English, at twice the pixels, each window with
 its corners and shadow on a clear ground. `--shots 08-today,10-hymnal`
 renders only those. Only open Bible texts appear: the tool runs the app
-with a scratch home that holds nothing else. The website's pictures are a
-separate run of the same tool.
+with a scratch home that holds nothing else.
+
+The website's pictures use the same scenes, in three languages:
+
+```
+python3 tools/render-site-shots.py --sword DIR
+python3 tools/build-site.py --crops
+```
+
+`DIR` is a SWORD library that holds the Russian Open Bible. The second
+command cuts the phone pictures and rebuilds the pages.
 
 The photograph in `09-scripture-in-stone.png` is by Osama S. M. Amin,
 CC BY-SA 4.0, from Wikimedia Commons.
@@ -36,8 +45,8 @@ URL that does not answer yet, without an error.
 
 ## The files
 
-Versions already out point at the first seven, so keep their names and
-their subjects. Renaming one means editing the metainfo to match.
+Versions already out point at all ten, so keep their names and their
+subjects. Renaming one means editing the metainfo to match.
 
 | File | Caption (as in the metainfo) |
 | --- | --- |

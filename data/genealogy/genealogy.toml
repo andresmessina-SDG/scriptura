@@ -6,24 +6,21 @@
 # A drafting regex offered "David the king begat Solomon" as an edge from
 # a person named "king"; that is why this file is curated and not derived.
 #
-# Strings marked translatable: person `name`, `meaning`, `note`, edge
-# `note`, and everything under [meta] and [[chart]]. tools/
-# gen_genealogy_strings.py mirrors them into genealogy_strings.py so
-# xgettext can see them; tests/test_genealogy.py fails when the two
-# drift apart.
+# A person's `name` is the common English form. `written` holds the form the
+# King James writes in a given book where that differs, `also` every other
+# spelling a Bible may use, and `reads` what the oldest copies have where
+# they differ.
+#
+# Strings marked translatable: person `name`, `also`, `written`, `meaning`,
+# `note`, `reads`, edge `note`, and the prose under [meta], [[chart]] and
+# [[reading]]. tools/gen_genealogy_strings.py mirrors them into
+# genealogy_strings.py so xgettext can see them; tests/test_genealogy.py
+# fails when the two drift apart.
 
 [meta]
 title = "The Book of Generations"
-subtitle = "The family lines the Bible records, drawn as charts"
-body = """
-Scripture keeps lists of names, and readers skip them. They are not \
-filler. They carry the story from one age to the next, and the writers \
-placed them with care.
-
-Every line below is drawn from the text and cites it. Where a \
-genealogy leaves generations out, the gap is drawn as a gap. Where two \
-writers disagree, both are shown and neither is quietly corrected.
-"""
+subtitle = "One line, from Adam to Jesus, and the families that leave it"
+body = "Scripture keeps lists of names, and readers skip them. They are not filler. They carry the story from one age to the next, and the writers placed them with care.\n\nEvery line in this book cites its verse. Where a genealogy leaves generations out, the gap is drawn as a gap. Where two writers disagree, both are shown and neither is quietly corrected."
 
 [[person]]
 id = "adam"
@@ -39,21 +36,24 @@ note = "Given in place of Abel; the line of promise runs through him."
 
 [[person]]
 id = "enosh"
-name = "Enos"
+name = "Enosh"
+also = ["Enos"]
+written = {Genesis = "Enos", Luke = "Enos"}
 meaning = "mortal man"
 note = "In his days men began to call on the name of the LORD."
 
 [[person]]
 id = "kenan"
-name = "Cainan"
-also = ["Kenan"]
-meaning = "meaning uncertain"
+name = "Kenan"
+also = ["Cainan"]
+written = {Genesis = "Cainan", Luke = "Cainan"}
 note = "Close to Cain in spelling, but a different man in a different line."
 
 [[person]]
 id = "mahalalel"
-name = "Mahalaleel"
-also = ["Maleleel"]
+name = "Mahalalel"
+also = ["Mahalaleel", "Maleleel"]
+written = {Genesis = "Mahalaleel", Luke = "Maleleel"}
 meaning = "praise of God"
 
 [[person]]
@@ -71,19 +71,20 @@ note = "He walked with God, and did not die."
 id = "methuselah"
 name = "Methuselah"
 also = ["Mathusala"]
+written = {Luke = "Mathusala"}
 meaning = "man of the dart"
 note = "The longest life recorded. By the reckoning of Genesis 5, it ends in the year of the flood."
 
 [[person]]
 id = "lamech"
 name = "Lamech"
-meaning = "meaning uncertain"
 note = "The meaning of his own name is uncertain; the one he gave his son is not. He named Noah for the comfort he hoped for."
 
 [[person]]
 id = "noah"
 name = "Noah"
 also = ["Noe"]
+written = {Luke = "Noe"}
 meaning = "rest; comfort"
 note = "The flood divides the chapter, and the ages, at him."
 
@@ -91,6 +92,7 @@ note = "The flood divides the chapter, and the ages, at him."
 id = "shem"
 name = "Shem"
 also = ["Sem"]
+written = {Luke = "Sem"}
 meaning = "name; renown"
 note = "The line of promise continues through him."
 
@@ -105,16 +107,19 @@ name = "Japheth"
 [[person]]
 id = "arphaxad"
 name = "Arphaxad"
+also = ["Arpachshad"]
 
 [[person]]
 id = "shelah"
-name = "Salah"
-also = ["Sala"]
+name = "Shelah"
+also = ["Salah", "Sala"]
+written = {Genesis = "Salah", Luke = "Sala"}
 
 [[person]]
 id = "eber"
 name = "Eber"
 also = ["Heber"]
+written = {Luke = "Heber"}
 meaning = "the region beyond"
 note = "The name behind \"Hebrew\"."
 
@@ -122,6 +127,7 @@ note = "The name behind \"Hebrew\"."
 id = "peleg"
 name = "Peleg"
 also = ["Phalec"]
+written = {Luke = "Phalec"}
 meaning = "division"
 note = "In his days the earth was divided."
 
@@ -129,29 +135,33 @@ note = "In his days the earth was divided."
 id = "reu"
 name = "Reu"
 also = ["Ragau"]
+written = {Luke = "Ragau"}
 
 [[person]]
 id = "serug"
 name = "Serug"
 also = ["Saruch"]
+written = {Luke = "Saruch"}
 
 [[person]]
 id = "nahor"
 name = "Nahor"
 also = ["Nachor"]
+written = {Luke = "Nachor"}
 
 [[person]]
 id = "terah"
 name = "Terah"
 also = ["Thara"]
-note = "Left Ur for Canaan and stopped at Haran."
+written = {Luke = "Thara"}
+note = "He left Ur for Canaan, and stopped at Haran."
 
 [[person]]
 id = "abraham"
 name = "Abraham"
+also = ["Abram"]
 meaning = "father of a multitude"
 note = "The promise begins here; Matthew opens with him."
-also = ["Abram"]
 
 [[person]]
 id = "isaac"
@@ -162,9 +172,9 @@ note = "The son of the promise."
 [[person]]
 id = "jacob"
 name = "Jacob"
+also = ["Israel"]
 meaning = "supplanter"
 note = "Renamed Israel; his twelve sons are the tribes."
-also = ["Israel"]
 
 [[person]]
 id = "leah"
@@ -197,6 +207,7 @@ name = "Simeon"
 [[person]]
 id = "levi"
 name = "Levi"
+note = "Moses, Aaron and the priests come from him."
 
 [[person]]
 id = "issachar"
@@ -233,46 +244,56 @@ name = "Asher"
 [[person]]
 id = "judah"
 name = "Judah"
-also = ["Juda", "Judas"]
+also = ["Judas", "Juda"]
+written = {Matthew = "Judas", Luke = "Juda"}
 meaning = "praise"
 note = "The royal line runs through him, not through the firstborn."
 
 [[person]]
 id = "perez"
-name = "Phares"
+name = "Perez"
+also = ["Pharez", "Phares"]
+written = {Ruth = "Pharez", Matthew = "Phares", Luke = "Phares"}
 meaning = "a breach"
 note = "Born of Tamar; his twin's hand came out first, and he was born first anyway."
-also = ["Pharez", "Perez"]
 
 [[person]]
 id = "hezron"
-name = "Esrom"
-also = ["Hezron"]
+name = "Hezron"
+also = ["Esrom"]
+written = {Matthew = "Esrom", Luke = "Esrom"}
 
 [[person]]
 id = "ram"
-name = "Aram"
-also = ["Ram"]
+name = "Ram"
+also = ["Aram", "Arni"]
+written = {Matthew = "Aram", Luke = "Aram"}
+reads = "In Luke 3:33 the oldest copies have two names here, Admin and Arni, and the ESV follows them."
 
 [[person]]
 id = "amminadab"
-name = "Aminadab"
-also = ["Amminadab"]
+name = "Amminadab"
+also = ["Aminadab"]
+written = {Matthew = "Aminadab", Luke = "Aminadab"}
 
 [[person]]
 id = "nahshon"
-name = "Naasson"
-also = ["Nahshon"]
+name = "Nahshon"
+also = ["Naasson"]
+written = {Matthew = "Naasson", Luke = "Naasson"}
 
 [[person]]
 id = "salmon"
 name = "Salmon"
+also = ["Sala", "Salma"]
+reads = "In Luke 3:32 the oldest copies spell him Sala, and the ESV follows them."
 
 [[person]]
 id = "boaz"
-name = "Booz"
+name = "Boaz"
+also = ["Booz"]
+written = {Matthew = "Booz", Luke = "Booz"}
 note = "Redeemed Ruth, and so stands in the line."
-also = ["Boaz"]
 
 [[person]]
 id = "obed"
@@ -285,19 +306,21 @@ name = "Jesse"
 [[person]]
 id = "david"
 name = "David"
-note = "Both genealogies run through him, and part immediately after."
+note = "The genealogies of Matthew and Luke both run through him, and part after him."
 
 [[person]]
 id = "tamar"
-name = "Thamar"
+name = "Tamar"
+also = ["Thamar"]
+written = {Matthew = "Thamar"}
 note = "Matthew names her first of the four women."
-also = ["Tamar"]
 
 [[person]]
 id = "rahab"
-name = "Rachab"
+name = "Rahab"
+also = ["Rachab"]
+written = {Matthew = "Rachab"}
 note = "Taken since the early church for Rahab of Jericho, though Matthew does not say so; he puts her in the line of the Messiah."
-also = ["Rahab"]
 
 [[person]]
 id = "ruth"
@@ -306,8 +329,9 @@ note = "A Moabitess; her book ends on this genealogy."
 
 [[person]]
 id = "bathsheba"
-name = "the wife of Uriah"
-also = ["Bathsheba", "Bath-sheba", "the wife of Urias"]
+name = "Bathsheba"
+also = ["the wife of Uriah", "Bath-sheba", "the wife of Urias", "Bath-shua"]
+written = {Matthew = "the wife of Uriah"}
 note = "Matthew does not give her name. He calls her the wife of Uriah, which recalls David's sin."
 
 [[person]]
@@ -321,72 +345,98 @@ name = "Solomon"
 
 [[person]]
 id = "rehoboam"
-name = "Roboam"
+name = "Rehoboam"
+also = ["Roboam"]
+written = {Matthew = "Roboam"}
 
 [[person]]
 id = "abijah"
-name = "Abia"
+name = "Abijah"
+also = ["Abia"]
+written = {Matthew = "Abia", "1 Chronicles" = "Abia"}
 
 [[person]]
 id = "asa"
 name = "Asa"
+also = ["Asaph"]
+reads = "In Matthew 1:7 the oldest copies spell him Asaph, and the ESV follows them."
 
 [[person]]
 id = "jehoshaphat"
-name = "Josaphat"
+name = "Jehoshaphat"
+also = ["Josaphat"]
+written = {Matthew = "Josaphat"}
 
 [[person]]
 id = "joram"
 name = "Joram"
+also = ["Jehoram"]
 note = "Matthew jumps three generations after him."
 
 [[person]]
 id = "uzziah"
-name = "Ozias"
-also = ["Uzziah", "Azariah"]
+name = "Uzziah"
+also = ["Ozias", "Azariah"]
+written = {Matthew = "Ozias", "1 Chronicles" = "Azariah"}
 note = "Called Azariah in 1 Chr 3:12: one man, two names."
 
 [[person]]
 id = "jotham"
-name = "Joatham"
+name = "Jotham"
+also = ["Joatham"]
+written = {Matthew = "Joatham"}
 
 [[person]]
 id = "ahaz"
-name = "Achaz"
+name = "Ahaz"
+also = ["Achaz"]
+written = {Matthew = "Achaz"}
 
 [[person]]
 id = "hezekiah"
-name = "Ezekias"
+name = "Hezekiah"
+also = ["Ezekias"]
+written = {Matthew = "Ezekias"}
 
 [[person]]
 id = "manasseh"
-name = "Manasses"
+name = "Manasseh"
+also = ["Manasses"]
+written = {Matthew = "Manasses"}
 
 [[person]]
 id = "amon"
 name = "Amon"
+also = ["Amos"]
+reads = "In Matthew 1:10 the oldest copies spell him Amos, and the ESV follows them."
 
 [[person]]
 id = "josiah"
-name = "Josias"
-also = ["Josiah"]
+name = "Josiah"
+also = ["Josias"]
+written = {Matthew = "Josias"}
 note = "Matthew skips his son Jehoiakim."
 
 [[person]]
 id = "jeconiah"
-name = "Jechonias"
-also = ["Jeconiah", "Jehoiachin", "Coniah"]
+name = "Jeconiah"
+also = ["Jechonias", "Jehoiachin", "Coniah", "Jechoniah"]
+written = {Matthew = "Jechonias"}
 note = "The exile falls in his lifetime."
 
 [[person]]
 id = "shealtiel"
-name = "Salathiel"
-note = "Matthew and Luke give him different fathers."
+name = "Shealtiel"
+also = ["Salathiel"]
+written = {Matthew = "Salathiel", Luke = "Salathiel", "1 Chronicles" = "Salathiel"}
+note = "Matthew calls him the son of Jeconiah, and Luke the son of Neri."
 
 [[person]]
 id = "zerubbabel"
-name = "Zorobabel"
-note = "The last name the two lists share before Joseph."
+name = "Zerubbabel"
+also = ["Zorobabel"]
+written = {Matthew = "Zorobabel", Luke = "Zorobabel"}
+note = "He led the first exiles home. Chronicles calls him the son of Pedaiah."
 
 [[person]]
 id = "abiud"
@@ -402,7 +452,9 @@ name = "Azor"
 
 [[person]]
 id = "zadok"
-name = "Sadoc"
+name = "Zadok"
+also = ["Sadoc"]
+written = {Matthew = "Sadoc"}
 
 [[person]]
 id = "achim"
@@ -423,32 +475,34 @@ name = "Matthan"
 [[person]]
 id = "ahaziah"
 name = "Ahaziah"
-note = "Named by 1 Chr 3, passed over by Matthew."
+note = "Matthew passes over him."
 
 [[person]]
 id = "joash"
 name = "Joash"
-note = "Named by 1 Chr 3, passed over by Matthew."
+also = ["Jehoash"]
+note = "Matthew passes over him."
 
 [[person]]
 id = "amaziah"
 name = "Amaziah"
-note = "Named by 1 Chr 3, passed over by Matthew."
+note = "Matthew passes over him."
 
 [[person]]
 id = "jehoiakim"
 name = "Jehoiakim"
-note = "Named by 1 Chr 3, passed over by Matthew."
+also = ["Eliakim"]
+note = "Matthew passes over him."
 
 [[person]]
 id = "jacob_f"
 name = "Jacob"
-note = "Matthew's name for Joseph's father."
+note = "Matthew names him as Joseph's father."
 
 [[person]]
 id = "joseph_h"
 name = "Joseph"
-note = "Matthew traces the line to him; Luke names a different father."
+note = "Matthew names Jacob as his father, and Luke names Heli."
 
 [[person]]
 id = "jesus"
@@ -457,16 +511,12 @@ name = "Jesus"
 [[person]]
 id = "heli"
 name = "Heli"
-note = "Luke's name for Joseph's father."
+note = "Luke names him as Joseph's father."
 
 [[person]]
 id = "nathan"
 name = "Nathan"
 note = "Luke leaves the throne line here and follows him."
-
-[[person]]
-id = "lk_joseph_0"
-name = "Joseph"
 
 [[person]]
 id = "lk_matthat_2"
@@ -483,6 +533,7 @@ name = "Melchi"
 [[person]]
 id = "lk_janna_5"
 name = "Janna"
+also = ["Jannai"]
 
 [[person]]
 id = "lk_joseph_6"
@@ -499,6 +550,7 @@ name = "Amos"
 [[person]]
 id = "lk_naum_9"
 name = "Naum"
+also = ["Nahum"]
 
 [[person]]
 id = "lk_esli_10"
@@ -507,6 +559,7 @@ name = "Esli"
 [[person]]
 id = "lk_nagge_11"
 name = "Nagge"
+also = ["Naggai"]
 
 [[person]]
 id = "lk_maath_12"
@@ -519,18 +572,24 @@ name = "Mattathias"
 [[person]]
 id = "lk_semei_14"
 name = "Semei"
+also = ["Semein"]
 
 [[person]]
 id = "lk_joseph_15"
 name = "Joseph"
+also = ["Josech"]
+reads = "The oldest copies read Josech, and the ESV follows them."
 
 [[person]]
 id = "lk_juda_16"
 name = "Juda"
+also = ["Joda"]
+reads = "The oldest copies read Joda, and the ESV follows them."
 
 [[person]]
 id = "lk_joanna_17"
 name = "Joanna"
+also = ["Joanan"]
 
 [[person]]
 id = "lk_rhesa_18"
@@ -555,6 +614,7 @@ name = "Cosam"
 [[person]]
 id = "lk_elmodam_25"
 name = "Elmodam"
+also = ["Elmadam"]
 
 [[person]]
 id = "lk_er_26"
@@ -563,6 +623,8 @@ name = "Er"
 [[person]]
 id = "lk_jose_27"
 name = "Jose"
+also = ["Joshua"]
+reads = "The oldest copies read Joshua, and the ESV follows them."
 
 [[person]]
 id = "lk_eliezer_28"
@@ -587,6 +649,7 @@ name = "Simeon"
 [[person]]
 id = "lk_juda_33"
 name = "Juda"
+also = ["Judah"]
 
 [[person]]
 id = "lk_joseph_34"
@@ -595,6 +658,7 @@ name = "Joseph"
 [[person]]
 id = "lk_jonan_35"
 name = "Jonan"
+also = ["Jonam"]
 
 [[person]]
 id = "lk_eliakim_36"
@@ -607,6 +671,7 @@ name = "Melea"
 [[person]]
 id = "lk_menan_38"
 name = "Menan"
+also = ["Menna"]
 
 [[person]]
 id = "lk_mattatha_39"
@@ -620,6 +685,818 @@ note = "Luke names a Cainan the Hebrew of Genesis 11 does not; the Septuagint do
 [[person]]
 id = "god"
 name = "God"
+
+[[person]]
+id = "eve"
+name = "Eve"
+note = "Named the mother of all living."
+
+[[person]]
+id = "cain"
+name = "Cain"
+note = "The first son of Adam and Eve. He killed his brother Abel."
+
+[[person]]
+id = "abel"
+name = "Abel"
+note = "Killed by Cain; Seth was given in his place."
+
+[[person]]
+id = "enoch_c"
+name = "Enoch"
+note = "Not the Enoch who walked with God. Cain named a city after him."
+
+[[person]]
+id = "irad"
+name = "Irad"
+
+[[person]]
+id = "mehujael"
+name = "Mehujael"
+
+[[person]]
+id = "methushael"
+name = "Methushael"
+also = ["Methusael"]
+written = {Genesis = "Methusael"}
+
+[[person]]
+id = "lamech_c"
+name = "Lamech"
+note = "Not the father of Noah. He took two wives and boasted of a killing."
+
+[[person]]
+id = "adah"
+name = "Adah"
+
+[[person]]
+id = "zillah"
+name = "Zillah"
+
+[[person]]
+id = "jabal"
+name = "Jabal"
+note = "Father of those who live in tents and keep cattle."
+
+[[person]]
+id = "jubal"
+name = "Jubal"
+note = "Father of all who play the harp and the organ."
+
+[[person]]
+id = "tubalcain"
+name = "Tubal-cain"
+note = "He taught the workers in brass and iron."
+
+[[person]]
+id = "naamah"
+name = "Naamah"
+
+[[person]]
+id = "haran"
+name = "Haran"
+note = "Died in Ur, before his father."
+
+[[person]]
+id = "lot"
+name = "Lot"
+note = "Went to Canaan with Abraham, his uncle. Moab and Ammon come from him."
+
+[[person]]
+id = "milcah"
+name = "Milcah"
+
+[[person]]
+id = "iscah"
+name = "Iscah"
+
+[[person]]
+id = "sarah"
+name = "Sarah"
+also = ["Sarai"]
+meaning = "princess"
+note = "“The daughter of my father, but not the daughter of my mother,” Abraham says of her."
+
+[[person]]
+id = "hagar"
+name = "Hagar"
+note = "Sarah's handmaid."
+
+[[person]]
+id = "keturah"
+name = "Keturah"
+
+[[person]]
+id = "ishmael"
+name = "Ishmael"
+meaning = "God hears"
+
+[[person]]
+id = "midian"
+name = "Midian"
+note = "The Midianites come from him. Keturah bore Abraham five other sons."
+
+[[person]]
+id = "moab"
+name = "Moab"
+note = "Father of the Moabites, Ruth's people."
+
+[[person]]
+id = "benammi"
+name = "Ben-ammi"
+note = "Father of the Ammonites."
+
+[[person]]
+id = "bethuel"
+name = "Bethuel"
+note = "The last named of the eight sons Milcah bore to Nahor."
+
+[[person]]
+id = "laban"
+name = "Laban"
+
+[[person]]
+id = "rebekah"
+name = "Rebekah"
+also = ["Rebecca"]
+
+[[person]]
+id = "esau"
+name = "Esau"
+also = ["Edom"]
+note = "The elder twin. The Edomites come from him."
+
+[[person]]
+id = "mahalath"
+name = "Mahalath"
+note = "Esau's third wife. Genesis 36:3 calls Ishmael's daughter Bashemath."
+
+[[person]]
+id = "nahor_t"
+name = "Nahor"
+note = "Abraham's brother. Their grandfather had the same name."
+
+[[person]]
+id = "gershon"
+name = "Gershon"
+
+[[person]]
+id = "kohath"
+name = "Kohath"
+
+[[person]]
+id = "merari"
+name = "Merari"
+
+[[person]]
+id = "amram"
+name = "Amram"
+
+[[person]]
+id = "izhar"
+name = "Izhar"
+
+[[person]]
+id = "hebron_l"
+name = "Hebron"
+
+[[person]]
+id = "uzziel"
+name = "Uzziel"
+
+[[person]]
+id = "jochebed"
+name = "Jochebed"
+
+[[person]]
+id = "miriam"
+name = "Miriam"
+note = "She led the women in song at the Red Sea."
+
+[[person]]
+id = "aaron"
+name = "Aaron"
+note = "The first high priest."
+
+[[person]]
+id = "moses"
+name = "Moses"
+meaning = "drawn out"
+
+[[person]]
+id = "korah"
+name = "Korah"
+note = "He led the revolt against Moses and Aaron."
+
+[[person]]
+id = "elisheba"
+name = "Elisheba"
+note = "Nahshon's sister. She joins the priests to the line of Judah."
+
+[[person]]
+id = "zipporah"
+name = "Zipporah"
+
+[[person]]
+id = "nadab"
+name = "Nadab"
+note = "He offered strange fire, and died before the LORD."
+
+[[person]]
+id = "abihu"
+name = "Abihu"
+note = "He offered strange fire, and died before the LORD."
+
+[[person]]
+id = "eleazar_p"
+name = "Eleazar"
+note = "High priest after Aaron."
+
+[[person]]
+id = "ithamar"
+name = "Ithamar"
+
+[[person]]
+id = "gershom"
+name = "Gershom"
+
+[[person]]
+id = "eliezer_m"
+name = "Eliezer"
+
+[[person]]
+id = "phinehas"
+name = "Phinehas"
+
+[[person]]
+id = "abishua"
+name = "Abishua"
+
+[[person]]
+id = "bukki"
+name = "Bukki"
+
+[[person]]
+id = "uzzi"
+name = "Uzzi"
+
+[[person]]
+id = "zerahiah"
+name = "Zerahiah"
+
+[[person]]
+id = "meraioth"
+name = "Meraioth"
+
+[[person]]
+id = "amariah_1"
+name = "Amariah"
+
+[[person]]
+id = "ahitub_1"
+name = "Ahitub"
+
+[[person]]
+id = "zadok_p"
+name = "Zadok"
+note = "David's priest. Solomon put him in the place of Abiathar."
+
+[[person]]
+id = "ahimaaz"
+name = "Ahimaaz"
+
+[[person]]
+id = "azariah_1"
+name = "Azariah"
+
+[[person]]
+id = "johanan_p"
+name = "Johanan"
+
+[[person]]
+id = "azariah_2"
+name = "Azariah"
+note = "Priest in the temple that Solomon built."
+
+[[person]]
+id = "amariah_2"
+name = "Amariah"
+
+[[person]]
+id = "ahitub_2"
+name = "Ahitub"
+
+[[person]]
+id = "zadok_2"
+name = "Zadok"
+
+[[person]]
+id = "shallum_p"
+name = "Shallum"
+
+[[person]]
+id = "hilkiah"
+name = "Hilkiah"
+note = "He found the book of the law in the temple."
+
+[[person]]
+id = "azariah_3"
+name = "Azariah"
+
+[[person]]
+id = "seraiah"
+name = "Seraiah"
+note = "Put to death by the king of Babylon."
+
+[[person]]
+id = "jehozadak"
+name = "Jehozadak"
+also = ["Jozadak", "Josedech"]
+written = {Ezra = "Jozadak"}
+note = "He went into captivity in Babylon."
+
+[[person]]
+id = "jeshua"
+name = "Jeshua"
+also = ["Joshua"]
+note = "High priest after the exile. He and Zerubbabel built the altar again."
+
+[[person]]
+id = "ezra"
+name = "Ezra"
+note = "The priest and scribe. Ezra 7 traces him back to Aaron."
+
+[[person]]
+id = "eli"
+name = "Eli"
+note = "Priest at Shiloh when Samuel was a boy."
+
+[[person]]
+id = "hophni"
+name = "Hophni"
+
+[[person]]
+id = "phinehas_e"
+name = "Phinehas"
+note = "He died the day the ark was taken."
+
+[[person]]
+id = "ahitub_e"
+name = "Ahitub"
+
+[[person]]
+id = "ichabod"
+name = "Ichabod"
+meaning = "no glory"
+
+[[person]]
+id = "ahimelech"
+name = "Ahimelech"
+note = "He gave David the holy bread, and Saul had him killed for it."
+
+[[person]]
+id = "abiathar"
+name = "Abiathar"
+note = "Solomon put him out of the priesthood."
+
+[[person]]
+id = "eliab"
+name = "Eliab"
+note = "The firstborn. David was the seventh."
+
+[[person]]
+id = "zeruiah"
+name = "Zeruiah"
+note = "David's sister."
+
+[[person]]
+id = "abigail_j"
+name = "Abigail"
+note = "David's sister."
+
+[[person]]
+id = "abishai"
+name = "Abishai"
+
+[[person]]
+id = "joab"
+name = "Joab"
+note = "David's general."
+
+[[person]]
+id = "asahel"
+name = "Asahel"
+
+[[person]]
+id = "amasa"
+name = "Amasa"
+note = "Absalom's general. Joab, his cousin, killed him."
+
+[[person]]
+id = "kish"
+name = "Kish"
+
+[[person]]
+id = "saul"
+name = "Saul"
+note = "The first king of Israel."
+
+[[person]]
+id = "jonathan"
+name = "Jonathan"
+note = "David's friend."
+
+[[person]]
+id = "merab"
+name = "Merab"
+
+[[person]]
+id = "michal"
+name = "Michal"
+note = "David's first wife."
+
+[[person]]
+id = "ishbosheth"
+name = "Ish-bosheth"
+also = ["Eshbaal", "Esh-baal"]
+written = {"1 Chronicles" = "Esh-baal"}
+note = "He reigned over Israel for two years."
+
+[[person]]
+id = "mephibosheth"
+name = "Mephibosheth"
+also = ["Merib-baal"]
+note = "Lame in both feet. David gave him a place at his table."
+
+[[person]]
+id = "ahinoam"
+name = "Ahinoam"
+note = "Of Jezreel."
+
+[[person]]
+id = "abigail_n"
+name = "Abigail"
+note = "Nabal's widow."
+
+[[person]]
+id = "maacah"
+name = "Maacah"
+also = ["Maachah"]
+written = {"1 Chronicles" = "Maachah"}
+note = "Daughter of the king of Geshur."
+
+[[person]]
+id = "haggith"
+name = "Haggith"
+
+[[person]]
+id = "abital"
+name = "Abital"
+
+[[person]]
+id = "eglah"
+name = "Eglah"
+
+[[person]]
+id = "amnon"
+name = "Amnon"
+note = "The firstborn. Absalom had him killed."
+
+[[person]]
+id = "chileab"
+name = "Chileab"
+also = ["Daniel"]
+written = {"1 Chronicles" = "Daniel"}
+
+[[person]]
+id = "absalom"
+name = "Absalom"
+note = "He rose against his father, and died in the war."
+
+[[person]]
+id = "tamar_d"
+name = "Tamar"
+note = "Absalom's sister."
+
+[[person]]
+id = "adonijah"
+name = "Adonijah"
+note = "He claimed the throne before Solomon had it."
+
+[[person]]
+id = "shephatiah"
+name = "Shephatiah"
+
+[[person]]
+id = "ithream"
+name = "Ithream"
+
+[[person]]
+id = "shimea"
+name = "Shimea"
+
+[[person]]
+id = "shobab"
+name = "Shobab"
+
+[[person]]
+id = "johanan_j"
+name = "Johanan"
+
+[[person]]
+id = "jehoahaz"
+name = "Jehoahaz"
+also = ["Shallum"]
+written = {"1 Chronicles" = "Shallum"}
+note = "He reigned three months after Josiah."
+
+[[person]]
+id = "zedekiah"
+name = "Zedekiah"
+note = "The last king of Judah."
+
+[[person]]
+id = "pedaiah"
+name = "Pedaiah"
+
+[[person]]
+id = "gomer"
+name = "Gomer"
+
+[[person]]
+id = "magog"
+name = "Magog"
+
+[[person]]
+id = "madai"
+name = "Madai"
+note = "The Hebrew name for the Medes."
+
+[[person]]
+id = "javan"
+name = "Javan"
+note = "The Hebrew name for Greece."
+
+[[person]]
+id = "tubal"
+name = "Tubal"
+
+[[person]]
+id = "meshech"
+name = "Meshech"
+
+[[person]]
+id = "tiras"
+name = "Tiras"
+
+[[person]]
+id = "ashkenaz"
+name = "Ashkenaz"
+
+[[person]]
+id = "riphath"
+name = "Riphath"
+
+[[person]]
+id = "togarmah"
+name = "Togarmah"
+
+[[person]]
+id = "elishah"
+name = "Elishah"
+
+[[person]]
+id = "tarshish"
+name = "Tarshish"
+
+[[person]]
+id = "kittim"
+name = "Kittim"
+
+[[person]]
+id = "dodanim"
+name = "Dodanim"
+
+[[person]]
+id = "cush"
+name = "Cush"
+note = "The Hebrew name for Ethiopia."
+
+[[person]]
+id = "mizraim"
+name = "Mizraim"
+note = "The Hebrew name for Egypt."
+
+[[person]]
+id = "put"
+name = "Put"
+also = ["Phut"]
+written = {Genesis = "Phut"}
+
+[[person]]
+id = "canaan"
+name = "Canaan"
+
+[[person]]
+id = "seba"
+name = "Seba"
+
+[[person]]
+id = "havilah_c"
+name = "Havilah"
+
+[[person]]
+id = "sabtah"
+name = "Sabtah"
+
+[[person]]
+id = "raamah"
+name = "Raamah"
+
+[[person]]
+id = "sabteca"
+name = "Sabteca"
+also = ["Sabtecha"]
+written = {Genesis = "Sabtecha"}
+
+[[person]]
+id = "nimrod"
+name = "Nimrod"
+note = "“A mighty hunter before the LORD.” His kingdom began at Babel."
+
+[[person]]
+id = "sheba_c"
+name = "Sheba"
+
+[[person]]
+id = "dedan"
+name = "Dedan"
+
+[[person]]
+id = "ludim"
+name = "Ludim"
+
+[[person]]
+id = "anamim"
+name = "Anamim"
+
+[[person]]
+id = "lehabim"
+name = "Lehabim"
+
+[[person]]
+id = "naphtuhim"
+name = "Naphtuhim"
+
+[[person]]
+id = "pathrusim"
+name = "Pathrusim"
+
+[[person]]
+id = "casluhim"
+name = "Casluhim"
+note = "The Philistines came from them."
+
+[[person]]
+id = "caphtorim"
+name = "Caphtorim"
+
+[[person]]
+id = "sidon"
+name = "Sidon"
+
+[[person]]
+id = "heth"
+name = "Heth"
+note = "The Hittites come from him."
+
+[[person]]
+id = "jebusite"
+name = "the Jebusite"
+
+[[person]]
+id = "amorite"
+name = "the Amorite"
+
+[[person]]
+id = "girgashite"
+name = "the Girgashite"
+also = ["the Girgasite"]
+written = {Genesis = "the Girgasite"}
+
+[[person]]
+id = "hivite"
+name = "the Hivite"
+
+[[person]]
+id = "arkite"
+name = "the Arkite"
+
+[[person]]
+id = "sinite"
+name = "the Sinite"
+
+[[person]]
+id = "arvadite"
+name = "the Arvadite"
+
+[[person]]
+id = "zemarite"
+name = "the Zemarite"
+
+[[person]]
+id = "hamathite"
+name = "the Hamathite"
+
+[[person]]
+id = "elam"
+name = "Elam"
+
+[[person]]
+id = "asshur"
+name = "Asshur"
+note = "The Hebrew name for Assyria."
+
+[[person]]
+id = "lud"
+name = "Lud"
+
+[[person]]
+id = "aram_s"
+name = "Aram"
+note = "The Hebrew name for Syria."
+
+[[person]]
+id = "uz"
+name = "Uz"
+
+[[person]]
+id = "hul"
+name = "Hul"
+
+[[person]]
+id = "gether"
+name = "Gether"
+
+[[person]]
+id = "mash"
+name = "Mash"
+
+[[person]]
+id = "joktan"
+name = "Joktan"
+
+[[person]]
+id = "almodad"
+name = "Almodad"
+
+[[person]]
+id = "sheleph"
+name = "Sheleph"
+
+[[person]]
+id = "hazarmaveth"
+name = "Hazarmaveth"
+
+[[person]]
+id = "jerah"
+name = "Jerah"
+
+[[person]]
+id = "hadoram"
+name = "Hadoram"
+
+[[person]]
+id = "uzal"
+name = "Uzal"
+
+[[person]]
+id = "diklah"
+name = "Diklah"
+
+[[person]]
+id = "obal"
+name = "Obal"
+
+[[person]]
+id = "abimael"
+name = "Abimael"
+
+[[person]]
+id = "sheba_j"
+name = "Sheba"
+
+[[person]]
+id = "ophir"
+name = "Ophir"
+
+[[person]]
+id = "havilah_j"
+name = "Havilah"
+
+[[person]]
+id = "jobab"
+name = "Jobab"
 
 [[edge]]
 parent = "adam"
@@ -801,11 +1678,6 @@ mother = "zilpah"
 [[edge]]
 parent = "abraham"
 child = "isaac"
-ref = "Genesis 21:3"
-
-[[edge]]
-parent = "abraham"
-child = "isaac"
 ref = "Matthew 1:2"
 
 [[edge]]
@@ -908,7 +1780,7 @@ child = "uzziah"
 ref = "Matthew 1:8"
 kind = "descends"
 omits = 3
-cross = "1 Chronicles 3:11-12"
+cross = "1 Chronicles 3:11–12"
 note = "Ahaziah, Joash and Amaziah stand between them in Chronicles."
 
 [[edge]]
@@ -947,7 +1819,7 @@ child = "jeconiah"
 ref = "Matthew 1:11"
 kind = "descends"
 omits = 1
-cross = "1 Chronicles 3:15-16"
+cross = "1 Chronicles 3:15–16"
 note = "Chronicles puts Jehoiakim between them."
 
 [[edge]]
@@ -1054,7 +1926,7 @@ child = "jeconiah"
 ref = "1 Chronicles 3:16"
 
 [[edge]]
-parent = "lk_joseph_0"
+parent = "joseph_h"
 child = "jesus"
 ref = "Luke 3:23"
 kind = "supposed"
@@ -1062,7 +1934,7 @@ note = "Luke writes \"as was supposed\", and the chart keeps the qualifier."
 
 [[edge]]
 parent = "heli"
-child = "lk_joseph_0"
+child = "joseph_h"
 ref = "Luke 3:23"
 
 [[edge]]
@@ -1482,119 +2354,1191 @@ parent = "jesse"
 child = "david"
 ref = "Ruth 4:22"
 
-[[lifespan]]
-person = "adam"
-tradition = "mt"
-begat = 130
-total = 930
-ref = "Genesis 5:3"
-death_ref = "Genesis 5:5"
+[[edge]]
+parent = "adam"
+child = "cain"
+ref = "Genesis 4:1"
+mother = "eve"
 
-[[lifespan]]
-person = "seth"
-tradition = "mt"
-begat = 105
-total = 912
-ref = "Genesis 5:6"
-death_ref = "Genesis 5:8"
+[[edge]]
+parent = "adam"
+child = "abel"
+ref = "Genesis 4:2"
+mother = "eve"
 
-[[lifespan]]
-person = "enosh"
-tradition = "mt"
-begat = 90
-total = 905
-ref = "Genesis 5:9"
-death_ref = "Genesis 5:11"
+[[edge]]
+parent = "cain"
+child = "enoch_c"
+ref = "Genesis 4:17"
 
-[[lifespan]]
-person = "kenan"
-tradition = "mt"
-begat = 70
-total = 910
-ref = "Genesis 5:12"
-death_ref = "Genesis 5:14"
+[[edge]]
+parent = "enoch_c"
+child = "irad"
+ref = "Genesis 4:18"
 
-[[lifespan]]
-person = "mahalalel"
-tradition = "mt"
-begat = 65
-total = 895
-ref = "Genesis 5:15"
-death_ref = "Genesis 5:17"
+[[edge]]
+parent = "irad"
+child = "mehujael"
+ref = "Genesis 4:18"
 
-[[lifespan]]
-person = "jared"
-tradition = "mt"
-begat = 162
-total = 962
-ref = "Genesis 5:18"
-death_ref = "Genesis 5:20"
+[[edge]]
+parent = "mehujael"
+child = "methushael"
+ref = "Genesis 4:18"
 
-[[lifespan]]
-person = "enoch"
-tradition = "mt"
-begat = 65
-total = 365
-ref = "Genesis 5:21"
-death_ref = "Genesis 5:23"
+[[edge]]
+parent = "methushael"
+child = "lamech_c"
+ref = "Genesis 4:18"
 
-[[lifespan]]
-person = "methuselah"
-tradition = "mt"
-begat = 187
-total = 969
-ref = "Genesis 5:25"
-death_ref = "Genesis 5:27"
+[[edge]]
+parent = "lamech_c"
+child = "jabal"
+ref = "Genesis 4:20"
+mother = "adah"
 
-[[lifespan]]
-person = "lamech"
-tradition = "mt"
-begat = 182
-total = 777
-ref = "Genesis 5:28"
-death_ref = "Genesis 5:31"
+[[edge]]
+parent = "lamech_c"
+child = "jubal"
+ref = "Genesis 4:21"
 
-[[lifespan]]
-person = "noah"
-tradition = "mt"
-begat = 500
-total = 950
-ref = "Genesis 5:32"
-death_ref = "Genesis 9:29"
+[[edge]]
+parent = "lamech_c"
+child = "tubalcain"
+ref = "Genesis 4:22"
+mother = "zillah"
 
-# ── charts ──────────────────────────────────────────────────────────────
-# `structure` picks the drawing: spine · household · lifespan · witnesses.
-# `register` adds the banded-generation overlay (only Matthew counts himself).
+[[edge]]
+parent = "lamech_c"
+child = "naamah"
+ref = "Genesis 4:22"
+mother = "zillah"
+
+[[edge]]
+parent = "terah"
+child = "nahor_t"
+ref = "Genesis 11:26"
+
+[[edge]]
+parent = "terah"
+child = "haran"
+ref = "Genesis 11:26"
+
+[[edge]]
+parent = "haran"
+child = "lot"
+ref = "Genesis 11:27"
+
+[[edge]]
+parent = "haran"
+child = "milcah"
+ref = "Genesis 11:29"
+
+[[edge]]
+parent = "haran"
+child = "iscah"
+ref = "Genesis 11:29"
+
+[[edge]]
+parent = "abraham"
+child = "ishmael"
+ref = "Genesis 16:15"
+mother = "hagar"
+
+[[edge]]
+parent = "abraham"
+child = "isaac"
+ref = "Genesis 21:3"
+mother = "sarah"
+
+[[edge]]
+parent = "abraham"
+child = "midian"
+ref = "Genesis 25:2"
+
+[[edge]]
+parent = "lot"
+child = "moab"
+ref = "Genesis 19:37"
+
+[[edge]]
+parent = "lot"
+child = "benammi"
+ref = "Genesis 19:38"
+
+[[edge]]
+parent = "nahor_t"
+child = "bethuel"
+ref = "Genesis 22:22"
+
+[[edge]]
+parent = "bethuel"
+child = "rebekah"
+ref = "Genesis 22:23"
+
+[[edge]]
+parent = "bethuel"
+child = "laban"
+ref = "Genesis 24:29"
+
+[[edge]]
+parent = "isaac"
+child = "esau"
+ref = "Genesis 25:25"
+mother = "rebekah"
+
+[[edge]]
+parent = "isaac"
+child = "jacob"
+ref = "Genesis 25:26"
+mother = "rebekah"
+
+[[edge]]
+parent = "ishmael"
+child = "mahalath"
+ref = "Genesis 28:9"
+
+[[edge]]
+parent = "laban"
+child = "leah"
+ref = "Genesis 29:16"
+
+[[edge]]
+parent = "laban"
+child = "rachel"
+ref = "Genesis 29:16"
+
+[[edge]]
+parent = "levi"
+child = "gershon"
+ref = "Exodus 6:16"
+
+[[edge]]
+parent = "levi"
+child = "kohath"
+ref = "Exodus 6:16"
+
+[[edge]]
+parent = "levi"
+child = "merari"
+ref = "Exodus 6:16"
+
+[[edge]]
+parent = "kohath"
+child = "amram"
+ref = "Exodus 6:18"
+
+[[edge]]
+parent = "kohath"
+child = "izhar"
+ref = "Exodus 6:18"
+
+[[edge]]
+parent = "kohath"
+child = "hebron_l"
+ref = "Exodus 6:18"
+
+[[edge]]
+parent = "kohath"
+child = "uzziel"
+ref = "Exodus 6:18"
+
+[[edge]]
+parent = "amram"
+child = "aaron"
+ref = "Exodus 6:20"
+mother = "jochebed"
+
+[[edge]]
+parent = "amram"
+child = "moses"
+ref = "Exodus 6:20"
+mother = "jochebed"
+
+[[edge]]
+parent = "amram"
+child = "miriam"
+ref = "Numbers 26:59"
+mother = "jochebed"
+
+[[edge]]
+parent = "izhar"
+child = "korah"
+ref = "Exodus 6:21"
+
+[[edge]]
+parent = "aaron"
+child = "nadab"
+ref = "Exodus 6:23"
+mother = "elisheba"
+
+[[edge]]
+parent = "aaron"
+child = "abihu"
+ref = "Exodus 6:23"
+mother = "elisheba"
+
+[[edge]]
+parent = "aaron"
+child = "eleazar_p"
+ref = "Exodus 6:23"
+mother = "elisheba"
+
+[[edge]]
+parent = "aaron"
+child = "ithamar"
+ref = "Exodus 6:23"
+mother = "elisheba"
+
+[[edge]]
+parent = "moses"
+child = "gershom"
+ref = "Exodus 2:22"
+mother = "zipporah"
+
+[[edge]]
+parent = "moses"
+child = "eliezer_m"
+ref = "Exodus 18:4"
+
+[[edge]]
+parent = "eleazar_p"
+child = "phinehas"
+ref = "Exodus 6:25"
+
+[[edge]]
+parent = "aaron"
+child = "eleazar_p"
+ref = "1 Chronicles 6:3"
+
+[[edge]]
+parent = "eleazar_p"
+child = "phinehas"
+ref = "1 Chronicles 6:4"
+
+[[edge]]
+parent = "phinehas"
+child = "abishua"
+ref = "1 Chronicles 6:4"
+
+[[edge]]
+parent = "abishua"
+child = "bukki"
+ref = "1 Chronicles 6:5"
+
+[[edge]]
+parent = "bukki"
+child = "uzzi"
+ref = "1 Chronicles 6:5"
+
+[[edge]]
+parent = "uzzi"
+child = "zerahiah"
+ref = "1 Chronicles 6:6"
+
+[[edge]]
+parent = "zerahiah"
+child = "meraioth"
+ref = "1 Chronicles 6:6"
+
+[[edge]]
+parent = "meraioth"
+child = "amariah_1"
+ref = "1 Chronicles 6:7"
+
+[[edge]]
+parent = "amariah_1"
+child = "ahitub_1"
+ref = "1 Chronicles 6:7"
+
+[[edge]]
+parent = "ahitub_1"
+child = "zadok_p"
+ref = "1 Chronicles 6:8"
+
+[[edge]]
+parent = "zadok_p"
+child = "ahimaaz"
+ref = "1 Chronicles 6:8"
+
+[[edge]]
+parent = "ahimaaz"
+child = "azariah_1"
+ref = "1 Chronicles 6:9"
+
+[[edge]]
+parent = "azariah_1"
+child = "johanan_p"
+ref = "1 Chronicles 6:9"
+
+[[edge]]
+parent = "johanan_p"
+child = "azariah_2"
+ref = "1 Chronicles 6:10"
+
+[[edge]]
+parent = "azariah_2"
+child = "amariah_2"
+ref = "1 Chronicles 6:11"
+
+[[edge]]
+parent = "amariah_2"
+child = "ahitub_2"
+ref = "1 Chronicles 6:11"
+
+[[edge]]
+parent = "ahitub_2"
+child = "zadok_2"
+ref = "1 Chronicles 6:12"
+
+[[edge]]
+parent = "zadok_2"
+child = "shallum_p"
+ref = "1 Chronicles 6:12"
+
+[[edge]]
+parent = "shallum_p"
+child = "hilkiah"
+ref = "1 Chronicles 6:13"
+
+[[edge]]
+parent = "hilkiah"
+child = "azariah_3"
+ref = "1 Chronicles 6:13"
+
+[[edge]]
+parent = "azariah_3"
+child = "seraiah"
+ref = "1 Chronicles 6:14"
+
+[[edge]]
+parent = "seraiah"
+child = "jehozadak"
+ref = "1 Chronicles 6:14"
+
+[[edge]]
+parent = "jehozadak"
+child = "jeshua"
+ref = "Ezra 3:2"
+
+[[edge]]
+parent = "seraiah"
+child = "ezra"
+ref = "Ezra 7:1"
+
+[[edge]]
+parent = "ithamar"
+child = "eli"
+ref = "1 Chronicles 24:3"
+kind = "house"
+cross = "1 Samuel 1:3; 14:3; 22:20"
+
+[[edge]]
+parent = "eli"
+child = "hophni"
+ref = "1 Samuel 1:3"
+
+[[edge]]
+parent = "eli"
+child = "phinehas_e"
+ref = "1 Samuel 1:3"
+
+[[edge]]
+parent = "phinehas_e"
+child = "ahitub_e"
+ref = "1 Samuel 14:3"
+
+[[edge]]
+parent = "phinehas_e"
+child = "ichabod"
+ref = "1 Samuel 14:3"
+
+[[edge]]
+parent = "ahitub_e"
+child = "ahimelech"
+ref = "1 Samuel 22:20"
+
+[[edge]]
+parent = "ahimelech"
+child = "abiathar"
+ref = "1 Samuel 22:20"
+
+[[edge]]
+parent = "jesse"
+child = "eliab"
+ref = "1 Chronicles 2:13"
+
+[[edge]]
+parent = "jesse"
+child = "david"
+ref = "1 Chronicles 2:15"
+
+[[edge]]
+parent = "jesse"
+child = "zeruiah"
+ref = "1 Chronicles 2:16"
+
+[[edge]]
+parent = "jesse"
+child = "abigail_j"
+ref = "1 Chronicles 2:16"
+
+[[edge]]
+parent = "zeruiah"
+child = "abishai"
+ref = "1 Chronicles 2:16"
+kind = "born_of"
+
+[[edge]]
+parent = "zeruiah"
+child = "joab"
+ref = "1 Chronicles 2:16"
+kind = "born_of"
+
+[[edge]]
+parent = "zeruiah"
+child = "asahel"
+ref = "1 Chronicles 2:16"
+kind = "born_of"
+
+[[edge]]
+parent = "abigail_j"
+child = "amasa"
+ref = "1 Chronicles 2:17"
+kind = "born_of"
+
+[[edge]]
+parent = "kish"
+child = "saul"
+ref = "1 Chronicles 8:33"
+
+[[edge]]
+parent = "saul"
+child = "jonathan"
+ref = "1 Chronicles 8:33"
+
+[[edge]]
+parent = "saul"
+child = "ishbosheth"
+ref = "1 Chronicles 8:33"
+
+[[edge]]
+parent = "saul"
+child = "merab"
+ref = "1 Samuel 14:49"
+
+[[edge]]
+parent = "saul"
+child = "michal"
+ref = "1 Samuel 14:49"
+
+[[edge]]
+parent = "jonathan"
+child = "mephibosheth"
+ref = "2 Samuel 4:4"
+
+[[edge]]
+parent = "david"
+child = "amnon"
+ref = "1 Chronicles 3:1"
+mother = "ahinoam"
+
+[[edge]]
+parent = "david"
+child = "chileab"
+ref = "1 Chronicles 3:1"
+mother = "abigail_n"
+
+[[edge]]
+parent = "david"
+child = "absalom"
+ref = "1 Chronicles 3:2"
+mother = "maacah"
+
+[[edge]]
+parent = "david"
+child = "adonijah"
+ref = "1 Chronicles 3:2"
+mother = "haggith"
+
+[[edge]]
+parent = "david"
+child = "shephatiah"
+ref = "1 Chronicles 3:3"
+mother = "abital"
+
+[[edge]]
+parent = "david"
+child = "ithream"
+ref = "1 Chronicles 3:3"
+mother = "eglah"
+
+[[edge]]
+parent = "david"
+child = "shimea"
+ref = "1 Chronicles 3:5"
+mother = "bathsheba"
+
+[[edge]]
+parent = "david"
+child = "shobab"
+ref = "1 Chronicles 3:5"
+mother = "bathsheba"
+
+[[edge]]
+parent = "david"
+child = "nathan"
+ref = "1 Chronicles 3:5"
+mother = "bathsheba"
+
+[[edge]]
+parent = "david"
+child = "solomon"
+ref = "1 Chronicles 3:5"
+mother = "bathsheba"
+
+[[edge]]
+parent = "david"
+child = "tamar_d"
+ref = "2 Samuel 13:1"
+
+[[edge]]
+parent = "solomon"
+child = "rehoboam"
+ref = "1 Chronicles 3:10"
+
+[[edge]]
+parent = "rehoboam"
+child = "abijah"
+ref = "1 Chronicles 3:10"
+
+[[edge]]
+parent = "abijah"
+child = "asa"
+ref = "1 Chronicles 3:10"
+
+[[edge]]
+parent = "asa"
+child = "jehoshaphat"
+ref = "1 Chronicles 3:10"
+
+[[edge]]
+parent = "jehoshaphat"
+child = "joram"
+ref = "1 Chronicles 3:11"
+
+[[edge]]
+parent = "uzziah"
+child = "jotham"
+ref = "1 Chronicles 3:12"
+
+[[edge]]
+parent = "jotham"
+child = "ahaz"
+ref = "1 Chronicles 3:13"
+
+[[edge]]
+parent = "ahaz"
+child = "hezekiah"
+ref = "1 Chronicles 3:13"
+
+[[edge]]
+parent = "hezekiah"
+child = "manasseh"
+ref = "1 Chronicles 3:13"
+
+[[edge]]
+parent = "manasseh"
+child = "amon"
+ref = "1 Chronicles 3:14"
+
+[[edge]]
+parent = "amon"
+child = "josiah"
+ref = "1 Chronicles 3:14"
+
+[[edge]]
+parent = "josiah"
+child = "johanan_j"
+ref = "1 Chronicles 3:15"
+
+[[edge]]
+parent = "josiah"
+child = "zedekiah"
+ref = "1 Chronicles 3:15"
+
+[[edge]]
+parent = "josiah"
+child = "jehoahaz"
+ref = "1 Chronicles 3:15"
+
+[[edge]]
+parent = "jeconiah"
+child = "shealtiel"
+ref = "1 Chronicles 3:17"
+
+[[edge]]
+parent = "jeconiah"
+child = "pedaiah"
+ref = "1 Chronicles 3:18"
+
+[[edge]]
+parent = "pedaiah"
+child = "zerubbabel"
+ref = "1 Chronicles 3:19"
+
+[[edge]]
+parent = "noah"
+child = "japheth"
+ref = "Genesis 10:1"
+
+[[edge]]
+parent = "noah"
+child = "ham"
+ref = "Genesis 10:1"
+
+[[edge]]
+parent = "noah"
+child = "shem"
+ref = "Genesis 10:1"
+
+[[edge]]
+parent = "japheth"
+child = "gomer"
+ref = "Genesis 10:2"
+
+[[edge]]
+parent = "japheth"
+child = "magog"
+ref = "Genesis 10:2"
+
+[[edge]]
+parent = "japheth"
+child = "madai"
+ref = "Genesis 10:2"
+
+[[edge]]
+parent = "japheth"
+child = "javan"
+ref = "Genesis 10:2"
+
+[[edge]]
+parent = "japheth"
+child = "tubal"
+ref = "Genesis 10:2"
+
+[[edge]]
+parent = "japheth"
+child = "meshech"
+ref = "Genesis 10:2"
+
+[[edge]]
+parent = "japheth"
+child = "tiras"
+ref = "Genesis 10:2"
+
+[[edge]]
+parent = "gomer"
+child = "ashkenaz"
+ref = "Genesis 10:3"
+
+[[edge]]
+parent = "gomer"
+child = "riphath"
+ref = "Genesis 10:3"
+
+[[edge]]
+parent = "gomer"
+child = "togarmah"
+ref = "Genesis 10:3"
+
+[[edge]]
+parent = "javan"
+child = "elishah"
+ref = "Genesis 10:4"
+
+[[edge]]
+parent = "javan"
+child = "tarshish"
+ref = "Genesis 10:4"
+
+[[edge]]
+parent = "javan"
+child = "kittim"
+ref = "Genesis 10:4"
+
+[[edge]]
+parent = "javan"
+child = "dodanim"
+ref = "Genesis 10:4"
+
+[[edge]]
+parent = "ham"
+child = "cush"
+ref = "Genesis 10:6"
+
+[[edge]]
+parent = "ham"
+child = "mizraim"
+ref = "Genesis 10:6"
+
+[[edge]]
+parent = "ham"
+child = "put"
+ref = "Genesis 10:6"
+
+[[edge]]
+parent = "ham"
+child = "canaan"
+ref = "Genesis 10:6"
+
+[[edge]]
+parent = "cush"
+child = "seba"
+ref = "Genesis 10:7"
+
+[[edge]]
+parent = "cush"
+child = "havilah_c"
+ref = "Genesis 10:7"
+
+[[edge]]
+parent = "cush"
+child = "sabtah"
+ref = "Genesis 10:7"
+
+[[edge]]
+parent = "cush"
+child = "raamah"
+ref = "Genesis 10:7"
+
+[[edge]]
+parent = "cush"
+child = "sabteca"
+ref = "Genesis 10:7"
+
+[[edge]]
+parent = "raamah"
+child = "sheba_c"
+ref = "Genesis 10:7"
+
+[[edge]]
+parent = "raamah"
+child = "dedan"
+ref = "Genesis 10:7"
+
+[[edge]]
+parent = "cush"
+child = "nimrod"
+ref = "Genesis 10:8"
+
+[[edge]]
+parent = "mizraim"
+child = "ludim"
+ref = "Genesis 10:13"
+
+[[edge]]
+parent = "mizraim"
+child = "anamim"
+ref = "Genesis 10:13"
+
+[[edge]]
+parent = "mizraim"
+child = "lehabim"
+ref = "Genesis 10:13"
+
+[[edge]]
+parent = "mizraim"
+child = "naphtuhim"
+ref = "Genesis 10:13"
+
+[[edge]]
+parent = "mizraim"
+child = "pathrusim"
+ref = "Genesis 10:14"
+
+[[edge]]
+parent = "mizraim"
+child = "casluhim"
+ref = "Genesis 10:14"
+
+[[edge]]
+parent = "mizraim"
+child = "caphtorim"
+ref = "Genesis 10:14"
+
+[[edge]]
+parent = "canaan"
+child = "sidon"
+ref = "Genesis 10:15"
+
+[[edge]]
+parent = "canaan"
+child = "heth"
+ref = "Genesis 10:15"
+
+[[edge]]
+parent = "canaan"
+child = "jebusite"
+ref = "Genesis 10:16"
+
+[[edge]]
+parent = "canaan"
+child = "amorite"
+ref = "Genesis 10:16"
+
+[[edge]]
+parent = "canaan"
+child = "girgashite"
+ref = "Genesis 10:16"
+
+[[edge]]
+parent = "canaan"
+child = "hivite"
+ref = "Genesis 10:17"
+
+[[edge]]
+parent = "canaan"
+child = "arkite"
+ref = "Genesis 10:17"
+
+[[edge]]
+parent = "canaan"
+child = "sinite"
+ref = "Genesis 10:17"
+
+[[edge]]
+parent = "canaan"
+child = "arvadite"
+ref = "Genesis 10:18"
+
+[[edge]]
+parent = "canaan"
+child = "zemarite"
+ref = "Genesis 10:18"
+
+[[edge]]
+parent = "canaan"
+child = "hamathite"
+ref = "Genesis 10:18"
+
+[[edge]]
+parent = "shem"
+child = "elam"
+ref = "Genesis 10:22"
+
+[[edge]]
+parent = "shem"
+child = "asshur"
+ref = "Genesis 10:22"
+
+[[edge]]
+parent = "shem"
+child = "arphaxad"
+ref = "Genesis 10:22"
+
+[[edge]]
+parent = "shem"
+child = "lud"
+ref = "Genesis 10:22"
+
+[[edge]]
+parent = "shem"
+child = "aram_s"
+ref = "Genesis 10:22"
+
+[[edge]]
+parent = "aram_s"
+child = "uz"
+ref = "Genesis 10:23"
+
+[[edge]]
+parent = "aram_s"
+child = "hul"
+ref = "Genesis 10:23"
+
+[[edge]]
+parent = "aram_s"
+child = "gether"
+ref = "Genesis 10:23"
+
+[[edge]]
+parent = "aram_s"
+child = "mash"
+ref = "Genesis 10:23"
+
+[[edge]]
+parent = "arphaxad"
+child = "shelah"
+ref = "Genesis 10:24"
+
+[[edge]]
+parent = "shelah"
+child = "eber"
+ref = "Genesis 10:24"
+
+[[edge]]
+parent = "eber"
+child = "peleg"
+ref = "Genesis 10:25"
+
+[[edge]]
+parent = "eber"
+child = "joktan"
+ref = "Genesis 10:25"
+
+[[edge]]
+parent = "joktan"
+child = "almodad"
+ref = "Genesis 10:26"
+
+[[edge]]
+parent = "joktan"
+child = "sheleph"
+ref = "Genesis 10:26"
+
+[[edge]]
+parent = "joktan"
+child = "hazarmaveth"
+ref = "Genesis 10:26"
+
+[[edge]]
+parent = "joktan"
+child = "jerah"
+ref = "Genesis 10:26"
+
+[[edge]]
+parent = "joktan"
+child = "hadoram"
+ref = "Genesis 10:27"
+
+[[edge]]
+parent = "joktan"
+child = "uzal"
+ref = "Genesis 10:27"
+
+[[edge]]
+parent = "joktan"
+child = "diklah"
+ref = "Genesis 10:27"
+
+[[edge]]
+parent = "joktan"
+child = "obal"
+ref = "Genesis 10:28"
+
+[[edge]]
+parent = "joktan"
+child = "abimael"
+ref = "Genesis 10:28"
+
+[[edge]]
+parent = "joktan"
+child = "sheba_j"
+ref = "Genesis 10:28"
+
+[[edge]]
+parent = "joktan"
+child = "ophir"
+ref = "Genesis 10:29"
+
+[[edge]]
+parent = "joktan"
+child = "havilah_j"
+ref = "Genesis 10:29"
+
+[[edge]]
+parent = "joktan"
+child = "jobab"
+ref = "Genesis 10:29"
+
+[[marriage]]
+a = "abraham"
+b = "sarah"
+ref = "Genesis 11:29"
+
+[[marriage]]
+a = "nahor_t"
+b = "milcah"
+ref = "Genesis 11:29"
+
+[[marriage]]
+a = "abraham"
+b = "keturah"
+ref = "Genesis 25:1"
+
+[[marriage]]
+a = "isaac"
+b = "rebekah"
+ref = "Genesis 25:20"
+
+[[marriage]]
+a = "jacob"
+b = "leah"
+ref = "Genesis 29:23"
+
+[[marriage]]
+a = "jacob"
+b = "rachel"
+ref = "Genesis 29:28"
+
+[[marriage]]
+a = "esau"
+b = "mahalath"
+ref = "Genesis 28:9"
+
+[[marriage]]
+a = "lamech_c"
+b = "adah"
+ref = "Genesis 4:19"
+
+[[marriage]]
+a = "lamech_c"
+b = "zillah"
+ref = "Genesis 4:19"
+
+[[marriage]]
+a = "adam"
+b = "eve"
+ref = "Genesis 4:1"
+
+[[marriage]]
+a = "amram"
+b = "jochebed"
+ref = "Exodus 6:20"
+
+[[marriage]]
+a = "aaron"
+b = "elisheba"
+ref = "Exodus 6:23"
+
+[[marriage]]
+a = "moses"
+b = "zipporah"
+ref = "Exodus 2:21"
+
+[[marriage]]
+a = "david"
+b = "michal"
+ref = "1 Samuel 18:27"
+
+[[marriage]]
+a = "david"
+b = "bathsheba"
+ref = "2 Samuel 12:24"
+
+[[marriage]]
+a = "boaz"
+b = "ruth"
+ref = "Ruth 4:13"
+
+[[marriage]]
+a = "joseph_h"
+b = "mary"
+ref = "Matthew 1:16"
+
+[[chart]]
+id = "whole"
+structure = "map"
+title = "The Book of Generations"
+subtitle = "One line, from Adam to Jesus, and the families that leave it"
+more = "Scripture keeps lists of names, and readers skip them. They are not filler. They carry the story from one age to the next, and the writers placed them with care.\n\nEvery line in this book cites its verse. Where a genealogy leaves generations out, the gap is drawn as a gap. Where two writers disagree, both are shown and neither is quietly corrected."
 
 [[chart]]
 id = "gen5"
-structure = "spine"
+structure = "columns"
 title = "From Adam to Noah"
 subtitle = "The ten before the flood"
 passage = "Genesis 5"
-root = "adam"
-leaf = "noah"
-intro = "One name a generation for ten generations, each with a number attached. Read as a list it is easy to pass over. Laid out as lives, it shows how far they overlap."
-companion = "gen5_lives"
+with = ["gen5_lives"]
+beside = "cain"
+intro = "Ten names, one to a generation. Cain's line stands beside them."
+more = "Both lines have an Enoch and a Lamech, and they are not the same men. Genesis tells Cain's line first and leaves it at the seventh name. Then it goes back to Adam and follows Seth."
+columns = [
+    {root = "adam", leaf = "noah", book = "Genesis", head = "Seth's line"},
+]
+
+[[chart]]
+id = "cain"
+structure = "outline"
+title = "Cain's line"
+passage = "Genesis 4:17–22"
+roots = ["cain"]
+page = false
 
 [[chart]]
 id = "gen5_lives"
 structure = "lifespan"
 title = "Ten lives, laid on one axis"
-subtitle = "Genesis 5, reckoned in years from Adam"
+subtitle = "Genesis 5, in years from Adam"
 passage = "Genesis 5"
-tradition = "mt"
-intro = "Every figure here is arithmetic on Genesis 5:3–32, and the arithmetic assumes what the text does not state: that the ten follow one another with no gap. Read that way, the chart shows two things a list cannot: these ten lives overlap far more than a list suggests, with Adam dying only 126 years before Noah is born, and Methuselah's nine hundred and sixty-nine years run out in the year the flood comes. The years are a reckoning, not a date the Bible gives."
+page = false
+axis = "adam"
+intro = "By the Hebrew numbers Adam dies only 126 years before Noah is born, and Methuselah dies in the year of the flood."
+more = "The figures are arithmetic on Genesis 5:3–32, and they assume that the ten follow one another with no gap, which the text does not say. The years are a reckoning, not a date the Bible gives. The Greek Old Testament, the Septuagint, has other numbers; they are read here from Brenton's translation."
+
+[[chart]]
+id = "nations"
+structure = "outline"
+title = "The nations"
+subtitle = "The three sons of Noah, and the peoples that came from them"
+passage = "Genesis 10"
+roots = ["japheth", "ham", "shem"]
+line = ["shem", "arphaxad", "shelah", "eber", "peleg"]
+intro = "“By these were the nations divided in the earth after the flood.”"
+more = "Many of these names are peoples or places as well as men: Mizraim is the Hebrew name for Egypt, and Canaan's sons are the peoples Israel later met in the land. The gold line is the one Genesis 11 goes on with, from Shem to Peleg and so to Abraham."
 
 [[chart]]
 id = "gen11"
-structure = "spine"
+structure = "columns"
 title = "From Shem to Abraham"
 subtitle = "The ten after the flood"
 passage = "Genesis 11:10–26"
-root = "shem"
-leaf = "abraham"
-intro = "The same shape as Genesis 5, and the lifespans fall away as it runs, from Shem's six hundred years to Terah's two hundred and five."
+with = ["gen11_lives"]
+intro = "Ten more names, from the flood to the promise."
+columns = [
+    {root = "shem", leaf = "abraham", book = "Genesis"},
+]
+
+[[chart]]
+id = "gen11_lives"
+structure = "lifespan"
+title = "The lives grow shorter"
+subtitle = "Genesis 11, in years from the flood"
+passage = "Genesis 11:10–26"
+page = false
+axis = "flood"
+intro = "Shem lived six hundred years, and Terah two hundred and five."
+more = "Abraham is drawn twice, because his birth can be reckoned in two ways. Genesis 11:26 says that Terah lived seventy years and begat Abram, Nahor and Haran. But Terah died at two hundred and five, and Abram left Haran at seventy-five (Genesis 12:4) after his father was dead (Acts 7:4), which makes Terah a hundred and thirty when Abram was born."
+
+[[chart]]
+id = "terah"
+structure = "tree"
+title = "Terah's house"
+subtitle = "How Abraham's family married within itself"
+passage = "Genesis 11–29"
+intro = "Isaac, Jacob and Esau each took a wife from this one family."
+more = "Rebekah is the granddaughter of Nahor, Abraham's brother. Leah and Rachel are the daughters of Laban, her brother, so Jacob married his cousins. Esau already had two wives of Canaan when he took a daughter of Ishmael as well."
+nodes = [
+    {person = "terah", x = 420, line = true},
+    {person = "haran", x = 130, row = 1},
+    {person = "nahor_t", x = 320, row = 1},
+    {person = "abraham", x = 540, row = 1, line = true},
+    {person = "sarah", x = 730, row = 1, caption = "“the daughter of my father,” Genesis 20:12"},
+    {person = "lot", x = 60, row = 2, caption = "Moab and Ammon come from him"},
+    {person = "milcah", x = 205, row = 2},
+    {person = "ishmael", x = 665, row = 2},
+    {person = "midian", x = 800, row = 2, caption = "five more sons by Keturah"},
+    {person = "bethuel", x = 275, row = 3},
+    {person = "laban", x = 165, row = 4},
+    {person = "rebekah", x = 330, row = 4},
+    {person = "isaac", x = 500, row = 4, line = true},
+    {person = "leah", x = 90, row = 5},
+    {person = "rachel", x = 235, row = 5},
+    {person = "jacob", x = 400, row = 5, line = true},
+    {person = "esau", x = 560, row = 5},
+    {person = "mahalath", x = 720, row = 5},
+]
 
 [[chart]]
 id = "house_jacob"
@@ -1603,38 +3547,158 @@ title = "The house of Jacob"
 subtitle = "Four mothers, twelve sons"
 passage = "Genesis 35:23–26"
 root = "jacob"
-intro = "Drawn father-only, this is a list of twelve names. Drawn with the mothers, it shows the grouping by mother that several later lists of the tribes follow."
+book = "Genesis"
+intro = "The twelve sons, set out by mother as Genesis 35 sets them out."
+more = "Several later lists of the tribes keep this grouping. The line of the kings runs through Judah, the fourth son of Leah, and not through Reuben, the firstborn."
+marks = [
+    {person = "judah", chart = "ruth", text = "the line goes on here"},
+    {person = "levi", chart = "levi", text = "the priests"},
+]
+
+[[chart]]
+id = "levi"
+structure = "tree"
+title = "Levi and the priests"
+subtitle = "Moses, Aaron, and the two houses of Aaron's sons"
+passage = "Exodus 6:16–25"
+with = ["priests"]
+intro = "Moses and Aaron were brothers, and every high priest here comes from Aaron."
+nodes = [
+    {person = "levi", x = 430},
+    {person = "gershon", x = 200, row = 1},
+    {person = "kohath", x = 430, row = 1},
+    {person = "merari", x = 650, row = 1},
+    {person = "amram", x = 250, row = 2},
+    {person = "izhar", x = 600, row = 2},
+    {person = "hebron_l", x = 715, row = 2},
+    {person = "uzziel", x = 825, row = 2},
+    {person = "miriam", x = 90, row = 3},
+    {person = "aaron", x = 235, row = 3},
+    {person = "moses", x = 455, row = 3},
+    {person = "korah", x = 600, row = 3},
+    {person = "nadab", x = 40, row = 4},
+    {person = "abihu", x = 140, row = 4},
+    {person = "eleazar_p", x = 250, row = 4},
+    {person = "ithamar", x = 370, row = 4},
+    {person = "gershom", x = 485, row = 4},
+    {person = "eliezer_m", x = 600, row = 4},
+    {person = "phinehas", x = 250, row = 5, caption = "the high priests"},
+]
+
+[[chart]]
+id = "priests"
+structure = "columns"
+title = "The high priests"
+passage = "1 Chronicles 6:3–15"
+page = false
+intro = "Zadok comes from Eleazar, and Eli and Abiathar from Ithamar."
+more = "Both houses served under David. Solomon put out Abiathar “that he might fulfil the word of the LORD, which he spake concerning the house of Eli” (1 Kings 2:27), and Zadok's house kept the office until the exile. No verse gives the names between Ithamar and Eli. 1 Chronicles 24:3 counts Ahimelech, of Eli's house, among the sons of Ithamar, and the dotted line stands for that."
+columns = [
+    {root = "aaron", leaf = "zadok_p", book = "1 Chronicles", head = "Aaron to Zadok", sub = "The house of Eleazar"},
+    {root = "ahimaaz", leaf = "jeshua", book = "1 Chronicles, Ezra", head = "Zadok to the exile", sub = "The same house"},
+    {root = "ithamar", leaf = "abiathar", book = "1 Chronicles, 1 Samuel", head = "Eli to Abiathar", sub = "The house of Ithamar"},
+]
 
 [[chart]]
 id = "ruth"
-structure = "spine"
+structure = "columns"
 title = "The line Ruth ends on"
 subtitle = "Ten names, from Perez to David"
 passage = "Ruth 4:18–22"
-root = "perez"
-leaf = "david"
-intro = "The book of Ruth ends here. The same ten men appear in Matthew 1 under their Greek names: Perez is Phares, Hezron is Esrom, Boaz is Booz."
+intro = "The book of Ruth ends on this list, and the list ends on David."
+more = "Matthew 1 has the same ten men, and the King James gives them there in their Greek forms: Phares for Perez, Esrom for Hezron, Booz for Boaz."
+columns = [
+    {root = "perez", leaf = "david", book = "Ruth"},
+]
+
+[[chart]]
+id = "david"
+structure = "tree"
+title = "David's house"
+subtitle = "Two kings, and the marriage between their families"
+passage = "1 Samuel 14; 1 Chronicles 2–3"
+with = ["david_sons", "kings"]
+intro = "David married the daughter of Saul, the king he followed. His generals were his sister's sons."
+nodes = [
+    {person = "jesse", x = 330, line = true},
+    {person = "kish", x = 690},
+    {person = "zeruiah", x = 120, row = 1},
+    {person = "abigail_j", x = 265, row = 1},
+    {person = "eliab", x = 375, row = 1, caption = "five more brothers follow"},
+    {person = "david", x = 490, row = 1, line = true},
+    {person = "saul", x = 690, row = 1},
+    {person = "abishai", x = 40, row = 2},
+    {person = "joab", x = 125, row = 2},
+    {person = "asahel", x = 205, row = 2},
+    {person = "amasa", x = 290, row = 2},
+    {person = "michal", x = 580, row = 2},
+    {person = "merab", x = 660, row = 2},
+    {person = "jonathan", x = 745, row = 2},
+    {person = "ishbosheth", x = 845, row = 2},
+    {person = "mephibosheth", x = 745, row = 3},
+]
+
+[[chart]]
+id = "david_sons"
+structure = "household"
+title = "The sons of David"
+passage = "1 Chronicles 3:1–9"
+page = false
+root = "david"
+book = "1 Chronicles"
+intro = "Six sons by six mothers in Hebron, and then four by Bathsheba in Jerusalem."
+more = "Chronicles names nine more sons born in Jerusalem without their mothers (1 Chronicles 3:6–8)."
+marks = [
+    {person = "solomon", chart = "matthew", text = "Matthew's line"},
+    {person = "nathan", chart = "luke", text = "Luke's line"},
+]
+
+[[chart]]
+id = "kings"
+structure = "columns"
+title = "The kings of Judah"
+passage = "1 Chronicles 3:10–19"
+page = false
+flag = ["ahaziah", "joash", "amaziah", "jehoiakim"]
+flag_text = "not in Matthew"
+intro = "Father to son from David to the exile, with no king passed over."
+more = "Athaliah, who took the throne after Ahaziah, was not of David's line. After Josiah the crown passed among his sons: Jehoahaz, then Jehoiakim, and Zedekiah last of all."
+columns = [
+    {root = "david", leaf = "joram", book = "1 Chronicles", head = "David to Joram"},
+    {root = "ahaziah", leaf = "hezekiah", book = "1 Chronicles", head = "Ahaziah to Hezekiah"},
+    {root = "manasseh", leaf = "zerubbabel", book = "1 Chronicles", head = "Manasseh to Zerubbabel"},
+]
 
 [[chart]]
 id = "matthew"
-structure = "spine"
+structure = "columns"
 title = "Matthew's genealogy"
 subtitle = "Abraham to the Christ, in three sets of fourteen"
 passage = "Matthew 1:1–17"
-root = "abraham"
-leaf = "jesus"
-register = true
-intro = "Matthew counts his own list out loud in 1:17, and his list also passes over four kings Chronicles names. Both facts are drawn here (the bands are his count, the dashed edges the omissions), and the chart does not say the one caused the other. Ancient genealogy omits generations as a matter of course, and \"begat\" can span them; the fourteens are also read as a mnemonic, and as the numerical value of David's name."
+numbered = true
+claim = 14
+intro = "Matthew counts his own list: three sets of fourteen (Matthew 1:17)."
+more = "He also passes over four kings whom Chronicles names, and they stand here in their places. The page does not say that the one caused the other. Ancient genealogies leave out generations as a matter of course, and “begat” can span them."
+columns = [
+    {root = "abraham", leaf = "david", book = "Matthew", head = "Abraham to David"},
+    {root = "solomon", leaf = "jeconiah", book = "Matthew", head = "David to the exile"},
+    {root = "shealtiel", leaf = "jesus", book = "Matthew", head = "The exile to the Christ"},
+]
 
 [[chart]]
 id = "luke"
-structure = "spine"
+structure = "columns"
 title = "Luke's genealogy"
 subtitle = "Jesus back to Adam, and past him"
 passage = "Luke 3:23–38"
-root = "god"
-leaf = "jesus"
-intro = "Luke runs the other way, from Jesus backwards, and does not stop at Abraham. He ends at Adam, and then at God, which is a claim rather than a link. Luke gives the older names in their Greek forms: Saruch for Serug, Ragau for Reu, Noe for Noah. One spelling is kept per man here so the two lists can be laid side by side, and either form finds him."
+intro = "Luke starts at Jesus and works back. The list is turned round here, to read downwards."
+more = "He does not stop at Abraham. He goes back to Adam, and then to God, which is a claim and not a link. After David he leaves the kings and follows Nathan, Solomon's brother."
+columns = [
+    {root = "god", leaf = "abraham", book = "Luke", head = "Adam to Abraham", sub = "As in Genesis 5 and 11"},
+    {root = "isaac", leaf = "david", book = "Luke", head = "Isaac to David", sub = "The same men in Matthew"},
+    {root = "nathan", leaf = "lk_neri_21", book = "Luke", head = "Nathan to Neri", sub = "No name in common", clay = true},
+    {root = "shealtiel", leaf = "jesus", book = "Luke", head = "Shealtiel to Jesus", sub = "Two shared, then Joseph"},
+]
 
 [[chart]]
 id = "witnesses"
@@ -1645,10 +3709,80 @@ passage = "Matthew 1:1–17"
 passage_b = "Luke 3:23–38"
 left = "matthew"
 right = "luke"
-intro = "Both trace Jesus through David. From Abraham to David they run almost name for name. After David they meet only at Shealtiel and Zerubbabel, and again at Joseph. This chart states that and stops; the classical answers are set out below it, and none of them is chosen here."
+intro = "After David they meet only at Shealtiel, Zerubbabel and Joseph."
+more = "Both trace Jesus through David, and from Abraham to David they run almost name for name. The page states where they part and stops. Three old answers follow, each with its author and its weak point, and none of them is chosen here."
 
-# ── the three classical readings of the Matthew/Luke difference ──────────
-# Attributed, not adjudicated. Same discipline as a contested site on a map.
+[[reading]]
+chart = "matthew"
+question = "Matthew counts fourteen. Why does the third set have thirteen names?"
+title = "A name has dropped out"
+body = "“All these difficulties disappear, by adopting a reading found in many MSS.… And Josias begat Jehoiakim, or Joakim, and Joakim begat Jechonias.”"
+attribution = "Adam Clarke, on Matthew 1:11."
+caveat = "Most copies of Matthew do not have the name."
+
+[[reading]]
+chart = "matthew"
+question = "Matthew counts fourteen. Why does the third set have thirteen names?"
+title = "The copyists slipped"
+body = "“As to there being only thirteen in the list, it probably arose from the blunders and carelessness of transcribers.”"
+attribution = "John Calvin, on Matthew 1. He cites Epiphanius, who held that a second “Jeconiah” was struck out as a repetition."
+caveat = "It is a guess about copies that no longer exist."
+
+[[reading]]
+chart = "matthew"
+question = "Matthew counts fourteen. Why does the third set have thirteen names?"
+title = "A round number"
+body = "“Fourteen generations; that is, about fourteen generations.… Many of the actual generations are omitted in the catalogue.”"
+attribution = "John S. C. Abbott and Jacob Abbott, on Matthew 1:17."
+caveat = "Matthew gives the number three times, as one who has counted."
+
+[[reading]]
+chart = "matthew"
+question = "“Write ye this man childless” (Jeremiah 22:30). How is Jeconiah in the line?"
+title = "He lost the throne, not his children"
+body = "“This must refer to his posterity being deprived of the throne, and indeed thus the prophet interprets it himself: For no man of his seed shall prosper, sitting upon the throne of David.”"
+attribution = "Adam Clarke, on 1 Chronicles 3:17."
+caveat = "The verse itself still begins with “childless”."
+
+[[reading]]
+chart = "matthew"
+question = "“Write ye this man childless” (Jeremiah 22:30). How is Jeconiah in the line?"
+title = "His sons were adopted"
+body = "“Some think that they were only his adopted sons, and that when it is said, Jeconiah begat Salathiel, no more is meant than that he bequeathed to him what claims and pretensions he had to the government.”"
+attribution = "Matthew Henry, on Jeremiah 22. He adds that Luke calls Salathiel the son of Neri."
+caveat = "No verse speaks of an adoption."
+
+[[reading]]
+chart = "matthew"
+question = "“Write ye this man childless” (Jeremiah 22:30). How is Jeconiah in the line?"
+title = "The sentence had an end"
+body = "“This childlessness was only for a time.… In course of time it appeared that God was mindful of his covenant, even at a time when he seemed to have forgotten it.”"
+attribution = "John Calvin, on Jeremiah 22:30."
+caveat = "The verse names no end to it."
+
+[[reading]]
+chart = "kings"
+question = "Who was Zerubbabel's father? Chronicles says Pedaiah; Matthew, Luke, Ezra and Haggai say Shealtiel."
+title = "Shealtiel was his grandfather"
+body = "“The grandson is often called the son; Pedaiah, it is likely, died in his father's lifetime, and so his son Zorobabel was called the son of Salathiel.”"
+attribution = "Matthew Henry, on Matthew 1."
+caveat = "1 Chronicles 3:17–18 can also be read with Pedaiah as the brother of Shealtiel."
+
+[[reading]]
+chart = "kings"
+question = "Who was Zerubbabel's father? Chronicles says Pedaiah; Matthew, Luke, Ezra and Haggai say Shealtiel."
+title = "One man with two names"
+body = "“It was often the case among that people, that a person had two names. I therefore regard Zerubbabel to have been the son of Shealtiel.”"
+attribution = "John Calvin, on Haggai 1:1."
+caveat = "Chronicles names both men, in verses 17 and 18."
+
+[[reading]]
+chart = "kings"
+question = "Who was Zerubbabel's father? Chronicles says Pedaiah; Matthew, Luke, Ezra and Haggai say Shealtiel."
+title = "The words were added later"
+body = "“Houbigant thinks these words should be omitted. Pedaiah is wanting in the Arabic and Syriac.”"
+attribution = "Adam Clarke, on 1 Chronicles 3:19."
+caveat = "The Hebrew text has them."
 
 [[reading]]
 chart = "witnesses"
@@ -1656,6 +3790,7 @@ title = "Luke gives Mary's line"
 body = "On this reading Matthew traces Joseph's descent and Luke traces Mary's, with Heli as her father and Joseph named as his son by marriage. It accounts for the two fathers of Joseph directly."
 attribution = "Annius of Viterbo (1490s); widely held since, and the common answer in modern evangelical commentary."
 caveat = "Luke's text names Joseph, not Mary, and the reading has to supply the step."
+question = "Who was Joseph's father? Matthew says Jacob, and Luke says Heli."
 
 [[reading]]
 chart = "witnesses"
@@ -1663,6 +3798,7 @@ title = "Levirate marriage"
 body = "A man dying childless had his brother raise up offspring in his name (Deut 25:5–6), so one man can have a legal father and a biological one. Africanus has Heli and Jacob as half-brothers by one mother: Heli died childless, Jacob raised up seed to him, and Joseph is son of Jacob by nature and of Heli by law."
 attribution = "Julius Africanus, in a letter preserved by Eusebius, Church History I.7 (3rd century)."
 caveat = "It requires a levirate marriage the text nowhere records."
+question = "Who was Joseph's father? Matthew says Jacob, and Luke says Heli."
 
 [[reading]]
 chart = "witnesses"
@@ -1670,3 +3806,373 @@ title = "Legal throne versus natural descent"
 body = "Matthew follows the royal succession, those who held or had a claim to the throne, while Luke follows physical descent. The two diverge after David because a throne passes by law and blood passes by birth."
 attribution = "Widely held among Protestant interpreters; set out at length by J. Gresham Machen, The Virgin Birth of Christ (1930)."
 caveat = "It explains the shape of the difference better than it explains the two named fathers."
+question = "Who was Joseph's father? Matthew says Jacob, and Luke says Heli."
+
+[[lifespan]]
+person = "adam"
+tradition = "mt"
+begat = 130
+total = 930
+ref = "Genesis 5:3"
+death_ref = "Genesis 5:5"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "seth"
+tradition = "mt"
+begat = 105
+total = 912
+ref = "Genesis 5:6"
+death_ref = "Genesis 5:8"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "enosh"
+tradition = "mt"
+begat = 90
+total = 905
+ref = "Genesis 5:9"
+death_ref = "Genesis 5:11"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "kenan"
+tradition = "mt"
+begat = 70
+total = 910
+ref = "Genesis 5:12"
+death_ref = "Genesis 5:14"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "mahalalel"
+tradition = "mt"
+begat = 65
+total = 895
+ref = "Genesis 5:15"
+death_ref = "Genesis 5:17"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "jared"
+tradition = "mt"
+begat = 162
+total = 962
+ref = "Genesis 5:18"
+death_ref = "Genesis 5:20"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "enoch"
+tradition = "mt"
+begat = 65
+total = 365
+ref = "Genesis 5:21"
+death_ref = "Genesis 5:23"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "methuselah"
+tradition = "mt"
+begat = 187
+total = 969
+ref = "Genesis 5:25"
+death_ref = "Genesis 5:27"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "lamech"
+tradition = "mt"
+begat = 182
+total = 777
+ref = "Genesis 5:28"
+death_ref = "Genesis 5:31"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "noah"
+tradition = "mt"
+begat = 500
+total = 950
+ref = "Genesis 5:32"
+death_ref = "Genesis 9:29"
+chart = "gen5_lives"
+
+[[lifespan]]
+person = "adam"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 230
+total = 930
+ref = "Genesis 5:3"
+death_ref = "Genesis 5:5"
+
+[[lifespan]]
+person = "seth"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 205
+total = 912
+ref = "Genesis 5:6"
+death_ref = "Genesis 5:8"
+
+[[lifespan]]
+person = "enosh"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 190
+total = 905
+ref = "Genesis 5:9"
+death_ref = "Genesis 5:11"
+
+[[lifespan]]
+person = "kenan"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 170
+total = 910
+ref = "Genesis 5:12"
+death_ref = "Genesis 5:14"
+
+[[lifespan]]
+person = "mahalalel"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 165
+total = 895
+ref = "Genesis 5:15"
+death_ref = "Genesis 5:17"
+
+[[lifespan]]
+person = "jared"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 162
+total = 962
+ref = "Genesis 5:18"
+death_ref = "Genesis 5:20"
+
+[[lifespan]]
+person = "enoch"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 165
+total = 365
+ref = "Genesis 5:21"
+death_ref = "Genesis 5:23"
+
+[[lifespan]]
+person = "methuselah"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 167
+total = 969
+ref = "Genesis 5:25"
+death_ref = "Genesis 5:27"
+
+[[lifespan]]
+person = "lamech"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 188
+total = 753
+ref = "Genesis 5:28"
+death_ref = "Genesis 5:31"
+
+[[lifespan]]
+person = "noah"
+chart = "gen5_lives"
+tradition = "lxx"
+begat = 500
+total = 950
+ref = "Genesis 5:32"
+death_ref = "Genesis 9:29"
+
+[[lifespan]]
+person = "shem"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 100
+total = 600
+ref = "Genesis 11:10"
+death_ref = "Genesis 11:11"
+
+[[lifespan]]
+person = "arphaxad"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 35
+total = 438
+ref = "Genesis 11:12"
+death_ref = "Genesis 11:13"
+
+[[lifespan]]
+person = "shelah"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 30
+total = 433
+ref = "Genesis 11:14"
+death_ref = "Genesis 11:15"
+
+[[lifespan]]
+person = "eber"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 34
+total = 464
+ref = "Genesis 11:16"
+death_ref = "Genesis 11:17"
+
+[[lifespan]]
+person = "peleg"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 30
+total = 239
+ref = "Genesis 11:18"
+death_ref = "Genesis 11:19"
+
+[[lifespan]]
+person = "reu"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 32
+total = 239
+ref = "Genesis 11:20"
+death_ref = "Genesis 11:21"
+
+[[lifespan]]
+person = "serug"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 30
+total = 230
+ref = "Genesis 11:22"
+death_ref = "Genesis 11:23"
+
+[[lifespan]]
+person = "nahor"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 29
+total = 148
+ref = "Genesis 11:24"
+death_ref = "Genesis 11:25"
+
+[[lifespan]]
+person = "terah"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 70
+total = 205
+ref = "Genesis 11:26"
+death_ref = "Genesis 11:32"
+
+[[lifespan]]
+person = "abraham"
+chart = "gen11_lives"
+tradition = "mt"
+begat = 100
+total = 175
+ref = "Genesis 21:5"
+death_ref = "Genesis 25:7"
+
+[[lifespan]]
+person = "shem"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 100
+total = 600
+ref = "Genesis 11:10"
+death_ref = "Genesis 11:11"
+
+[[lifespan]]
+person = "arphaxad"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 135
+total = 535
+ref = "Genesis 11:12"
+death_ref = "Genesis 11:13"
+
+[[lifespan]]
+person = "cainan_lk"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 130
+total = 460
+ref = "Genesis 11:13"
+death_ref = "Genesis 11:13"
+
+[[lifespan]]
+person = "shelah"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 130
+total = 460
+ref = "Genesis 11:14"
+death_ref = "Genesis 11:15"
+
+[[lifespan]]
+person = "eber"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 134
+total = 404
+ref = "Genesis 11:16"
+death_ref = "Genesis 11:17"
+
+[[lifespan]]
+person = "peleg"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 130
+total = 339
+ref = "Genesis 11:18"
+death_ref = "Genesis 11:19"
+
+[[lifespan]]
+person = "reu"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 132
+total = 339
+ref = "Genesis 11:20"
+death_ref = "Genesis 11:21"
+
+[[lifespan]]
+person = "serug"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 130
+total = 330
+ref = "Genesis 11:22"
+death_ref = "Genesis 11:23"
+
+[[lifespan]]
+person = "nahor"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 179
+total = 304
+ref = "Genesis 11:24"
+death_ref = "Genesis 11:25"
+
+[[lifespan]]
+person = "terah"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 70
+total = 205
+ref = "Genesis 11:26"
+death_ref = "Genesis 11:32"
+
+[[lifespan]]
+person = "abraham"
+chart = "gen11_lives"
+tradition = "lxx"
+begat = 100
+total = 175
+ref = "Genesis 21:5"
+death_ref = "Genesis 25:7"

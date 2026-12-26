@@ -4125,10 +4125,6 @@ msgstr "Texto masorético"
 msgid "Septuagint"
 msgstr "Septuaginta"
 
-#: genealogy_bridge.py:655
-msgid "Samaritan Pentateuch"
-msgstr "Pentateuco samaritano"
-
 #: genealogy_bridge.py:662
 msgid ""
 "The genealogies of Scripture, drawn: who descends from whom, what the names "
@@ -4142,10 +4138,6 @@ msgstr ""
 #, python-brace-format
 msgid "{people} people, {charts} charts"
 msgstr "{people} personas, {charts} diagramas"
-
-#: genealogy_bridge.py:668
-msgid "Curated from the biblical text; public domain"
-msgstr "Compilado del texto bíblico; dominio público"
 
 #: genealogy_bridge.py:669
 msgid ""
@@ -4167,25 +4159,6 @@ msgstr "madre: %s"
 msgid "%(n)d generations omitted here; %(where)s names them."
 msgstr "Aquí se omiten %(n)d generaciones; %(where)s las nombra."
 
-#: genealogy_layout.py:280 genealogy_layout.py:789
-#, python-format
-msgid "%(n)d written, %(claim)d claimed"
-msgstr "%(n)d escritos, %(claim)d declarados"
-
-#: genealogy_layout.py:441
-#, python-format
-msgid "%d generation, collapsed"
-msgid_plural "%d generations, collapsed"
-msgstr[0] "%d generación, plegada"
-msgstr[1] "%d generaciones, plegadas"
-
-#: genealogy_layout.py:466
-#, python-format
-msgid "%d generation omitted"
-msgid_plural "%d generations omitted"
-msgstr[0] "%d generación omitida"
-msgstr[1] "%d generaciones omitidas"
-
 #: genealogy_layout.py:753
 msgid "Abraham to David"
 msgstr "De Abraham a David"
@@ -4205,90 +4178,23 @@ msgid_plural "%d names"
 msgstr[0] "%d nombre"
 msgstr[1] "%d nombres"
 
-#: genealogy_layout.py:831 genealogy_layout.py:901 genealogy_layout.py:979
-msgid "no mother named"
-msgstr "sin madre nombrada"
-
 #: genealogy_layout.py:866
 #, python-format
 msgid "also %s"
 msgstr "también %s"
-
-#: genealogy_layout.py:952 genealogy_layout.py:964
-msgid "the line continues here"
-msgstr "la línea continúa aquí"
-
-#: genealogy_layout.py:971
-#, python-format
-msgid "Grouping and order from %s"
-msgstr "Agrupación y orden según %s"
-
-#: genealogy_layout.py:1025
-msgid "greyed: no such text installed"
-msgstr "en gris: ese texto no está instalado"
-
-#: genealogy_layout.py:1069
-#, python-format
-msgid "AM %d"
-msgstr "AM %d"
-
-#: genealogy_layout.py:1082
-#, python-format
-msgid "the flood · AM %d"
-msgstr "el diluvio · AM %d"
-
-#: genealogy_layout.py:1116
-msgid "dies in the flood year"
-msgstr "muere el año del diluvio"
 
 #: genealogy_layout.py:1134
 #, python-format
 msgid "Reckoned under the %s."
 msgstr "Calculado según el %s."
 
-#: genealogy_layout.py:1137
-#, python-format
-msgid "%(who)s: born AM %(b)d, lived %(t)d years, died AM %(d)d (%(ref)s)"
-msgstr "%(who)s: nacido AM %(b)d, vivió %(t)d años, murió AM %(d)d (%(ref)s)"
-
-#: genealogy_layout.py:1180
-msgid "each names a different step"
-msgstr "cada uno nombra un paso distinto"
-
 #: genealogy_layout.py:1181
 msgid "one man, two fathers"
 msgstr "un hombre, dos padres"
 
-#: genealogy_layout.py:1212
-msgid "both agree"
-msgstr "ambos concuerdan"
-
-#: genealogy_layout.py:1294 genealogy_layout.py:1347
-#, python-format
-msgid "%d further name"
-msgid_plural "%d further names"
-msgstr[0] "%d nombre más"
-msgstr[1] "%d nombres más"
-
 #: genealogy_layout.py:1296 genealogy_layout.py:1355
 msgid "no name in common"
 msgstr "ningún nombre en común"
-
-#: genealogy_layout.py:1297 genealogy_layout.py:1356
-#, python-format
-msgid "%d shared"
-msgstr "%d en común"
-
-#: genealogy_layout.py:1313
-msgid "reads upward in the text; inverted here to align"
-msgstr "en el texto se lee hacia arriba; aquí, invertido"
-
-#: genealogy_layout.py:1378
-#, python-format
-msgid "%d more name in common"
-msgid_plural "%d more names in common"
-msgstr[0] "%d nombre más en común"
-msgstr[1] "%d nombres más en común"
 
 #: genealogy_layout.py:1406
 #, python-format
@@ -4317,28 +4223,6 @@ msgstr "En contra: %s"
 #, python-format
 msgid "%(page)d of %(total)d"
 msgstr "%(page)d de %(total)d"
-
-#: genealogy_strings.py:28
-msgid ""
-"Scripture keeps lists of names, and readers skip them. They are not "
-"filler. They carry the story from one age to the next, and the writers "
-"placed them with care.\n"
-"\n"
-"Every line below is drawn from the text and cites it. Where a genealogy "
-"leaves generations out, the gap is drawn as a gap. Where two writers "
-"disagree, both are shown and neither is quietly corrected."
-msgstr ""
-"La Escritura guarda listas de nombres, y el lector las salta. No son "
-"relleno. Llevan la historia de una época a la siguiente, y los autores las "
-"colocaron con cuidado.\n"
-"\n"
-"Cada línea de abajo se toma del texto y lo cita. Donde una genealogía omite "
-"generaciones, el vacío se dibuja como vacío. Donde dos autores no "
-"concuerdan, se muestran ambos y no se corrige a ninguno en silencio."
-
-#: genealogy_strings.py:27
-msgid "The family lines the Bible records, drawn as charts"
-msgstr "Los linajes que registra la Biblia, dibujados como esquemas"
 
 #: genealogy_strings.py:35
 msgctxt "person"
@@ -4389,10 +4273,6 @@ msgctxt "person"
 msgid "Kenan"
 msgstr "Cainán"
 
-#: genealogy_strings.py:46
-msgid "meaning uncertain"
-msgstr "significado incierto"
-
 #: genealogy_strings.py:47
 msgid "Close to Cain in spelling, but a different man in a different line."
 msgstr "Parecido a Caín en la grafía, pero otro hombre en otro linaje."
@@ -4402,10 +4282,10 @@ msgctxt "person"
 msgid "Mahalaleel"
 msgstr "Mahalaleel"
 
-#: genealogy_strings.py:49
+#: genealogy_strings.py:46
 msgctxt "person"
 msgid "Maleleel"
-msgstr "Maleleel"
+msgstr "Mahalaleel"
 
 #: genealogy_strings.py:50
 msgid "praise of God"
@@ -4438,10 +4318,10 @@ msgctxt "person"
 msgid "Methuselah"
 msgstr "Matusalén"
 
-#: genealogy_strings.py:57
+#: genealogy_strings.py:54
 msgctxt "person"
 msgid "Mathusala"
-msgstr "Mathusala"
+msgstr "Matusalén"
 
 #: genealogy_strings.py:58
 msgid "man of the dart"
@@ -4552,10 +4432,10 @@ msgctxt "person"
 msgid "Peleg"
 msgstr "Peleg"
 
-#: genealogy_strings.py:80
+#: genealogy_strings.py:79
 msgctxt "person"
 msgid "Phalec"
-msgstr "Phalec"
+msgstr "Peleg"
 
 #: genealogy_strings.py:81
 msgid "division"
@@ -4580,34 +4460,30 @@ msgctxt "person"
 msgid "Serug"
 msgstr "Serug"
 
-#: genealogy_strings.py:86
+#: genealogy_strings.py:85
 msgctxt "person"
 msgid "Saruch"
-msgstr "Saruch"
+msgstr "Serug"
 
 #: genealogy_strings.py:87
 msgctxt "person"
 msgid "Nahor"
 msgstr "Nacor"
 
-#: genealogy_strings.py:88
+#: genealogy_strings.py:87
 msgctxt "person"
 msgid "Nachor"
-msgstr "Nachôr"
+msgstr "Nacor"
 
 #: genealogy_strings.py:89
 msgctxt "person"
 msgid "Terah"
 msgstr "Taré"
 
-#: genealogy_strings.py:90
+#: genealogy_strings.py:89
 msgctxt "person"
 msgid "Thara"
-msgstr "Thara"
-
-#: genealogy_strings.py:91
-msgid "Left Ur for Canaan and stopped at Haran."
-msgstr "Salió de Ur hacia Canaán y se detuvo en Harán."
+msgstr "Taré"
 
 #: genealogy_strings.py:92
 msgctxt "person"
@@ -4759,10 +4635,10 @@ msgctxt "person"
 msgid "Juda"
 msgstr "Judá"
 
-#: genealogy_strings.py:124
+#: genealogy_strings.py:123
 msgctxt "person"
 msgid "Judas"
-msgstr "Judas"
+msgstr "Judá"
 
 #: genealogy_strings.py:125
 msgid "praise"
@@ -4803,20 +4679,20 @@ msgctxt "person"
 msgid "Esrom"
 msgstr "Esrom"
 
-#: genealogy_strings.py:133
+#: genealogy_strings.py:132
 msgctxt "person"
 msgid "Hezron"
-msgstr "Esrom"
+msgstr "Hezrón"
 
 #: genealogy_strings.py:134
 msgctxt "person"
 msgid "Aram"
 msgstr "Aram"
 
-#: genealogy_strings.py:135
+#: genealogy_strings.py:134
 msgctxt "person"
 msgid "Ram"
-msgstr "Aram"
+msgstr "Ram"
 
 #: genealogy_strings.py:136
 msgctxt "person"
@@ -4872,10 +4748,6 @@ msgctxt "person"
 msgid "David"
 msgstr "David"
 
-#: genealogy_strings.py:147
-msgid "Both genealogies run through him, and part immediately after."
-msgstr "Ambas genealogías pasan por él, y se separan justo después."
-
 #: genealogy_strings.py:148
 msgctxt "person"
 msgid "Thamar"
@@ -4927,10 +4799,10 @@ msgctxt "person"
 msgid "Bathsheba"
 msgstr "Betsabé"
 
-#: genealogy_strings.py:158
+#: genealogy_strings.py:162
 msgctxt "person"
 msgid "Bath-sheba"
-msgstr "Bath-sheba"
+msgstr "Betsabé"
 
 #: genealogy_strings.py:159
 msgctxt "person"
@@ -5078,18 +4950,10 @@ msgctxt "person"
 msgid "Salathiel"
 msgstr "Salatiel"
 
-#: genealogy_strings.py:188
-msgid "Matthew and Luke give him different fathers."
-msgstr "Mateo y Lucas le dan padres distintos."
-
 #: genealogy_strings.py:189
 msgctxt "person"
 msgid "Zorobabel"
 msgstr "Zorobabel"
-
-#: genealogy_strings.py:190
-msgid "The last name the two lists share before Joseph."
-msgstr "El último nombre que ambas listas comparten antes de José."
 
 #: genealogy_strings.py:191
 msgctxt "person"
@@ -5136,10 +5000,6 @@ msgctxt "person"
 msgid "Ahaziah"
 msgstr "Ocozías"
 
-#: genealogy_strings.py:200
-msgid "Named by 1 Chr 3, passed over by Matthew."
-msgstr "Nombrado en 1 Cr 3, omitido por Mateo."
-
 #: genealogy_strings.py:201
 msgctxt "person"
 msgid "Joash"
@@ -5155,14 +5015,6 @@ msgctxt "person"
 msgid "Jehoiakim"
 msgstr "Joacim"
 
-#: genealogy_strings.py:204
-msgid "Matthew's name for Joseph's father."
-msgstr "El nombre que da Mateo al padre de José."
-
-#: genealogy_strings.py:205
-msgid "Matthew traces the line to him; Luke names a different father."
-msgstr "Mateo traza la línea hasta él; Lucas nombra otro padre."
-
 #: genealogy_strings.py:206
 msgctxt "person"
 msgid "Jesus"
@@ -5172,10 +5024,6 @@ msgstr "Jesús"
 msgctxt "person"
 msgid "Heli"
 msgstr "Elí"
-
-#: genealogy_strings.py:208
-msgid "Luke's name for Joseph's father."
-msgstr "El nombre que da Lucas al padre de José."
 
 #: genealogy_strings.py:209
 msgctxt "person"
@@ -5352,16 +5200,6 @@ msgstr "De Adán a Noé"
 msgid "The ten before the flood"
 msgstr "Los diez antes del diluvio"
 
-#: genealogy_strings.py:244
-msgid ""
-"One name a generation for ten generations, each with a number attached. Read "
-"as a list it is easy to pass over. Laid out as lives, it shows how far they "
-"overlap."
-msgstr ""
-"Un nombre por generación durante diez generaciones, cada uno con un número. "
-"Como lista es fácil pasarla por alto. Dispuesta como vidas, muestra cuánto "
-"se superponen."
-
 #: genealogy_strings.py:245
 msgid "Genesis 5"
 msgstr "Génesis 5"
@@ -5370,28 +5208,6 @@ msgstr "Génesis 5"
 msgid "Ten lives, laid on one axis"
 msgstr "Diez vidas sobre un mismo eje"
 
-#: genealogy_strings.py:247
-msgid "Genesis 5, reckoned in years from Adam"
-msgstr "Génesis 5, contado en años desde Adán"
-
-#: genealogy_strings.py:248
-msgid ""
-"Every figure here is arithmetic on Genesis 5:3–32, and the arithmetic "
-"assumes what the text does not state: that the ten follow one another with "
-"no gap. Read that way, the chart shows two things a list cannot: these ten "
-"lives overlap far more than a list suggests, with Adam dying only 126 years "
-"before Noah is born, and Methuselah's nine hundred and sixty-nine years run "
-"out in the year the flood comes. The years are a reckoning, not a date the "
-"Bible gives."
-msgstr ""
-"Cada cifra es aritmética sobre Génesis 5:3–32, y esa aritmética supone lo "
-"que el texto no dice: que los diez se suceden sin hueco alguno. Leído así, "
-"el gráfico muestra dos cosas que una lista no puede: estas diez vidas se "
-"superponen mucho más de lo que sugiere una lista, pues Adán muere solo 126 "
-"años antes de que nazca Noé, y los novecientos sesenta y nueve años de "
-"Matusalén se acaban el año del diluvio. Los años son un cómputo, no una "
-"fecha que la Biblia dé."
-
 #: genealogy_strings.py:249
 msgid "From Shem to Abraham"
 msgstr "De Sem a Abraham"
@@ -5399,14 +5215,6 @@ msgstr "De Sem a Abraham"
 #: genealogy_strings.py:250
 msgid "The ten after the flood"
 msgstr "Los diez después del diluvio"
-
-#: genealogy_strings.py:251
-msgid ""
-"The same shape as Genesis 5, and the lifespans fall away as it runs, from "
-"Shem's six hundred years to Terah's two hundred and five."
-msgstr ""
-"La misma forma que Génesis 5, y las vidas se acortan a medida que avanza: de "
-"los seiscientos años de Sem a los doscientos cinco de Taré."
 
 #: genealogy_strings.py:252
 msgid "Genesis 11:10–26"
@@ -5420,16 +5228,6 @@ msgstr "La casa de Jacob"
 msgid "Four mothers, twelve sons"
 msgstr "Cuatro madres, doce hijos"
 
-#: genealogy_strings.py:255
-msgid ""
-"Drawn father-only, this is a list of twelve names. Drawn with the mothers, "
-"it shows the grouping by mother that several later lists of the tribes "
-"follow."
-msgstr ""
-"Dibujado solo por padres, es una lista de doce nombres. Dibujado con las "
-"madres, muestra la agrupación por madre que siguen varias listas posteriores "
-"de las tribus."
-
 #: genealogy_strings.py:256
 msgid "Genesis 35:23–26"
 msgstr "Génesis 35:23–26"
@@ -5441,14 +5239,6 @@ msgstr "La línea en que termina Rut"
 #: genealogy_strings.py:258
 msgid "Ten names, from Perez to David"
 msgstr "Diez nombres, de Fares a David"
-
-#: genealogy_strings.py:259
-msgid ""
-"The book of Ruth ends here. The same ten men appear in Matthew 1 under their "
-"Greek names: Perez is Phares, Hezron is Esrom, Boaz is Booz."
-msgstr ""
-"El libro de Rut termina aquí. Los mismos diez hombres aparecen en Mateo 1 "
-"bajo sus nombres griegos: Fares, Esrom, Booz."
 
 #: genealogy_strings.py:260
 msgid "Ruth 4:18–22"
@@ -5462,23 +5252,6 @@ msgstr "La genealogía de Mateo"
 msgid "Abraham to the Christ, in three sets of fourteen"
 msgstr "De Abraham al Cristo, en tres series de catorce"
 
-#: genealogy_strings.py:263
-msgid ""
-"Matthew counts his own list out loud in 1:17, and his list also passes over "
-"four kings Chronicles names. Both facts are drawn here (the bands are his "
-"count, the dashed edges the omissions), and the chart does not say the one "
-"caused the other. Ancient genealogy omits generations as a matter of course, "
-"and \"begat\" can span them; the fourteens are also read as a mnemonic, and "
-"as the numerical value of David's name."
-msgstr ""
-"Mateo cuenta su propia lista en voz alta en 1:17, y esa lista también pasa "
-"por alto a cuatro reyes que Crónicas nombra. Aquí se dibujan ambos hechos "
-"(las bandas son su cuenta, las aristas discontinuas las omisiones), y el "
-"gráfico no afirma que lo uno causara lo otro. La genealogía antigua omite "
-"generaciones con toda normalidad, y «engendró» puede abarcarlas; los "
-"catorces se leen también como recurso mnemotécnico y como el valor numérico "
-"del nombre de David."
-
 #: genealogy_strings.py:264
 msgid "Matthew 1:1–17"
 msgstr "Mateo 1:1–17"
@@ -5491,21 +5264,6 @@ msgstr "La genealogía de Lucas"
 msgid "Jesus back to Adam, and past him"
 msgstr "De Jesús hasta Adán, y más allá"
 
-#: genealogy_strings.py:267
-msgid ""
-"Luke runs the other way, from Jesus backwards, and does not stop at Abraham. "
-"He ends at Adam, and then at God, which is a claim rather than a link. Luke "
-"gives the older names in their Greek forms: Saruch for Serug, Ragau for Reu, "
-"Noe for Noah. One spelling is kept per man here so the two lists can be laid "
-"side by side, and either form finds him."
-msgstr ""
-"Lucas va en sentido contrario, desde Jesús hacia atrás, y no se detiene en "
-"Abraham. Termina en Adán, y luego en Dios, lo cual es una afirmación y no un "
-"eslabón. Lucas da los nombres antiguos en sus formas griegas: Saruch por "
-"Serug, Ragau por Reu, Noe por Noé. Aquí se conserva una sola grafía por "
-"hombre para poder poner las dos listas una junto a otra, y cualquiera de las "
-"dos formas lo encuentra."
-
 #: genealogy_strings.py:268
 msgid "Luke 3:23–38"
 msgstr "Lucas 3:23–38"
@@ -5517,18 +5275,6 @@ msgstr "Mateo y Lucas, uno al lado del otro"
 #: genealogy_strings.py:270
 msgid "Where the two lists touch, and where they part"
 msgstr "Dónde se tocan las dos listas y dónde se separan"
-
-#: genealogy_strings.py:271
-msgid ""
-"Both trace Jesus through David. From Abraham to David they run almost name "
-"for name. After David they meet only at Shealtiel and Zerubbabel, and again "
-"at Joseph. This chart states that and stops; the classical answers are set "
-"out below it, and none of them is chosen here."
-msgstr ""
-"Ambos trazan a Jesús por David. De Abraham a David coinciden casi nombre por "
-"nombre. Después de David solo se encuentran en Salatiel y Zorobabel, y de "
-"nuevo en José. Este diagrama lo dice y se detiene; las respuestas clásicas "
-"se exponen debajo, y aquí no se elige ninguna."
 
 #: genealogy_strings.py:272
 msgid "Luke gives Mary's line"
@@ -5617,6 +5363,2245 @@ msgid ""
 "It explains the shape of the difference better than it explains the two "
 "named fathers."
 msgstr "Explica la forma de la diferencia mejor que los dos padres nombrados."
+
+#: fetch_errors.py:56
+msgid ""
+"CrossWire is unreachable, and only CrossWire may hand out this module. Try "
+"again when it is back."
+msgstr ""
+"No se puede conectar con CrossWire, y solo CrossWire puede distribuir este "
+"módulo. Inténtelo de nuevo cuando vuelva a estar disponible."
+
+#: genealogy_bridge.py:71
+msgid "of the sons of"
+msgstr "de los hijos de"
+
+#: genealogy_bridge.py:671
+msgid "Father"
+msgstr "Padre"
+
+#: genealogy_bridge.py:672
+msgid "Son, as was supposed, of"
+msgstr "Hijo, como se creía, de"
+
+#: genealogy_bridge.py:673
+msgid "Of the sons of"
+msgstr "De los hijos de"
+
+#: genealogy_bridge.py:674
+msgid "Married"
+msgstr "Cónyuge"
+
+#: genealogy_bridge.py:942
+msgid ""
+"Curated from the biblical text; public domain. Which verse names which "
+"person: STEPBible / Tyndale House Cambridge, CC BY 4.0"
+msgstr ""
+"Elaborado a partir del texto bíblico; dominio público. Qué versículo nombra "
+"a qué persona: STEPBible / Tyndale House Cambridge, CC BY 4.0"
+
+#: genealogy_layout.py:139
+msgctxt "short book"
+msgid "Gen"
+msgstr "Gn"
+
+#: genealogy_layout.py:139
+msgctxt "short book"
+msgid "Exod"
+msgstr "Éx"
+
+#: genealogy_layout.py:140
+msgctxt "short book"
+msgid "Num"
+msgstr "Nm"
+
+#: genealogy_layout.py:141
+msgctxt "short book"
+msgid "1 Sam"
+msgstr "1 S"
+
+#: genealogy_layout.py:142
+msgctxt "short book"
+msgid "2 Sam"
+msgstr "2 S"
+
+#: genealogy_layout.py:143
+msgctxt "short book"
+msgid "1 Chr"
+msgstr "1 Cr"
+
+#: genealogy_layout.py:322 genealogy_layout.py:583
+#, python-format
+msgctxt "mother"
+msgid "by %s"
+msgstr "de %s"
+
+#: genealogy_layout.py:323
+msgid "Joseph her husband"
+msgstr "José, su marido"
+
+#: genealogy_layout.py:324 genealogy_layout.py:1034
+msgid "born of Mary"
+msgstr "nacido de María"
+
+#: genealogy_layout.py:325 genealogy_layout.py:1036
+msgid "as was supposed"
+msgstr "según se creía"
+
+#: genealogy_layout.py:326
+msgid "the son of God"
+msgstr "hijo de Dios"
+
+#: genealogy_layout.py:327
+msgid "of the sons of Ithamar"
+msgstr "de los hijos de Itamar"
+
+#: genealogy_layout.py:356
+#, python-format
+msgid "%(n)d names, which Matthew counts as %(claim)d"
+msgstr "%(n)d nombres, que Mateo cuenta como %(claim)d"
+
+#: genealogy_layout.py:832
+msgid "married"
+msgstr "matrimonio"
+
+#: genealogy_layout.py:895
+msgid "years from the flood"
+msgstr "años desde el diluvio"
+
+#: genealogy_layout.py:896
+msgid "years from Adam"
+msgstr "años desde Adán"
+
+#: genealogy_layout.py:901
+msgid "the flood"
+msgstr "el diluvio"
+
+#: genealogy_layout.py:927
+#, python-format
+msgid ""
+"%(who)s: born in year %(b)d, lived %(t)d years, died in year %(d)d (%(ref)s)"
+msgstr ""
+"%(who)s: nacimiento en el año %(b)d, %(t)d años de vida, muerte en el año "
+"%(d)d (%(ref)s)"
+
+#: genealogy_layout.py:939
+msgid ""
+"Abraham is drawn twice: born when Terah was 70, and, in outline, when he was "
+"130."
+msgstr ""
+"Abraham aparece dos veces: nacido cuando Taré tenía 70 años y, solo en "
+"contorno, cuando tenía 130."
+
+#: genealogy_layout.py:944
+msgid "Methuselah dies in the year of the flood."
+msgstr "Matusalén muere en el año del diluvio."
+
+#: genealogy_layout.py:946
+#, python-format
+msgid ""
+"By these numbers Methuselah dies %d year after the flood. The chart leaves "
+"them as they stand."
+msgid_plural ""
+"By these numbers Methuselah dies %d years after the flood. The chart leaves "
+"them as they stand."
+msgstr[0] ""
+"Según estos números, Matusalén muere %d año después del diluvio. El cuadro "
+"los deja como están."
+msgstr[1] ""
+"Según estos números, Matusalén muere %d años después del diluvio. El cuadro "
+"los deja como están."
+
+#: genealogy_layout.py:951
+msgid "Enoch’s bar is hatched: “he was not; for God took him.”"
+msgstr "La barra de Enoc va rayada: «desapareció, porque le llevó Dios»."
+
+#: genealogy_layout.py:1056
+#, python-format
+msgid "%d name in common"
+msgid_plural "%d names in common"
+msgstr[0] "%d nombre en común"
+msgstr[1] "%d nombres en común"
+
+#: genealogy_layout.py:1145
+msgid "Solomon and the kings"
+msgstr "Salomón y los reyes"
+
+#: genealogy_layout.py:1279
+#, python-format
+msgid "%(a)s and %(b)s married (%(ref)s)"
+msgstr "Matrimonio de %(a)s y %(b)s (%(ref)s)"
+
+#: genealogy_reader.py:453 genealogy_reader.py:455
+msgid "Print this page’s charts"
+msgstr "Imprimir los cuadros de esta página"
+
+#: genealogy_reader.py:643
+msgid ""
+"Press a name to see the person, or a branch to open its page. With the "
+"keyboard, the arrows go from name to name, and Enter opens one."
+msgstr ""
+"Pulse un nombre para ver a la persona, o una rama para abrir su página. Con "
+"el teclado, las flechas van de nombre en nombre y Entrar abre uno."
+
+#: genealogy_reader.py:1018
+msgid "Also on"
+msgstr "También en"
+
+#: genealogy_reader.py:1058
+msgid "Could not print the charts"
+msgstr "No se pudieron imprimir los cuadros"
+
+#: genealogy_strings.py:27
+msgid "One line, from Adam to Jesus, and the families that leave it"
+msgstr "Una sola línea, de Adán a Jesús, y las familias que salen de ella"
+
+#: genealogy_strings.py:28
+msgid ""
+"Scripture keeps lists of names, and readers skip them. They are not filler. "
+"They carry the story from one age to the next, and the writers placed them "
+"with care.\n"
+"\n"
+"Every line in this book cites its verse. Where a genealogy leaves "
+"generations out, the gap is drawn as a gap. Where two writers disagree, both "
+"are shown and neither is quietly corrected."
+msgstr ""
+"Las Escrituras guardan listas de nombres, y los lectores se las saltan. No "
+"son relleno. Llevan el relato de una época a la siguiente, y los escritores "
+"las pusieron con cuidado.\n"
+"\n"
+"Cada línea de este libro cita su versículo. Donde una genealogía omite "
+"generaciones, el hueco se dibuja como hueco. Donde dos escritores no "
+"coinciden, se muestran los dos y a ninguno se le corrige en silencio."
+
+#: genealogy_strings.py:37
+msgctxt "person"
+msgid "Enosh"
+msgstr "Enós"
+
+#: genealogy_strings.py:44
+msgctxt "person"
+msgid "Mahalalel"
+msgstr "Mahalaleel"
+
+#: genealogy_strings.py:70
+msgctxt "person"
+msgid "Arpachshad"
+msgstr "Arfaxad"
+
+#: genealogy_strings.py:71
+msgctxt "person"
+msgid "Shelah"
+msgstr "Sala"
+
+#: genealogy_strings.py:90
+msgid "He left Ur for Canaan, and stopped at Haran."
+msgstr "Salió de Ur hacia Canaán y se detuvo en Harán."
+
+#: genealogy_strings.py:113
+msgid "Moses, Aaron and the priests come from him."
+msgstr "De él vienen Moisés, Aarón y los sacerdotes."
+
+#: genealogy_strings.py:136
+msgctxt "person"
+msgid "Arni"
+msgstr "Arni"
+
+#: genealogy_strings.py:137
+msgid ""
+"In Luke 3:33 the oldest copies have two names here, Admin and Arni, and the "
+"ESV follows them."
+msgstr ""
+"En Lucas 3:33 las copias más antiguas tienen aquí dos nombres, Admin y Arni."
+
+#: genealogy_strings.py:143
+msgctxt "person"
+msgid "Salma"
+msgstr "Salmón"
+
+#: genealogy_strings.py:144
+msgid ""
+"In Luke 3:32 the oldest copies spell him Sala, and the ESV follows them."
+msgstr "En Lucas 3:32 las copias más antiguas escriben Sala."
+
+#: genealogy_strings.py:151
+msgid ""
+"The genealogies of Matthew and Luke both run through him, and part after him."
+msgstr ""
+"Las genealogías de Mateo y de Lucas pasan por él y se separan después de él."
+
+#: genealogy_strings.py:164
+msgctxt "person"
+msgid "Bath-shua"
+msgstr "Betsabé"
+
+#: genealogy_strings.py:169
+msgctxt "person"
+msgid "Rehoboam"
+msgstr "Roboam"
+
+#: genealogy_strings.py:171
+msgctxt "person"
+msgid "Abijah"
+msgstr "Abías"
+
+#: genealogy_strings.py:174
+msgctxt "person"
+msgid "Asaph"
+msgstr "Asaf"
+
+#: genealogy_strings.py:175
+msgid ""
+"In Matthew 1:7 the oldest copies spell him Asaph, and the ESV follows them."
+msgstr "En Mateo 1:7 las copias más antiguas escriben Asaf."
+
+#: genealogy_strings.py:176
+msgctxt "person"
+msgid "Jehoshaphat"
+msgstr "Josafat"
+
+#: genealogy_strings.py:179
+msgctxt "person"
+msgid "Jehoram"
+msgstr "Joram"
+
+#: genealogy_strings.py:185
+msgctxt "person"
+msgid "Jotham"
+msgstr "Jotam"
+
+#: genealogy_strings.py:187
+msgctxt "person"
+msgid "Ahaz"
+msgstr "Acaz"
+
+#: genealogy_strings.py:189
+msgctxt "person"
+msgid "Hezekiah"
+msgstr "Ezequías"
+
+#: genealogy_strings.py:191
+msgctxt "person"
+msgid "Manasseh"
+msgstr "Manasés"
+
+#: genealogy_strings.py:195
+msgid ""
+"In Matthew 1:10 the oldest copies spell him Amos, and the ESV follows them."
+msgstr "En Mateo 1:10 las copias más antiguas escriben Amós."
+
+#: genealogy_strings.py:203
+msgctxt "person"
+msgid "Jechoniah"
+msgstr "Jeconías"
+
+#: genealogy_strings.py:205
+msgctxt "person"
+msgid "Shealtiel"
+msgstr "Salatiel"
+
+#: genealogy_strings.py:207
+msgid "Matthew calls him the son of Jeconiah, and Luke the son of Neri."
+msgstr "Mateo lo llama hijo de Jeconías, y Lucas, hijo de Neri."
+
+#: genealogy_strings.py:208
+msgctxt "person"
+msgid "Zerubbabel"
+msgstr "Zorobabel"
+
+#: genealogy_strings.py:210
+msgid "He led the first exiles home. Chronicles calls him the son of Pedaiah."
+msgstr ""
+"Guio a los primeros desterrados de regreso. Crónicas lo llama hijo de "
+"Pedaías."
+
+#: genealogy_strings.py:214
+msgctxt "person"
+msgid "Zadok"
+msgstr "Sadoc"
+
+#: genealogy_strings.py:221
+msgid "Matthew passes over him."
+msgstr "Mateo lo omite."
+
+#: genealogy_strings.py:223
+msgctxt "person"
+msgid "Jehoash"
+msgstr "Joás"
+
+#: genealogy_strings.py:226
+msgid "Matthew names him as Joseph's father."
+msgstr "Mateo lo nombra como padre de José."
+
+#: genealogy_strings.py:227
+msgid "Matthew names Jacob as his father, and Luke names Heli."
+msgstr "Mateo nombra a Jacob como su padre, y Lucas a Elí."
+
+#: genealogy_strings.py:230
+msgid "Luke names him as Joseph's father."
+msgstr "Lucas lo nombra como padre de José."
+
+#: genealogy_strings.py:236
+msgctxt "person"
+msgid "Jannai"
+msgstr "Janai"
+
+#: genealogy_strings.py:239
+msgctxt "person"
+msgid "Nahum"
+msgstr "Nahum"
+
+#: genealogy_strings.py:242
+msgctxt "person"
+msgid "Naggai"
+msgstr "Nagai"
+
+#: genealogy_strings.py:245
+msgctxt "person"
+msgid "Semein"
+msgstr "Semei"
+
+#: genealogy_strings.py:246
+msgctxt "person"
+msgid "Josech"
+msgstr "Josec"
+
+#: genealogy_strings.py:247
+msgid "The oldest copies read Josech, and the ESV follows them."
+msgstr "Las copias más antiguas leen Josec."
+
+#: genealogy_strings.py:248
+msgctxt "person"
+msgid "Joda"
+msgstr "Joda"
+
+#: genealogy_strings.py:249
+msgid "The oldest copies read Joda, and the ESV follows them."
+msgstr "Las copias más antiguas leen Joda."
+
+#: genealogy_strings.py:251
+msgctxt "person"
+msgid "Joanan"
+msgstr "Joanán"
+
+#: genealogy_strings.py:257
+msgctxt "person"
+msgid "Elmadam"
+msgstr "Elmadam"
+
+#: genealogy_strings.py:260
+msgctxt "person"
+msgid "Joshua"
+msgstr "Josué"
+
+#: genealogy_strings.py:261
+msgid "The oldest copies read Joshua, and the ESV follows them."
+msgstr "Las copias más antiguas leen Josué."
+
+#: genealogy_strings.py:265
+msgctxt "person"
+msgid "Jonam"
+msgstr "Jonam"
+
+#: genealogy_strings.py:268
+msgctxt "person"
+msgid "Menna"
+msgstr "Mena"
+
+#: genealogy_strings.py:272
+msgctxt "person"
+msgid "Eve"
+msgstr "Eva"
+
+#: genealogy_strings.py:273
+msgid "Named the mother of all living."
+msgstr "Llamada madre de todos los vivientes."
+
+#: genealogy_strings.py:274
+msgctxt "person"
+msgid "Cain"
+msgstr "Caín"
+
+#: genealogy_strings.py:275
+msgid "The first son of Adam and Eve. He killed his brother Abel."
+msgstr "El primer hijo de Adán y Eva. Mató a su hermano Abel."
+
+#: genealogy_strings.py:276
+msgctxt "person"
+msgid "Abel"
+msgstr "Abel"
+
+#: genealogy_strings.py:277
+msgid "Killed by Cain; Seth was given in his place."
+msgstr "Lo mató Caín; Set fue dado en su lugar."
+
+#: genealogy_strings.py:278
+msgid "Not the Enoch who walked with God. Cain named a city after him."
+msgstr "No es el Enoc que caminó con Dios. Caín puso su nombre a una ciudad."
+
+#: genealogy_strings.py:279
+msgctxt "person"
+msgid "Irad"
+msgstr "Irad"
+
+#: genealogy_strings.py:280
+msgctxt "person"
+msgid "Mehujael"
+msgstr "Mehujael"
+
+#: genealogy_strings.py:281
+msgctxt "person"
+msgid "Methushael"
+msgstr "Metusael"
+
+#: genealogy_strings.py:282
+msgctxt "person"
+msgid "Methusael"
+msgstr "Metusael"
+
+#: genealogy_strings.py:283
+msgid "Not the father of Noah. He took two wives and boasted of a killing."
+msgstr "No es el padre de Noé. Tomó dos mujeres y se jactó de haber matado."
+
+#: genealogy_strings.py:284
+msgctxt "person"
+msgid "Adah"
+msgstr "Ada"
+
+#: genealogy_strings.py:285
+msgctxt "person"
+msgid "Zillah"
+msgstr "Zila"
+
+#: genealogy_strings.py:286
+msgctxt "person"
+msgid "Jabal"
+msgstr "Jabal"
+
+#: genealogy_strings.py:287
+msgid "Father of those who live in tents and keep cattle."
+msgstr "Padre de los que habitan en tiendas y crían ganados."
+
+#: genealogy_strings.py:288
+msgctxt "person"
+msgid "Jubal"
+msgstr "Jubal"
+
+#: genealogy_strings.py:289
+msgid "Father of all who play the harp and the organ."
+msgstr "Padre de todos los que tocan arpa y flauta."
+
+#: genealogy_strings.py:290
+msgctxt "person"
+msgid "Tubal-cain"
+msgstr "Tubal-caín"
+
+#: genealogy_strings.py:291
+msgid "He taught the workers in brass and iron."
+msgstr "Maestro de los que trabajan el bronce y el hierro."
+
+#: genealogy_strings.py:292
+msgctxt "person"
+msgid "Naamah"
+msgstr "Naama"
+
+#: genealogy_strings.py:293
+msgctxt "person"
+msgid "Haran"
+msgstr "Harán"
+
+#: genealogy_strings.py:294
+msgid "Died in Ur, before his father."
+msgstr "Murió en Ur, antes que su padre."
+
+#: genealogy_strings.py:295
+msgctxt "person"
+msgid "Lot"
+msgstr "Lot"
+
+#: genealogy_strings.py:296
+msgid "Went to Canaan with Abraham, his uncle. Moab and Ammon come from him."
+msgstr "Fue a Canaán con Abraham, su tío. De él vienen Moab y Amón."
+
+#: genealogy_strings.py:297
+msgctxt "person"
+msgid "Milcah"
+msgstr "Milca"
+
+#: genealogy_strings.py:298
+msgctxt "person"
+msgid "Iscah"
+msgstr "Isca"
+
+#: genealogy_strings.py:299
+msgctxt "person"
+msgid "Sarah"
+msgstr "Sara"
+
+#: genealogy_strings.py:300
+msgctxt "person"
+msgid "Sarai"
+msgstr "Sarai"
+
+#: genealogy_strings.py:301
+msgid "princess"
+msgstr "princesa"
+
+#: genealogy_strings.py:302
+msgid ""
+"“The daughter of my father, but not the daughter of my mother,” Abraham says "
+"of her."
+msgstr "«Hija de mi padre, mas no hija de mi madre», dice de ella Abraham."
+
+#: genealogy_strings.py:303
+msgctxt "person"
+msgid "Hagar"
+msgstr "Agar"
+
+#: genealogy_strings.py:304
+msgid "Sarah's handmaid."
+msgstr "Sierva de Sara."
+
+#: genealogy_strings.py:305
+msgctxt "person"
+msgid "Keturah"
+msgstr "Cetura"
+
+#: genealogy_strings.py:306
+msgctxt "person"
+msgid "Ishmael"
+msgstr "Ismael"
+
+#: genealogy_strings.py:307
+msgid "God hears"
+msgstr "Dios oye"
+
+#: genealogy_strings.py:308
+msgctxt "person"
+msgid "Midian"
+msgstr "Madián"
+
+#: genealogy_strings.py:309
+msgid "The Midianites come from him. Keturah bore Abraham five other sons."
+msgstr ""
+"De él vienen los madianitas. Cetura le dio a Abraham otros cinco hijos."
+
+#: genealogy_strings.py:310
+msgctxt "person"
+msgid "Moab"
+msgstr "Moab"
+
+#: genealogy_strings.py:311
+msgid "Father of the Moabites, Ruth's people."
+msgstr "Padre de los moabitas, el pueblo de Rut."
+
+#: genealogy_strings.py:312
+msgctxt "person"
+msgid "Ben-ammi"
+msgstr "Ben-ammi"
+
+#: genealogy_strings.py:313
+msgid "Father of the Ammonites."
+msgstr "Padre de los amonitas."
+
+#: genealogy_strings.py:314
+msgctxt "person"
+msgid "Bethuel"
+msgstr "Betuel"
+
+#: genealogy_strings.py:315
+msgid "The last named of the eight sons Milcah bore to Nahor."
+msgstr "El último que se nombra de los ocho hijos que Milca le dio a Nacor."
+
+#: genealogy_strings.py:316
+msgctxt "person"
+msgid "Laban"
+msgstr "Labán"
+
+#: genealogy_strings.py:317
+msgctxt "person"
+msgid "Rebekah"
+msgstr "Rebeca"
+
+#: genealogy_strings.py:318
+msgctxt "person"
+msgid "Rebecca"
+msgstr "Rebeca"
+
+#: genealogy_strings.py:319
+msgctxt "person"
+msgid "Esau"
+msgstr "Esaú"
+
+#: genealogy_strings.py:320
+msgctxt "person"
+msgid "Edom"
+msgstr "Edom"
+
+#: genealogy_strings.py:321
+msgid "The elder twin. The Edomites come from him."
+msgstr "El gemelo mayor. De él vienen los edomitas."
+
+#: genealogy_strings.py:322
+msgctxt "person"
+msgid "Mahalath"
+msgstr "Mahalat"
+
+#: genealogy_strings.py:323
+msgid "Esau's third wife. Genesis 36:3 calls Ishmael's daughter Bashemath."
+msgstr "Tercera mujer de Esaú. Génesis 36:3 llama Basemat a la hija de Ismael."
+
+#: genealogy_strings.py:324
+msgid "Abraham's brother. Their grandfather had the same name."
+msgstr "Hermano de Abraham. El abuelo de ambos se llamaba igual."
+
+#: genealogy_strings.py:325
+msgctxt "person"
+msgid "Gershon"
+msgstr "Gersón"
+
+#: genealogy_strings.py:326
+msgctxt "person"
+msgid "Kohath"
+msgstr "Coat"
+
+#: genealogy_strings.py:327
+msgctxt "person"
+msgid "Merari"
+msgstr "Merari"
+
+#: genealogy_strings.py:328
+msgctxt "person"
+msgid "Amram"
+msgstr "Amram"
+
+#: genealogy_strings.py:329
+msgctxt "person"
+msgid "Izhar"
+msgstr "Izhar"
+
+#: genealogy_strings.py:330
+msgctxt "person"
+msgid "Hebron"
+msgstr "Hebrón"
+
+#: genealogy_strings.py:331
+msgctxt "person"
+msgid "Uzziel"
+msgstr "Uziel"
+
+#: genealogy_strings.py:332
+msgctxt "person"
+msgid "Jochebed"
+msgstr "Jocabed"
+
+#: genealogy_strings.py:333
+msgctxt "person"
+msgid "Miriam"
+msgstr "María"
+
+#: genealogy_strings.py:334
+msgid "She led the women in song at the Red Sea."
+msgstr "Guio el canto de las mujeres junto al mar Rojo."
+
+#: genealogy_strings.py:335
+msgctxt "person"
+msgid "Aaron"
+msgstr "Aarón"
+
+#: genealogy_strings.py:336
+msgid "The first high priest."
+msgstr "El primer sumo sacerdote."
+
+#: genealogy_strings.py:337
+msgctxt "person"
+msgid "Moses"
+msgstr "Moisés"
+
+#: genealogy_strings.py:338
+msgid "drawn out"
+msgstr "sacado"
+
+#: genealogy_strings.py:339
+msgctxt "person"
+msgid "Korah"
+msgstr "Coré"
+
+#: genealogy_strings.py:340
+msgid "He led the revolt against Moses and Aaron."
+msgstr "Encabezó la rebelión contra Moisés y Aarón."
+
+#: genealogy_strings.py:341
+msgctxt "person"
+msgid "Elisheba"
+msgstr "Elisabet"
+
+#: genealogy_strings.py:342
+msgid "Nahshon's sister. She joins the priests to the line of Judah."
+msgstr "Hermana de Naasón. Ella une a los sacerdotes con la línea de Judá."
+
+#: genealogy_strings.py:343
+msgctxt "person"
+msgid "Zipporah"
+msgstr "Séfora"
+
+#: genealogy_strings.py:344
+msgctxt "person"
+msgid "Nadab"
+msgstr "Nadab"
+
+#: genealogy_strings.py:345
+msgid "He offered strange fire, and died before the LORD."
+msgstr "Ofreció fuego extraño y murió delante de Jehová."
+
+#: genealogy_strings.py:346
+msgctxt "person"
+msgid "Abihu"
+msgstr "Abiú"
+
+#: genealogy_strings.py:347
+msgid "High priest after Aaron."
+msgstr "Sumo sacerdote después de Aarón."
+
+#: genealogy_strings.py:348
+msgctxt "person"
+msgid "Ithamar"
+msgstr "Itamar"
+
+#: genealogy_strings.py:349
+msgctxt "person"
+msgid "Gershom"
+msgstr "Gersón"
+
+#: genealogy_strings.py:350
+msgctxt "person"
+msgid "Phinehas"
+msgstr "Finees"
+
+#: genealogy_strings.py:351
+msgctxt "person"
+msgid "Abishua"
+msgstr "Abisúa"
+
+#: genealogy_strings.py:352
+msgctxt "person"
+msgid "Bukki"
+msgstr "Buqui"
+
+#: genealogy_strings.py:353
+msgctxt "person"
+msgid "Uzzi"
+msgstr "Uzi"
+
+#: genealogy_strings.py:354
+msgctxt "person"
+msgid "Zerahiah"
+msgstr "Zeraías"
+
+#: genealogy_strings.py:355
+msgctxt "person"
+msgid "Meraioth"
+msgstr "Meraiot"
+
+#: genealogy_strings.py:356
+msgctxt "person"
+msgid "Amariah"
+msgstr "Amarías"
+
+#: genealogy_strings.py:357
+msgctxt "person"
+msgid "Ahitub"
+msgstr "Ahitob"
+
+#: genealogy_strings.py:358
+msgid "David's priest. Solomon put him in the place of Abiathar."
+msgstr "Sacerdote de David. Salomón lo puso en lugar de Abiatar."
+
+#: genealogy_strings.py:359
+msgctxt "person"
+msgid "Ahimaaz"
+msgstr "Ahimaas"
+
+#: genealogy_strings.py:360
+msgctxt "person"
+msgid "Johanan"
+msgstr "Johanán"
+
+#: genealogy_strings.py:361
+msgid "Priest in the temple that Solomon built."
+msgstr "Sacerdote en el templo que edificó Salomón."
+
+#: genealogy_strings.py:362
+msgctxt "person"
+msgid "Shallum"
+msgstr "Salum"
+
+#: genealogy_strings.py:363
+msgctxt "person"
+msgid "Hilkiah"
+msgstr "Hilcías"
+
+#: genealogy_strings.py:364
+msgid "He found the book of the law in the temple."
+msgstr "Halló el libro de la ley en el templo."
+
+#: genealogy_strings.py:365
+msgctxt "person"
+msgid "Seraiah"
+msgstr "Seraías"
+
+#: genealogy_strings.py:366
+msgid "Put to death by the king of Babylon."
+msgstr "Le dio muerte el rey de Babilonia."
+
+#: genealogy_strings.py:367
+msgctxt "person"
+msgid "Jehozadak"
+msgstr "Josadac"
+
+#: genealogy_strings.py:368
+msgctxt "person"
+msgid "Jozadak"
+msgstr "Josadac"
+
+#: genealogy_strings.py:369
+msgctxt "person"
+msgid "Josedech"
+msgstr "Josadac"
+
+#: genealogy_strings.py:370
+msgid "He went into captivity in Babylon."
+msgstr "Fue llevado cautivo a Babilonia."
+
+#: genealogy_strings.py:371
+msgctxt "person"
+msgid "Jeshua"
+msgstr "Jesúa"
+
+#: genealogy_strings.py:372
+msgid "High priest after the exile. He and Zerubbabel built the altar again."
+msgstr ""
+"Sumo sacerdote después del destierro. Él y Zorobabel reedificaron el altar."
+
+#: genealogy_strings.py:373
+msgctxt "person"
+msgid "Ezra"
+msgstr "Esdras"
+
+#: genealogy_strings.py:374
+msgid "The priest and scribe. Ezra 7 traces him back to Aaron."
+msgstr "Sacerdote y escriba. Esdras 7 traza su línea hasta Aarón."
+
+#: genealogy_strings.py:375
+msgctxt "person"
+msgid "Eli"
+msgstr "Elí"
+
+#: genealogy_strings.py:376
+msgid "Priest at Shiloh when Samuel was a boy."
+msgstr "Sacerdote en Silo cuando Samuel era niño."
+
+#: genealogy_strings.py:377
+msgctxt "person"
+msgid "Hophni"
+msgstr "Ofni"
+
+#: genealogy_strings.py:378
+msgid "He died the day the ark was taken."
+msgstr "Murió el día en que fue tomada el arca."
+
+#: genealogy_strings.py:379
+msgctxt "person"
+msgid "Ichabod"
+msgstr "Icabod"
+
+#: genealogy_strings.py:380
+msgid "no glory"
+msgstr "sin gloria"
+
+#: genealogy_strings.py:381
+msgctxt "person"
+msgid "Ahimelech"
+msgstr "Ahimelec"
+
+#: genealogy_strings.py:382
+msgid "He gave David the holy bread, and Saul had him killed for it."
+msgstr "Dio a David el pan sagrado, y Saúl lo mandó matar por ello."
+
+#: genealogy_strings.py:383
+msgctxt "person"
+msgid "Abiathar"
+msgstr "Abiatar"
+
+#: genealogy_strings.py:384
+msgid "Solomon put him out of the priesthood."
+msgstr "Salomón lo echó del sacerdocio."
+
+#: genealogy_strings.py:385
+msgctxt "person"
+msgid "Eliab"
+msgstr "Eliab"
+
+#: genealogy_strings.py:386
+msgid "The firstborn. David was the seventh."
+msgstr "El primogénito. David fue el séptimo."
+
+#: genealogy_strings.py:387
+msgctxt "person"
+msgid "Zeruiah"
+msgstr "Sarvia"
+
+#: genealogy_strings.py:388
+msgid "David's sister."
+msgstr "Hermana de David."
+
+#: genealogy_strings.py:389
+msgctxt "person"
+msgid "Abigail"
+msgstr "Abigail"
+
+#: genealogy_strings.py:390
+msgctxt "person"
+msgid "Abishai"
+msgstr "Abisai"
+
+#: genealogy_strings.py:391
+msgctxt "person"
+msgid "Joab"
+msgstr "Joab"
+
+#: genealogy_strings.py:392
+msgid "David's general."
+msgstr "General de David."
+
+#: genealogy_strings.py:393
+msgctxt "person"
+msgid "Asahel"
+msgstr "Asael"
+
+#: genealogy_strings.py:394
+msgctxt "person"
+msgid "Amasa"
+msgstr "Amasa"
+
+#: genealogy_strings.py:395
+msgid "Absalom's general. Joab, his cousin, killed him."
+msgstr "General de Absalón. Lo mató Joab, su primo."
+
+#: genealogy_strings.py:396
+msgctxt "person"
+msgid "Kish"
+msgstr "Cis"
+
+#: genealogy_strings.py:397
+msgctxt "person"
+msgid "Saul"
+msgstr "Saúl"
+
+#: genealogy_strings.py:398
+msgid "The first king of Israel."
+msgstr "El primer rey de Israel."
+
+#: genealogy_strings.py:399
+msgctxt "person"
+msgid "Jonathan"
+msgstr "Jonatán"
+
+#: genealogy_strings.py:400
+msgid "David's friend."
+msgstr "Amigo de David."
+
+#: genealogy_strings.py:401
+msgctxt "person"
+msgid "Merab"
+msgstr "Merab"
+
+#: genealogy_strings.py:402
+msgctxt "person"
+msgid "Michal"
+msgstr "Mical"
+
+#: genealogy_strings.py:403
+msgid "David's first wife."
+msgstr "La primera mujer de David."
+
+#: genealogy_strings.py:404
+msgctxt "person"
+msgid "Ish-bosheth"
+msgstr "Is-boset"
+
+#: genealogy_strings.py:405
+msgctxt "person"
+msgid "Eshbaal"
+msgstr "Es-baal"
+
+#: genealogy_strings.py:406
+msgctxt "person"
+msgid "Esh-baal"
+msgstr "Es-baal"
+
+#: genealogy_strings.py:407
+msgid "He reigned over Israel for two years."
+msgstr "Reinó dos años sobre Israel."
+
+#: genealogy_strings.py:408
+msgctxt "person"
+msgid "Mephibosheth"
+msgstr "Mefi-boset"
+
+#: genealogy_strings.py:409
+msgctxt "person"
+msgid "Merib-baal"
+msgstr "Merib-baal"
+
+#: genealogy_strings.py:410
+msgid "Lame in both feet. David gave him a place at his table."
+msgstr "Lisiado de ambos pies. David le dio un lugar en su mesa."
+
+#: genealogy_strings.py:411
+msgctxt "person"
+msgid "Ahinoam"
+msgstr "Ahinoam"
+
+#: genealogy_strings.py:412
+msgid "Of Jezreel."
+msgstr "De Jezreel."
+
+#: genealogy_strings.py:413
+msgid "Nabal's widow."
+msgstr "Viuda de Nabal."
+
+#: genealogy_strings.py:414
+msgctxt "person"
+msgid "Maacah"
+msgstr "Maaca"
+
+#: genealogy_strings.py:415
+msgctxt "person"
+msgid "Maachah"
+msgstr "Maaca"
+
+#: genealogy_strings.py:416
+msgid "Daughter of the king of Geshur."
+msgstr "Hija del rey de Gesur."
+
+#: genealogy_strings.py:417
+msgctxt "person"
+msgid "Haggith"
+msgstr "Haguit"
+
+#: genealogy_strings.py:418
+msgctxt "person"
+msgid "Abital"
+msgstr "Abital"
+
+#: genealogy_strings.py:419
+msgctxt "person"
+msgid "Eglah"
+msgstr "Egla"
+
+#: genealogy_strings.py:420
+msgctxt "person"
+msgid "Amnon"
+msgstr "Amnón"
+
+#: genealogy_strings.py:421
+msgid "The firstborn. Absalom had him killed."
+msgstr "El primogénito. Absalón lo mandó matar."
+
+#: genealogy_strings.py:422
+msgctxt "person"
+msgid "Chileab"
+msgstr "Quileab"
+
+#: genealogy_strings.py:423
+msgctxt "person"
+msgid "Daniel"
+msgstr "Daniel"
+
+#: genealogy_strings.py:424
+msgctxt "person"
+msgid "Absalom"
+msgstr "Absalón"
+
+#: genealogy_strings.py:425
+msgid "He rose against his father, and died in the war."
+msgstr "Se levantó contra su padre y murió en la guerra."
+
+#: genealogy_strings.py:426
+msgid "Absalom's sister."
+msgstr "Hermana de Absalón."
+
+#: genealogy_strings.py:427
+msgctxt "person"
+msgid "Adonijah"
+msgstr "Adonías"
+
+#: genealogy_strings.py:428
+msgid "He claimed the throne before Solomon had it."
+msgstr "Reclamó el trono antes que Salomón lo tuviera."
+
+#: genealogy_strings.py:429
+msgctxt "person"
+msgid "Shephatiah"
+msgstr "Sefatías"
+
+#: genealogy_strings.py:430
+msgctxt "person"
+msgid "Ithream"
+msgstr "Itream"
+
+#: genealogy_strings.py:431
+msgctxt "person"
+msgid "Shimea"
+msgstr "Simea"
+
+#: genealogy_strings.py:432
+msgctxt "person"
+msgid "Shobab"
+msgstr "Sobab"
+
+#: genealogy_strings.py:433
+msgctxt "person"
+msgid "Jehoahaz"
+msgstr "Joacaz"
+
+#: genealogy_strings.py:434
+msgid "He reigned three months after Josiah."
+msgstr "Reinó tres meses después de Josías."
+
+#: genealogy_strings.py:435
+msgctxt "person"
+msgid "Zedekiah"
+msgstr "Sedequías"
+
+#: genealogy_strings.py:436
+msgid "The last king of Judah."
+msgstr "El último rey de Judá."
+
+#: genealogy_strings.py:437
+msgctxt "person"
+msgid "Pedaiah"
+msgstr "Pedaías"
+
+#: genealogy_strings.py:438
+msgctxt "person"
+msgid "Gomer"
+msgstr "Gomer"
+
+#: genealogy_strings.py:439
+msgctxt "person"
+msgid "Magog"
+msgstr "Magog"
+
+#: genealogy_strings.py:440
+msgctxt "person"
+msgid "Madai"
+msgstr "Madai"
+
+#: genealogy_strings.py:441
+msgid "The Hebrew name for the Medes."
+msgstr "El nombre hebreo de los medos."
+
+#: genealogy_strings.py:442
+msgctxt "person"
+msgid "Javan"
+msgstr "Javán"
+
+#: genealogy_strings.py:443
+msgid "The Hebrew name for Greece."
+msgstr "El nombre hebreo de Grecia."
+
+#: genealogy_strings.py:444
+msgctxt "person"
+msgid "Tubal"
+msgstr "Tubal"
+
+#: genealogy_strings.py:445
+msgctxt "person"
+msgid "Meshech"
+msgstr "Mesec"
+
+#: genealogy_strings.py:446
+msgctxt "person"
+msgid "Tiras"
+msgstr "Tiras"
+
+#: genealogy_strings.py:447
+msgctxt "person"
+msgid "Ashkenaz"
+msgstr "Askenaz"
+
+#: genealogy_strings.py:448
+msgctxt "person"
+msgid "Riphath"
+msgstr "Rifat"
+
+#: genealogy_strings.py:449
+msgctxt "person"
+msgid "Togarmah"
+msgstr "Togarma"
+
+#: genealogy_strings.py:450
+msgctxt "person"
+msgid "Elishah"
+msgstr "Elisa"
+
+#: genealogy_strings.py:451
+msgctxt "person"
+msgid "Tarshish"
+msgstr "Tarsis"
+
+#: genealogy_strings.py:452
+msgctxt "person"
+msgid "Kittim"
+msgstr "Quitim"
+
+#: genealogy_strings.py:453
+msgctxt "person"
+msgid "Dodanim"
+msgstr "Dodanim"
+
+#: genealogy_strings.py:454
+msgctxt "person"
+msgid "Cush"
+msgstr "Cus"
+
+#: genealogy_strings.py:455
+msgid "The Hebrew name for Ethiopia."
+msgstr "El nombre hebreo de Etiopía."
+
+#: genealogy_strings.py:456
+msgctxt "person"
+msgid "Mizraim"
+msgstr "Mizraim"
+
+#: genealogy_strings.py:457
+msgid "The Hebrew name for Egypt."
+msgstr "El nombre hebreo de Egipto."
+
+#: genealogy_strings.py:458
+msgctxt "person"
+msgid "Put"
+msgstr "Fut"
+
+#: genealogy_strings.py:459
+msgctxt "person"
+msgid "Phut"
+msgstr "Fut"
+
+#: genealogy_strings.py:460
+msgctxt "person"
+msgid "Canaan"
+msgstr "Canaán"
+
+#: genealogy_strings.py:461
+msgctxt "person"
+msgid "Seba"
+msgstr "Seba"
+
+#: genealogy_strings.py:462
+msgctxt "person"
+msgid "Havilah"
+msgstr "Havila"
+
+#: genealogy_strings.py:463
+msgctxt "person"
+msgid "Sabtah"
+msgstr "Sabta"
+
+#: genealogy_strings.py:464
+msgctxt "person"
+msgid "Raamah"
+msgstr "Raama"
+
+#: genealogy_strings.py:465
+msgctxt "person"
+msgid "Sabteca"
+msgstr "Sabteca"
+
+#: genealogy_strings.py:466
+msgctxt "person"
+msgid "Sabtecha"
+msgstr "Sabteca"
+
+#: genealogy_strings.py:467
+msgctxt "person"
+msgid "Nimrod"
+msgstr "Nimrod"
+
+#: genealogy_strings.py:468
+msgid "“A mighty hunter before the LORD.” His kingdom began at Babel."
+msgstr "«Vigoroso cazador delante de Jehová». Su reino comenzó en Babel."
+
+#: genealogy_strings.py:469
+msgctxt "person"
+msgid "Sheba"
+msgstr "Seba"
+
+#: genealogy_strings.py:470
+msgctxt "person"
+msgid "Dedan"
+msgstr "Dedán"
+
+#: genealogy_strings.py:471
+msgctxt "person"
+msgid "Ludim"
+msgstr "Ludim"
+
+#: genealogy_strings.py:472
+msgctxt "person"
+msgid "Anamim"
+msgstr "Anamim"
+
+#: genealogy_strings.py:473
+msgctxt "person"
+msgid "Lehabim"
+msgstr "Lehabim"
+
+#: genealogy_strings.py:474
+msgctxt "person"
+msgid "Naphtuhim"
+msgstr "Naftuhim"
+
+#: genealogy_strings.py:475
+msgctxt "person"
+msgid "Pathrusim"
+msgstr "Patrusim"
+
+#: genealogy_strings.py:476
+msgctxt "person"
+msgid "Casluhim"
+msgstr "Casluhim"
+
+#: genealogy_strings.py:477
+msgid "The Philistines came from them."
+msgstr "De ellos salieron los filisteos."
+
+#: genealogy_strings.py:478
+msgctxt "person"
+msgid "Caphtorim"
+msgstr "Caftorim"
+
+#: genealogy_strings.py:479
+msgctxt "person"
+msgid "Sidon"
+msgstr "Sidón"
+
+#: genealogy_strings.py:480
+msgctxt "person"
+msgid "Heth"
+msgstr "Het"
+
+#: genealogy_strings.py:481
+msgid "The Hittites come from him."
+msgstr "De él vienen los heteos."
+
+#: genealogy_strings.py:482
+msgctxt "person"
+msgid "the Jebusite"
+msgstr "el jebuseo"
+
+#: genealogy_strings.py:483
+msgctxt "person"
+msgid "the Amorite"
+msgstr "el amorreo"
+
+#: genealogy_strings.py:484
+msgctxt "person"
+msgid "the Girgashite"
+msgstr "el gergeseo"
+
+#: genealogy_strings.py:485
+msgctxt "person"
+msgid "the Girgasite"
+msgstr "el gergeseo"
+
+#: genealogy_strings.py:486
+msgctxt "person"
+msgid "the Hivite"
+msgstr "el heveo"
+
+#: genealogy_strings.py:487
+msgctxt "person"
+msgid "the Arkite"
+msgstr "el araceo"
+
+#: genealogy_strings.py:488
+msgctxt "person"
+msgid "the Sinite"
+msgstr "el sineo"
+
+#: genealogy_strings.py:489
+msgctxt "person"
+msgid "the Arvadite"
+msgstr "el arvadeo"
+
+#: genealogy_strings.py:490
+msgctxt "person"
+msgid "the Zemarite"
+msgstr "el zemareo"
+
+#: genealogy_strings.py:491
+msgctxt "person"
+msgid "the Hamathite"
+msgstr "el hamateo"
+
+#: genealogy_strings.py:492
+msgctxt "person"
+msgid "Elam"
+msgstr "Elam"
+
+#: genealogy_strings.py:493
+msgctxt "person"
+msgid "Asshur"
+msgstr "Asur"
+
+#: genealogy_strings.py:494
+msgid "The Hebrew name for Assyria."
+msgstr "El nombre hebreo de Asiria."
+
+#: genealogy_strings.py:495
+msgctxt "person"
+msgid "Lud"
+msgstr "Lud"
+
+#: genealogy_strings.py:496
+msgid "The Hebrew name for Syria."
+msgstr "El nombre hebreo de Siria."
+
+#: genealogy_strings.py:497
+msgctxt "person"
+msgid "Uz"
+msgstr "Uz"
+
+#: genealogy_strings.py:498
+msgctxt "person"
+msgid "Hul"
+msgstr "Hul"
+
+#: genealogy_strings.py:499
+msgctxt "person"
+msgid "Gether"
+msgstr "Geter"
+
+#: genealogy_strings.py:500
+msgctxt "person"
+msgid "Mash"
+msgstr "Mas"
+
+#: genealogy_strings.py:501
+msgctxt "person"
+msgid "Joktan"
+msgstr "Joctán"
+
+#: genealogy_strings.py:502
+msgctxt "person"
+msgid "Almodad"
+msgstr "Almodad"
+
+#: genealogy_strings.py:503
+msgctxt "person"
+msgid "Sheleph"
+msgstr "Selef"
+
+#: genealogy_strings.py:504
+msgctxt "person"
+msgid "Hazarmaveth"
+msgstr "Hazar-mavet"
+
+#: genealogy_strings.py:505
+msgctxt "person"
+msgid "Jerah"
+msgstr "Jera"
+
+#: genealogy_strings.py:506
+msgctxt "person"
+msgid "Hadoram"
+msgstr "Adoram"
+
+#: genealogy_strings.py:507
+msgctxt "person"
+msgid "Uzal"
+msgstr "Uzal"
+
+#: genealogy_strings.py:508
+msgctxt "person"
+msgid "Diklah"
+msgstr "Dicla"
+
+#: genealogy_strings.py:509
+msgctxt "person"
+msgid "Obal"
+msgstr "Obal"
+
+#: genealogy_strings.py:510
+msgctxt "person"
+msgid "Abimael"
+msgstr "Abimael"
+
+#: genealogy_strings.py:511
+msgctxt "person"
+msgid "Ophir"
+msgstr "Ofir"
+
+#: genealogy_strings.py:512
+msgctxt "person"
+msgid "Jobab"
+msgstr "Jobab"
+
+#: genealogy_strings.py:520
+msgid "Ten names, one to a generation. Cain's line stands beside them."
+msgstr "Diez nombres, uno por generación. A su lado está la línea de Caín."
+
+#: genealogy_strings.py:521
+msgid ""
+"Both lines have an Enoch and a Lamech, and they are not the same men. "
+"Genesis tells Cain's line first and leaves it at the seventh name. Then it "
+"goes back to Adam and follows Seth."
+msgstr ""
+"Las dos líneas tienen un Enoc y un Lamec, y no son los mismos hombres. "
+"Génesis cuenta primero la línea de Caín y la deja en el séptimo nombre. "
+"Luego vuelve a Adán y sigue a Set."
+
+#: genealogy_strings.py:523
+msgid "Seth's line"
+msgstr "La línea de Set"
+
+#: genealogy_strings.py:524
+msgid "Cain's line"
+msgstr "La línea de Caín"
+
+#: genealogy_strings.py:525
+msgid "Genesis 4:17–22"
+msgstr "Génesis 4:17–22"
+
+#: genealogy_strings.py:527
+msgid "Genesis 5, in years from Adam"
+msgstr "Génesis 5, en años desde Adán"
+
+#: genealogy_strings.py:528
+msgid ""
+"By the Hebrew numbers Adam dies only 126 years before Noah is born, and "
+"Methuselah dies in the year of the flood."
+msgstr ""
+"Según los números hebreos, Adán muere solo 126 años antes de que nazca Noé, "
+"y Matusalén muere en el año del diluvio."
+
+#: genealogy_strings.py:529
+msgid ""
+"The figures are arithmetic on Genesis 5:3–32, and they assume that the ten "
+"follow one another with no gap, which the text does not say. The years are a "
+"reckoning, not a date the Bible gives. The Greek Old Testament, the "
+"Septuagint, has other numbers; they are read here from Brenton's translation."
+msgstr ""
+"Las cifras son aritmética sobre Génesis 5:3–32 y suponen que los diez se "
+"suceden sin hueco, cosa que el texto no dice. Los años son un cómputo, no "
+"una fecha que dé la Biblia. El Antiguo Testamento griego, la Septuaginta, "
+"tiene otros números; aquí se leen en la traducción de Brenton."
+
+#: genealogy_strings.py:530
+msgid "The nations"
+msgstr "Las naciones"
+
+#: genealogy_strings.py:531
+msgid "The three sons of Noah, and the peoples that came from them"
+msgstr "Los tres hijos de Noé y los pueblos que salieron de ellos"
+
+#: genealogy_strings.py:532
+msgid "“By these were the nations divided in the earth after the flood.”"
+msgstr ""
+"«De estos fueron divididas las naciones en la tierra después del diluvio»."
+
+#: genealogy_strings.py:533
+msgid ""
+"Many of these names are peoples or places as well as men: Mizraim is the "
+"Hebrew name for Egypt, and Canaan's sons are the peoples Israel later met in "
+"the land. The gold line is the one Genesis 11 goes on with, from Shem to "
+"Peleg and so to Abraham."
+msgstr ""
+"Muchos de estos nombres son pueblos o lugares además de hombres: Mizraim es "
+"el nombre hebreo de Egipto, y los hijos de Canaán son los pueblos que Israel "
+"halló después en la tierra. La línea dorada es la que Génesis 11 continúa, "
+"de Sem a Peleg y de ahí a Abraham."
+
+#: genealogy_strings.py:534
+msgid "Genesis 10"
+msgstr "Génesis 10"
+
+#: genealogy_strings.py:537
+msgid "Ten more names, from the flood to the promise."
+msgstr "Diez nombres más, del diluvio a la promesa."
+
+#: genealogy_strings.py:539
+msgid "The lives grow shorter"
+msgstr "Las vidas se acortan"
+
+#: genealogy_strings.py:540
+msgid "Genesis 11, in years from the flood"
+msgstr "Génesis 11, en años desde el diluvio"
+
+#: genealogy_strings.py:541
+msgid "Shem lived six hundred years, and Terah two hundred and five."
+msgstr "Sem vivió seiscientos años, y Taré doscientos cinco."
+
+#: genealogy_strings.py:542
+msgid ""
+"Abraham is drawn twice, because his birth can be reckoned in two ways. "
+"Genesis 11:26 says that Terah lived seventy years and begat Abram, Nahor and "
+"Haran. But Terah died at two hundred and five, and Abram left Haran at "
+"seventy-five (Genesis 12:4) after his father was dead (Acts 7:4), which "
+"makes Terah a hundred and thirty when Abram was born."
+msgstr ""
+"Abraham aparece dos veces, porque su nacimiento se puede calcular de dos "
+"maneras. Génesis 11:26 dice que Taré vivió setenta años y engendró a Abram, "
+"a Nacor y a Harán. Pero Taré murió a los doscientos cinco, y Abram salió de "
+"Harán a los setenta y cinco (Génesis 12:4), muerto ya su padre (Hechos 7:4); "
+"así, Taré tendría ciento treinta años cuando nació Abram."
+
+#: genealogy_strings.py:543
+msgid "Terah's house"
+msgstr "La casa de Taré"
+
+#: genealogy_strings.py:544
+msgid "How Abraham's family married within itself"
+msgstr "Cómo la familia de Abraham se casó entre sí"
+
+#: genealogy_strings.py:545
+msgid "Isaac, Jacob and Esau each took a wife from this one family."
+msgstr "Isaac, Jacob y Esaú tomaron cada uno mujer de esta misma familia."
+
+#: genealogy_strings.py:546
+msgid ""
+"Rebekah is the granddaughter of Nahor, Abraham's brother. Leah and Rachel "
+"are the daughters of Laban, her brother, so Jacob married his cousins. Esau "
+"already had two wives of Canaan when he took a daughter of Ishmael as well."
+msgstr ""
+"Rebeca es nieta de Nacor, hermano de Abraham. Lea y Raquel son hijas de "
+"Labán, hermano de ella; así que Jacob se casó con sus primas. Esaú ya tenía "
+"dos mujeres de Canaán cuando tomó también a una hija de Ismael."
+
+#: genealogy_strings.py:547
+msgid "Genesis 11–29"
+msgstr "Génesis 11–29"
+
+#: genealogy_strings.py:548
+msgid "“the daughter of my father,” Genesis 20:12"
+msgstr "«hija de mi padre», Génesis 20:12"
+
+#: genealogy_strings.py:549
+msgid "Moab and Ammon come from him"
+msgstr "de él vienen Moab y Amón"
+
+#: genealogy_strings.py:550
+msgid "five more sons by Keturah"
+msgstr "otros cinco hijos de Cetura"
+
+#: genealogy_strings.py:553
+msgid "The twelve sons, set out by mother as Genesis 35 sets them out."
+msgstr "Los doce hijos, ordenados por madre como los ordena Génesis 35."
+
+#: genealogy_strings.py:554
+msgid ""
+"Several later lists of the tribes keep this grouping. The line of the kings "
+"runs through Judah, the fourth son of Leah, and not through Reuben, the "
+"firstborn."
+msgstr ""
+"Varias listas posteriores de las tribus conservan este orden. La línea de "
+"los reyes pasa por Judá, cuarto hijo de Lea, y no por Rubén, el primogénito."
+
+#: genealogy_strings.py:556
+msgid "the line goes on here"
+msgstr "la línea sigue aquí"
+
+#: genealogy_strings.py:557
+msgid "the priests"
+msgstr "los sacerdotes"
+
+#: genealogy_strings.py:558
+msgid "Levi and the priests"
+msgstr "Leví y los sacerdotes"
+
+#: genealogy_strings.py:559
+msgid "Moses, Aaron, and the two houses of Aaron's sons"
+msgstr "Moisés, Aarón y las dos casas de los hijos de Aarón"
+
+#: genealogy_strings.py:560
+msgid ""
+"Moses and Aaron were brothers, and every high priest here comes from Aaron."
+msgstr ""
+"Moisés y Aarón eran hermanos, y todo sumo sacerdote de estas líneas viene de "
+"Aarón."
+
+#: genealogy_strings.py:561
+msgid "Exodus 6:16–25"
+msgstr "Éxodo 6:16–25"
+
+#: genealogy_strings.py:562
+msgid "the high priests"
+msgstr "los sumos sacerdotes"
+
+#: genealogy_strings.py:563
+msgid "The high priests"
+msgstr "Los sumos sacerdotes"
+
+#: genealogy_strings.py:564
+msgid "Zadok comes from Eleazar, and Eli and Abiathar from Ithamar."
+msgstr "Sadoc viene de Eleazar; Elí y Abiatar, de Itamar."
+
+#: genealogy_strings.py:565
+msgid ""
+"Both houses served under David. Solomon put out Abiathar “that he might "
+"fulfil the word of the LORD, which he spake concerning the house of Eli” (1 "
+"Kings 2:27), and Zadok's house kept the office until the exile. No verse "
+"gives the names between Ithamar and Eli. 1 Chronicles 24:3 counts Ahimelech, "
+"of Eli's house, among the sons of Ithamar, and the dotted line stands for "
+"that."
+msgstr ""
+"Las dos casas sirvieron bajo David. Salomón echó a Abiatar «para que se "
+"cumpliese la palabra de Jehová que había dicho sobre la casa de Elí» (1 "
+"Reyes 2:27), y la casa de Sadoc conservó el cargo hasta el destierro. Ningún "
+"versículo da los nombres entre Itamar y Elí. 1 Crónicas 24:3 cuenta a "
+"Ahimelec, de la casa de Elí, entre los hijos de Itamar, y eso es lo que "
+"marca la línea de puntos."
+
+#: genealogy_strings.py:566
+msgid "1 Chronicles 6:3–15"
+msgstr "1 Crónicas 6:3–15"
+
+#: genealogy_strings.py:567
+msgid "Aaron to Zadok"
+msgstr "De Aarón a Sadoc"
+
+#: genealogy_strings.py:568
+msgid "The house of Eleazar"
+msgstr "La casa de Eleazar"
+
+#: genealogy_strings.py:569
+msgid "Zadok to the exile"
+msgstr "De Sadoc al destierro"
+
+#: genealogy_strings.py:570
+msgid "The same house"
+msgstr "La misma casa"
+
+#: genealogy_strings.py:571
+msgid "Eli to Abiathar"
+msgstr "De Elí a Abiatar"
+
+#: genealogy_strings.py:572
+msgid "The house of Ithamar"
+msgstr "La casa de Itamar"
+
+#: genealogy_strings.py:575
+msgid "The book of Ruth ends on this list, and the list ends on David."
+msgstr "El libro de Rut termina en esta lista, y la lista termina en David."
+
+#: genealogy_strings.py:576
+msgid ""
+"Matthew 1 has the same ten men, and the King James gives them there in their "
+"Greek forms: Phares for Perez, Esrom for Hezron, Booz for Boaz."
+msgstr ""
+"Mateo 1 tiene a los mismos diez hombres, y las versiones antiguas les dan "
+"allí la forma griega: Esrom por Hezrón, Aram por Ram."
+
+#: genealogy_strings.py:578
+msgid "David's house"
+msgstr "La casa de David"
+
+#: genealogy_strings.py:579
+msgid "Two kings, and the marriage between their families"
+msgstr "Dos reyes, y el matrimonio que unió a sus familias"
+
+#: genealogy_strings.py:580
+msgid ""
+"David married the daughter of Saul, the king he followed. His generals were "
+"his sister's sons."
+msgstr ""
+"David se casó con la hija de Saúl, el rey a quien sucedió. Sus generales "
+"eran hijos de su hermana."
+
+#: genealogy_strings.py:581
+msgid "1 Samuel 14; 1 Chronicles 2–3"
+msgstr "1 Samuel 14; 1 Crónicas 2–3"
+
+#: genealogy_strings.py:582
+msgid "five more brothers follow"
+msgstr "le siguen otros cinco hermanos"
+
+#: genealogy_strings.py:583
+msgid "The sons of David"
+msgstr "Los hijos de David"
+
+#: genealogy_strings.py:584
+msgid ""
+"Six sons by six mothers in Hebron, and then four by Bathsheba in Jerusalem."
+msgstr ""
+"Seis hijos de seis madres en Hebrón, y después cuatro de Betsabé en "
+"Jerusalén."
+
+#: genealogy_strings.py:585
+msgid ""
+"Chronicles names nine more sons born in Jerusalem without their mothers (1 "
+"Chronicles 3:6–8)."
+msgstr ""
+"Crónicas nombra otros nueve hijos nacidos en Jerusalén, sin decir sus madres "
+"(1 Crónicas 3:6–8)."
+
+#: genealogy_strings.py:586
+msgid "1 Chronicles 3:1–9"
+msgstr "1 Crónicas 3:1–9"
+
+#: genealogy_strings.py:587
+msgid "Matthew's line"
+msgstr "la línea de Mateo"
+
+#: genealogy_strings.py:588
+msgid "Luke's line"
+msgstr "la línea de Lucas"
+
+#: genealogy_strings.py:589
+msgid "The kings of Judah"
+msgstr "Los reyes de Judá"
+
+#: genealogy_strings.py:590
+msgid "Father to son from David to the exile, with no king passed over."
+msgstr ""
+"De padre a hijo, desde David hasta el destierro, sin omitir a ningún rey."
+
+#: genealogy_strings.py:591
+msgid ""
+"Athaliah, who took the throne after Ahaziah, was not of David's line. After "
+"Josiah the crown passed among his sons: Jehoahaz, then Jehoiakim, and "
+"Zedekiah last of all."
+msgstr ""
+"Atalía, que tomó el trono después de Ocozías, no era de la línea de David. "
+"Después de Josías la corona pasó entre sus hijos: Joacaz, luego Joacim y, el "
+"último de todos, Sedequías."
+
+#: genealogy_strings.py:592
+msgid "1 Chronicles 3:10–19"
+msgstr "1 Crónicas 3:10–19"
+
+#: genealogy_strings.py:593
+msgid "not in Matthew"
+msgstr "no está en Mateo"
+
+#: genealogy_strings.py:594
+msgid "David to Joram"
+msgstr "De David a Joram"
+
+#: genealogy_strings.py:595
+msgid "Ahaziah to Hezekiah"
+msgstr "De Ocozías a Ezequías"
+
+#: genealogy_strings.py:596
+msgid "Manasseh to Zerubbabel"
+msgstr "De Manasés a Zorobabel"
+
+#: genealogy_strings.py:599
+msgid "Matthew counts his own list: three sets of fourteen (Matthew 1:17)."
+msgstr "Mateo cuenta su propia lista: tres series de catorce (Mateo 1:17)."
+
+#: genealogy_strings.py:600
+msgid ""
+"He also passes over four kings whom Chronicles names, and they stand here in "
+"their places. The page does not say that the one caused the other. Ancient "
+"genealogies leave out generations as a matter of course, and “begat” can "
+"span them."
+msgstr ""
+"También omite a cuatro reyes que Crónicas nombra, y aquí están en su lugar. "
+"Esta página no dice que lo uno causara lo otro. Las genealogías antiguas "
+"omiten generaciones con toda normalidad, y «engendró» puede abarcarlas."
+
+#: genealogy_strings.py:607
+msgid ""
+"Luke starts at Jesus and works back. The list is turned round here, to read "
+"downwards."
+msgstr ""
+"Lucas empieza en Jesús y va hacia atrás. Aquí la lista está invertida, para "
+"leerla hacia abajo."
+
+#: genealogy_strings.py:608
+msgid ""
+"He does not stop at Abraham. He goes back to Adam, and then to God, which is "
+"a claim and not a link. After David he leaves the kings and follows Nathan, "
+"Solomon's brother."
+msgstr ""
+"No se detiene en Abraham. Llega hasta Adán, y luego hasta Dios, lo cual es "
+"una afirmación y no un eslabón. Después de David deja a los reyes y sigue a "
+"Natán, hermano de Salomón."
+
+#: genealogy_strings.py:610
+msgid "Adam to Abraham"
+msgstr "De Adán a Abraham"
+
+#: genealogy_strings.py:611
+msgid "As in Genesis 5 and 11"
+msgstr "Como en Génesis 5 y 11"
+
+#: genealogy_strings.py:612
+msgid "Isaac to David"
+msgstr "De Isaac a David"
+
+#: genealogy_strings.py:613
+msgid "The same men in Matthew"
+msgstr "Los mismos que en Mateo"
+
+#: genealogy_strings.py:614
+msgid "Nathan to Neri"
+msgstr "De Natán a Neri"
+
+#: genealogy_strings.py:615
+msgid "No name in common"
+msgstr "Ningún nombre en común"
+
+#: genealogy_strings.py:616
+msgid "Shealtiel to Jesus"
+msgstr "De Salatiel a Jesús"
+
+#: genealogy_strings.py:617
+msgid "Two shared, then Joseph"
+msgstr "Dos en común, y luego José"
+
+#: genealogy_strings.py:620
+msgid "After David they meet only at Shealtiel, Zerubbabel and Joseph."
+msgstr "Después de David solo se encuentran en Salatiel, Zorobabel y José."
+
+#: genealogy_strings.py:621
+msgid ""
+"Both trace Jesus through David, and from Abraham to David they run almost "
+"name for name. The page states where they part and stops. Three old answers "
+"follow, each with its author and its weak point, and none of them is chosen "
+"here."
+msgstr ""
+"Los dos trazan a Jesús por David, y de Abraham a David van casi nombre por "
+"nombre. La página dice dónde se separan y ahí se detiene. Siguen tres "
+"respuestas antiguas, cada una con su autor y su punto débil, y aquí no se "
+"elige ninguna."
+
+#: genealogy_strings.py:622
+msgid "Matthew counts fourteen. Why does the third set have thirteen names?"
+msgstr "Mateo cuenta catorce. ¿Por qué la tercera serie tiene trece nombres?"
+
+#: genealogy_strings.py:623
+msgid "A name has dropped out"
+msgstr "Se perdió un nombre"
+
+#: genealogy_strings.py:624
+msgid ""
+"“All these difficulties disappear, by adopting a reading found in many MSS.… "
+"And Josias begat Jehoiakim, or Joakim, and Joakim begat Jechonias.”"
+msgstr ""
+"«Todas estas dificultades desaparecen si se adopta una lectura que se halla "
+"en muchos manuscritos: […] Y Josías engendró a Joacim, y Joacim engendró a "
+"Jeconías»."
+
+#: genealogy_strings.py:625
+msgid "Adam Clarke, on Matthew 1:11."
+msgstr "Adam Clarke, sobre Mateo 1:11. Traducción nuestra del inglés."
+
+#: genealogy_strings.py:626
+msgid "Most copies of Matthew do not have the name."
+msgstr "La mayoría de las copias de Mateo no tienen ese nombre."
+
+#: genealogy_strings.py:627
+msgid "The copyists slipped"
+msgstr "Un descuido de los copistas"
+
+#: genealogy_strings.py:628
+msgid ""
+"“As to there being only thirteen in the list, it probably arose from the "
+"blunders and carelessness of transcribers.”"
+msgstr ""
+"«En cuanto a que haya solo trece en la lista, probablemente se debió a los "
+"errores y al descuido de los copistas»."
+
+#: genealogy_strings.py:629
+msgid ""
+"John Calvin, on Matthew 1. He cites Epiphanius, who held that a second "
+"“Jeconiah” was struck out as a repetition."
+msgstr ""
+"Juan Calvino, sobre Mateo 1. Cita a Epifanio, para quien se borró un segundo "
+"«Jeconías» por creerlo repetido. Traducción nuestra del inglés."
+
+#: genealogy_strings.py:630
+msgid "It is a guess about copies that no longer exist."
+msgstr "Es una conjetura sobre copias que ya no existen."
+
+#: genealogy_strings.py:631
+msgid "A round number"
+msgstr "Un número redondo"
+
+#: genealogy_strings.py:632
+msgid ""
+"“Fourteen generations; that is, about fourteen generations.… Many of the "
+"actual generations are omitted in the catalogue.”"
+msgstr ""
+"«Catorce generaciones; es decir, unas catorce generaciones. […] Muchas de "
+"las generaciones reales se omiten en el catálogo»."
+
+#: genealogy_strings.py:633
+msgid "John S. C. Abbott and Jacob Abbott, on Matthew 1:17."
+msgstr ""
+"John S. C. Abbott y Jacob Abbott, sobre Mateo 1:17. Traducción nuestra del "
+"inglés."
+
+#: genealogy_strings.py:634
+msgid "Matthew gives the number three times, as one who has counted."
+msgstr "Mateo da el número tres veces, como quien ha contado."
+
+#: genealogy_strings.py:635
+msgid ""
+"“Write ye this man childless” (Jeremiah 22:30). How is Jeconiah in the line?"
+msgstr ""
+"«Escribid que será este hombre privado de generación» (Jeremías 22:30). "
+"¿Cómo está Jeconías en la línea?"
+
+#: genealogy_strings.py:636
+msgid "He lost the throne, not his children"
+msgstr "Perdió el trono, no los hijos"
+
+#: genealogy_strings.py:637
+msgid ""
+"“This must refer to his posterity being deprived of the throne, and indeed "
+"thus the prophet interprets it himself: For no man of his seed shall "
+"prosper, sitting upon the throne of David.”"
+msgstr ""
+"«Esto debe referirse a que su posteridad fue privada del trono, y así lo "
+"interpreta el mismo profeta: Porque ningún hombre de su simiente será "
+"dichoso sentado sobre el trono de David»."
+
+#: genealogy_strings.py:638
+msgid "Adam Clarke, on 1 Chronicles 3:17."
+msgstr "Adam Clarke, sobre 1 Crónicas 3:17. Traducción nuestra del inglés."
+
+#: genealogy_strings.py:639
+msgid "The verse itself still begins with “childless”."
+msgstr "El versículo mismo empieza por negarle descendencia."
+
+#: genealogy_strings.py:640
+msgid "His sons were adopted"
+msgstr "Sus hijos eran adoptivos"
+
+#: genealogy_strings.py:641
+msgid ""
+"“Some think that they were only his adopted sons, and that when it is said, "
+"Jeconiah begat Salathiel, no more is meant than that he bequeathed to him "
+"what claims and pretensions he had to the government.”"
+msgstr ""
+"«Algunos piensan que eran solo sus hijos adoptivos, y que cuando se dice que "
+"Jeconías engendró a Salatiel no se quiere decir sino que le legó los "
+"derechos y pretensiones que tenía al gobierno»."
+
+#: genealogy_strings.py:642
+msgid ""
+"Matthew Henry, on Jeremiah 22. He adds that Luke calls Salathiel the son of "
+"Neri."
+msgstr ""
+"Matthew Henry, sobre Jeremías 22. Añade que Lucas llama a Salatiel hijo de "
+"Neri. Traducción nuestra del inglés."
+
+#: genealogy_strings.py:643
+msgid "No verse speaks of an adoption."
+msgstr "Ningún versículo habla de una adopción."
+
+#: genealogy_strings.py:644
+msgid "The sentence had an end"
+msgstr "La sentencia tuvo un fin"
+
+#: genealogy_strings.py:645
+msgid ""
+"“This childlessness was only for a time.… In course of time it appeared that "
+"God was mindful of his covenant, even at a time when he seemed to have "
+"forgotten it.”"
+msgstr ""
+"«Esta falta de hijos fue solo por un tiempo. […] Con el correr del tiempo se "
+"vio que Dios se acordaba de su pacto, aun cuando parecía haberlo olvidado»."
+
+#: genealogy_strings.py:646
+msgid "John Calvin, on Jeremiah 22:30."
+msgstr "Juan Calvino, sobre Jeremías 22:30. Traducción nuestra del inglés."
+
+#: genealogy_strings.py:647
+msgid "The verse names no end to it."
+msgstr "El versículo no le pone fin."
+
+#: genealogy_strings.py:648
+msgid ""
+"Who was Zerubbabel's father? Chronicles says Pedaiah; Matthew, Luke, Ezra "
+"and Haggai say Shealtiel."
+msgstr ""
+"¿Quién fue el padre de Zorobabel? Crónicas dice Pedaías; Mateo, Lucas, "
+"Esdras y Hageo dicen Salatiel."
+
+#: genealogy_strings.py:649
+msgid "Shealtiel was his grandfather"
+msgstr "Salatiel era su abuelo"
+
+#: genealogy_strings.py:650
+msgid ""
+"“The grandson is often called the son; Pedaiah, it is likely, died in his "
+"father's lifetime, and so his son Zorobabel was called the son of Salathiel.”"
+msgstr ""
+"«Al nieto se le llama a menudo hijo; Pedaías, es probable, murió en vida de "
+"su padre, y por eso su hijo Zorobabel fue llamado hijo de Salatiel»."
+
+#: genealogy_strings.py:651
+msgid "Matthew Henry, on Matthew 1."
+msgstr "Matthew Henry, sobre Mateo 1. Traducción nuestra del inglés."
+
+#: genealogy_strings.py:652
+msgid ""
+"1 Chronicles 3:17–18 can also be read with Pedaiah as the brother of "
+"Shealtiel."
+msgstr ""
+"1 Crónicas 3:17–18 también se puede leer con Pedaías como hermano de "
+"Salatiel."
+
+#: genealogy_strings.py:653
+msgid "One man with two names"
+msgstr "Un hombre con dos nombres"
+
+#: genealogy_strings.py:654
+msgid ""
+"“It was often the case among that people, that a person had two names. I "
+"therefore regard Zerubbabel to have been the son of Shealtiel.”"
+msgstr ""
+"«Era frecuente en aquel pueblo que una persona tuviera dos nombres. Por "
+"tanto, considero que Zorobabel fue hijo de Salatiel»."
+
+#: genealogy_strings.py:655
+msgid "John Calvin, on Haggai 1:1."
+msgstr "Juan Calvino, sobre Hageo 1:1. Traducción nuestra del inglés."
+
+#: genealogy_strings.py:656
+msgid "Chronicles names both men, in verses 17 and 18."
+msgstr "Crónicas nombra a los dos, en los versículos 17 y 18."
+
+#: genealogy_strings.py:657
+msgid "The words were added later"
+msgstr "Las palabras se añadieron después"
+
+#: genealogy_strings.py:658
+msgid ""
+"“Houbigant thinks these words should be omitted. Pedaiah is wanting in the "
+"Arabic and Syriac.”"
+msgstr ""
+"«Houbigant piensa que estas palabras deben omitirse. Pedaías falta en el "
+"árabe y en el siríaco»."
+
+#: genealogy_strings.py:659
+msgid "Adam Clarke, on 1 Chronicles 3:19."
+msgstr "Adam Clarke, sobre 1 Crónicas 3:19. Traducción nuestra del inglés."
+
+#: genealogy_strings.py:660
+msgid "The Hebrew text has them."
+msgstr "El texto hebreo las tiene."
+
+#: genealogy_strings.py:661
+msgid "Who was Joseph's father? Matthew says Jacob, and Luke says Heli."
+msgstr "¿Quién fue el padre de José? Mateo dice Jacob, y Lucas dice Elí."
 
 #: imagery_bridge.py:158
 msgid "Scripture in Art"
@@ -10571,12 +12556,9 @@ msgstr "Abra una Biblia o un comentario para comparar un versículo"
 msgid "Open a Bible or commentary to print a passage"
 msgstr "Abra una Biblia o un comentario para imprimir un pasaje"
 
-#: window.py
+#: window.py:3616
 msgid "Open a Bible or commentary to export a passage"
 msgstr "Abra una Biblia o un comentario para exportar un pasaje"
-#: fetch_errors.py
-msgid "CrossWire is unreachable, and only CrossWire may hand out this module. Try again when it is back."
-msgstr "No se puede conectar con CrossWire, y solo CrossWire puede distribuir este módulo. Inténtelo de nuevo cuando vuelva a estar disponible."
 
 #: window.py
 msgid "Open a Bible or commentary to bookmark a chapter"

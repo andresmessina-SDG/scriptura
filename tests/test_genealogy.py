@@ -77,12 +77,11 @@ def test_matthew_omits_the_three_kings_chronicles_names():
 
 
 def test_a_name_is_not_an_identity():
-    """Matthew names two different men Jacob — the patriarch in 1:2 and
+    """Matthew names two different men Jacob: the patriarch in 1:2 and
     Joseph's father in 1:15. Folding them together closed the chain into a
     loop and lost the end of the genealogy; that is what this guards."""
-    hits = gb.resolve('Jacob', 'Matthew', 1, 15)
-    assert len(hits) >= 2, 'both Jacobs should be offered, never one silently'
-    assert set(hits) >= {'jacob', 'jacob_f'}
+    assert gb.resolve('Jacob', 'Matthew', 1, 2) == ['jacob']
+    assert gb.resolve('Jacob', 'Matthew', 1, 15) == ['jacob_f']
     chain = gb.chain('abraham', 'jesus', 'Matthew')
     assert chain, 'the Matthew chain must reach Jesus'
     assert chain[-1]['child'] == 'jesus'
@@ -91,14 +90,48 @@ def test_a_name_is_not_an_identity():
 def test_one_person_many_surface_forms():
     """Ruth 4 says Pharez, Matthew says Phares, and they are one man. The id
     is the key; the surface string never is."""
-    assert gb.resolve('Pharez')[0] == gb.resolve('Phares')[0] == 'perez'
-    assert gb.resolve('Booz')[0] == gb.resolve('Boaz')[0] == 'boaz'
+    assert gb.resolve('Pharez', 'Ruth', 4, 18) == ['perez']
+    assert gb.resolve('Phares', 'Matthew', 1, 3) == ['perez']
+    assert gb.resolve('Booz', 'Matthew', 1, 5) == ['boaz']
+    assert gb.resolve('Boaz', 'Ruth', 2, 1) == ['boaz']
+
+
+@pytest.mark.parametrize('word,book,chapter,verse', [
+    ('Joseph', 'Acts', 1, 23),          # called Barsabas, not our Joseph
+    ('Judah', 'Isaiah', 1, 1),          # the kingdom
+    ('Eliezer', 'Genesis', 15, 2),      # Abraham's steward, not Moses' son
+    ('Mary', 'John', 20, 1),            # Magdalene
+    ('Levi', 'Mark', 2, 14),            # the tax collector
+])
+def test_a_name_is_never_answered_with_the_wrong_man(word, book, chapter,
+                                                     verse):
+    """The panel says who somebody's father was. For a name it cannot place,
+    or a man the charts do not draw, it says nothing."""
+    assert gb.fragment_for(word, book, chapter, verse) is None
+
+
+def test_a_psalm_title_inside_verse_1_names_its_man():
+    """The Reina-Valera and the Synodal print the title in verse 1."""
+    assert gb.resolve('David', 'Psalms', 51, 0) == ['david']
+    assert gb.resolve('David', 'Psalms', 51, 1) == ['david']
+    assert gb.resolve('David', 'Psalms', 51, 2) == []
+
+
+def test_the_1909_reina_valera_s_spellings_are_known(monkeypatch):
+    """The Spanish Bible the app offers first writes Henoch and Japhet."""
+    monkeypatch.setattr(gb, 'current_language', lambda: 'es')
+    assert gb.resolve('Naor', 'Genesis', 11, 26) == ['nahor_t']
+    # Only a name, and only in a verse that names the man.
+    assert gb.resolve('naor', 'Genesis', 11, 26) == []
+    assert gb.resolve('Naor', 'Genesis', 12, 1) == []
 
 
 def test_surface_lookup_ignores_case_and_accents():
     """Spanish writes JUDÁ, and a split accent already cost this app 826
     occurrences of that exact word once."""
-    assert gb.resolve('JUDAH') == gb.resolve('judah') == gb.resolve('Judah')
+    at = ('Genesis', 38, 1)
+    assert (gb.resolve('JUDAH', *at) == gb.resolve('judah', *at)
+            == gb.resolve('Judah', *at) == ['judah'])
 
 
 def test_matthew_and_luke_agree_at_exactly_the_shared_names():
@@ -142,11 +175,12 @@ def test_lukes_last_step_is_a_claim_not_a_link():
 
 def test_matthew_counts_fourteen_fourteen_and_thirteen():
     """Matthew asserts three sets of fourteen (1:17) and writes thirteen in
-    the third. The chart prints what is there and flags the shortfall; it must
-    never renumber to make the claim come out."""
-    chain = gb.chain('abraham', 'jesus', 'Matthew')
-    counts = [n for _marker, n in gl.register_sets('abraham', chain)]
-    assert counts == [14, 14, 13]
+    the third. The chart prints what is there and says so in his own column;
+    it must never renumber to make the claim come out."""
+    plate = gl.build('matthew', gl.estimate, 900)
+    said = [p.text for p in plate.prims if p.kind == 'text']
+    assert said.count('14 names') == 2
+    assert '13 names, which Matthew counts as 14' in said
 
 
 def test_the_four_women_hang_on_the_right_children():
@@ -163,21 +197,20 @@ def test_the_four_women_hang_on_the_right_children():
 # ── the lifespans ──────────────────────────────────────────────────────────
 
 def test_lifespans_only_ship_for_a_tradition_we_have_the_text_for():
-    """No year on screen without its source named. The Septuagint and
-    Samaritan figures differ genuinely, and the app carries neither text, so
-    they are offered greyed rather than filled in from memory."""
-    trads = dict((k, have) for k, _label, have in gb.traditions())
-    assert trads['mt'] is True
-    assert trads['lxx'] is False
-    assert trads['sam'] is False
-    assert gb.lifespans('lxx') == []
+    """No year on screen without its source named. The Hebrew's figures and
+    Brenton's from the Greek can both be read in a Bible the app installs;
+    the Samaritan's cannot, so there is no button for it."""
+    assert [k for k, _label in gb.traditions()] == ['mt', 'lxx']
+    for cid in ('gen5_lives', 'gen11_lives'):
+        for text, _label in gb.traditions():
+            assert gb.lifespans(cid, text), (cid, text)
 
 
 def test_methuselah_dies_in_the_flood_year():
     """Arithmetic on Genesis 5:3-32 and 7:6, not a chronology from anywhere
     else. If the table is edited and this stops being true, the table is
     wrong — this is the fact the whole lifespan chart exists to show."""
-    rows = gb.lifespans('mt')
+    rows = gb.lifespans('gen5_lives')
     born, acc = {}, 0
     for ls in rows:
         born[ls['person']] = acc
@@ -190,7 +223,7 @@ def test_methuselah_dies_in_the_flood_year():
 
 def test_adam_is_alive_when_lamech_is_born():
     """The other thing no list can show."""
-    rows = gb.lifespans('mt')
+    rows = gb.lifespans('gen5_lives')
     born, acc = {}, 0
     for ls in rows:
         born[ls['person']] = acc
@@ -227,40 +260,49 @@ def test_a_sparse_chapter_keeps_its_per_verse_markers(monkeypatch):
 
 
 def test_no_markers_where_the_table_is_silent():
-    assert gb.verses_with_people('John', 1) == set()
-    assert gb.marker_verses('John', 1) == set()
+    assert gb.verses_with_people('John', 3) == set()
+    assert gb.marker_verses('John', 3) == set()
 
 
 # ── the peek fragment ──────────────────────────────────────────────────────
 
+def _rows(frag):
+    return {r['label']: [p[0] for p in r['people']] for r in frag['rows']}
+
+
 def test_fragment_answers_parents_and_children():
     frag = gb.fragment_for('Booz', 'Matthew', 1, 5)
-    assert frag is not None
-    assert [p[0] for p in frag['parents']] == ['salmon']
-    assert [c[0] for c in frag['children']] == ['obed']
-    assert frag['mother'] == ('rahab', 'Rachab')
+    assert _rows(frag) == {'Father': ['salmon'], 'Mother': ['rahab'],
+                           'Married': ['ruth'], 'Children': ['obed']}
 
 
-def test_fragment_gathers_citations_onto_one_row():
+def test_jesus_is_born_of_mary_and_supposed_the_son_of_joseph():
+    """The panel said "Parents: Joseph, Mary", which neither writer does."""
+    assert _rows(gb.fragment('jesus')) == {
+        'Mother': ['mary'], 'Son, as was supposed, of': ['joseph_h']}
+
+
+def test_joseph_is_one_man_with_two_fathers():
+    """Jacob in Matthew, Heli in Luke: the question itself, which a separate
+    man for each list would hide."""
+    assert _rows(gb.fragment('joseph_h'))['Father'] == ['jacob_f', 'heli']
+
+
+def test_fragment_gives_each_person_once_with_the_reader_s_own_verse():
     """Boaz is Salmon's son in three books. Three rows saying "Salmon" would
     fill the peek with the same answer three times, and the peek has 140-320px
     of body to work with."""
-    frag = gb.fragment_for('Boaz', 'Ruth', 4, 21)
-    assert len(frag['parents']) == 1
-    refs = frag['parents'][0][2]
-    assert refs.count('·') == 2
-    # The book being read leads.
-    assert refs.startswith('Ruth 4:21')
+    for book, chapter, verse in (('Ruth', 4, 21), ('Matthew', 1, 5),
+                                 ('Luke', 3, 32)):
+        frag = gb.fragment_for('Boaz', book, chapter, verse) \
+            or gb.fragment_for('Booz', book, chapter, verse)
+        (pid, _name, ref), = frag['rows'][0]['people']
+        assert (pid, ref['book']) == ('salmon', book)
 
 
 def test_fragment_offers_the_chart_for_the_book_being_read():
     assert gb.fragment_for('Booz', 'Matthew', 1, 5)['chart'] == 'matthew'
     assert gb.fragment_for('Boaz', 'Ruth', 4, 21)['chart'] == 'ruth'
-
-
-def test_fragment_never_silently_picks_a_jacob():
-    frag = gb.fragment_for('Jacob', 'Matthew', 1, 15)
-    assert frag['ambiguous'], 'the other Jacob must be offered'
 
 
 def test_chart_offered_is_one_the_person_appears_on():
@@ -290,124 +332,65 @@ def test_every_chart_draws_something(cid):
 @pytest.mark.parametrize('cid', [c['id'] for c in gb.charts()])
 def test_nothing_runs_off_its_plate(cid):
     """The bug this app has shipped twice: a translated string in a fixed
-    container overflows. Measured, not eyeballed."""
-    plate = gl.build(cid, gl.estimate, 760)
-    for p in plate.prims:
-        if p.kind == 'text':
-            w = gl.estimate(p.text, p.size, p.weight)
-            x0 = (p.x if p.anchor == 'start' else
-                  p.x - w / 2 if p.anchor == 'middle' else p.x - w)
-            assert x0 >= -1, (cid, p.text)
-            assert x0 + w <= plate.width + 1, (cid, p.text, x0 + w)
-
-
-def test_a_short_chain_is_never_folded_away():
-    """Genesis 5 is ten plain begettings, and a rule that only asked "is this
-    run plain?" folded the whole chart into one row reading "9 generations,
-    collapsed"."""
-    assert gl._collapsible(gb.chain('adam', 'noah', 'Genesis')) == []
-    plate = gl.build('gen5', gl.estimate, 760)
-    names = {p.text for p in plate.prims if p.kind == 'text'}
-    assert 'Methuselah' in names
-    assert 'Adam' in names and 'Noah' in names
-
-
-def test_a_long_chain_folds_in_chunks_not_one_swallow():
-    """Luke's sixty-seven begettings folded into a single row once, and the
-    chart lost its entire middle."""
-    runs = gl._collapsible(gb.chain('god', 'jesus', 'Luke'))
-    assert len(runs) > 3
-    assert all(stop - start <= gl.COLLAPSE_MAX_RUN for start, stop in runs)
-
-
-def test_opening_a_fold_makes_the_chart_taller():
-    closed = gl.build('luke', gl.estimate, 760)
-    opened = gl.build('luke', gl.estimate, 760, expanded={0})
-    assert opened.height > closed.height
-
-
-def test_wider_names_widen_the_layout_not_overflow_it():
-    """The measure function is injected precisely so a longer language does
-    not silently overrun. Feed it a measurer that says everything is twice as
-    wide and nothing may leave the plate."""
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 2      # noqa: E731
-    for c in gb.charts():
-        plate = gl.build(c['id'], wide, 760)
-        for p in plate.prims:
-            if p.kind == 'text' and p.anchor == 'start':
-                assert p.x + wide(p.text, p.size, p.weight) <= plate.width + 1, \
-                    (c['id'], p.text)
-
-
-def _boxes(plate, measure):
-    """What each drawable covers, the way the widget paints it: a layout's
-    top edge sits at `y - size`, and a chip is its own rectangle."""
-    out = []
-    for p in plate.prims:
-        if p.kind == 'text' and p.text.strip():
-            w = measure(p.text, p.size, p.weight)
-            x = (p.x if p.anchor == 'start' else
-                 p.x - w / 2 if p.anchor == 'middle' else p.x - w)
-            out.append((x, p.y - p.size, w, p.size * 1.2, p.text))
-        elif p.kind == 'chip':
-            out.append((p.x, p.y, p.w, p.h, p.text))
-    return out
-
-
-@pytest.mark.parametrize('cid', [c['id'] for c in gb.charts()])
-def test_no_chip_is_drawn_over_a_name(cid):
-    """His narrow screenshots, made into a check.
-
-    A chip is placed from the right edge and a name from the left, and nothing
-    reflows between them: squeeze the plate and the verse lands on the person.
-    It shipped in Spanish and Russian at 700px and cleared the English by six
-    pixels, which is [[i18n-width-traps]] once more — so this measures with a
-    measurer wider than any real face rather than trusting one language's
-    metrics."""
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 1.6   # noqa: E731
-    for width in (560.0, 700.0, 1040.0):
-        boxes = _boxes(gl.build(cid, wide, width), wide)
-        chips = [b for b in boxes if b[3] == gl.CHIP_H]
-        for c in chips:
-            mid = c[1] + c[3] / 2
-            for b in boxes:
-                # Only what shares the chip's line: this is the column rule,
-                # and a caption on the line below is a separate question the
-                # build audit measures in ink.
-                if b is c or abs(b[1] + b[3] / 2 - mid) > 6:
+    container overflows. Measured, not eyeballed, and with a measurer wider
+    than any real face as well."""
+    for by in (1.0, 1.6):
+        def measure(text, face):
+            return gl.estimate(text, face) * by
+        for width in (300.0, 560.0, 760.0, 1040.0):
+            plate = gl.build(cid, measure, width)
+            for p in plate.prims:
+                if p.kind != 'text':
                     continue
-                assert min(c[0] + c[2], b[0] + b[2]) - max(c[0], b[0]) <= 0.5, \
-                    (cid, width, c[4], 'over', b[4])
+                w = measure(p.text, p.face)
+                x0 = p.x - {'start': 0, 'middle': w / 2, 'end': w}[p.anchor]
+                assert x0 >= -1, (cid, width, p.text)
+                assert x0 + w <= plate.width + 1, (cid, width, p.text)
 
 
-def test_a_chart_takes_the_width_it_needs():
-    """A chart is allowed to refuse a pane. Its columns are fixed, so the
-    honest answer to a narrow pane is a wider plate painted down — not a
-    squeezed one with the chip on top of the name."""
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 1.6   # noqa: E731
-    assert gl.build('matthew', wide, 500.0).width > 500.0
-    # And it does not inflate a plate past what the chart can use. The verse
-    # chips are placed from the right edge and the names from the left, so a
-    # pane wider than the chart used to pull them apart: Genesis 5 put its
-    # citation 615px from the name it belongs to at 1040px.
-    capped = gl.build('gen5', wide, 1040.0).width
-    assert capped < 1040.0
-    assert gl.build('gen5', wide, 2000.0).width == capped
+@pytest.mark.parametrize('cid', ['gen5', 'gen11', 'matthew', 'luke',
+                                 'priests', 'kings', 'witnesses'])
+def test_every_name_in_a_list_is_printed(cid):
+    """Runs of names used to fold into one row, and the reader who came to
+    see the list met "7 generations, collapsed"."""
+    said = ' '.join(p.text for p in gl.build(cid, gl.estimate, 900).prims
+                    if p.kind == 'text')
+    drawn = {e[end] for e in gb.chart_edges(cid) for end in ('parent', 'child')}
+    assert not [pid for pid in drawn if gb.person_name(pid) not in said]
 
 
-def test_the_register_rail_reserves_room_for_its_widest_label():
-    """The reservation was one specimen count string; the band labels beside
-    it are wider — «От переселения до Христа» by thirty pixels, and even the
-    English by eight — so the rail printed into the verse chips."""
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 1.6   # noqa: E731
-    plate = gl.build('matthew', wide, 900.0)
-    labels = {gl._(lab) for lab in gl.REGISTER_LABELS}
-    rail = [p for p in plate.prims if p.kind == 'text' and p.text in labels]
-    assert rail, 'the register rail did not draw'
-    chips = [p for p in plate.prims if p.kind == 'chip']
-    assert chips
-    left_edge = min(p.x - wide(p.text, p.size, p.weight) for p in rail)
-    assert max(c.x + c.w for c in chips) <= left_edge
+def test_two_families_never_hang_from_one_line():
+    """Drawn up tight for a narrow pane, two families' bars ran into each
+    other, and Asahel hung from Abigail."""
+    for cid in ('terah', 'levi', 'david'):
+        sons = {}
+        for e in gb.chart_edges(cid):
+            sons.setdefault(e['parent'], []).append(e['child'])
+        for width in (300.0, 560.0, 700.0, 900.0):
+            plate = gl.build(cid, gl.estimate, width)
+            at = {h.payload: h.x + h.w / 2 for h in plate.hits
+                  if h.kind == 'person'}
+            row = {h.payload: h.y for h in plate.hits if h.kind == 'person'}
+            bars = {}
+            for father, kids in sons.items():
+                xs = [at[p] for p in (father, *kids)]
+                bars.setdefault(round(max(row[k] for k in kids)), []).append(
+                    (min(xs), max(xs)))
+            for spans in bars.values():
+                spans.sort()
+                for (_a, right), (left, _b) in zip(spans, spans[1:]):
+                    assert left - right > 10, (cid, width)
+
+
+def test_columns_fall_under_each_other_when_the_pane_is_narrow():
+    """Three sets of fourteen side by side, then two and one, then one under
+    another: never squeezed until a name meets its verse."""
+    def heads(width):
+        heads = [p for p in gl.build('matthew', gl.estimate, width).prims
+                 if p.face == gl.HEAD]
+        return len({p.x for p in heads}), len({p.y for p in heads})
+    assert heads(900.0) == (3, 1)
+    assert heads(300.0) == (1, 3)
 
 
 def test_the_covenant_thread_is_gold_on_every_structure():
@@ -419,13 +402,22 @@ def test_the_covenant_thread_is_gold_on_every_structure():
 
 
 def test_lifespan_plate_names_its_tradition():
-    plate = gl.build('gen5_lives', gl.estimate, 760)
-    labels = {p.text for p in plate.prims if p.kind == 'chip'}
-    assert 'Masoretic Text' in labels
-    assert 'Reckoned under the Masoretic Text.' in plate.alt
+    for text, label in gb.traditions():
+        plate = gl.build('gen5_lives', gl.estimate, 760, text)
+        assert [p.text for p in plate.prims
+                if p.role == 'chip-on'] == [label]
+        assert 'Reckoned under the %s.' % label in plate.alt
 
 
-def test_hit_regions_cover_the_verse_chips():
+def test_abraham_s_birth_is_left_open():
+    """Terah was 70 (Genesis 11:26) or 130 (12:4 with 11:32 and Acts 7:4).
+    The chart draws both and picks neither."""
+    plate = gl.build('gen11_lives', gl.estimate, 760)
+    assert [h.payload for h in plate.hits
+            if h.kind == 'person'].count('abraham') == 2
+
+
+def test_every_verse_number_goes_to_its_verse():
     plate = gl.build('gen5', gl.estimate, 760)
     verse_hits = [h for h in plate.hits if h.kind == 'verse']
     assert verse_hits
@@ -517,21 +509,15 @@ def test_module_info_is_complete():
 def test_no_chart_cites_a_book_it_is_not_drawn_from():
     """A chart's whole claim is that every line cites the passage in front of
     you. The last row has no next edge and looked for any verse where the
-    person begets — which put "Matthew 1:2" on the final row of a Genesis 11
+    person begets, which put "Matthew 1:2" on the final row of a Genesis 11
     chart and "Matthew 1:6" on the final row of Ruth 4."""
-    for c in gb.charts():
-        if c['structure'] not in ('spine',):
-            continue
-        book = gb.passage_book(c['passage'])
-        plate = gl.build(c['id'], gl.estimate, 760)
-        # The `omit` chips are the cross-citations on a telescoped edge, and
-        # pointing at another book is their entire job — "three generations
-        # omitted here; 1 Chronicles 3:11-12 names them". Only the row chips,
-        # which say where this line is written, have to stay in the passage.
-        foreign = [p.text for p in plate.prims
-                   if p.kind == 'chip' and p.text and p.role == 'link'
-                   and not p.text.startswith(gb.book_label(book))]
-        assert not foreign, f'{c["id"]} draws from {book} and cites {foreign}'
+    for cid in ('gen5', 'gen11', 'ruth', 'matthew', 'luke', 'nations'):
+        c = gb.chart(cid)
+        books = {gb.passage_book(c['passage'])}
+        cited = {h.payload.split('|')[0]
+                 for h in gl.build(cid, gl.estimate, 760).hits
+                 if h.kind == 'verse' and '–' not in h.label}
+        assert cited == books, cid
 
 
 def test_the_display_name_router_knows_this_module():
@@ -546,57 +532,6 @@ def test_the_display_name_router_knows_this_module():
         assert module_labels.display_name(name) != name
 
 
-# ── What is drawn on top of what ────────────────────────────────────────────
-# Two defects the checks above could not see, because one only compared
-# chips against names and the other only asked whether text stayed inside
-# the plate. Both shipped.
-
-@pytest.mark.parametrize('cid', [c['id'] for c in gb.charts()])
-def test_no_rule_is_drawn_through_a_name(cid):
-    """A rule painted after the text it crosses is a strike-through.
-
-    The two column rails on the side-by-side chart were appended last and
-    drawn as single lines, so they ran through the middle of every label
-    centred on their column — `Jech|onias`, `Ne|ri`, `Mar|y`, `Jos|eph`,
-    «Иехо|ния» — in both themes and all three languages. Paint order is the
-    test: the lifespan chart's axis gridlines also cross three labels, but
-    they are drawn first and the text is on top of them.
-    """
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 1.6   # noqa: E731
-    for width in (560.0, 700.0, 1040.0):
-        prims = gl.build(cid, wide, width).prims
-        rules = [(n, p) for n, p in enumerate(prims)
-                 if p.kind == 'line' and abs(p.x2 - p.x) < 0.5]
-        for n, p in enumerate(prims):
-            if p.kind != 'text' or not p.text.strip():
-                continue
-            w = wide(p.text, p.size, p.weight)
-            x0 = (p.x if p.anchor == 'start' else
-                  p.x - w / 2 if p.anchor == 'middle' else p.x - w)
-            for rn, r in rules:
-                if rn < n:          # painted under the word: the word wins
-                    continue
-                lo, hi = min(r.y, r.y2), max(r.y, r.y2)
-                across = min(hi, p.y) - max(lo, p.y - p.size)
-                assert not (x0 + 2 < r.x < x0 + w - 2 and across > 0), \
-                    (cid, width, 'rule through', p.text)
-
-
-@pytest.mark.parametrize('cid', [c['id'] for c in gb.charts()])
-def test_a_collapsed_run_never_cuts_a_name_in_half(cid):
-    """`Naasso…`, `Cosa…`, `N…`, «Авраа…», `Josafa…` — two thirds of the
-    previews, in every language and at every width. A trimmed name cannot be
-    told from a misspelt one, and on these charts that is the distinction
-    that matters most."""
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 1.6   # noqa: E731
-    for width in (560.0, 700.0, 900.0, 1040.0):
-        for p in gl.build(cid, wide, width).prims:
-            if (p.kind == 'text' and p.text.endswith('…')
-                    and gl.NAME_SEP in p.text):
-                assert p.text.endswith(gl.NAME_SEP + '…'), \
-                    (cid, width, p.text)
-
-
 @pytest.mark.parametrize('cid', [c['id'] for c in gb.charts()])
 def test_every_name_a_reader_can_click_goes_somewhere(cid):
     """A name lights up under the pointer and shows a tooltip, so it promises
@@ -608,8 +543,7 @@ def test_every_name_a_reader_can_click_goes_somewhere(cid):
     for — including a mother, who is neither the parent nor the child of any
     edge but a field on one.
     """
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 1.6   # noqa: E731
-    for hit in gl.build(cid, wide, 900.0).hits:
+    for hit in gl.build(cid, gl.estimate, 900.0).hits:
         if hit.kind != 'person':
             continue
         pid = hit.payload
@@ -621,46 +555,66 @@ def test_every_name_a_reader_can_click_goes_somewhere(cid):
 
 def test_a_name_leads_where_its_own_row_says():
     """Derived from the person rather than carried by the row, the verse
-    disagreed with the chip printed beside it: Peleg's row cites Genesis
-    11:18, where he begets Reu, while the edge that has him as a child is
-    11:16. Obed read on the Ruth chart resolved to Matthew 1:5."""
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 1.6   # noqa: E731
-    for cid, expect in (('gen11', {'peleg': 'Genesis|11|18'}),
-                        ('ruth', {'obed': 'Ruth|4|22'}),
-                        # A mother is named in the begetting she is part of,
-                        # not in the verse where her son begets the next man.
-                        ('matthew', {'bathsheba': 'Matthew|1|6',
-                                     'tamar': 'Matthew|1|3'})):
-        hits = {h.payload: h.ref for h in gl.build(cid, wide, 900.0).hits
-                if h.kind == 'person'}
-        for pid, ref in expect.items():
-            assert hits.get(pid) == ref, (cid, pid, hits.get(pid))
+    disagreed with the one printed beside it: Obed read on the Ruth chart
+    resolved to Matthew 1:5."""
+    for cid in ('gen11', 'ruth', 'matthew', 'nations'):
+        plate = gl.build(cid, gl.estimate, 900.0)
+        verses = [(h.y, h.payload) for h in plate.hits if h.kind == 'verse']
+        for h in plate.hits:
+            if h.kind == 'person' and h.ref:
+                assert any(ref == h.ref and abs(y - h.y) < 9
+                           for y, ref in verses), h.label
 
 
-def test_the_covenant_thread_never_crosses_a_brothers_name():
-    """The gold line leaves the House of Jacob through Judah and drops two
-    rows to its label, so it runs down the column past his brothers. Its x
-    came off a guessed 88px floor, which cleared no language: it struck
-    through Issachar in English by a pixel, and Иссахар and Завулон in
-    Russian by five and two. How wide a brother's name is, is a fact about
-    the language, so this measures with a measurer wider than any real face
-    rather than trusting the one the chart was drawn in."""
-    wide = lambda t, s, w='normal': gl.estimate(t, s, w) * 1.6   # noqa: E731
-    for width in (560.0, 760.0, 1040.0):
-        plate = gl.build('house_jacob', wide, width)
-        lines = [p for p in plate.prims
-                 if p.kind == 'line' and p.role == 'thread']
-        assert lines, 'the covenant thread did not draw'
-        names = [p for p in plate.prims if p.kind == 'text'
-                 and p.role in ('ink', 'ink-soft') and p.size == 14.5]
-        for ln in lines:
-            for t in names:
-                # Only the rows the line actually runs beside — a name two
-                # columns over shares no pixels with it.
-                if t.y - 14 > ln.y2 or t.y + 6 < ln.y:
-                    continue
-                right = t.x + wide(t.text, t.size, t.weight)
-                assert right <= ln.x, (width, t.text, right, ln.x)
+# ── opening the book, and its doors ─────────────────────────────────────────
+
+@pytest.mark.parametrize('book,chapter,verse,cid', [
+    ('Genesis', 5, 0, 'gen5'), ('Genesis', 10, 0, 'nations'),
+    ('Genesis', 11, 0, 'gen11'), ('Genesis', 4, 0, 'cain'),
+    ('Ruth', 4, 0, 'ruth'), ('Exodus', 6, 0, 'levi'),
+    ('Matthew', 1, 3, 'matthew'), ('Luke', 3, 30, 'luke'),
+    ('John', 3, 16, '')])
+def test_a_chapter_opens_the_chart_that_draws_it(book, chapter, verse, cid):
+    assert gb.chart_for(book, chapter, verse) == cid
+
+
+def test_every_chart_is_on_a_page():
+    pages = {c['id'] for c in gb.charts() if c['page']}
+    for c in gb.charts():
+        assert gb.host_of(c['id']) in pages, c['id']
+
+
+def test_an_empty_field_never_reaches_the_catalogue(monkeypatch):
+    """gettext answers an empty string with the catalogue's own header, so in
+    Spanish and Russian a column with no heading was headed
+    "Project-Id-Version"."""
+    asked = []
+    monkeypatch.setattr(gl, '_', lambda t: asked.append(t) or t)
+    monkeypatch.setattr(gb, '_', lambda t: asked.append(t) or t)
+    for c in gb.charts():
+        gl.build(c['id'], gl.estimate, 760)
+    for pid in gb.document()['people']:
+        gb.fragment(pid)
+    assert asked and '' not in asked
+
+
+@pytest.mark.parametrize('dark', [False, True])
+def test_type_on_a_chart_can_be_read(dark):
+    """Captions in the drawing colours read at 3:1 and less. Everything set
+    as type has 4.5:1 on the paper it stands on."""
+    def light(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4
+             for v in c]
+        return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+
+    roles = {p.role for c in gb.charts() for t in ('mt', 'lxx')
+             for p in gl.build(c['id'], gl.estimate, 760, t).prims
+             if p.kind == 'text'}
+    for paper in ('#1e1e1e', '#242424') if dark else ('#ffffff', '#f7f3ec'):
+        for role in roles:
+            a, b = sorted((light(gsvg.PALETTE[role][dark]), light(paper)))
+            assert (b + .05) / (a + .05) >= 4.5, (role, paper)
 
 
 def test_prose_carries_no_line_breaks_of_its_own():
@@ -695,6 +649,6 @@ def test_god_has_no_family_peek():
 
 def test_adams_peek_does_not_name_god_a_parent():
     frag = gb.fragment_for('Adam', 'Luke', 3, 38)
-    assert frag['parents'] == []
-    assert [c[0] for c in frag['children']] == ['seth']
+    assert _rows(frag) == {'Married': ['eve'],
+                           'Children': ['cain', 'abel', 'seth']}
     assert frag['chart'] == 'luke'      # the chart still draws Luke's line

@@ -246,7 +246,8 @@ This app stands on the work of others:
   interlinears (TAGNT, TAHOT), and the Abbott-Smith and
   Liddell-Scott-Jones data behind the scholar's Greek lexicon (TBESG,
   TFLSJ). All CC BY 4.0, fetched from their repository at install
-  time.
+  time. Also which verse names which person (TIPNR), which ships with
+  the app for The Book of Generations.
 - **OpenBible.info**: cross-references, released under CC-BY. The reason a click on a verse can show you everywhere
   else Scripture has interpreted Scripture.
 - **United Bible Societies**: the parallel passages, the same event or

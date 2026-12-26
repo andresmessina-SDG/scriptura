@@ -141,6 +141,8 @@ _defaults: dict[str, Any] = {
     'family_tree_root_open': False,
     # The Family's arrangement: 'family' (lanes) or 'line' (by literalness).
     'family_tree_arrangement': 'family',
+    # The Book of Generations: the chart whose page was last shown.
+    'genealogy_page': 'whole',
     # The Creeds: the creed last shown ('apostles', 'nicene', 'chalcedon',
     # 'athanasian'),
     # and its text: 'en' (the 1662 English) or 'orig' (the Greek or Latin).

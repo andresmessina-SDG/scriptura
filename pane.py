@@ -5074,6 +5074,8 @@ class BiblePane(Gtk.Box):
         if self._is_family:
             # Before the verse the reader is on is cleared below.
             self._family_tree.read.start_here()
+        if self._is_genealogy:
+            self._genealogy.start_here()
         # A pane showing a page with no verses (the Family Tree, a general
         # book) keeps the header's place, not its own: a Bible chosen next
         # opened at the pane's stale Genesis 1 while the header said Isaiah 1

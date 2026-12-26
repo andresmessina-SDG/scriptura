@@ -2,20 +2,17 @@
 
 The standalone surface: a document of drawn genealogies you open in a pane the
 way you open Scripture in Stone. Each chart is a live `Gtk.DrawingArea`
-painting the primitives `genealogy_layout` computed — the *same* primitives the
-static SVG plates are written from, so what is on screen and what prints
-cannot drift apart.
+painting the primitives `genealogy_layout` computed, through
+`genealogy_paint`; the printed page paints the same ones, so what is on screen
+and what prints cannot drift apart.
 
-Live where it earns it. A chart here can be expanded (a folded run of plain
-generations opens in place), can switch textual tradition, and every name and
-verse in it is clickable: a verse drives the partnered Bible pane, a name
-opens the person, and a name on one chart can carry the reader to the chart
-that draws them best. None of that is possible in a printed plate, and none of
-it changes the geometry — the reader hands the layout a new parameter and
-repaints.
+A verse on a chart drives the Bible beside it. A name opens a small card where
+it stands: what the name means, his parents and children, and the verse for
+each. The arrow keys walk from name to name and Enter opens one, because a
+drawing is otherwise closed to anyone without a pointer.
 
-Reading order matters here. The two-witness chart is followed by the classical
-explanations, attributed and unranked, and never by a verdict.
+Reading order matters here. Where the two lists differ, the drawing is followed
+by the old explanations, attributed and unranked, and never by a verdict.
 """
 
 from __future__ import annotations
@@ -25,15 +22,16 @@ import logging
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-gi.require_version('PangoCairo', '1.0')
-from gi.repository import Gtk, Adw, GLib, Pango, PangoCairo, Gdk  # noqa: E402
+from gi.repository import Gtk, Adw, GLib, Pango, Gdk  # noqa: E402
 
 import a11y                              # noqa: E402
 import genealogy_bridge as gb            # noqa: E402
 import genealogy_layout as gl            # noqa: E402
+import genealogy_paint                   # noqa: E402
 import gtk_utils                         # noqa: E402
 from menu_rows import menu_page, menu_popover  # noqa: E402
 import motion                            # noqa: E402
+import settings                          # noqa: E402
 import styles                            # noqa: E402
 from genealogy_svg import PALETTE        # noqa: E402
 from i18n import _                       # noqa: E402
@@ -44,64 +42,49 @@ _log = logging.getLogger('scriptura.genealogy')
 _TEXT_W = 680          # the app's comfortable reading measure
 _CHART_MAX = 1040      # a chart may run wider than the prose, like a plate
 
-#: The stack name of the title page. Every other page is named for the
-#: chart it draws, and no chart may be called this.
-_FRONT = 'front'
-
-_SANS = 'Adwaita Sans, Inter, sans-serif'
-#: A family LIST, and it has to start where the rest of the app starts.
-#: Newsreader carries no Cyrillic, so a bare 'Newsreader' would send every
-#: Russian name on these charts to whatever fontconfig picks for an unknown
-#: family — a sans face — while the English rows stayed in the reading serif.
-#: Noto Serif is second because it ships with the app and covers Cyrillic:
-#: before it was named, a Russian chart set in Georgia here, DejaVu Serif on
-#: a machine without Georgia and Noto Serif in a container — and the widest
-#: of the three was struck through by the column rail.
-#: Same chain as verse_card, passage_print and data/style.css, guarded by
-#: tests/test_verse_card.py so a fourth surface cannot drift off it.
-SERIF = 'Newsreader, Noto Serif, Source Serif 4, Charter, Georgia, serif'
+_STEPS = {Gdk.KEY_Up: (0, -1), Gdk.KEY_Down: (0, 1),
+          Gdk.KEY_Left: (-1, 0), Gdk.KEY_Right: (1, 0)}
 
 
-def _rgba(hex_or_role: str, dark: bool) -> tuple[float, float, float]:
-    pair = PALETTE.get(hex_or_role) or PALETTE['ink']
-    h = (pair[1] if dark else pair[0]).lstrip('#')
-    return (int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255)
+def _said(text: str) -> str:
+    """The words in the reader's language. An empty string stays empty: the
+    catalogue answers that one with its own header."""
+    return _(text) if text else ''
+
+
+def _verse(payload: str) -> tuple[str, int, int]:
+    book, chapter, verse = payload.split('|')
+    return book, int(chapter), int(verse)
 
 
 class ChartArea(Gtk.DrawingArea):
     """One chart, painted from its plate and clickable through its hit list.
 
-    The widget owns two pieces of state and nothing else: which folded runs
-    the reader has opened, and which tradition is selected. Both are layout
-    parameters, so acting on a click means rebuilding the plate and queueing a
-    draw — there is no second copy of the drawing to keep in step."""
+    The widget owns which textual tradition is selected and which name the
+    keyboard is on. Acting on a click means rebuilding the plate or asking the
+    reader for something; there is no second copy of the drawing to keep in
+    step."""
 
-    def __init__(self, chart_id: str, on_verse=None, on_person=None,
-                 on_chart=None):
+    def __init__(self, chart_id: str, on_verse, on_person, on_chart,
+                 on_focus):
         super().__init__()
         self._cid = chart_id
         self._on_verse = on_verse
         self._on_person = on_person
         self._on_chart = on_chart
-        self._expanded: set[int] = set()
+        self._on_focus = on_focus
         self._tradition = ''
         self._plate: gl.Plate | None = None
         self._hover: gl.Hit | None = None
+        self._focus: gl.Hit | None = None
         self._layout_width = 0.0
         self._scale = 1.0
-        #: Where the plate starts inside the widget. A chart is as wide as
-        #: its content and no wider, so a pane wider than the chart leaves
-        #: margin; a figure sits in the middle of its page, not against the
-        #: left edge of it.
-        self._ox = 0.0
         #: How much of this widget the reader can actually see, which stops
         #: being its allocation the moment it sits in a scroller that scrolls
         #: sideways. Pushed in from outside; 0 means nobody has said, and the
         #: allocation is then the honest answer.
         self._viewport_w = 0.0
         self._reading_pt = 0.0
-        self._cache: dict[tuple[str, float, str], float] = {}
-        self._pango: Pango.Context | None = None
         self._dpi_handler = 0
         self._pending = 0
         #: The width the plate in hand was actually laid out for. Not the
@@ -125,49 +108,16 @@ class ChartArea(Gtk.DrawingArea):
         motion.connect('leave', self._on_leave)
         self.add_controller(motion)
 
-        # Keyboard reach: the chart is one focusable stop whose description is
-        # the text equivalent. A drawn tree is invisible to a screen reader
-        # without one, and a canvas with no accessible name is worse than no
-        # chart at all.
+        keys = Gtk.EventControllerKey.new()
+        keys.connect('key-pressed', self._on_key)
+        self.add_controller(keys)
+
+        # The chart is one stop for Tab, and its description is the text
+        # equivalent: a drawn tree is invisible to a screen reader without
+        # one.
         self.set_focusable(True)
-        self.update_property([Gtk.AccessibleProperty.LABEL], [''])
-
-    # ── measurement ────────────────────────────────────────────────────────
-    def _measure(self, text: str, size: float, weight: str = 'normal') -> float:
-        """Pango, not an estimate.
-
-        The layout's own fallback is deliberately generous and would leave the
-        chart looking loose; more importantly, a translated string measured by
-        character count is exactly how this app shipped two overflow bugs.
-
-        Cached, because measuring is most of the cost of a rebuild and a
-        rebuild happens on every resize step: `_ellipsize` binary-searches and
-        `_wrap` walks word by word, so one caption can be twenty layouts. Luke
-        alone was 5.6ms, and the reader holds eight charts.
-        """
-        key = (text, size, weight)
-        got = self._cache.get(key)
-        if got is None:
-            lay = self._layout(text)
-            lay.set_font_description(_font(size, weight))
-            got = self._cache[key] = float(lay.get_pixel_size().width)
-        return got
-
-    def _layout(self, text: str) -> Pango.Layout:
-        """A layout set at 96 dpi whatever the desktop's text scaling.
-
-        The plate is planned in pixels at 96 dpi and painted through one
-        scale. Large Text raises the font resolution instead, which grew the
-        glyphs alone inside rows that stayed put: a mother's name ran into
-        her note, and the note into the verse chip. Here type keeps its
-        planned size and `_reading_scale` carries the text scaling with
-        everything else."""
-        if self._pango is None:
-            self._pango = self.create_pango_context()
-            PangoCairo.context_set_resolution(self._pango, 96.0)
-        lay = Pango.Layout.new(self._pango)
-        lay.set_text(curl_quotes(text), -1)
-        return lay
+        self.connect('notify::has-focus', self._on_focus_change)
+        a11y.set_role(self, Gtk.AccessibleRole.GROUP)
 
     def _on_realize(self, _w):
         self._dpi_handler = Gtk.Settings.get_default().connect(
@@ -183,48 +133,22 @@ class ChartArea(Gtk.DrawingArea):
 
     def _on_text_scale(self, *_a):
         # The desktop's Large Text switched while the chart is up.
-        self._pango = None
-        self._cache.clear()
         self._refresh()
-
-    def _build(self, width: float) -> gl.Plate:
-        # Laid out at the nominal size and painted through a Cairo scale, so
-        # one number moves type, row pitch, chips and dots together. Scaling
-        # the font sizes alone would grow the glyphs inside a 56px row pitch
-        # that never moved.
-        return gl.build(self._cid, self._measure, width / self._scale,
-                        expanded=self._expanded, tradition=self._tradition)
 
     #: The reading size the chart geometry is drawn for: a pane set to this
     #: gets scale 1.0 and the plate at its natural size.
     BASE_PT = 12.5
 
-    #: The narrowest a chart may be laid out in. Measured, not chosen: at
-    #: 700px every caption on every chart fits within its line budget in all
-    #: three languages, and below it they start being cut.
-    MIN_LAYOUT_PX = 700.0
-
-    #: The smallest any text on a chart may be painted. Painting a chart down
-    #: to fit its pane is right up to a point, and past that point it is not:
-    #: a two-pane split gave the Matthew chart 420px, where the scale put its
-    #: glosses at 6.3px — small enough that shrinking had stopped being a way
-    #: to read the chart at all. The plates carry 10.5–11px type at their
-    #: drawn size, so the floor bites only on the four charts that genuinely
-    #: need 700px, and those scroll sideways instead of vanishing.
+    #: The smallest any type on a chart may be painted. Painting a chart down
+    #: to fit its pane is right up to a point; past it the chart scrolls
+    #: sideways instead of vanishing. A chart of columns drops one first and
+    #: seldom gets here.
     MIN_TYPE_PX = 9.0
 
     def set_reading_size(self, pt: float) -> None:
         if pt and pt != self._reading_pt:
             self._reading_pt = pt
             self._refresh()
-
-    def _floor_scale(self, plate: gl.Plate) -> float:
-        """The scale below which this plate's smallest text stops being
-        readable. Read off the plate rather than fixed, because the charts do
-        not all carry the same smallest size."""
-        sizes = [p.size for p in plate.prims
-                 if p.kind in ('text', 'chip') and p.text.strip()]
-        return self.MIN_TYPE_PX / min(sizes) if sizes else 1.0
 
     def set_viewport_width(self, w: float) -> None:
         """Tell the chart how much of it is on screen.
@@ -252,8 +176,8 @@ class ChartArea(Gtk.DrawingArea):
 
     def _reading_scale(self) -> float:
         """How much bigger than its drawn size this chart wants to be, from
-        the reading size and the desktop's text scaling. The pane has no say here — `_lay_out` fits
-        the plate afterwards."""
+        the reading size and the desktop's text scaling. The pane has no
+        say here: `_lay_out` fits the plate afterwards."""
         text = gtk_utils.text_scale(self)
         if not self._reading_pt:
             return text
@@ -263,40 +187,27 @@ class ChartArea(Gtk.DrawingArea):
         """The plate for a pane this wide, the scale that paints it, and the
         text a screen reader gets instead. The one place a plate is built.
 
-        Two numbers, in order. The chart is laid out at the width it would
-        have on a comfortable pane — never below `MIN_LAYOUT_PX`, which is
-        where the captions start being cut — and the plate comes back at
-        whatever width its own columns actually need. Only then is it fitted:
-        a chart wider than the pane is painted down, and one narrower keeps
-        its size and is centred.
-
-        The order matters, and getting it wrong is what made a chart on a
-        narrow pane unreadable. The scale used to be computed from
-        `MIN_LAYOUT_PX` before anything was built, so Genesis 5 — a plate
-        421px wide — was shrunk to 74% on a 520px pane it fitted in twice
-        over, painting its glosses at 8px. Nothing is painted down now except
-        what genuinely does not fit.
-        """
+        The chart is laid out for the room this pane has at the reader's own
+        size, and set in fewer columns when that is little. What still comes
+        back wider than the pane is painted down to it, but never so far that
+        its type stops being readable."""
         self._layout_width = self._laid_at = w
         want = self._reading_scale()
-        self._plate = plate = self._build(max(w / want, self.MIN_LAYOUT_PX)
-                                          * want)
-        # A chart is allowed to refuse the width it was given. Its columns
-        # are fixed — mother, thread, name, verse chip, register rail — and
-        # narrowing the plate does not reflow them, it drops the chip onto
-        # the name, so the layout measures what it needs and hands back a
-        # wider plate. Paint that one down to the pane it has.
-        self._scale = (want if plate.width * want <= w + 0.5
-                       else w / plate.width) if plate.width > 0 else want
-        # …but never so far down that the chart stops being readable. Below
-        # the floor the pane is simply too narrow for this figure, and the
-        # honest answer is a chart at a legible size that scrolls sideways,
-        # not an illegible one that fits.
-        self._scale = max(self._scale, self._floor_scale(plate))
+        self._plate = plate = gl.build(self._cid, genealogy_paint.measure,
+                                       w / want, self._tradition)
+        self._hover = None
+        if self._focus is not None:
+            # The same name on the new drawing: a new size or the other
+            # text's numbers must not send the keyboard back to the start.
+            was = self._focus
+            self._focus = next(
+                (h for h in plate.hits if (h.kind, h.payload, h.ref)
+                 == (was.kind, was.payload, was.ref)), None)
+        self._scale = max(min(want, w / plate.width),
+                          self.MIN_TYPE_PX / gl.FIGURE.size)
         painted = plate.width * self._scale
         tall = self.get_content_height()
         self.set_content_width(int(painted) if painted > w + 0.5 else 0)
-        self._ox = max(0.0, (w - painted) / 2)
         self.set_content_height(int(plate.height * self._scale))
         if self.get_content_height() != tall:
             # Most lay-outs run inside an allocation (the sideways scroller
@@ -305,14 +216,15 @@ class ChartArea(Gtk.DrawingArea):
             # at all. A page turn's slide allocated again and hid it; with
             # animations off nothing did. Ask again once the frame is done.
             GLib.idle_add(self._resize_later)
-        self.update_property([Gtk.AccessibleProperty.LABEL],
-                             [plate.alt or plate.title])
+        c = gb.chart(self._cid)
+        a11y.set_accessible_label(self, _(c['title']) if c else plate.title)
+        a11y.set_accessible_description(self, plate.alt)
         return plate
 
     def _refresh(self) -> None:
         """Rebuild unconditionally: the callers are the things that change a
-        plate without changing its width — the reading size, an opened fold,
-        another textual tradition."""
+        plate without changing its width, the reading size and the textual
+        tradition."""
         w = self._visible(self._layout_width or float(self.get_width()))
         if w <= 0:
             return
@@ -357,94 +269,29 @@ class ChartArea(Gtk.DrawingArea):
         if self._plate is None or abs(self._visible(width) - self._laid_at) > 1:
             self._lay_out(self._visible(float(width)))
         dark = Adw.StyleManager.get_default().get_dark()
-        cr.save()
-        cr.translate(self._ox, 0)
         cr.scale(self._scale, self._scale)
         assert self._plate is not None      # _lay_out has just set it
-        for prim in self._plate.prims:
-            self._paint(cr, prim, dark)
-        if self._hover is not None:
-            r, g, b = _rgba('link', dark)
-            cr.set_source_rgba(r, g, b, 0.10)
-            _rounded(cr, self._hover.x - 4, self._hover.y - 2,
-                     self._hover.w + 8, self._hover.h + 4, 5)
-            cr.fill()
-        cr.restore()
+        genealogy_paint.paint(cr, self._plate, dark)
+        for hit, ring in ((self._hover, False), (self._focus, True)):
+            if hit is None:
+                continue
+            r, g, b = genealogy_paint.rgb('link', dark)
+            # Kept inside the drawing, which clips at its own edge.
+            left, top = max(1.0, hit.x - 5), max(1.0, hit.y - 1)
+            right = min(self._plate.width - 1, hit.x + hit.w + 5)
+            genealogy_paint.rounded(cr, left, top, right - left,
+                                    hit.y + hit.h + 2 - top, 5)
+            if ring:
+                cr.set_source_rgb(r, g, b)
+                cr.set_line_width(2)
+                cr.stroke()
+            else:
+                cr.set_source_rgba(r, g, b, 0.10)
+                cr.fill()
 
     def _resize_later(self):
         self.queue_resize()
         return GLib.SOURCE_REMOVE
-
-    def _paint(self, cr, p: gl.Prim, dark: bool):
-        r, g, b = _rgba(p.role, dark)
-        cr.set_source_rgb(r, g, b)
-        if p.kind in ('line', 'hatch'):
-            cr.set_line_width(2.5 if p.role == 'thread' else
-                              (1.4 if p.role in ('rule', 'rule-soft', 'muted')
-                               else 2.0))
-            cr.set_dash(list(p.dash) if p.dash else [])
-            cr.move_to(p.x, p.y)
-            cr.line_to(p.x2, p.y2)
-            cr.stroke()
-            cr.set_dash([])
-        elif p.kind == 'poly':
-            if not p.points:
-                return
-            cr.set_line_width(1.8)
-            cr.move_to(*p.points[0])
-            for pt in p.points[1:]:
-                cr.line_to(*pt)
-            cr.stroke()
-        elif p.kind == 'dot':
-            cr.arc(p.x, p.y, p.r, 0, 6.2832)
-            cr.fill()
-        elif p.kind in ('rect', 'band'):
-            if p.role == 'thread-wash':
-                cr.set_source_rgba(r, g, b, 0.13)
-            elif p.role == 'life':
-                cr.set_source_rgba(r, g, b, 0.55)
-            elif p.role == 'hatch-life':
-                _hatch(cr, p, r, g, b)
-                return
-            _rounded(cr, p.x, p.y, p.w, p.h, p.r)
-            cr.fill()
-        elif p.kind == 'chip':
-            _rounded(cr, p.x, p.y, p.w, p.h, p.r)
-            if p.role == 'chip-on':
-                cr.fill()
-                cr.set_source_rgb(*_rgba('paper', dark))
-            else:
-                cr.set_source_rgba(r, g, b, 0.5)
-                cr.set_line_width(1.0)
-                cr.stroke()
-                cr.set_source_rgb(r, g, b)
-            self._text(cr, p.text, p.x + p.w / 2, p.y, p.size,
-                       p.weight or 'semibold', 'middle', False, False,
-                       box_h=p.h)
-        elif p.kind == 'text':
-            self._text(cr, p.text, p.x, p.y - p.size, p.size, p.weight,
-                       p.anchor, p.style == 'italic', p.serif)
-
-    def _text(self, cr, text, x, y, size, weight, anchor, italic, serif,
-              box_h: float = 0.0):
-        """`y` is the layout's top, or the top of a box to centre it in.
-
-        Centring a chip's label on `p.size * 0.72` was three pixels out: it
-        left 6.1px of air above the ink of an 11pt label and 2.9 below, in
-        every verse pill on every chart, which reads as type that has slipped
-        down inside its pill. The font knows its own height; ask it.
-        """
-        lay = self._layout(text)
-        lay.set_font_description(_font(size, weight, italic, serif))
-        w, h = lay.get_pixel_size()
-        if anchor == 'middle':
-            x -= w / 2
-        elif anchor == 'end':
-            x -= w
-        if box_h:
-            y += (box_h - h) / 2
-        cr.move_to(x, y)
-        PangoCairo.show_layout(cr, lay)
 
     # ── interaction ────────────────────────────────────────────────────────
     def _hit(self, x: float, y: float) -> gl.Hit | None:
@@ -453,7 +300,7 @@ class ChartArea(Gtk.DrawingArea):
         # Pointer coordinates are widget-space; hit regions are plate-space,
         # which the paint scales up. Divide, or every target moves away from
         # its own name the moment the reading size leaves the default.
-        x, y = (x - self._ox) / self._scale, y / self._scale
+        x, y = x / self._scale, y / self._scale
         # Last match wins: hits are appended in paint order, so the topmost
         # region is the one the reader can see.
         found = None
@@ -479,109 +326,107 @@ class ChartArea(Gtk.DrawingArea):
 
     def _on_click(self, _g, _n, x, y):
         hit = self._hit(x, y)
-        if hit is None:
-            return
-        if hit.kind == 'expand':
-            try:
-                idx = int(hit.payload.rsplit(':', 1)[1])
-            except (ValueError, IndexError):
-                return
-            # Folds only open. A fold that closed again on the second click
-            # would swallow the row the reader had just gone to read.
-            self._expanded.add(idx)
-            self._refresh()
-        elif hit.kind == 'tradition':
+        if hit is not None:
+            self._open(hit)
+
+    def _open(self, hit: gl.Hit) -> None:
+        if hit.kind == 'tradition':
             self._tradition = hit.payload
             self._refresh()
-        elif hit.kind == 'verse' and self._on_verse:
-            parts = hit.payload.split('|')
-            if len(parts) == 3:
-                self._on_verse(parts[0], int(parts[1]), int(parts[2]))
-        elif hit.kind == 'person' and self._on_person:
-            # The chart this name was clicked on, so the reader can tell a
-            # cross-reference from a click on the page you are already on.
-            self._on_person(hit.payload, self._cid, hit.ref)
-        elif hit.kind == 'chart' and self._on_chart and hit.payload:
+        elif hit.kind == 'verse':
+            self._on_verse(*_verse(hit.payload))
+        elif hit.kind == 'chart':
             self._on_chart(hit.payload)
+        else:
+            self._on_person(self, hit)
 
+    def box_of(self, hit: gl.Hit) -> Gdk.Rectangle:
+        """Where a target stands in the widget, for the card to point at."""
+        box = Gdk.Rectangle()
+        box.x, box.y = int(hit.x * self._scale), int(hit.y * self._scale)
+        box.width = int(hit.w * self._scale)
+        box.height = int(hit.h * self._scale)
+        return box
 
-_font_cache: dict[tuple, Pango.FontDescription] = {}
+    # ── the keyboard ───────────────────────────────────────────────────────
+    def _on_focus_change(self, *_a) -> None:
+        """Tab lands on the first name; a click leaves no ring behind."""
+        root = self.get_root()
+        if self.has_focus() and root is not None and root.get_focus_visible():
+            if self._focus is None and self._plate and self._plate.hits:
+                self._land(self._plate.hits[0])
+        elif self._focus is not None:
+            self._focus = None
+            self.queue_draw()
 
+    def _land(self, hit: gl.Hit) -> None:
+        self._focus = hit
+        self.queue_draw()
+        self._on_focus(self, hit)
 
-def _font(size: float, weight: str, italic: bool = False,
-          serif: bool = False) -> Pango.FontDescription:
-    key = (size, weight, italic, serif)
-    fd = _font_cache.get(key)
-    if fd is None:
-        fd = Pango.FontDescription.from_string(
-            '%s %.1f' % (SERIF if serif else _SANS, size))
-        fd.set_weight({'bold': Pango.Weight.BOLD,
-                       'semibold': Pango.Weight.SEMIBOLD}.get(
-                           weight, Pango.Weight.NORMAL))
-        if italic:
-            fd.set_style(Pango.Style.ITALIC)
-        _font_cache[key] = fd
-    return fd
+    def _on_key(self, _c, key, _code, state) -> bool:
+        if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
+            return False
+        if key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
+            if self._focus is None:
+                return False
+            self._open(self._focus)
+            return True
+        if key not in _STEPS or self._plate is None:
+            return False
+        found = self._next(*_STEPS[key])
+        if found is None:
+            # The end of the chart: the page scrolls on from here.
+            return False
+        self._land(found)
+        return True
 
-
-def _rounded(cr, x, y, w, h, r):
-    r = min(r, w / 2, h / 2)
-    if r <= 0:
-        cr.rectangle(x, y, w, h)
-        return
-    cr.new_sub_path()
-    cr.arc(x + w - r, y + r, r, -1.5708, 0)
-    cr.arc(x + w - r, y + h - r, r, 0, 1.5708)
-    cr.arc(x + r, y + h - r, r, 1.5708, 3.1416)
-    cr.arc(x + r, y + r, r, 3.1416, 4.7124)
-    cr.close_path()
-
-
-def _hatch(cr, p, r, g, b):
-    """The 45° rule pattern that marks Enoch's bar — he does not die, and a
-    bar that ended like the others would say he did."""
-    cr.save()
-    _rounded(cr, p.x, p.y, p.w, p.h, p.r)
-    cr.clip()
-    cr.set_source_rgb(r, g, b)
-    cr.set_line_width(3)
-    step = 6
-    x = p.x - p.h
-    while x < p.x + p.w + p.h:
-        cr.move_to(x, p.y + p.h)
-        cr.line_to(x + p.h, p.y)
-        cr.stroke()
-        x += step
-    cr.restore()
+    def _next(self, dx: int, dy: int) -> gl.Hit | None:
+        """The nearest target this way. A little to the side counts for more
+        than a little further on, so Down stays in its column."""
+        assert self._plate is not None
+        hits = self._plate.hits
+        at = self._focus
+        if at is None:
+            return hits[0] if hits else None
+        best, best_cost = None, 1e9
+        for h in hits:
+            if dy:
+                on = (h.y + h.h / 2 - at.y - at.h / 2) * dy
+                off = abs(h.x - at.x)
+            else:
+                on = (h.x - at.x) * dx
+                off = abs(h.y + h.h / 2 - at.y - at.h / 2) * 2
+            cost = on + 2 * off
+            if on > 4 and cost < best_cost:
+                best, best_cost = h, cost
+        return best
 
 
 class GenealogyReader:
     """The pane subsystem: a book of genealogies, one to a page.
 
-    Like Scripture in Stone it is a document you open rather than a
-    verse-keyed panel that follows the Bible beside it — but unlike it, this
-    document is paged. Eight charts on one scroll made the reader do the
-    finding: a chart is a figure to be looked AT, and the next one arriving
-    under it as you read told you nothing except that there was more. A page
-    holds one chart, its introduction and whatever classical readings hang on
-    it, and the running foot turns to the next.
+    It is paged: a chart is a figure to be looked AT, so a page holds one
+    family or one list, two lines to say what it is, the drawing, and below it
+    the rest of what there is to say. The first page is the whole line from
+    Adam to Jesus, and opens the others.
 
     Paging pays twice. Only the visible page is allocated, so a window drag
-    rebuilds one chart instead of eight, and the reader always knows where
-    they are in the book.
+    rebuilds one chart, and the reader always knows where they are in the
+    book.
     """
 
     def __init__(self, pane=None):
         self._pane = pane
         self._built = False
         self._areas: list[ChartArea] = []
-        #: Chart id per page, in reading order. The first is '' — the title
-        #: page, which draws nothing and belongs to no chart.
+        #: Chart id per page, in reading order. The first is the whole line.
         self._pages: list[str] = []
         self._titles: list[str] = []
         self._scrolls: list[Gtk.ScrolledWindow] = []
         self._toc_rows: list[Gtk.Button] = []
         self._at = 0
+        self._card: Gtk.Popover | None = None
         self._font_pt = 0
         self._prose_pt = 0.0
         self._build_widget()
@@ -602,6 +447,14 @@ class GenealogyReader:
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
         bar.append(spacer)
+        self._print_btn = Gtk.Button(
+            icon_name='scriptura-document-print-symbolic')
+        self._print_btn.add_css_class('flat')
+        self._print_btn.set_tooltip_text(_('Print this page’s charts'))
+        a11y.set_accessible_label(self._print_btn,
+                                  _('Print this page’s charts'))
+        self._print_btn.connect('clicked', lambda _b: self.print_charts())
+        bar.append(self._print_btn)
         self._root.append(bar)
 
         # A CssProvider styles only the widget it is added to ([[gtk-traps]]),
@@ -680,16 +533,12 @@ class GenealogyReader:
             _log.exception('genealogy document failed to render')
 
     def _render(self):
-        doc = gb.document()
-        self._add_page('', _(doc['title']), self._front(doc))
-        for c in doc['charts']:
-            # A lifespan chart declared as another chart's companion is drawn
-            # with it rather than as its own page, so Genesis 5 reads as one
-            # thing: the list, then the field of lives it implies.
-            if self._is_companion(c['id'], doc):
-                continue
-            self._add_page(c['id'], _(c['title']), self._section(c, doc))
-        self._contents.set_popover(self._build_contents(doc))
+        for c in gb.charts():
+            if c['page']:
+                self._add_page(c['id'], _(c['title']), self._front(c)
+                               if c['structure'] == 'map' else
+                               self._section(c))
+        self._contents.set_popover(self._build_contents())
         # Take the pane's size now, the way the archaeology and catena
         # readers do at the end of their build. The pane pushes
         # apply_font_size only when the reader CHANGES the size, so a book
@@ -697,7 +546,7 @@ class GenealogyReader:
         # reader's own size — twelve points in one step — the first time
         # they pressed Ctrl+plus.
         self.apply_font_size(getattr(self._pane, '_font_size', None))
-        self._show(0)
+        self._show(self._first_page())
 
     def _add_page(self, cid: str, title: str, body: Gtk.Widget) -> None:
         """One page of the book: its own scroll, its own paper, its own place
@@ -716,12 +565,15 @@ class GenealogyReader:
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_vexpand(True)
         scroll.set_child(clamp)
-        self._stack.add_named(scroll, cid or _FRONT)
+        # The chart keeps its own name in view (`_reveal`). GTK, bringing the
+        # whole tall drawing into view, runs to the far end of it.
+        scroll.get_child().set_scroll_to_focus(False)
+        self._stack.add_named(scroll, cid)
         self._pages.append(cid)
-        self._titles.append(title)
+        self._titles.append(curl_quotes(title))
         self._scrolls.append(scroll)
 
-    def _build_contents(self, doc) -> Gtk.Popover:
+    def _build_contents(self) -> Gtk.Popover:
         """The table of contents, printed the way a book prints one: what it
         is, which text it draws, and the page it is on.
 
@@ -730,7 +582,7 @@ class GenealogyReader:
         menu = menu_page()
         self._toc_rows = []
         for i, cid in enumerate(self._pages):
-            if not cid:
+            if not i:
                 continue
             c = gb.chart(cid)
             row = Gtk.Button()
@@ -742,7 +594,7 @@ class GenealogyReader:
             t = Gtk.Label(label=self._titles[i], xalign=0)
             names.append(t)
             if c is not None and c['passage']:
-                sub = Gtk.Label(label=_(c['passage']), xalign=0)
+                sub = Gtk.Label(label=gb.passages(c), xalign=0)
                 sub.add_css_class('gen-toc-passage')
                 names.append(sub)
             line.append(names)
@@ -767,75 +619,68 @@ class GenealogyReader:
             self._toc_rows[self._at - 1].grab_focus()
 
     @staticmethod
-    def _is_companion(cid: str, doc) -> bool:
-        return any(c['companion'] == cid for c in doc['charts'])
+    def _prose(box: Gtk.Box, text: str, css: str, top: int = 0,
+               bottom: int = 0) -> None:
+        """One run of the page's words, if there is any."""
+        if not text:
+            return
+        label = Gtk.Label(label=curl_quotes(text), xalign=0)
+        label.add_css_class(css)
+        label.set_wrap(True)
+        label.set_margin_top(top)
+        label.set_margin_bottom(bottom)
+        box.append(label)
 
-    def _front(self, doc) -> Gtk.Widget:
+    def _front(self, c: gb.Chart) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         box.add_css_class('gen-front')
-        box.set_margin_top(40)
-        box.set_margin_bottom(16)
-        t = Gtk.Label(label=curl_quotes(_(doc['title'])), xalign=0)
-        t.add_css_class('gen-hero')
-        t.set_wrap(True)
-        box.append(t)
-        if doc['subtitle']:
-            s = Gtk.Label(label=curl_quotes(_(doc['subtitle'])), xalign=0)
-            s.add_css_class('gen-deck')
-            s.set_wrap(True)
-            box.append(s)
-        if doc['body']:
-            b = Gtk.Label(label=curl_quotes(_(doc['body'])), xalign=0)
-            b.add_css_class('gen-intro')
-            b.set_wrap(True)
-            b.set_margin_top(16)
-            box.append(b)
+        box.set_margin_top(24)
+        self._prose(box, _said(c['title']), 'gen-hero')
+        self._prose(box, _said(c['subtitle']), 'gen-deck', bottom=20)
+        box.append(self._chart_area(c['id']))
+        self._prose(box, _said(c['more']), 'gen-intro', top=20)
+        hint = Gtk.Label(label=_(
+            'Press a name to see the person, or a branch to open its page. '
+            'With the keyboard, the arrows go from name to name, and Enter '
+            'opens one.'), xalign=0)
+        hint.add_css_class('gen-attribution')
+        hint.set_wrap(True)
+        hint.set_margin_top(16)
+        box.append(hint)
         return box
 
-    def _section(self, c, doc) -> Gtk.Widget:
+    def _section(self, c: gb.Chart) -> Gtk.Widget:
+        """A page: the text it draws, its name, two lines, the drawing, and
+        the rest under it. The charts that belong with it follow, each with
+        the old answers to the questions it raises."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         box.add_css_class('gen-section')
         box.set_margin_top(24)
-
-        kicker = Gtk.Label(label=curl_quotes(_(c['passage'])), xalign=0)
-        kicker.add_css_class('gen-kicker')
-        box.append(kicker)
-        t = Gtk.Label(label=curl_quotes(_(c['title'])), xalign=0)
-        t.add_css_class('gen-title')
-        t.set_wrap(True)
-        box.append(t)
-        if c['subtitle']:
-            s = Gtk.Label(label=curl_quotes(_(c['subtitle'])), xalign=0)
-            s.add_css_class('gen-deck')
-            s.set_wrap(True)
-            box.append(s)
-        if c['intro']:
-            i = Gtk.Label(label=curl_quotes(_(c['intro'])), xalign=0)
-            i.add_css_class('gen-intro')
-            i.set_wrap(True)
-            i.set_margin_top(12)
-            i.set_margin_bottom(20)
-            box.append(i)
-
-        box.append(self._chart_area(c['id']))
-        if c['companion']:
-            comp = gb.chart(c['companion'])
-            if comp is not None:
-                sub = Gtk.Label(label=curl_quotes(_(comp['title'])), xalign=0)
-                sub.add_css_class('gen-subhead')
-                sub.set_margin_top(28)
-                box.append(sub)
-                if comp['intro']:
-                    ci = Gtk.Label(label=curl_quotes(_(comp['intro'])), xalign=0)
-                    ci.add_css_class('gen-intro')
-                    ci.set_wrap(True)
-                    ci.set_margin_bottom(16)
-                    box.append(ci)
-                box.append(self._chart_area(comp['id']))
-
-        for r in gb.readings_for(c['id']):
-            box.append(self._reading(r))
+        self._prose(box, gb.passages(c), 'gen-kicker')
+        self._prose(box, _said(c['title']), 'gen-title')
+        self._prose(box, _said(c['subtitle']), 'gen-deck')
+        self._figure(box, c)
+        for cid in c['with_']:
+            more = gb.chart(cid)
+            assert more is not None
+            self._prose(box, gb.passages(more), 'gen-kicker', top=40)
+            self._prose(box, _said(more['title']), 'gen-subhead')
+            self._prose(box, _said(more['subtitle']), 'gen-deck')
+            self._figure(box, more)
         return box
+
+    def _figure(self, box: Gtk.Box, c: gb.Chart) -> None:
+        self._prose(box, _said(c['intro']), 'gen-intro', top=8)
+        area = self._chart_area(c['id'])
+        area.set_margin_top(20)
+        box.append(area)
+        self._prose(box, _said(c['more']), 'gen-intro', top=20)
+        asked = ''
+        for r in gb.readings_for(c['id']):
+            if r['question'] != asked:
+                asked = r['question']
+                self._prose(box, _said(asked), 'gen-subhead', top=32)
+            box.append(self._reading(r))
 
     def _chart_area(self, cid: str) -> Gtk.Widget:
         """A chart, in a scroller that only ever scrolls sideways.
@@ -846,13 +691,16 @@ class GenealogyReader:
         policy stays NEVER so the chart cannot grow a second vertical
         scrollbar inside the page's own."""
         area = ChartArea(cid, on_verse=self._go_to_verse,
-                         on_person=self._show_person,
-                         on_chart=self.open_chart)
-        area.set_margin_top(8)
+                         on_person=self._open_card,
+                         on_chart=self.open_chart,
+                         on_focus=self._reveal)
+        if self._font_pt:
+            area.set_reading_size(self._font_pt)
         self._areas.append(area)
         side = Gtk.ScrolledWindow()
         side.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
         side.set_child(area)
+        side.get_child().set_scroll_to_focus(False)
         # The chart cannot read its own visible width from in here — inside a
         # sideways scroller the allocation IS the content width — so the
         # adjustment's page size, which is exactly the viewport, is pushed to
@@ -873,9 +721,9 @@ class GenealogyReader:
         point."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.add_css_class('gen-reading')
-        box.set_margin_top(20)
+        box.set_margin_top(16)
         t = Gtk.Label(label=curl_quotes(_(r['title'])), xalign=0)
-        t.add_css_class('gen-subhead')
+        t.add_css_class('gen-answer')
         t.set_wrap(True)
         box.append(t)
         b = Gtk.Label(label=curl_quotes(_(r['body'])), xalign=0)
@@ -913,11 +761,11 @@ class GenealogyReader:
             return
         turned = index != self._at
         self._at = index
-        self._stack.set_visible_child_name(self._pages[index] or _FRONT)
+        settings.put('genealogy_page', self._pages[index])
+        self._stack.set_visible_child_name(self._pages[index])
         # No running head on the title page: a book does not print one there,
         # and the page says the document's name in type an inch tall already.
-        self._foot_title.set_label(
-            self._titles[index] if self._pages[index] else '')
+        self._foot_title.set_label(self._titles[index] if index else '')
         self._foot_count.set_label(
             _('%(page)d of %(total)d') % {'page': index + 1,
                                           'total': len(self._pages)})
@@ -954,7 +802,7 @@ class GenealogyReader:
 
         A cross-reference is an arrival at a new subject, so it does not
         resume where that page was left — unlike a page turn, which does.
-        A companion chart has no page of its own; it is drawn on its host's.
+        A chart with no page of its own is shown on its host's, scrolled to.
 
         Built on demand, because this is the one entry point that can arrive
         before the document has been opened: the lineage marker beside a
@@ -963,16 +811,74 @@ class GenealogyReader:
         to — it would land on the title page and look like a dead link.
         """
         self.ensure_built()
-        if cid in self._pages:
-            index = self._pages.index(cid)
-        else:
-            host = next((c['id'] for c in gb.document()['charts']
-                         if c['companion'] == cid), '')
-            if host not in self._pages:
-                return
-            index = self._pages.index(host)
+        host = gb.host_of(cid)
+        if host not in self._pages:
+            return
+        index = self._pages.index(host)
         self._show(index)
-        GLib.idle_add(self._to_top, self._scrolls[index])
+        area = next((a for a in self._areas if a._cid == cid), None)
+        if host == cid or area is None:
+            GLib.idle_add(self._to_top, self._scrolls[index])
+        else:
+            GLib.idle_add(self._to_chart, self._scrolls[index], area)
+
+    def start_here(self) -> None:
+        """The pane has just turned to this book: open it at the chart for
+        the chapter being read beside it. A chapter with no chart leaves it
+        where it was."""
+        if self._built:
+            cid = self._beside()
+            if cid:
+                self.open_chart(cid)
+
+    def _first_page(self) -> int:
+        host = gb.host_of(self._beside() or settings.get('genealogy_page'))
+        return self._pages.index(host) if host in self._pages else 0
+
+    def _beside(self) -> str:
+        """The chart that draws the chapter in the other pane, if any."""
+        root = self._pane.get_root() if self._pane is not None else None
+        for other in (getattr(root, 'pane1', None),
+                      getattr(root, 'pane2', None)):
+            if (other is not None and other is not self._pane
+                    and other.get_visible() and other._is_verse_navigable()
+                    and other.book):
+                return gb.chart_for(other.book, other.chapter)
+        return ''
+
+    @staticmethod
+    def _paper(scroll: Gtk.ScrolledWindow) -> Gtk.Widget:
+        """The page itself, which moves. The scroller's own child is the
+        viewport GTK puts round it, and a place measured from that is a place
+        on the screen, wrong as soon as the page has scrolled."""
+        return scroll.get_child().get_child()
+
+    @staticmethod
+    def _to_chart(scroll: Gtk.ScrolledWindow, area: ChartArea):
+        ok, box = area.compute_bounds(GenealogyReader._paper(scroll))
+        if ok:
+            scroll.get_vadjustment().set_value(max(0, box.get_y() - 120))
+        return GLib.SOURCE_REMOVE
+
+    def _reveal(self, area: ChartArea, hit: gl.Hit) -> None:
+        """Keep the name the keyboard is on in view, and say it."""
+        scroll = self._scrolls[self._at]
+        ok, box = area.compute_bounds(self._paper(scroll))
+        if ok:
+            at = area.box_of(hit)
+            top = box.get_y() + at.y
+            scroll.get_vadjustment().clamp_page(top - 60,
+                                                top + at.height + 60)
+        side = area.get_ancestor(Gtk.ScrolledWindow)
+        if side is not None and side is not scroll:
+            at = area.box_of(hit)
+            side.get_hadjustment().clamp_page(at.x - 20, at.x + at.width + 20)
+        said = hit.label
+        if hit.ref:
+            book, chapter, verse = _verse(hit.ref)
+            said += ', ' + gb.ref_label({'book': book, 'chapter': chapter,
+                                         'verse': verse})
+        a11y.announce(self._foot_title, said)
 
     @staticmethod
     def _to_top(scroll: Gtk.ScrolledWindow):
@@ -998,52 +904,158 @@ class GenealogyReader:
         if callable(cb):
             cb(book, chapter, verse)
 
-    def _page_index(self, cid: str) -> int:
-        """The page a chart is drawn on, companions resolved to their host.
-        -1 when nothing draws it."""
-        if cid in self._pages:
-            return self._pages.index(cid)
-        host = next((c['id'] for c in gb.document()['charts']
-                     if c['companion'] == cid), '')
-        return self._pages.index(host) if host in self._pages else -1
+    # ── the card ───────────────────────────────────────────────────────────
+    def _open_card(self, area: ChartArea, hit: gl.Hit) -> None:
+        self._show_card(area, hit, hit.payload)
 
-    def _show_person(self, pid: str, from_cid: str = '', ref: str = ''):
-        """A name goes to the chart that draws this person; failing that, to
-        the verse that names them.
+    def _show_card(self, area: ChartArea, hit: gl.Hit, pid: str) -> None:
+        """Who this is, beside the name that was pressed.
 
-        The fallback is the whole of it. `chart_containing` answers with the
-        best chart for a person, which for most people is the one they are
-        already being looked at on — so the click resolved to the page it was
-        made on and `open_chart` did nothing. Sixty-three of the ninety-nine
-        names on these charts were inert, and on Genesis 5, Genesis 11 and
-        Ruth it was every name on the page: they lit up under the pointer,
-        showed a tooltip, and answered a click with nothing at all.
-
-        A name always has somewhere to go, because a name always has the
-        verse it stands in — the same place the row's own chip leads, which
-        is the answer to "show me this in the text".
-
-        The row hands over its own citation, and that matters: derived from
-        the person instead, the verse disagreed with the chip printed beside
-        it. Peleg's row cites Genesis 11:18, where he begets Reu, while the
-        edge that has Peleg as a child is 11:16 — and Obed, read on the Ruth
-        chart, resolved to Matthew 1:5.
-        """
-        cid = gb.chart_containing(pid)
-        here = self._page_index(from_cid) if from_cid else -2
-        if cid and self._page_index(cid) != here:
-            self.open_chart(cid)
+        A card never changes once it is up: a popover that grows on screen is
+        closed by the compositor. A name on it opens a new one."""
+        if self._card is not None:
+            self._card.popdown()
+        book = _verse(hit.ref)[0] if hit.ref else ''
+        chapter = _verse(hit.ref)[1] if hit.ref else 0
+        found = gb.fragment(pid, book, chapter)
+        if found is None:
+            if hit.ref:
+                self._go_to_verse(*_verse(hit.ref))
             return
-        if ref:
-            parts = ref.split('|')
-            if len(parts) == 3:
-                self._go_to_verse(parts[0], int(parts[1]), int(parts[2]))
-                return
-        edges = (gb.parents_of(pid) or gb.births_named(pid)
-                 or gb.children_of(pid))
-        if edges:
-            r = edges[0]['ref']
-            self._go_to_verse(r['book'], r['chapter'], r['verse'])
+        card = self._card = Gtk.Popover()
+        card.set_child(self._card_body(area, hit, found))
+        card.set_parent(area)
+        card.set_pointing_to(area.box_of(hit))
+        card.connect('closed', self._card_closed)
+        a11y.set_accessible_label(card, found['name'])
+        card.popup()
+
+    def _card_closed(self, card: Gtk.Popover) -> None:
+        if self._card is card:
+            self._card = None
+
+        def _drop():
+            card.unparent()
+            return GLib.SOURCE_REMOVE
+        GLib.idle_add(_drop)
+
+    def _card_body(self, area: ChartArea, hit: gl.Hit,
+                   found: gb.Fragment) -> Gtk.Widget:
+        dark = Adw.StyleManager.get_default().get_dark()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.add_css_class('gen-card-body')
+        box.get_style_context().add_provider(
+            self._font_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        def esc(text: str) -> str:
+            return str(GLib.markup_escape_text(curl_quotes(text)))
+
+        def tint(text: str, role: str) -> str:
+            # Full strength, said aloud: a colour in markup otherwise takes
+            # the label's own 80%.
+            return '<span foreground="%s" alpha="100%%">%s</span>' % (
+                PALETTE[role][dark], esc(text))
+
+        def link(to: str, text: str, role: str) -> str:
+            return '<a href="%s"><span underline="none">%s</span></a>' % (
+                to, tint(text, role))
+
+        def follow(_label, to: str) -> bool:
+            kind, what = to.split(':', 1)
+            card = self._card
+            if kind == 'who':
+                self._show_card(area, hit, what)
+                return True
+            if card is not None:
+                card.popdown()
+            if kind == 'verse':
+                self._go_to_verse(*_verse(what))
+            else:
+                self.open_chart(what)
+            return True
+
+        def add(markup: str, css: str) -> None:
+            label = Gtk.Label(xalign=0)
+            label.set_markup(markup)
+            label.add_css_class(css)
+            label.set_wrap(True)
+            label.set_max_width_chars(42)
+            label.connect('activate-link', follow)
+            box.append(label)
+
+        name = '<b>%s</b>' % esc(found['name'])
+        if found['meaning']:
+            name += '  <i>%s</i>' % esc(found['meaning'])
+        add(name, 'gen-card-name')
+        for text in (found['note'], found['reads']):
+            if text:
+                add(esc(text), 'gen-card-note')
+        for row in found['rows']:
+            said = ''
+            people = row['people']
+            for i, (pid, who, ref) in enumerate(people):
+                # Six sons in one verse want it once, after the last of them.
+                same = i + 1 < len(people) and people[i + 1][2] == ref
+                said += (link('who:' + pid, who, 'ink')
+                         if gb.fragment(pid) else esc(who))
+                if same:
+                    said += ', '
+                    continue
+                # A name keeps its verse on its own line.
+                said += '\u00a0\u00a0' + link(
+                    'verse:' + '%s|%d|%d' % (ref['book'], ref['chapter'],
+                                             ref['verse']),
+                    gb.ref_label(ref).replace(' ', '\u00a0'), 'link')
+                if i + 1 < len(people):
+                    said += ' · '
+            add('%s  %s' % (tint(row['label'], 'dim'), said), 'gen-card-row')
+        doors = [c for c in gb.charts()
+                 if c['page'] and c['structure'] not in ('map', 'witnesses')
+                 and c['id'] != self._pages[self._at]
+                 and any(found['id'] in gb.chart_people(cid) for cid in
+                         (c['id'], c['beside'], *c['with_']) if cid)]
+        if doors:
+            add('%s  %s' % (tint(_('Also on'), 'dim'),
+                            ' · '.join(link('chart:' + c['id'], _(c['title']),
+                                            'omit-text') for c in doors)),
+                'gen-card-row')
+        return box
+
+    # ── printing ───────────────────────────────────────────────────────────
+    def can_print(self) -> bool:
+        return self._built
+
+    def build_print(self) -> Gtk.PrintOperation:
+        """This page's charts, one to a sheet, each as large as it fits."""
+        c = gb.chart(self._pages[self._at])
+        assert c is not None
+        charts = [c['id'], *c['with_']]
+        traditions = {a._cid: a._tradition for a in self._areas}
+        operation = Gtk.PrintOperation()
+        operation.set_job_name(_(c['title']))
+        operation.set_n_pages(len(charts))
+        operation.set_unit(Gtk.Unit.POINTS)
+
+        def draw(_op, ctx, n):
+            cid = charts[n]
+            genealogy_paint.paint_sheet(
+                ctx.get_cairo_context(), cid, traditions.get(cid, ''),
+                ctx.get_width(), ctx.get_height())
+        operation.connect('draw-page', draw)
+        return operation
+
+    def print_charts(self) -> None:
+        root = self._pane.get_root() if self._pane is not None else None
+        try:
+            self.build_print().run(Gtk.PrintOperationAction.PRINT_DIALOG,
+                                   root)
+        except Exception:
+            # A refused portal, no printers, a cancelled job: none of them
+            # is a reason to take the app down.
+            _log.exception('printing a genealogy failed')
+            toast = getattr(self._pane, '_on_toast', None)
+            if toast:
+                toast(_('Could not print the charts'))
 
     def render(self):
         """The PaneContent protocol's entry point. Builds on first show and
@@ -1072,7 +1084,8 @@ class GenealogyReader:
         self._font_pt = pt
         self._prose_pt = prose
         self._font_provider.load_from_data(
-            f'.stone-page {{ font-size: {prose:.1f}pt; }}'.encode())
+            f'.stone-page, .gen-card-body {{ font-size: {prose:.1f}pt; }}'
+            .encode())
         for area in self._areas:
             area.set_reading_size(pt)
 
