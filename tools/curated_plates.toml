@@ -32,6 +32,19 @@
 #             Gérôme, Bonnat, Munkácsy, Cogniet. They also close Numbers 21,
 #             Joshua 10, Daniel 5–6, Luke 23:44 and John 18:38, which had no
 #             art at all.
+#   PNT001–171  Paintings by the great artists (added 2026-12-25), after a
+#             survey of the Deep Dive Bible picture sets. Only the choice of
+#             works comes from there: files are Commons', artist, date and
+#             holder are Wikidata's, and the verses are our own, each checked
+#             against the picture.
+#   PRT001–150  Prints for chapters with little or no art (added 2026-12-25;
+#             PRT110 left out): Holbein's Icones (1538), Jan and Caspar Luyken,
+#             Hoet, Folkema, Fokke, Dalziels' Bible Gallery and others. The
+#             Rijksmuseum ones are cut from the full scan by the `pct:` box in
+#             the url. Where a print names its passage, or the museum does, the
+#             verse follows that. Some stand at a second telling of the event
+#             they show, such as 1 Chronicles 13 for 2 Samuel 6, to give art to
+#             a chapter that had none.
 
 # ── Dürer — The Apocalypse (1498) ────────────────────────────────────────────
 
@@ -2054,3 +2067,4894 @@ artist = "Léon Cogniet"
 year = 1824
 license = "PD"
 attribution = "Léon Cogniet, Scene of the Massacre of the Innocents (1824) — Musée des Beaux-Arts de Rennes"
+
+# ── Paintings by the great artists ──────────────────────────────────────────
+
+[[plate]]
+n = "PNT001"
+file = "Jacopo Tintoretto — Creation of the Animals.jpg"
+title = "The Creation of the Animals"
+book = "Genesis"
+chapter = 1
+verse = 20
+verse_end = 25
+kind = "painting"
+tradition = "old_master"
+artist = "Jacopo Tintoretto"
+year = 1550
+license = "PD"
+attribution = "Jacopo Tintoretto, The Creation of the Animals (1550–53) — Gallerie dell'Accademia, Venice"
+
+[[plate]]
+n = "PNT002"
+file = "Cole Thomas Expulsion from the Garden of Eden 1828.jpg"
+title = "Expulsion from the Garden of Eden"
+book = "Genesis"
+chapter = 3
+verse = 22
+verse_end = 24
+kind = "painting"
+tradition = "old_master"
+artist = "Thomas Cole"
+year = 1828
+license = "PD"
+attribution = "Thomas Cole, Expulsion from the Garden of Eden (1828) — Museum of Fine Arts, Boston"
+
+[[plate]]
+n = "PNT003"
+file = "John Roddam Spencer Stanhope (1829-1908) - The Expulsion from Eden - WAG 132 - Walker Art Gallery.jpg"
+title = "The Expulsion from Eden"
+book = "Genesis"
+chapter = 3
+verse = 22
+verse_end = 24
+kind = "painting"
+tradition = "old_master"
+artist = "John Roddam Spencer Stanhope"
+year = 1900
+license = "PD"
+attribution = "John Roddam Spencer Stanhope, The Expulsion from Eden (c. 1900) — Walker Art Gallery, Liverpool"
+
+[[plate]]
+n = "PNT004"
+file = "Jan Brueghel the Elder - The Entry of the Animals into Noah's Ark - Google Art Project.jpg"
+title = "The Entry of the Animals into Noah's Ark"
+book = "Genesis"
+chapter = 7
+verse = 7
+verse_end = 9
+kind = "painting"
+tradition = "old_master"
+artist = "Jan Brueghel the Elder"
+year = 1613
+license = "PD"
+attribution = "Jan Brueghel the Elder, The Entry of the Animals into Noah's Ark (1613) — J. Paul Getty Museum, Los Angeles"
+
+[[plate]]
+n = "PNT005"
+file = "Thomas Cole - Subsiding of the Waters of the Deluge - Smithsonian.jpg"
+title = "The Subsiding of the Waters of the Deluge"
+book = "Genesis"
+chapter = 8
+verse = 1
+verse_end = 5
+kind = "painting"
+tradition = "old_master"
+artist = "Thomas Cole"
+year = 1829
+license = "PD"
+attribution = "Thomas Cole, The Subsiding of the Waters of the Deluge (1829) — Smithsonian American Art Museum, Washington"
+
+[[plate]]
+n = "PNT006"
+file = "Millais - Die Rückkehr der Taube zur Arche Noah.jpg"
+title = "The Return of the Dove to the Ark"
+book = "Genesis"
+chapter = 8
+verse = 10
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "John Everett Millais"
+year = 1851
+license = "PD"
+attribution = "John Everett Millais, The Return of the Dove to the Ark (1851) — Ashmolean Museum, Oxford"
+
+[[plate]]
+n = "PNT007"
+file = "Pieter Bruegel d. Ä., Kunsthistorisches Museum Wien, Gemäldegalerie - Turmbau zu Babel - GG 1026 - Kunsthistorisches Museum.jpg"
+title = "The Tower of Babel"
+book = "Genesis"
+chapter = 11
+verse = 1
+verse_end = 9
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Bruegel the Elder"
+year = 1563
+license = "PD"
+attribution = "Pieter Bruegel the Elder, The Tower of Babel (1563) — Kunsthistorisches Museum, Vienna"
+
+[[plate]]
+n = "PNT008"
+file = "John Martin - Sodom and Gomorrah.jpg"
+title = "The Destruction of Sodom and Gomorrah"
+book = "Genesis"
+chapter = 19
+verse = 23
+verse_end = 28
+kind = "painting"
+tradition = "old_master"
+artist = "John Martin"
+year = 1852
+license = "PD"
+attribution = "John Martin, The Destruction of Sodom and Gomorrah (1852) — Laing Art Gallery, Newcastle upon Tyne"
+
+[[plate]]
+n = "PNT009"
+file = "Guercino Abramo ripudia Agar.jpg"
+title = "Abraham Casting Out Hagar and Ishmael"
+book = "Genesis"
+chapter = 21
+verse = 9
+verse_end = 14
+kind = "painting"
+tradition = "old_master"
+artist = "Guercino"
+year = 1657
+license = "PD"
+attribution = "Guercino, Abraham Casting Out Hagar and Ishmael (1657) — Pinacoteca di Brera, Milan"
+
+[[plate]]
+n = "PNT010"
+file = "Isaac Blessing Jacob (Abraham van Dijck) - Nationalmuseum - 17297.tif"
+title = "Isaac Blessing Jacob"
+book = "Genesis"
+chapter = 27
+verse = 18
+verse_end = 29
+kind = "painting"
+tradition = "old_master"
+artist = "Abraham van Dijck"
+license = "PD"
+attribution = "Abraham van Dijck, Isaac Blessing Jacob (17th century) — Nationalmuseum, Stockholm"
+
+[[plate]]
+n = "PNT011"
+file = "El sueño de Jacob, by José de Ribera, from Prado in Google Earth.jpg"
+title = "Jacob's Dream"
+book = "Genesis"
+chapter = 28
+verse = 10
+verse_end = 15
+kind = "painting"
+tradition = "old_master"
+artist = "Jusepe de Ribera"
+year = 1639
+license = "PD"
+attribution = "Jusepe de Ribera, Jacob's Dream (1639) — Museo del Prado, Madrid"
+
+[[plate]]
+n = "PNT012"
+file = "GER — Sachsen — Dresden — Theaterplatz 1 (SGD · GGAM) Mattes 2022-03-24 Batch (54) (cropped).jpg"
+title = "Jacob's Dream"
+book = "Genesis"
+chapter = 28
+verse = 10
+verse_end = 15
+kind = "painting"
+tradition = "old_master"
+artist = "Gerbrand van den Eeckhout"
+year = 1669
+license = "PD"
+attribution = "Gerbrand van den Eeckhout, Jacob's Dream (1669) — Gemäldegalerie Alte Meister, Dresden"
+
+[[plate]]
+n = "PNT013"
+file = "Peter Paul Rubens 185.jpg"
+title = "The Reconciliation of Jacob and Esau"
+book = "Genesis"
+chapter = 33
+verse = 1
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Jan van den Hoecke"
+year = 1625
+license = "PD"
+attribution = "Jan van den Hoecke, The Reconciliation of Jacob and Esau (1625–28) — Bavarian State Painting Collections"
+
+[[plate]]
+n = "PNT014"
+file = "Diego Velázquez 065.jpg"
+title = "Joseph's Tunic"
+book = "Genesis"
+chapter = 37
+verse = 31
+verse_end = 35
+kind = "painting"
+tradition = "old_master"
+artist = "Diego Velázquez"
+year = 1630
+license = "PD"
+attribution = "Diego Velázquez, Joseph's Tunic (1630) — El Escorial"
+
+[[plate]]
+n = "PNT015"
+file = "Ford Madox Brown - Jacobo y la túnica de José.jpg"
+title = "Jacob and Joseph's Coat"
+book = "Genesis"
+chapter = 37
+verse = 31
+verse_end = 35
+kind = "painting"
+tradition = "old_master"
+artist = "Ford Madox Brown"
+year = 1870
+license = "PD"
+attribution = "Ford Madox Brown, Jacob and Joseph's Coat (c. 1870) — Museo de Arte de Ponce, Puerto Rico"
+
+[[plate]]
+n = "PNT016"
+file = "École italienne 17e Joseph et la femme de Putiphar.jpg"
+title = "Joseph and Potiphar's Wife"
+book = "Genesis"
+chapter = 39
+verse = 11
+verse_end = 12
+kind = "painting"
+tradition = "old_master"
+artist = "Giovanni Martinelli"
+license = "PD"
+attribution = "Giovanni Martinelli, Joseph and Potiphar's Wife (17th century) — Musée des Beaux-Arts, Brest"
+
+[[plate]]
+n = "PNT017"
+file = "Rembrandt van Rijn - Jacob blessing Ephraim and Manasseh (Gemäldegalerie Alte Meister Kassel).jpg"
+title = "Jacob Blessing the Sons of Joseph"
+book = "Genesis"
+chapter = 48
+verse = 13
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1656
+license = "PD"
+attribution = "Rembrandt, Jacob Blessing the Sons of Joseph (1656) — Gemäldegalerie Alte Meister, Kassel"
+
+[[plate]]
+n = "PNT018"
+file = "The finding of Moses, by Lawrence Alma Tadema.jpg"
+title = "The Finding of Moses"
+book = "Exodus"
+chapter = 2
+verse = 5
+verse_end = 6
+kind = "painting"
+tradition = "old_master"
+artist = "Lawrence Alma-Tadema"
+year = 1904
+license = "PD"
+attribution = "Lawrence Alma-Tadema, The Finding of Moses (1904) — private collection"
+
+[[plate]]
+n = "PNT019"
+file = "Moïse devant le buisson ardent - Poussin - KMS sp688.jpg"
+title = "Moses and the Burning Bush"
+book = "Exodus"
+chapter = 3
+verse = 2
+verse_end = 6
+kind = "painting"
+tradition = "old_master"
+artist = "Nicolas Poussin"
+year = 1641
+license = "PD"
+attribution = "Nicolas Poussin, Moses and the Burning Bush (1641) — National Gallery of Denmark, Copenhagen"
+
+[[plate]]
+n = "PNT020"
+file = "Martin, John - The Seventh Plague - 1823.jpg"
+title = "The Seventh Plague"
+book = "Exodus"
+chapter = 9
+verse = 22
+verse_end = 26
+kind = "painting"
+tradition = "old_master"
+artist = "John Martin"
+year = 1823
+license = "PD"
+attribution = "John Martin, The Seventh Plague (1823) — Museum of Fine Arts, Boston"
+
+[[plate]]
+n = "PNT021"
+file = "1872 Lawrence Alma-Tadema - Death of the Pharaoh Firstborn son.jpg"
+title = "The Death of Pharaoh's Firstborn Son"
+book = "Exodus"
+chapter = 12
+verse = 29
+verse_end = 30
+kind = "painting"
+tradition = "old_master"
+artist = "Lawrence Alma-Tadema"
+year = 1872
+license = "PD"
+attribution = "Lawrence Alma-Tadema, The Death of Pharaoh's Firstborn Son (1872) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PNT022"
+file = "Nicolas Poussin - Le Passage de la mer Rouge.jpg"
+title = "The Crossing of the Red Sea"
+book = "Exodus"
+chapter = 14
+verse = 26
+verse_end = 31
+kind = "painting"
+tradition = "old_master"
+artist = "Nicolas Poussin"
+year = 1632
+license = "PD"
+attribution = "Nicolas Poussin, The Crossing of the Red Sea (1632–34) — National Gallery of Victoria, Melbourne"
+
+[[plate]]
+n = "PNT023"
+file = "La Manne - Nicolas Poussin - Musée du Louvre Peintures INV 7275.jpg"
+title = "The Israelites Gathering Manna in the Desert"
+book = "Exodus"
+chapter = 16
+verse = 13
+verse_end = 18
+kind = "painting"
+tradition = "old_master"
+artist = "Nicolas Poussin"
+year = 1637
+license = "PD"
+attribution = "Nicolas Poussin, The Israelites Gathering Manna in the Desert (1637–39) — Musée du Louvre, Paris"
+
+[[plate]]
+n = "PNT024"
+file = "The Gathering of Manna-1540 1555-Bacchiacca.jpg"
+title = "The Gathering of Manna"
+book = "Exodus"
+chapter = 16
+verse = 13
+verse_end = 18
+kind = "painting"
+tradition = "old_master"
+artist = "Francesco Bacchiacca"
+year = 1540
+license = "PD"
+attribution = "Francesco Bacchiacca, The Gathering of Manna (c. 1540–55) — National Gallery of Art, Washington"
+
+[[plate]]
+n = "PNT025"
+file = "Sebastien Bourdon - Moses Striking Water from the Rock.jpg"
+title = "Moses Striking Water from the Rock"
+book = "Exodus"
+chapter = 17
+verse = 1
+verse_end = 7
+kind = "painting"
+tradition = "old_master"
+artist = "Sébastien Bourdon"
+license = "PD"
+attribution = "Sébastien Bourdon, Moses Striking Water from the Rock (c. 1640s) — Agnes Etherington Art Centre, Kingston, Ontario"
+
+[[plate]]
+n = "PNT026"
+file = "Nicolas poussin, adorazione del vitello d'oro, 1633-34FXD.jpg"
+title = "The Adoration of the Golden Calf"
+book = "Exodus"
+chapter = 32
+verse = 1
+verse_end = 6
+kind = "painting"
+tradition = "old_master"
+artist = "Nicolas Poussin"
+year = 1634
+license = "PD"
+attribution = "Nicolas Poussin, The Adoration of the Golden Calf (1634) — National Gallery, London"
+
+[[plate]]
+n = "PNT027"
+file = "Rembrandt - Moses with the Ten Commandments - Google Art Project.jpg"
+title = "Moses Breaking the Tablets of the Law"
+book = "Exodus"
+chapter = 32
+verse = 19
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1659
+license = "PD"
+attribution = "Rembrandt, Moses Breaking the Tablets of the Law (1659) — Gemäldegalerie, Berlin"
+
+[[plate]]
+n = "PNT028"
+file = "L'Ânesse du prophète Balaam, J 95(3).jpg"
+crop = [0.0385, 0.037, 0.914, 0.927]
+title = "Balaam and the Ass"
+book = "Numbers"
+chapter = 22
+verse = 22
+verse_end = 31
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1626
+license = "PD"
+attribution = "Rembrandt, Balaam and the Ass (1626) — Musée Cognacq-Jay, Paris"
+
+[[plate]]
+n = "PNT029"
+file = "Félix-Joseph Barrias - L'onction de David par Samuel - PDUT1464 - Musée des Beaux-Arts de la ville de Paris.jpg"
+title = "Samuel Anoints David"
+book = "1 Samuel"
+chapter = 16
+verse = 12
+verse_end = 13
+kind = "painting"
+tradition = "old_master"
+artist = "Félix-Joseph Barrias"
+year = 1842
+license = "PD"
+attribution = "Félix-Joseph Barrias, Samuel Anoints David (1842) — Petit Palais, Paris"
+
+[[plate]]
+n = "PNT030"
+file = "Rembrandt Saul and David.jpg"
+title = "Saul and David"
+book = "1 Samuel"
+chapter = 16
+verse = 14
+verse_end = 23
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1651
+license = "PD"
+attribution = "Rembrandt, Saul and David (c. 1651–58) — Mauritshuis, The Hague"
+
+[[plate]]
+n = "PNT031"
+file = "Giovanni Battista Cima da Conegliano - Davide e Gionata.jpg"
+title = "David and Jonathan"
+book = "1 Samuel"
+chapter = 18
+verse = 1
+verse_end = 4
+kind = "painting"
+tradition = "old_master"
+artist = "Giovanni Battista Cima da Conegliano"
+year = 1505
+license = "PD"
+attribution = "Giovanni Battista Cima da Conegliano, David and Jonathan (c. 1505) — National Gallery, London"
+
+[[plate]]
+n = "PNT032"
+file = "Poussin, Nicolas - The Triumph of David - Google Art Project.jpg"
+title = "The Triumph of David"
+book = "1 Samuel"
+chapter = 18
+verse = 6
+verse_end = 7
+kind = "painting"
+tradition = "old_master"
+artist = "Nicolas Poussin"
+year = 1631
+license = "PD"
+attribution = "Nicolas Poussin, The Triumph of David (c. 1631–33) — Dulwich Picture Gallery, London"
+
+[[plate]]
+n = "PNT033"
+file = "Guercino Saul Davide.jpg"
+title = "Saul Attacking David"
+book = "1 Samuel"
+chapter = 18
+verse = 10
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Guercino"
+year = 1646
+license = "PD"
+attribution = "Guercino, Saul Attacking David (1646) — Galleria Nazionale d'Arte Antica, Rome"
+
+[[plate]]
+n = "PNT034"
+file = "Harmensz van Rijn Rembrandt - Давид и Ионафан - Google Art Project.jpg"
+title = "The Parting of David and Jonathan"
+book = "1 Samuel"
+chapter = 20
+verse = 41
+verse_end = 42
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1642
+license = "PD"
+attribution = "Rembrandt, The Parting of David and Jonathan (1642) — Hermitage Museum, Saint Petersburg"
+
+[[plate]]
+n = "PNT035"
+file = "Sir Peter Paul Rubens, The Meeting of David and Abigail, c. 1630, NGA 99280.jpg"
+title = "The Meeting of David and Abigail"
+book = "1 Samuel"
+chapter = 25
+verse = 18
+verse_end = 35
+kind = "painting"
+tradition = "old_master"
+artist = "Peter Paul Rubens"
+year = 1630
+license = "PD"
+attribution = "Peter Paul Rubens, The Meeting of David and Abigail (c. 1630) — National Gallery of Art, Washington"
+
+[[plate]]
+n = "PNT036"
+file = "Le Jugement de Salomon - 1649 - Nicolas Poussin - Louvre - INV 7277 ; MR 2316 (2).jpg"
+title = "The Judgment of Solomon"
+book = "1 Kings"
+chapter = 3
+verse = 16
+verse_end = 28
+kind = "painting"
+tradition = "old_master"
+artist = "Nicolas Poussin"
+year = 1649
+license = "PD"
+attribution = "Nicolas Poussin, The Judgment of Solomon (1649) — Musée du Louvre, Paris"
+
+[[plate]]
+n = "PNT037"
+file = "Giorgione, giudizio di salomone.jpg"
+title = "The Judgment of Solomon"
+book = "1 Kings"
+chapter = 3
+verse = 16
+verse_end = 28
+kind = "painting"
+tradition = "old_master"
+artist = "Giorgione"
+year = 1505
+license = "PD"
+attribution = "Giorgione, The Judgment of Solomon (c. 1505) — Uffizi Gallery, Florence"
+
+[[plate]]
+n = "PNT038"
+file = "Claude Lorrain 008.jpg"
+title = "The Embarkation of the Queen of Sheba"
+book = "1 Kings"
+chapter = 10
+verse = 1
+verse_end = 2
+kind = "painting"
+tradition = "old_master"
+artist = "Claude Lorrain"
+year = 1648
+license = "PD"
+attribution = "Claude Lorrain, The Embarkation of the Queen of Sheba (1648) — National Gallery, London"
+
+[[plate]]
+n = "PNT039"
+file = "Rembrandt Harmensz van Rijn - Ahasuerus, Haman and Esther - Google Art Project.jpg"
+title = "Ahasuerus and Haman at the Feast of Esther"
+book = "Esther"
+chapter = 7
+verse = 1
+verse_end = 6
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1660
+license = "PD"
+attribution = "Rembrandt, Ahasuerus and Haman at the Feast of Esther (1660) — Pushkin Museum, Moscow"
+
+[[plate]]
+n = "PNT040"
+file = "Rembrandt - Haman Begging the Mercy of Esther.jpg"
+title = "Haman Begs Esther for His Life"
+book = "Esther"
+chapter = 7
+verse = 7
+verse_end = 8
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt and workshop"
+license = "PD"
+attribution = "Rembrandt and workshop, Haman Begs Esther for His Life (17th century) — National Museum of Art of Romania, Bucharest"
+
+[[plate]]
+n = "PNT041"
+file = "Jews Mourning in Exile - Eduard Bendemann - Wallraf-Richartz-Museum & Fondation Corboud-6071 (without frame).jpg"
+title = "The Jews Mourning in Exile"
+book = "Psalms"
+chapter = 137
+verse = 1
+verse_end = 6
+kind = "painting"
+tradition = "old_master"
+artist = "Eduard Bendemann"
+year = 1832
+license = "PD"
+attribution = "Eduard Bendemann, The Jews Mourning in Exile (1832) — Wallraf–Richartz Museum, Cologne"
+
+[[plate]]
+n = "PNT042"
+file = "Gerard van Honthorst - King David Playing the Harp - Google Art Project.jpg"
+title = "King David Playing the Harp"
+book = "Psalms"
+chapter = 150
+verse = 3
+kind = "painting"
+tradition = "old_master"
+artist = "Gerard van Honthorst"
+year = 1622
+license = "PD"
+attribution = "Gerard van Honthorst, King David Playing the Harp (1622) — Centraal Museum, Utrecht"
+
+[[plate]]
+n = "PNT043"
+file = "Rembrandt-Belsazar.jpg"
+title = "Belshazzar's Feast"
+book = "Daniel"
+chapter = 5
+verse = 5
+verse_end = 6
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1636
+license = "PD"
+attribution = "Rembrandt, Belshazzar's Feast (c. 1636) — National Gallery, London"
+
+[[plate]]
+n = "PNT044"
+file = "Benjamin West - Daniel Interpreting to Belshazzar the Writing on the Wall - 485-2018 - Saint Louis Art Museum.jpg"
+title = "Daniel Interpreting to Belshazzar the Writing on the Wall"
+book = "Daniel"
+chapter = 5
+verse = 25
+verse_end = 28
+kind = "painting"
+tradition = "old_master"
+artist = "Benjamin West"
+year = 1775
+license = "PD"
+attribution = "Benjamin West, Daniel Interpreting to Belshazzar the Writing on the Wall (1775) — Saint Louis Art Museum"
+
+[[plate]]
+n = "PNT045"
+file = "Daniel in the Lion's Den c1615 Peter Paul Rubens.jpg"
+title = "Daniel in the Lions' Den"
+book = "Daniel"
+chapter = 6
+verse = 16
+verse_end = 22
+kind = "painting"
+tradition = "old_master"
+artist = "Peter Paul Rubens"
+year = 1614
+license = "PD"
+attribution = "Peter Paul Rubens, Daniel in the Lions' Den (c. 1614–16) — National Gallery of Art, Washington"
+
+[[plate]]
+n = "PNT046"
+file = "Daniel's Answer to the King, by Briton Riviere, GMIII MCAG 1937 123-001.jpg"
+title = "Daniel's Answer to the King"
+book = "Daniel"
+chapter = 6
+verse = 19
+verse_end = 22
+kind = "painting"
+tradition = "old_master"
+artist = "Briton Rivière"
+year = 1890
+license = "PD"
+attribution = "Briton Rivière, Daniel's Answer to the King (1890) — Manchester Art Gallery"
+
+[[plate]]
+n = "PNT047"
+file = "Rembrandt Harmensz. van Rijn 154.jpg"
+title = "Tobit and Anna with the Kid"
+book = "Tobit"
+chapter = 2
+verse = 11
+verse_end = 14
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1626
+license = "PD"
+attribution = "Rembrandt, Tobit and Anna with the Kid (1626) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PNT048"
+file = "Budapest kunst 0042.tif"
+title = "The Angel and the Young Tobias with the Fish"
+book = "Tobit"
+chapter = 6
+verse = 2
+verse_end = 5
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Lastman"
+license = "PD"
+attribution = "Pieter Lastman, The Angel and the Young Tobias with the Fish (17th century) — Museum of Fine Arts, Budapest"
+
+[[plate]]
+n = "PNT049"
+file = "Gentileschi, Artemisia - Esther before Ahasuerus - c. 1628–1635.jpg"
+title = "Esther before Ahasuerus"
+book = "Esther"
+chapter = 5
+verse = 1
+verse_end = 2
+kind = "painting"
+tradition = "old_master"
+artist = "Artemisia Gentileschi"
+year = 1629
+license = "PD"
+attribution = "Artemisia Gentileschi, Esther before Ahasuerus (c. 1629) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PNT050"
+file = "Le Jugement de Daniel, par Valentin de Boulogne.jpg"
+title = "The Judgment of Daniel"
+book = "Susanna"
+chapter = 1
+verse = 45
+verse_end = 62
+kind = "painting"
+tradition = "old_master"
+artist = "Valentin de Boulogne"
+year = 1621
+license = "PD"
+attribution = "Valentin de Boulogne, The Judgment of Daniel (1621–22) — Musée du Louvre, Paris"
+
+[[plate]]
+n = "PNT051"
+file = "Rembrandt Harmensz. van Rijn (Dutch - Daniel and Cyrus before the Idol Bel - Google Art Project.jpg"
+title = "Daniel and Cyrus before the Idol Bel"
+book = "Bel and the Dragon"
+chapter = 1
+verse = 3
+verse_end = 7
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1633
+license = "PD"
+attribution = "Rembrandt, Daniel and Cyrus before the Idol Bel (1633) — J. Paul Getty Museum, Los Angeles"
+
+[[plate]]
+n = "PNT052"
+file = "Edward Burne-Jones - The Star of Bethlehem - Google Art Project.jpg"
+title = "The Star of Bethlehem"
+book = "Matthew"
+chapter = 2
+verse = 9
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Edward Burne-Jones"
+year = 1890
+license = "PD"
+attribution = "Edward Burne-Jones, The Star of Bethlehem (1890) — Birmingham Museum and Art Gallery"
+
+[[plate]]
+n = "PNT053"
+file = "Gentile da Fabriano - Adorazione dei Magi - Google Art Project.jpg"
+title = "The Adoration of the Magi"
+book = "Matthew"
+chapter = 2
+verse = 9
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Gentile da Fabriano"
+year = 1423
+license = "PD"
+attribution = "Gentile da Fabriano, The Adoration of the Magi (1423) — Uffizi Gallery, Florence"
+
+[[plate]]
+n = "PNT054"
+file = "Albrecht Dürer - Adorazione dei Magi - Google Art Project.jpg"
+title = "The Adoration of the Magi"
+book = "Matthew"
+chapter = 2
+verse = 9
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Albrecht Dürer"
+year = 1504
+license = "PD"
+attribution = "Albrecht Dürer, The Adoration of the Magi (1504) — Uffizi Gallery, Florence"
+
+[[plate]]
+n = "PNT055"
+file = "Pieter Bruegel der Ältere - Landschaft mit der Flucht nach Ägypten.jpg"
+title = "Landscape with the Flight into Egypt"
+book = "Matthew"
+chapter = 2
+verse = 13
+verse_end = 15
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Bruegel the Elder"
+year = 1563
+license = "PD"
+attribution = "Pieter Bruegel the Elder, Landscape with the Flight into Egypt (1563) — Courtauld Gallery, London"
+
+[[plate]]
+n = "PNT056"
+file = "Adam Elsheimer - Die Flucht nach Ägypten (Alte Pinakothek) 2.jpg"
+title = "The Flight into Egypt"
+book = "Matthew"
+chapter = 2
+verse = 13
+verse_end = 15
+kind = "painting"
+tradition = "old_master"
+artist = "Adam Elsheimer"
+year = 1609
+license = "PD"
+attribution = "Adam Elsheimer, The Flight into Egypt (1609) — Alte Pinakothek, Munich"
+
+[[plate]]
+n = "PNT057"
+file = "Giotto di Bondone 030.jpg"
+title = "The Flight into Egypt"
+book = "Matthew"
+chapter = 2
+verse = 13
+verse_end = 15
+kind = "painting"
+tradition = "old_master"
+artist = "Giotto"
+year = 1305
+license = "PD"
+attribution = "Giotto, The Flight into Egypt (c. 1305) — Scrovegni Chapel, Padua"
+
+[[plate]]
+n = "PNT058"
+file = "Rembrandt Harmensz. van Rijn 052.jpg"
+title = "The Flight into Egypt"
+book = "Matthew"
+chapter = 2
+verse = 13
+verse_end = 15
+kind = "painting"
+tradition = "old_master"
+artist = "Attributed to Rembrandt"
+year = 1627
+license = "PD"
+attribution = "Attributed to Rembrandt, The Flight into Egypt (1627) — Musée des Beaux-Arts de Tours"
+
+[[plate]]
+n = "PNT059"
+file = "Pieter Bruegel the Elder - Massacre of the Innocents - Google Art Project.jpg"
+title = "The Massacre of the Innocents"
+book = "Matthew"
+chapter = 2
+verse = 16
+verse_end = 18
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Bruegel the Elder"
+year = 1565
+license = "PD"
+attribution = "Pieter Bruegel the Elder, The Massacre of the Innocents (c. 1565–67) — Royal Collection, Windsor Castle"
+
+[[plate]]
+n = "PNT060"
+file = "Verrocchio and Leonardo, Baptism of Christ, c1470-75, Uffizi.jpg"
+title = "The Baptism of Christ"
+book = "Matthew"
+chapter = 3
+verse = 13
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Andrea del Verrocchio and Leonardo da Vinci"
+year = 1470
+license = "PD"
+attribution = "Andrea del Verrocchio and Leonardo da Vinci, The Baptism of Christ (c. 1470–75) — Uffizi Gallery, Florence"
+
+[[plate]]
+n = "PNT061"
+file = "Piero della Francesca - Battesimo di Cristo (National Gallery, London).jpg"
+title = "The Baptism of Christ"
+book = "Matthew"
+chapter = 3
+verse = 13
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Piero della Francesca"
+license = "PD"
+attribution = "Piero della Francesca, The Baptism of Christ (15th century) — National Gallery, London"
+
+[[plate]]
+n = "PNT062"
+file = "Bellini, battesimo di cristo.jpg"
+title = "The Baptism of Christ"
+book = "Matthew"
+chapter = 3
+verse = 13
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Giovanni Bellini"
+year = 1500
+license = "PD"
+attribution = "Giovanni Bellini, The Baptism of Christ (c. 1500) — Santa Corona, Vicenza"
+
+[[plate]]
+n = "PNT063"
+file = "Michelangelo Merisi da Caravaggio (Milan 1571-Port' Ercole 1610) - The Calling of Saints Peter and Andrew - RCIN 402824 - Hampton Court Palace.jpg"
+title = "The Calling of Saints Peter and Andrew"
+book = "Matthew"
+chapter = 4
+verse = 18
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Caravaggio"
+year = 1603
+license = "PD"
+attribution = "Caravaggio, The Calling of Saints Peter and Andrew (c. 1603–06) — Royal Collection"
+
+[[plate]]
+n = "PNT064"
+file = "Duccio di Buoninsegna, The Calling of the Apostles Peter and Andrew, 1308-1311, NGA 282.jpg"
+title = "The Calling of the Apostles Peter and Andrew"
+book = "Matthew"
+chapter = 4
+verse = 18
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Duccio di Buoninsegna"
+year = 1308
+license = "PD"
+attribution = "Duccio di Buoninsegna, The Calling of the Apostles Peter and Andrew (1308–11) — National Gallery of Art, Washington"
+
+[[plate]]
+n = "PNT065"
+file = "Bloch-SermonOnTheMount.jpg"
+title = "The Sermon on the Mount"
+book = "Matthew"
+chapter = 5
+verse = 1
+verse_end = 12
+kind = "painting"
+tradition = "old_master"
+artist = "Carl Bloch"
+year = 1877
+license = "PD"
+attribution = "Carl Bloch, The Sermon on the Mount (1877) — Museum of National History, Frederiksborg Castle"
+
+[[plate]]
+n = "PNT066"
+file = "Jesús y el centurión (El Veronés).jpg"
+title = "Christ and the Centurion"
+book = "Matthew"
+chapter = 8
+verse = 5
+verse_end = 13
+kind = "painting"
+tradition = "old_master"
+artist = "Paolo Veronese"
+year = 1571
+license = "PD"
+attribution = "Paolo Veronese, Christ and the Centurion (c. 1571) — Museo del Prado, Madrid"
+
+[[plate]]
+n = "PNT067"
+file = "Abraham Bloemaert - Parable of the Wheat and the Tares - Walters 372505.jpg"
+title = "The Parable of the Wheat and the Tares"
+book = "Matthew"
+chapter = 13
+verse = 24
+verse_end = 30
+kind = "painting"
+tradition = "old_master"
+artist = "Abraham Bloemaert"
+year = 1624
+license = "PD"
+attribution = "Abraham Bloemaert, The Parable of the Wheat and the Tares (1624) — Walters Art Museum, Baltimore"
+
+[[plate]]
+n = "PNT068"
+file = "(Castres) Francisco de Herrera (Le vieux) - La multiplication des pains - Musée Goya.jpg"
+title = "The Multiplication of the Loaves"
+book = "Matthew"
+chapter = 14
+verse = 15
+verse_end = 21
+kind = "painting"
+tradition = "old_master"
+artist = "Francisco Herrera the Elder"
+license = "PD"
+attribution = "Francisco Herrera the Elder, The Multiplication of the Loaves (17th century) — Goya Museum, Castres"
+
+[[plate]]
+n = "PNT069"
+file = "The Disciples See Christ Walking on the Water, by Henry Ossawa Tanner.jpg"
+title = "The Disciples See Christ Walking on the Water"
+book = "Matthew"
+chapter = 14
+verse = 25
+verse_end = 27
+kind = "painting"
+tradition = "old_master"
+artist = "Henry Ossawa Tanner"
+year = 1907
+license = "PD"
+attribution = "Henry Ossawa Tanner, The Disciples See Christ Walking on the Water (c. 1907) — Des Moines Art Center"
+
+[[plate]]
+n = "PNT070"
+file = "Bruegel, Pieter (I) - Blind leading the blind Google Art Project.jpeg"
+title = "The Blind Leading the Blind"
+book = "Matthew"
+chapter = 15
+verse = 14
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Bruegel the Elder"
+year = 1568
+license = "PD"
+attribution = "Pieter Bruegel the Elder, The Blind Leading the Blind (1568) — Museo di Capodimonte, Naples"
+
+[[plate]]
+n = "PNT071"
+file = "Paris 1er - Musée du Louvre - Exposition Naples à Paris - La Transfiguration (Giovanni Bellini).jpg"
+title = "The Transfiguration"
+book = "Matthew"
+chapter = 17
+verse = 1
+verse_end = 8
+kind = "painting"
+tradition = "old_master"
+artist = "Giovanni Bellini"
+year = 1478
+license = "PD"
+attribution = "Giovanni Bellini, The Transfiguration (c. 1478) — Museo di Capodimonte, Naples"
+
+[[plate]]
+n = "PNT072"
+file = "Transfigurationbloch.jpg"
+title = "The Transfiguration"
+book = "Matthew"
+chapter = 17
+verse = 1
+verse_end = 8
+kind = "painting"
+tradition = "old_master"
+artist = "Carl Bloch"
+license = "PD"
+attribution = "Carl Bloch, The Transfiguration (19th century) — Museum of National History, Frederiksborg Castle"
+
+[[plate]]
+n = "PNT073"
+file = "The Tribute Money by Masaccio.jpg"
+title = "The Tribute Money"
+book = "Matthew"
+chapter = 17
+verse = 24
+verse_end = 27
+kind = "painting"
+tradition = "old_master"
+artist = "Masaccio"
+year = 1425
+license = "PD"
+attribution = "Masaccio, The Tribute Money (c. 1425) — Brancacci Chapel, Florence"
+
+[[plate]]
+n = "PNT074"
+file = "Peter Paul Rubens - Peter Finding the Coin in the Mouth of the Fish.jpg"
+title = "Saint Peter Finding the Tribute Money"
+book = "Matthew"
+chapter = 17
+verse = 24
+verse_end = 27
+kind = "painting"
+tradition = "old_master"
+artist = "Peter Paul Rubens"
+year = 1617
+license = "PD"
+attribution = "Peter Paul Rubens, Saint Peter Finding the Tribute Money (1617–18) — National Gallery of Ireland, Dublin"
+
+[[plate]]
+n = "PNT075"
+file = "Claude Vignon - Parable of the Unforgiving Servant.jpg"
+title = "The Parable of the Unforgiving Servant"
+book = "Matthew"
+chapter = 18
+verse = 23
+verse_end = 35
+kind = "painting"
+tradition = "old_master"
+artist = "Claude Vignon"
+year = 1629
+license = "PD"
+attribution = "Claude Vignon, The Parable of the Unforgiving Servant (1629) — Musée des Beaux-Arts de Tours"
+
+[[plate]]
+n = "PNT076"
+file = "Giotto di Bondone - No. 26 Scenes from the Life of Christ - 10. Entry into Jerusalem - WGA09206.jpg"
+title = "The Entry into Jerusalem"
+book = "Matthew"
+chapter = 21
+verse = 6
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Giotto"
+year = 1305
+license = "PD"
+attribution = "Giotto, The Entry into Jerusalem (c. 1305) — Scrovegni Chapel, Padua"
+
+[[plate]]
+n = "PNT077"
+file = "Parable of the Invitation to the Wedding by Bernardo Strozzi, sketch for 1636 fresco, oil on canvas - Accademia Ligustica di Belle Arti - DSC02116.JPG"
+title = "The Parable of the Wedding Guests"
+book = "Matthew"
+chapter = 22
+verse = 11
+verse_end = 14
+kind = "painting"
+tradition = "old_master"
+artist = "Bernardo Strozzi"
+year = 1636
+license = "PD"
+attribution = "Bernardo Strozzi, The Parable of the Wedding Guests (1636) — Accademia Ligustica di Belle Arti, Genoa"
+
+[[plate]]
+n = "PNT078"
+file = "Titian - The Tribute Money - Google Art Project (715452).jpg"
+title = "The Tribute Money"
+book = "Matthew"
+chapter = 22
+verse = 15
+verse_end = 22
+kind = "painting"
+tradition = "old_master"
+artist = "Titian"
+year = 1516
+license = "PD"
+attribution = "Titian, The Tribute Money (c. 1516) — Gemäldegalerie Alte Meister, Dresden"
+
+[[plate]]
+n = "PNT079"
+file = "Leonardo da Vinci (1452-1519) - The Last Supper (1495-1498).jpg"
+title = "The Last Supper"
+book = "Matthew"
+chapter = 26
+verse = 20
+verse_end = 25
+kind = "painting"
+tradition = "old_master"
+artist = "Leonardo da Vinci"
+year = 1495
+license = "PD"
+attribution = "Leonardo da Vinci, The Last Supper (c. 1495–98) — Santa Maria delle Grazie, Milan"
+
+[[plate]]
+n = "PNT080"
+file = "Jacopo Tintoretto - The Last Supper - WGA22649.jpg"
+title = "The Last Supper"
+book = "Matthew"
+chapter = 26
+verse = 26
+verse_end = 29
+kind = "painting"
+tradition = "old_master"
+artist = "Jacopo Tintoretto"
+year = 1592
+license = "PD"
+attribution = "Jacopo Tintoretto, The Last Supper (1592–94) — San Giorgio Maggiore, Venice"
+
+[[plate]]
+n = "PNT081"
+file = "Bellini,Giovanni - Agony in the Garden - National Gallery.jpg"
+title = "The Agony in the Garden"
+book = "Matthew"
+chapter = 26
+verse = 36
+verse_end = 46
+kind = "painting"
+tradition = "old_master"
+artist = "Giovanni Bellini"
+year = 1458
+license = "PD"
+attribution = "Giovanni Bellini, The Agony in the Garden (c. 1458–60) — National Gallery, London"
+
+[[plate]]
+n = "PNT082"
+file = "Giotto - Scrovegni - -31- - Kiss of Judas.jpg"
+title = "The Kiss of Judas"
+book = "Matthew"
+chapter = 26
+verse = 47
+verse_end = 50
+kind = "painting"
+tradition = "old_master"
+artist = "Giotto"
+year = 1305
+license = "PD"
+attribution = "Giotto, The Kiss of Judas (c. 1305) — Scrovegni Chapel, Padua"
+
+[[plate]]
+n = "PNT083"
+file = "Caravaggio - The Taking of Christ restored.jpg"
+title = "The Taking of Christ"
+book = "Matthew"
+chapter = 26
+verse = 47
+verse_end = 50
+kind = "painting"
+tradition = "old_master"
+artist = "Caravaggio"
+year = 1602
+license = "PD"
+attribution = "Caravaggio, The Taking of Christ (1602) — National Gallery of Ireland, Dublin"
+
+[[plate]]
+n = "PNT084"
+file = "Gerard van Honthorst - Christ before the High Priest - WGA11650.jpg"
+title = "Christ before the High Priest"
+book = "Matthew"
+chapter = 26
+verse = 57
+verse_end = 66
+kind = "painting"
+tradition = "old_master"
+artist = "Gerard van Honthorst"
+year = 1617
+license = "PD"
+attribution = "Gerard van Honthorst, Christ before the High Priest (c. 1617) — National Gallery, London"
+
+[[plate]]
+n = "PNT085"
+file = "The Denial of Saint Peter-Caravaggio (1610).jpg"
+title = "The Denial of Saint Peter"
+book = "Matthew"
+chapter = 26
+verse = 69
+verse_end = 75
+kind = "painting"
+tradition = "old_master"
+artist = "Caravaggio"
+year = 1610
+license = "PD"
+attribution = "Caravaggio, The Denial of Saint Peter (1610) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PNT086"
+file = "Jan Lievens - Pilate Washing his Hands - Q27305091.jpg"
+crop = [0.0275, 0.029, 0.943, 0.946]
+title = "Pilate Washing His Hands"
+book = "Matthew"
+chapter = 27
+verse = 24
+kind = "painting"
+tradition = "old_master"
+artist = "Jan Lievens"
+year = 1624
+license = "PD"
+attribution = "Jan Lievens, Pilate Washing His Hands (c. 1624–25) — Museum De Lakenhal, Leiden"
+
+[[plate]]
+n = "PNT087"
+file = "Piero della Francesca - Resurrection - WGA17609.jpg"
+title = "The Resurrection"
+book = "Matthew"
+chapter = 28
+verse = 1
+verse_end = 6
+kind = "painting"
+tradition = "old_master"
+artist = "Piero della Francesca"
+year = 1463
+license = "PD"
+attribution = "Piero della Francesca, The Resurrection (c. 1463–65) — Museo Civico, Sansepolcro"
+
+[[plate]]
+n = "PNT088"
+file = "Rafael - ressureicaocristo01FXD.jpg"
+title = "The Resurrection of Christ"
+book = "Matthew"
+chapter = 28
+verse = 1
+verse_end = 6
+kind = "painting"
+tradition = "old_master"
+artist = "Raphael"
+year = 1499
+license = "PD"
+attribution = "Raphael, The Resurrection of Christ (1499–1502) — São Paulo Museum of Art"
+
+[[plate]]
+n = "PNT089"
+file = "Rembrandt - Christ in the Storm on the Sea of Galilee.jpeg"
+title = "The Storm on the Sea of Galilee"
+book = "Mark"
+chapter = 4
+verse = 37
+verse_end = 41
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1633
+license = "PD"
+attribution = "Rembrandt, The Storm on the Sea of Galilee (1633) — stolen in 1990 from the Isabella Stewart Gardner Museum, Boston"
+
+[[plate]]
+n = "PNT090"
+file = "Anthony van Dyck - Suffer Little Children to Come Unto Me, c. 1618–20.jpg"
+title = "Suffer Little Children to Come unto Me"
+book = "Mark"
+chapter = 10
+verse = 13
+verse_end = 16
+kind = "painting"
+tradition = "old_master"
+artist = "Anthony van Dyck"
+year = 1618
+license = "PD"
+attribution = "Anthony van Dyck, Suffer Little Children to Come unto Me (c. 1618–20) — National Gallery of Canada, Ottawa"
+
+[[plate]]
+n = "PNT091"
+file = "Annunciation (Leonardo c. 1472–1476).jpg"
+title = "The Annunciation"
+book = "Luke"
+chapter = 1
+verse = 26
+verse_end = 38
+kind = "painting"
+tradition = "old_master"
+artist = "Leonardo da Vinci"
+year = 1472
+license = "PD"
+attribution = "Leonardo da Vinci, The Annunciation (c. 1472) — Uffizi Gallery, Florence"
+
+[[plate]]
+n = "PNT092"
+file = "Dante Gabriel Rossetti - Ecce Ancilla Domini! - Google Art Project.jpg"
+title = "Ecce Ancilla Domini"
+book = "Luke"
+chapter = 1
+verse = 38
+kind = "painting"
+tradition = "old_master"
+artist = "Dante Gabriel Rossetti"
+year = 1850
+license = "PD"
+attribution = "Dante Gabriel Rossetti, Ecce Ancilla Domini (1850) — Tate Britain, London"
+
+[[plate]]
+n = "PNT093"
+file = "Visitación de Rafael.jpg"
+title = "The Visitation"
+book = "Luke"
+chapter = 1
+verse = 39
+verse_end = 45
+kind = "painting"
+tradition = "old_master"
+artist = "Raphael and workshop"
+year = 1517
+license = "PD"
+attribution = "Raphael and workshop, The Visitation (c. 1517) — Museo del Prado, Madrid"
+
+[[plate]]
+n = "PNT094"
+file = "La Visitation avec Marie-Jacobie et Marie-Salomé - Domenico Ghirlandaio - Musée du Louvre Peintures INV 297 ; MR 240.jpg"
+title = "The Visitation"
+book = "Luke"
+chapter = 1
+verse = 39
+verse_end = 45
+kind = "painting"
+tradition = "old_master"
+artist = "Domenico Ghirlandaio"
+year = 1491
+license = "PD"
+attribution = "Domenico Ghirlandaio, The Visitation (1491) — Musée du Louvre, Paris"
+
+[[plate]]
+n = "PNT095"
+file = "The Birth, Naming, and Circumcision of Saint John the Baptist A16931.jpg"
+title = "The Birth, Naming, and Circumcision of Saint John the Baptist"
+book = "Luke"
+chapter = 1
+verse = 57
+verse_end = 64
+kind = "painting"
+tradition = "old_master"
+artist = "Giovanni Baronzio"
+year = 1335
+license = "PD"
+attribution = "Giovanni Baronzio, The Birth, Naming, and Circumcision of Saint John the Baptist (c. 1335) — National Gallery of Art, Washington"
+
+[[plate]]
+n = "PNT096"
+file = "Pieter Bruegel the Elder - The Numbering at Bethlehem - Google Art Project.jpg"
+title = "The Census at Bethlehem"
+book = "Luke"
+chapter = 2
+verse = 1
+verse_end = 5
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Bruegel the Elder"
+year = 1566
+license = "PD"
+attribution = "Pieter Bruegel the Elder, The Census at Bethlehem (1566) — Royal Museums of Fine Arts of Belgium, Brussels"
+
+[[plate]]
+n = "PNT097"
+file = "Geertgen tot Sint Jans - Nativity, at Night - WGA08514.jpg"
+title = "The Nativity at Night"
+book = "Luke"
+chapter = 2
+verse = 6
+verse_end = 7
+kind = "painting"
+tradition = "old_master"
+artist = "Geertgen tot Sint Jans"
+year = 1490
+license = "PD"
+attribution = "Geertgen tot Sint Jans, The Nativity at Night (c. 1490) — National Gallery, London"
+
+[[plate]]
+n = "PNT098"
+file = "Gherardo delle Notti o Gheritt van Hontorst - Adorazione del Bambino - Google Art Project.jpg"
+title = "The Adoration of the Child"
+book = "Luke"
+chapter = 2
+verse = 6
+verse_end = 7
+kind = "painting"
+tradition = "old_master"
+artist = "Gerard van Honthorst"
+year = 1620
+license = "PD"
+attribution = "Gerard van Honthorst, The Adoration of the Child (c. 1620) — Uffizi Gallery, Florence"
+
+[[plate]]
+n = "PNT099"
+file = "The Annunciation to the Shepherds by Adam Pynacker, California Palace of the Legion of Honor.JPG"
+title = "The Annunciation to the Shepherds"
+book = "Luke"
+chapter = 2
+verse = 8
+verse_end = 14
+kind = "painting"
+tradition = "old_master"
+artist = "Adam Pynacker"
+year = 1640
+license = "PD"
+attribution = "Adam Pynacker, The Annunciation to the Shepherds (c. 1640) — Fine Arts Museums of San Francisco"
+
+[[plate]]
+n = "PNT100"
+file = "The Angel Appearing to the Shepherds (Thomas Cole).jpg"
+title = "The Angel Appearing to the Shepherds"
+book = "Luke"
+chapter = 2
+verse = 8
+verse_end = 14
+kind = "painting"
+tradition = "old_master"
+artist = "Thomas Cole"
+year = 1833
+license = "PD"
+attribution = "Thomas Cole, The Angel Appearing to the Shepherds (1833–34) — Chrysler Museum of Art, Norfolk, Virginia"
+
+[[plate]]
+n = "PNT101"
+file = "Correggio - The Holy Night - Google Art Project.jpg"
+title = "The Holy Night"
+book = "Luke"
+chapter = 2
+verse = 15
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Antonio da Correggio"
+year = 1528
+license = "PD"
+attribution = "Antonio da Correggio, The Holy Night (c. 1528–30) — Gemäldegalerie Alte Meister, Dresden"
+
+[[plate]]
+n = "PNT102"
+file = "Giorgione - Adoration of the Shepherds - National Gallery of Art.jpg"
+title = "The Adoration of the Shepherds"
+book = "Luke"
+chapter = 2
+verse = 15
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Giorgione"
+year = 1505
+license = "PD"
+attribution = "Giorgione, The Adoration of the Shepherds (c. 1505–10) — National Gallery of Art, Washington"
+
+[[plate]]
+n = "PNT103"
+file = "Adoration of the Shepherds-Caravaggio (1609).jpg"
+title = "The Adoration of the Shepherds"
+book = "Luke"
+chapter = 2
+verse = 15
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Caravaggio"
+year = 1609
+license = "PD"
+attribution = "Caravaggio, The Adoration of the Shepherds (1609) — Regional Museum of Messina"
+
+[[plate]]
+n = "PNT104"
+file = "Hugo van der Goes - The Adoration of the Shepherds - Google Art Project.jpg"
+title = "The Adoration of the Shepherds"
+book = "Luke"
+chapter = 2
+verse = 15
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Hugo van der Goes"
+year = 1480
+license = "PD"
+attribution = "Hugo van der Goes, The Adoration of the Shepherds (c. 1480) — Gemäldegalerie, Berlin"
+
+[[plate]]
+n = "PNT105"
+file = "Le Nain Adoration NG.jpg"
+title = "The Adoration of the Shepherds"
+book = "Luke"
+chapter = 2
+verse = 15
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Le Nain brothers"
+year = 1640
+license = "PD"
+attribution = "Le Nain brothers, The Adoration of the Shepherds (c. 1640) — National Gallery, London"
+
+[[plate]]
+n = "PNT106"
+file = "Andrea Mantegna (um 1431 - 1506) - The Presentation at the Temple - 29 - Gemäldegalerie.jpg"
+title = "The Presentation at the Temple"
+book = "Luke"
+chapter = 2
+verse = 22
+verse_end = 35
+kind = "painting"
+tradition = "old_master"
+artist = "Andrea Mantegna"
+year = 1454
+license = "PD"
+attribution = "Andrea Mantegna, The Presentation at the Temple (c. 1454) — Gemäldegalerie, Berlin"
+
+[[plate]]
+n = "PNT107"
+file = "Rembrandt Simeon and Anna in the Temple@Kunsthalle Hamburg.jpg"
+title = "Simeon in the Temple"
+book = "Luke"
+chapter = 2
+verse = 25
+verse_end = 38
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1628
+license = "PD"
+attribution = "Rembrandt, Simeon in the Temple (c. 1628) — Hamburger Kunsthalle"
+
+[[plate]]
+n = "PNT108"
+file = "Albrecht Dürer - Jesus among the Doctors - Google Art Project.jpg"
+title = "Christ among the Doctors"
+book = "Luke"
+chapter = 2
+verse = 46
+verse_end = 47
+kind = "painting"
+tradition = "old_master"
+artist = "Albrecht Dürer"
+year = 1506
+license = "PD"
+attribution = "Albrecht Dürer, Christ among the Doctors (1506) — Thyssen-Bornemisza Museum, Madrid"
+
+[[plate]]
+n = "PNT109"
+file = "William Holman Hunt - The Finding of the Saviour in the Temple - Google Art Project.jpg"
+title = "The Finding of the Saviour in the Temple"
+book = "Luke"
+chapter = 2
+verse = 46
+verse_end = 50
+kind = "painting"
+tradition = "old_master"
+artist = "William Holman Hunt"
+year = 1860
+license = "PD"
+attribution = "William Holman Hunt, The Finding of the Saviour in the Temple (1860) — Birmingham Museum and Art Gallery"
+
+[[plate]]
+n = "PNT110"
+file = "Ribera, Jusepe de - Christ among the docters - Musée d'art et d'histoire de Langres - Google Art Project.jpg"
+title = "Christ among the Doctors"
+book = "Luke"
+chapter = 2
+verse = 46
+verse_end = 47
+kind = "painting"
+tradition = "old_master"
+artist = "Jusepe de Ribera"
+year = 1613
+license = "PD"
+attribution = "Jusepe de Ribera, Christ among the Doctors (1613) — Langres, France"
+
+[[plate]]
+n = "PNT111"
+file = "The Feast in the House of Levi by Paolo Veronese (edited 2).jpg"
+title = "The Feast in the House of Levi"
+book = "Luke"
+chapter = 5
+verse = 29
+verse_end = 32
+kind = "painting"
+tradition = "old_master"
+artist = "Paolo Veronese"
+year = 1573
+license = "PD"
+attribution = "Paolo Veronese, The Feast in the House of Levi (1573) — Gallerie dell'Accademia, Venice"
+
+[[plate]]
+n = "PNT112"
+file = "Paolo Caliari, gen. Veronese, Kunsthistorisches Museum Wien, Gemäldegalerie - Erweckung des Jünglings zu Nain - GG 52 - Kunsthistorisches Museum.jpg"
+title = "The Raising of the Young Man of Nain"
+book = "Luke"
+chapter = 7
+verse = 11
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Paolo Veronese"
+license = "PD"
+attribution = "Paolo Veronese, The Raising of the Young Man of Nain (1560s) — Kunsthistorisches Museum, Vienna"
+
+[[plate]]
+n = "PNT113"
+file = "Le repas chez Simon de Philippe de Champaigne.jpg"
+title = "The Feast in the House of Simon the Pharisee"
+book = "Luke"
+chapter = 7
+verse = 36
+verse_end = 50
+kind = "painting"
+tradition = "old_master"
+artist = "Philippe de Champaigne"
+year = 1656
+license = "PD"
+attribution = "Philippe de Champaigne, The Feast in the House of Simon the Pharisee (c. 1656) — Musée d'Arts de Nantes"
+
+[[plate]]
+n = "PNT114"
+file = "Rembrandt Harmensz. van Rijn 033.jpg"
+title = "The Good Samaritan"
+book = "Luke"
+chapter = 10
+verse = 33
+verse_end = 35
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1630
+license = "PD"
+attribution = "Rembrandt, The Good Samaritan (c. 1630) — Wallace Collection, London"
+
+[[plate]]
+n = "PNT115"
+file = "Johannes (Jan) Vermeer - Christ in the House of Martha and Mary - Google Art Project.jpg"
+title = "Christ in the House of Martha and Mary"
+book = "Luke"
+chapter = 10
+verse = 38
+verse_end = 42
+kind = "painting"
+tradition = "old_master"
+artist = "Johannes Vermeer"
+year = 1654
+license = "PD"
+attribution = "Johannes Vermeer, Christ in the House of Martha and Mary (c. 1654–55) — Scottish National Gallery, Edinburgh"
+
+[[plate]]
+n = "PNT116"
+file = "Cristo en casa de Marta y María, by Diego Velázquez.jpg"
+title = "Christ in the House of Martha and Mary"
+book = "Luke"
+chapter = 10
+verse = 38
+verse_end = 42
+kind = "painting"
+tradition = "old_master"
+artist = "Diego Velázquez"
+year = 1618
+license = "PD"
+attribution = "Diego Velázquez, Christ in the House of Martha and Mary (1618) — National Gallery, London"
+
+[[plate]]
+n = "PNT117"
+file = "Godefridus Schalcken - Parable of the Lost Piece of Silver - GS-108 - Leiden Collection.jpg"
+title = "The Parable of the Lost Piece of Silver"
+book = "Luke"
+chapter = 15
+verse = 8
+verse_end = 10
+kind = "painting"
+tradition = "old_master"
+artist = "Godfried Schalcken"
+year = 1680
+license = "PD"
+attribution = "Godfried Schalcken, The Parable of the Lost Piece of Silver (c. 1680) — The Leiden Collection, New York"
+
+[[plate]]
+n = "PNT118"
+file = "Luca Giordano (1634-1705) - The Parable of the Prodigal Son, Receiving his Portion - 138258.5 - National Trust.jpg"
+title = "The Prodigal Son Receiving His Portion"
+book = "Luke"
+chapter = 15
+verse = 11
+verse_end = 12
+kind = "painting"
+tradition = "old_master"
+artist = "Luca Giordano"
+year = 1680
+license = "PD"
+attribution = "Luca Giordano, The Prodigal Son Receiving His Portion (c. 1680–85) — National Trust, Uppark, West Sussex"
+
+[[plate]]
+n = "PNT119"
+file = "Murillo - The Prodigal Son Restored.jpg"
+title = "The Departure of the Prodigal Son"
+book = "Luke"
+chapter = 15
+verse = 13
+kind = "painting"
+tradition = "old_master"
+artist = "Bartolomé Esteban Murillo"
+license = "PD"
+attribution = "Bartolomé Esteban Murillo, The Departure of the Prodigal Son (1660s) — National Gallery of Ireland, Dublin"
+
+[[plate]]
+n = "PNT120"
+file = "Murillo - The Prodigal Son Feeding Swine, NGI.4544.jpg"
+title = "The Prodigal Son Feeding Swine"
+book = "Luke"
+chapter = 15
+verse = 14
+verse_end = 19
+kind = "painting"
+tradition = "old_master"
+artist = "Bartolomé Esteban Murillo"
+license = "PD"
+attribution = "Bartolomé Esteban Murillo, The Prodigal Son Feeding Swine (1660s) — National Gallery of Ireland, Dublin"
+
+[[plate]]
+n = "PNT121"
+file = "Return of the Prodigal Son 1667-1670 Murillo.jpg"
+title = "The Return of the Prodigal Son"
+book = "Luke"
+chapter = 15
+verse = 20
+verse_end = 24
+kind = "painting"
+tradition = "old_master"
+artist = "Bartolomé Esteban Murillo"
+year = 1667
+license = "PD"
+attribution = "Bartolomé Esteban Murillo, The Return of the Prodigal Son (1667–70) — National Gallery of Art, Washington"
+
+[[plate]]
+n = "PNT122"
+file = "De rijke man en de arme Lazarus. Rijksmuseum SK-A-2127.jpeg"
+title = "Lazarus and the Rich Man"
+book = "Luke"
+chapter = 16
+verse = 19
+verse_end = 21
+kind = "painting"
+tradition = "old_master"
+artist = "Jacopo Bassano"
+license = "PD"
+attribution = "Jacopo Bassano, Lazarus and the Rich Man (16th century) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PNT123"
+file = "Dieric Bouts - Altaarstuk van het Heilig SacramentFXD (central panel).jpg"
+title = "The Last Supper"
+book = "Luke"
+chapter = 22
+verse = 14
+verse_end = 20
+kind = "painting"
+tradition = "old_master"
+artist = "Dieric Bouts"
+year = 1464
+license = "PD"
+attribution = "Dieric Bouts, The Last Supper (1464–68) — Saint Peter's Church, Leuven"
+
+[[plate]]
+n = "PNT124"
+file = "El Greco 019.jpg"
+title = "The Agony in the Garden"
+book = "Luke"
+chapter = 22
+verse = 39
+verse_end = 46
+kind = "painting"
+tradition = "old_master"
+artist = "El Greco and workshop"
+license = "PD"
+attribution = "El Greco and workshop, The Agony in the Garden (1590s) — National Gallery, London"
+
+[[plate]]
+n = "PNT125"
+file = "Christ in Gethsemane.jpg"
+title = "Christ in Gethsemane"
+book = "Luke"
+chapter = 22
+verse = 41
+verse_end = 42
+kind = "painting"
+tradition = "old_master"
+artist = "Heinrich Hofmann"
+year = 1886
+license = "PD"
+attribution = "Heinrich Hofmann, Christ in Gethsemane (1886) — Riverside Church, New York"
+
+[[plate]]
+n = "PNT126"
+file = "Carl Heinrich Bloch - Gethsemane.jpg"
+title = "Christ in Gethsemane"
+book = "Luke"
+chapter = 22
+verse = 43
+kind = "painting"
+tradition = "old_master"
+artist = "Carl Bloch"
+year = 1873
+license = "PD"
+attribution = "Carl Bloch, Christ in Gethsemane (1873) — Museum of National History, Frederiksborg Castle"
+
+[[plate]]
+n = "PNT127"
+file = "Rembrandt Harmensz. van Rijn 012.jpg"
+title = "The Denial of Saint Peter"
+book = "Luke"
+chapter = 22
+verse = 54
+verse_end = 62
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1660
+license = "PD"
+attribution = "Rembrandt, The Denial of Saint Peter (1660) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PNT128"
+file = "Christ Falling on the Way to Calvary - Raphael.jpg"
+title = "Christ Falling on the Way to Calvary"
+book = "Luke"
+chapter = 23
+verse = 26
+verse_end = 28
+kind = "painting"
+tradition = "old_master"
+artist = "Raphael"
+year = 1515
+license = "PD"
+attribution = "Raphael, Christ Falling on the Way to Calvary (c. 1515–16) — Museo del Prado, Madrid"
+
+[[plate]]
+n = "PNT129"
+file = "The Procession to Calvary (Bruegel).jpg"
+title = "The Procession to Calvary"
+book = "Luke"
+chapter = 23
+verse = 26
+verse_end = 33
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Bruegel the Elder"
+year = 1564
+license = "PD"
+attribution = "Pieter Bruegel the Elder, The Procession to Calvary (1564) — Kunsthistorisches Museum, Vienna"
+
+[[plate]]
+n = "PNT130"
+file = "Peter Paul Rubens - Raising of the Cross (Cathedral of Antwerp).jpg"
+title = "The Elevation of the Cross"
+book = "Luke"
+chapter = 23
+verse = 33
+kind = "painting"
+tradition = "old_master"
+artist = "Peter Paul Rubens"
+year = 1610
+license = "PD"
+attribution = "Peter Paul Rubens, The Elevation of the Cross (c. 1610–11) — Cathedral of Our Lady, Antwerp"
+
+[[plate]]
+n = "PNT131"
+file = "Munkácsy Golgota.JPG"
+title = "Golgotha"
+book = "Luke"
+chapter = 23
+verse = 33
+verse_end = 49
+kind = "painting"
+tradition = "old_master"
+artist = "Mihály Munkácsy"
+year = 1884
+license = "PD"
+attribution = "Mihály Munkácsy, Golgotha (1884) — Déri Museum, Debrecen"
+
+[[plate]]
+n = "PNT132"
+file = "Rembrandt The Supper at Emmaus.jpg"
+title = "The Pilgrims at Emmaus"
+book = "Luke"
+chapter = 24
+verse = 28
+verse_end = 31
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1648
+license = "PD"
+attribution = "Rembrandt, The Pilgrims at Emmaus (1648) — Musée du Louvre, Paris"
+
+[[plate]]
+n = "PNT133"
+file = "Rembrandt Harmensz. van Rijn 022.jpg"
+title = "The Supper at Emmaus"
+book = "Luke"
+chapter = 24
+verse = 30
+verse_end = 31
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1628
+license = "PD"
+attribution = "Rembrandt, The Supper at Emmaus (c. 1628) — Musée Jacquemart-André, Paris"
+
+[[plate]]
+n = "PNT134"
+file = "Les Noces de Cana - Paolo Veronese - Musée du Louvre Peintures INV 142 ; MR 384.jpg"
+title = "The Wedding at Cana"
+book = "John"
+chapter = 2
+verse = 1
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Paolo Veronese"
+year = 1562
+license = "PD"
+attribution = "Paolo Veronese, The Wedding at Cana (1562–63) — Musée du Louvre, Paris"
+
+[[plate]]
+n = "PNT135"
+file = "The Barber Institute of Fine Arts - Bartolomé Esteban Murillo - The Marriage Feast at Cana.jpg"
+title = "The Marriage Feast at Cana"
+book = "John"
+chapter = 2
+verse = 1
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Bartolomé Esteban Murillo"
+year = 1672
+license = "PD"
+attribution = "Bartolomé Esteban Murillo, The Marriage Feast at Cana (c. 1672) — Barber Institute of Fine Arts, Birmingham"
+
+[[plate]]
+n = "PNT136"
+file = "El Greco 016.jpg"
+title = "Christ Driving the Money Changers from the Temple"
+book = "John"
+chapter = 2
+verse = 13
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "El Greco"
+year = 1600
+license = "PD"
+attribution = "El Greco, Christ Driving the Money Changers from the Temple (c. 1600) — National Gallery, London"
+
+[[plate]]
+n = "PNT137"
+file = "Guercino, Cristo scaccia i mercanti dal tempio.jpg"
+title = "The Cleansing of the Temple"
+book = "John"
+chapter = 2
+verse = 13
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Guercino"
+license = "PD"
+attribution = "Guercino, The Cleansing of the Temple (17th century) — Palazzo Rosso, Genoa"
+
+[[plate]]
+n = "PNT138"
+file = "Annibale Carracci - The Samaritan Woman at the Well - WGA4446.jpg"
+title = "Christ and the Woman of Samaria"
+book = "John"
+chapter = 4
+verse = 5
+verse_end = 26
+kind = "painting"
+tradition = "old_master"
+artist = "Annibale Carracci"
+license = "PD"
+attribution = "Annibale Carracci, Christ and the Woman of Samaria (16th century) — Pinacoteca di Brera, Milan"
+
+[[plate]]
+n = "PNT139"
+file = "Angelika Kauffmann - Christus und die Samariterin am Brunnen -1796.jpeg"
+title = "Christ and the Samaritan Woman"
+book = "John"
+chapter = 4
+verse = 5
+verse_end = 26
+kind = "painting"
+tradition = "old_master"
+artist = "Angelica Kauffmann"
+year = 1796
+license = "PD"
+attribution = "Angelica Kauffmann, Christ and the Samaritan Woman (1796) — Neue Pinakothek, Munich"
+
+[[plate]]
+n = "PNT140"
+file = "Rembrandt - The Woman taken in Adultery (1644).jpg"
+title = "The Woman Taken in Adultery"
+book = "John"
+chapter = 8
+verse = 2
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1644
+license = "PD"
+attribution = "Rembrandt, The Woman Taken in Adultery (1644) — National Gallery, London"
+
+[[plate]]
+n = "PNT141"
+file = "Pieter Bruegel (I) - Christ and the woman taken in adultery.jpg"
+title = "Christ and the Woman Taken in Adultery"
+book = "John"
+chapter = 8
+verse = 2
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Bruegel the Elder"
+year = 1565
+license = "PD"
+attribution = "Pieter Bruegel the Elder, Christ and the Woman Taken in Adultery (1565) — Courtauld Gallery, London"
+
+[[plate]]
+n = "PNT142"
+file = "Giotto di Bondone 021.jpg"
+title = "The Raising of Lazarus"
+book = "John"
+chapter = 11
+verse = 38
+verse_end = 44
+kind = "painting"
+tradition = "old_master"
+artist = "Giotto"
+year = 1305
+license = "PD"
+attribution = "Giotto, The Raising of Lazarus (c. 1305) — Scrovegni Chapel, Padua"
+
+[[plate]]
+n = "PNT143"
+file = "Rembrandt Harmensz. van Rijn - The Raising of Lazarus - Google Art Project.jpg"
+title = "The Raising of Lazarus"
+book = "John"
+chapter = 11
+verse = 38
+verse_end = 44
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1630
+license = "PD"
+attribution = "Rembrandt, The Raising of Lazarus (c. 1630–32) — Los Angeles County Museum of Art"
+
+[[plate]]
+n = "PNT144"
+file = "Resurrection of Lazarus by Henry Ossawa Tanner.jpg"
+title = "The Raising of Lazarus"
+book = "John"
+chapter = 11
+verse = 38
+verse_end = 44
+kind = "painting"
+tradition = "old_master"
+artist = "Henry Ossawa Tanner"
+year = 1896
+license = "PD"
+attribution = "Henry Ossawa Tanner, The Raising of Lazarus (1896) — Musée d'Orsay, Paris"
+
+[[plate]]
+n = "PNT145"
+file = "El Lavatorio (Tintoretto).jpg"
+title = "Christ Washing the Disciples' Feet"
+book = "John"
+chapter = 13
+verse = 3
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Jacopo Tintoretto"
+year = 1548
+license = "PD"
+attribution = "Jacopo Tintoretto, Christ Washing the Disciples' Feet (1548–49) — Museo del Prado, Madrid"
+
+[[plate]]
+n = "PNT146"
+file = "Jesus Washing the Feet of his Disciples (Albert Edelfelt) - Nationalmuseum - 18677.tif"
+title = "Jesus Washing the Feet of His Disciples"
+book = "John"
+chapter = 13
+verse = 3
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Albert Edelfelt"
+year = 1898
+license = "PD"
+attribution = "Albert Edelfelt, Jesus Washing the Feet of His Disciples (1898) — Nationalmuseum, Stockholm"
+
+[[plate]]
+n = "PNT147"
+file = "Ge 001.jpg"
+title = "The Last Supper"
+book = "John"
+chapter = 13
+verse = 21
+verse_end = 30
+kind = "painting"
+tradition = "old_master"
+artist = "Nikolai Ge"
+year = 1863
+license = "PD"
+attribution = "Nikolai Ge, The Last Supper (1863) — Russian Museum, Saint Petersburg"
+
+[[plate]]
+n = "PNT148"
+file = "Antonio Ciseri Ecce Homo.png"
+title = "Ecce Homo"
+book = "John"
+chapter = 19
+verse = 4
+verse_end = 7
+kind = "painting"
+tradition = "old_master"
+artist = "Antonio Ciseri"
+license = "PD"
+attribution = "Antonio Ciseri, Ecce Homo (19th century)"
+
+[[plate]]
+n = "PNT149"
+file = "El Expolio del Greco Catedral de Toledo.jpg"
+title = "The Disrobing of Christ"
+book = "John"
+chapter = 19
+verse = 23
+verse_end = 24
+kind = "painting"
+tradition = "old_master"
+artist = "El Greco"
+year = 1577
+license = "PD"
+attribution = "El Greco, The Disrobing of Christ (1577–79) — Toledo Cathedral"
+
+[[plate]]
+n = "PNT150"
+file = "Masaccio - Crocifissione (Cuspide di Polittico di Pisa).jpg"
+title = "The Crucifixion"
+book = "John"
+chapter = 19
+verse = 25
+verse_end = 27
+kind = "painting"
+tradition = "old_master"
+artist = "Masaccio"
+year = 1426
+license = "PD"
+attribution = "Masaccio, The Crucifixion (1426) — Museo di Capodimonte, Naples"
+
+[[plate]]
+n = "PNT151"
+file = "Calvarieberg, Antonello da Messina, 1475, Koninlijk Museum voor Schone Kunsten Antwerpen, 4.jpg"
+title = "Calvary"
+book = "John"
+chapter = 19
+verse = 25
+verse_end = 27
+kind = "painting"
+tradition = "old_master"
+artist = "Antonello da Messina"
+year = 1475
+license = "PD"
+attribution = "Antonello da Messina, Calvary (1475) — Royal Museum of Fine Arts, Antwerp"
+
+[[plate]]
+n = "PNT152"
+file = "Peter Paul Rubens - Descent from the Cross - WGA20212.jpg"
+crop = [0.2865, 0, 0.4345, 1]
+title = "The Descent from the Cross"
+book = "John"
+chapter = 19
+verse = 38
+verse_end = 40
+kind = "painting"
+tradition = "old_master"
+artist = "Peter Paul Rubens"
+year = 1611
+license = "PD"
+attribution = "Peter Paul Rubens, The Descent from the Cross, centre panel (1611–14) — Cathedral of Our Lady, Antwerp"
+
+[[plate]]
+n = "PNT153"
+file = "El Descendimiento, by Rogier van der Weyden, from Prado in Google Earth.jpg"
+title = "The Descent from the Cross"
+book = "John"
+chapter = 19
+verse = 38
+verse_end = 40
+kind = "painting"
+tradition = "old_master"
+artist = "Rogier van der Weyden"
+year = 1435
+license = "PD"
+attribution = "Rogier van der Weyden, The Descent from the Cross (c. 1435) — Museo del Prado, Madrid"
+
+[[plate]]
+n = "PNT154"
+file = "The Lamentation MET DT1480.jpg"
+title = "The Lamentation"
+book = "John"
+chapter = 19
+verse = 38
+verse_end = 40
+kind = "painting"
+tradition = "old_master"
+artist = "Petrus Christus"
+year = 1450
+license = "PD"
+attribution = "Petrus Christus, The Lamentation (c. 1450) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PNT155"
+file = "The Entombment of Christ-Caravaggio (c.1602-3).jpg"
+title = "The Entombment of Christ"
+book = "John"
+chapter = 19
+verse = 40
+verse_end = 42
+kind = "painting"
+tradition = "old_master"
+artist = "Caravaggio"
+year = 1603
+license = "PD"
+attribution = "Caravaggio, The Entombment of Christ (1603–04) — Pinacoteca Vaticana, Rome"
+
+[[plate]]
+n = "PNT156"
+file = "Compianto sul Cristo morto.jpg"
+title = "The Lamentation"
+book = "John"
+chapter = 19
+verse = 40
+verse_end = 42
+kind = "painting"
+tradition = "old_master"
+artist = "Giotto"
+year = 1305
+license = "PD"
+attribution = "Giotto, The Lamentation (c. 1305) — Scrovegni Chapel, Padua"
+
+[[plate]]
+n = "PNT157"
+file = "Correggio Noli Me Tangere.jpg"
+title = "Noli Me Tangere"
+book = "John"
+chapter = 20
+verse = 14
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Antonio da Correggio"
+year = 1525
+license = "PD"
+attribution = "Antonio da Correggio, Noli Me Tangere (c. 1525) — Museo del Prado, Madrid"
+
+[[plate]]
+n = "PNT158"
+file = "Eustache Le Sueur - Apparition du Christ à Madeleine.jpg"
+title = "The Apparition of Christ to Mary Magdalene"
+book = "John"
+chapter = 20
+verse = 14
+verse_end = 17
+kind = "painting"
+tradition = "old_master"
+artist = "Eustache Le Sueur"
+year = 1651
+license = "PD"
+attribution = "Eustache Le Sueur, The Apparition of Christ to Mary Magdalene (c. 1651) — Musée du Louvre, Paris"
+
+[[plate]]
+n = "PNT159"
+file = "Konrad Witz. Der Wunderbare Fischzug (1444).jpg"
+title = "The Miraculous Draught of Fishes"
+book = "John"
+chapter = 21
+verse = 4
+verse_end = 8
+kind = "painting"
+tradition = "old_master"
+artist = "Konrad Witz"
+year = 1444
+license = "PD"
+attribution = "Konrad Witz, The Miraculous Draught of Fishes (1444) — Musée d'Art et d'Histoire, Geneva"
+
+[[plate]]
+n = "PNT160"
+file = "Pietro Perugino cat48c.jpg"
+title = "The Ascension of Christ"
+book = "Acts"
+chapter = 1
+verse = 9
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Pietro Perugino"
+license = "PD"
+attribution = "Pietro Perugino, The Ascension of Christ (1490s) — Museum of Fine Arts of Lyon"
+
+[[plate]]
+n = "PNT161"
+file = "Rembrandt van Rijn 192.jpg"
+title = "The Ascension"
+book = "Acts"
+chapter = 1
+verse = 9
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1636
+license = "PD"
+attribution = "Rembrandt, The Ascension (1636) — Bavarian State Painting Collections, Munich"
+
+[[plate]]
+n = "PNT162"
+file = "Pentecostés (El Greco, c. 1600) Prado.jpg"
+title = "Pentecost"
+book = "Acts"
+chapter = 2
+verse = 1
+verse_end = 4
+kind = "painting"
+tradition = "old_master"
+artist = "El Greco"
+year = 1600
+license = "PD"
+attribution = "El Greco, Pentecost (c. 1600) — Museo del Prado, Madrid"
+
+[[plate]]
+n = "PNT163"
+file = "Tiziano Pentecostés.jpg"
+title = "The Descent of the Holy Spirit"
+book = "Acts"
+chapter = 2
+verse = 1
+verse_end = 4
+kind = "painting"
+tradition = "old_master"
+artist = "Titian"
+year = 1545
+license = "PD"
+attribution = "Titian, The Descent of the Holy Spirit (c. 1545) — Santa Maria della Salute, Venice"
+
+[[plate]]
+n = "PNT164"
+file = "Nicolas Poussin, La Mort de Saphire.jpg"
+title = "The Death of Sapphira"
+book = "Acts"
+chapter = 5
+verse = 7
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Nicolas Poussin"
+year = 1652
+license = "PD"
+attribution = "Nicolas Poussin, The Death of Sapphira (c. 1652) — Musée du Louvre, Paris"
+
+[[plate]]
+n = "PNT165"
+file = "Rembrandt, The Baptism of the Eunuch, 1626, Museum Catharijneconvent, Utrecht.jpg"
+title = "The Baptism of the Eunuch"
+book = "Acts"
+chapter = 8
+verse = 36
+verse_end = 39
+kind = "painting"
+tradition = "old_master"
+artist = "Rembrandt"
+year = 1626
+license = "PD"
+attribution = "Rembrandt, The Baptism of the Eunuch (1626) — Museum Catharijneconvent, Utrecht"
+
+[[plate]]
+n = "PNT166"
+file = "Conversion of Paul (Bruegel).jpg"
+title = "The Conversion of Paul"
+book = "Acts"
+chapter = 9
+verse = 3
+verse_end = 7
+kind = "painting"
+tradition = "old_master"
+artist = "Pieter Bruegel the Elder"
+year = 1567
+license = "PD"
+attribution = "Pieter Bruegel the Elder, The Conversion of Paul (1567) — Kunsthistorisches Museum, Vienna"
+
+[[plate]]
+n = "PNT167"
+file = "Cosmè Tura - St John the Evangelist on Patmos - WGA23150.jpg"
+title = "Saint John the Evangelist on Patmos"
+book = "Revelation"
+chapter = 1
+verse = 9
+verse_end = 11
+kind = "painting"
+tradition = "old_master"
+artist = "Cosimo Tura"
+year = 1470
+license = "PD"
+attribution = "Cosimo Tura, Saint John the Evangelist on Patmos (c. 1470) — Thyssen-Bornemisza Museum, Madrid"
+
+[[plate]]
+n = "PNT168"
+file = "Hunt-light-of-the-world.jpeg"
+title = "The Light of the World"
+book = "Revelation"
+chapter = 3
+verse = 20
+kind = "painting"
+tradition = "old_master"
+artist = "William Holman Hunt"
+year = 1851
+license = "PD"
+attribution = "William Holman Hunt, The Light of the World (1851–53) — Keble College, Oxford"
+
+[[plate]]
+n = "PNT169"
+file = "Apocalypse vasnetsov.jpg"
+title = "Four Horsemen of the Apocalypse"
+book = "Revelation"
+chapter = 6
+verse = 1
+verse_end = 8
+kind = "painting"
+tradition = "old_master"
+artist = "Viktor Vasnetsov"
+year = 1887
+license = "PD"
+attribution = "Viktor Vasnetsov, Four Horsemen of the Apocalypse (1887) — Russian National Museum of Music, Moscow"
+
+[[plate]]
+n = "PNT170"
+file = "William Turner- The Angel, Standing in the Sun.JPG"
+title = "The Angel Standing in the Sun"
+book = "Revelation"
+chapter = 19
+verse = 17
+verse_end = 18
+kind = "painting"
+tradition = "old_master"
+artist = "J. M. W. Turner"
+year = 1846
+license = "PD"
+attribution = "J. M. W. Turner, The Angel Standing in the Sun (1846) — Tate Britain, London"
+
+[[plate]]
+n = "PNT171"
+file = "John Martin - The Plains of Heaven - Google Art Project.jpg"
+title = "The Plains of Heaven"
+book = "Revelation"
+chapter = 21
+verse = 1
+verse_end = 4
+kind = "painting"
+tradition = "old_master"
+artist = "John Martin"
+year = 1851
+license = "PD"
+attribution = "John Martin, The Plains of Heaven (c. 1851) — Tate Britain, London"
+
+# ── Prints for chapters with little art ─────────────────────────────────────
+
+[[plate]]
+n = "PRT001"
+file = "Figures God took Enoch.jpg"
+title = "God Takes Enoch"
+book = "Genesis"
+chapter = 5
+verse = 21
+verse_end = 24
+kind = "illustration"
+tradition = "engraving"
+artist = "Gerard Hoet and others"
+year = 1728
+license = "PD"
+attribution = "Gerard Hoet and others, God Takes Enoch, Figures de la Bible (The Hague, 1728)"
+
+[[plate]]
+n = "PRT002"
+url = "https://iiif.micr.io/YRUjE/pct:13.30,13.50,70.50,61.64/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200275682"
+title = "Sarah Presents Hagar to Abraham"
+book = "Genesis"
+chapter = 16
+verse = 1
+verse_end = 3
+kind = "illustration"
+tradition = "engraving"
+artist = "Johann Georg Wille, after Christian Wilhelm Ernst Dietrich"
+year = 1775
+license = "PD"
+attribution = "Johann Georg Wille, after Christian Wilhelm Ernst Dietrich, Sarah Presents Hagar to Abraham (1775) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT003"
+url = "https://iiif.micr.io/Jpsmj/pct:20.09,16.29,57.46,27.68/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200447816"
+title = "Abimelech Restores Sarah to Abraham"
+book = "Genesis"
+chapter = 20
+verse = 14
+verse_end = 16
+kind = "illustration"
+tradition = "engraving"
+artist = "Jacob Folkema"
+year = 1791
+license = "PD"
+attribution = "Jacob Folkema, Abimelech Restores Sarah to Abraham (1791) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT004"
+file = "Isaac a Lover of Peace.jpg"
+title = "Isaac Digs the Wells Again"
+book = "Genesis"
+chapter = 26
+verse = 18
+verse_end = 22
+kind = "illustration"
+tradition = "engraving"
+artist = "Providence Lithograph Company"
+year = 1906
+license = "PD"
+attribution = "Providence Lithograph Company, Isaac Digs the Wells Again, Bible card (1906)"
+
+[[plate]]
+n = "PRT005"
+file = "Jacob and the Flocks of Laban–Jacob's Departure from Laban (Dalziels' Bible Gallery) MET DP835840.jpg"
+title = "Jacob and the Flocks of Laban"
+book = "Genesis"
+chapter = 30
+verse = 37
+verse_end = 39
+kind = "illustration"
+tradition = "engraving"
+artist = "Thomas Dalziel"
+year = 1881
+license = "PD"
+attribution = "Thomas Dalziel, Jacob and the Flocks of Laban, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT006"
+url = "https://iiif.micr.io/OtioT/pct:18.59,50.28,60.54,25.80/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200191562"
+title = "Jacob Puts Away the Strange Gods"
+book = "Genesis"
+chapter = 35
+verse = 2
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Simon Fokke"
+year = 1791
+license = "PD"
+attribution = "Simon Fokke, Jacob Puts Away the Strange Gods (1791) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT007"
+file = "Joseph Distributes Corn (Dalziels' Bible Gallery) MET DP835837.jpg"
+title = "Joseph Distributes Corn"
+book = "Genesis"
+chapter = 41
+verse = 55
+verse_end = 57
+kind = "illustration"
+tradition = "engraving"
+artist = "Edward Poynter"
+year = 1881
+license = "PD"
+attribution = "Edward Poynter, Joseph Distributes Corn, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT008"
+url = "https://iiif.micr.io/snsnk/pct:0.83,1.00,97.91,93.99/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225528"
+title = "Joseph's Brothers Bow before Him"
+book = "Genesis"
+chapter = 43
+verse = 26
+verse_end = 29
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, Joseph's Brothers Bow before Him (1703 - 1762) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT009"
+url = "https://iiif.micr.io/gDntB/pct:18.37,50.29,60.01,27.69/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200191566"
+title = "Jacob's Sons Find Their Money in Their Sacks"
+book = "Genesis"
+chapter = 42
+verse = 35
+kind = "illustration"
+tradition = "engraving"
+artist = "Simon Fokke"
+year = 1791
+license = "PD"
+attribution = "Simon Fokke, Jacob's Sons Find Their Money in Their Sacks (1791) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT010"
+file = "Jacob Hears the Voice of the Lord (Dalziels' Bible Gallery) MET DP835723.jpg"
+title = "Jacob Hears the Voice of the Lord"
+book = "Genesis"
+chapter = 46
+verse = 1
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Frederick Sandys"
+year = 1881
+license = "PD"
+attribution = "Frederick Sandys, Jacob Hears the Voice of the Lord, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT011"
+file = "Jacob Blessing Ephraim and Manasseh (Dalziels' Bible Gallery) MET DP835836.jpg"
+title = "Jacob Blessing Ephraim and Manasseh"
+book = "Genesis"
+chapter = 48
+verse = 13
+verse_end = 20
+kind = "illustration"
+tradition = "engraving"
+artist = "Frederick Richard Pickersgill"
+year = 1881
+license = "PD"
+attribution = "Frederick Richard Pickersgill, Jacob Blessing Ephraim and Manasseh, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT012"
+file = "Figures Jacob Blesses His Sons.jpg"
+title = "Jacob Blesses His Sons"
+book = "Genesis"
+chapter = 49
+verse = 1
+verse_end = 28
+kind = "illustration"
+tradition = "engraving"
+artist = "Gerard Hoet and others"
+year = 1728
+license = "PD"
+attribution = "Gerard Hoet and others, Jacob Blesses His Sons, Figures de la Bible (The Hague, 1728)"
+
+[[plate]]
+n = "PRT013"
+url = "https://iiif.micr.io/NVYEx/pct:2.59,2.91,95.58,93.26/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120881"
+title = "The Burial of Joseph"
+book = "Exodus"
+chapter = 1
+verse = 6
+verse_end = 8
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Burial of Joseph (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT014"
+url = "https://iiif.micr.io/wOiFR/pct:2.29,5.37,95.90,89.66/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120883"
+title = "Moses and Aaron before Pharaoh"
+book = "Exodus"
+chapter = 5
+verse = 1
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Moses and Aaron before Pharaoh (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT015"
+url = "https://iiif.micr.io/USufq/pct:2.39,1.00,93.64,98.00/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227114"
+title = "The Plague of Frogs"
+book = "Exodus"
+chapter = 8
+verse = 1
+verse_end = 15
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Plague of Frogs (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT016"
+file = "Figures The Promulgation of the Law in Mount Sinai.jpg"
+title = "The People Stand Far Off from Mount Sinai"
+book = "Exodus"
+chapter = 20
+verse = 18
+verse_end = 21
+kind = "illustration"
+tradition = "engraving"
+artist = "Gerard Hoet and others"
+year = 1728
+license = "PD"
+attribution = "Gerard Hoet and others, The People Stand Far Off from Mount Sinai, Figures de la Bible (The Hague, 1728)"
+
+[[plate]]
+n = "PRT017"
+url = "https://iiif.micr.io/CxRcE/pct:6.00,5.50,87.73,65.77/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225556"
+title = "Moses at Mount Sinai"
+book = "Exodus"
+chapter = 19
+verse = 16
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, Moses at Mount Sinai (1703) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT018"
+url = "https://iiif.micr.io/bfjty/pct:5.16,4.59,89.17,89.46/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226056"
+title = "The Anointing of the Priests"
+book = "Exodus"
+chapter = 29
+verse = 4
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Anointing of the Priests (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT019"
+url = "https://iiif.micr.io/JCfDC/pct:1.95,2.22,95.98,95.01/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225561"
+title = "The Offerings for the Tabernacle"
+book = "Exodus"
+chapter = 35
+verse = 20
+verse_end = 29
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, The Offerings for the Tabernacle (1703) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT020"
+url = "https://iiif.micr.io/zArTM/pct:1.26,2.61,96.53,93.23/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225563"
+title = "The Building of the Tabernacle"
+book = "Exodus"
+chapter = 36
+verse = 1
+verse_end = 7
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, The Building of the Tabernacle (1703) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT021"
+url = "https://iiif.micr.io/mfxiA/pct:1.84,2.56,96.31,93.18/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226076"
+title = "The Ark of the Covenant"
+book = "Exodus"
+chapter = 37
+verse = 1
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Ark of the Covenant (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT022"
+url = "https://iiif.micr.io/AyRLP/pct:2.81,3.18,94.49,92.85/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226079"
+title = "The Golden Lampstand"
+book = "Exodus"
+chapter = 37
+verse = 17
+verse_end = 24
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Golden Lampstand (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT023"
+url = "https://iiif.micr.io/IvZnL/pct:2.93,3.18,94.35,92.17/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226085"
+title = "The Altar of Burnt Offering"
+book = "Exodus"
+chapter = 38
+verse = 1
+verse_end = 7
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Altar of Burnt Offering (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT024"
+url = "https://iiif.micr.io/Nnasw/pct:1.98,3.17,97.25,93.19/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226075"
+title = "The Tabernacle and Its Court"
+book = "Exodus"
+chapter = 38
+verse = 9
+verse_end = 20
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Tabernacle and Its Court (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT025"
+url = "https://iiif.micr.io/oQtSZ/pct:3.52,4.07,93.12,90.82/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226054"
+title = "The Garments of the Priests"
+book = "Exodus"
+chapter = 39
+verse = 1
+verse_end = 31
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Garments of the Priests (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT026"
+url = "https://iiif.micr.io/WFIMa/pct:4.71,6.67,91.59,89.74/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120889"
+title = "God Teaches Moses the Offerings"
+book = "Leviticus"
+chapter = 1
+verse = 1
+verse_end = 2
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, God Teaches Moses the Offerings (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT027"
+url = "https://iiif.micr.io/AekvA/pct:7.71,26.06,82.01,69.21/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120890"
+title = "The Rules for Ordaining the Priests"
+book = "Leviticus"
+chapter = 8
+verse = 1
+verse_end = 13
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Rules for Ordaining the Priests (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT028"
+url = "https://iiif.micr.io/ZwohR/pct:4.44,4.42,92.89,91.51/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120891"
+title = "Nadab and Abihu Consumed by Fire"
+book = "Leviticus"
+chapter = 10
+verse = 1
+verse_end = 2
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Nadab and Abihu Consumed by Fire (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT029"
+url = "https://iiif.micr.io/GFWam/pct:1.01,0.98,98.03,94.21/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200191526"
+title = "The Cleansing of the Leper"
+book = "Leviticus"
+chapter = 14
+verse = 1
+verse_end = 7
+kind = "illustration"
+tradition = "engraving"
+artist = "Simon Fokke, after Louis Fabritius Dubourg"
+year = 1722
+license = "PD"
+attribution = "Simon Fokke, after Louis Fabritius Dubourg, The Cleansing of the Leper (1722 - 1784) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT030"
+url = "https://iiif.micr.io/TZamr/pct:8.16,23.87,83.96,70.24/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120892"
+title = "The Laws of the Harvest and the Vintage"
+book = "Leviticus"
+chapter = 19
+verse = 9
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Laws of the Harvest and the Vintage (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT031"
+url = "https://iiif.micr.io/SgwOG/pct:2.24,4.16,95.54,92.38/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227248"
+title = "Setting Up the Booths"
+book = "Leviticus"
+chapter = 23
+verse = 39
+verse_end = 43
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, Setting Up the Booths (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT032"
+url = "https://iiif.micr.io/mMiyR/pct:2.54,2.95,94.87,91.81/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226081"
+title = "The Table of the Showbread"
+book = "Leviticus"
+chapter = 24
+verse = 5
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Table of the Showbread (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT033"
+file = "Hoet The Blasphemer Stoned.jpg"
+title = "The Blasphemer Stoned"
+book = "Leviticus"
+chapter = 24
+verse = 10
+verse_end = 23
+kind = "illustration"
+tradition = "engraving"
+artist = "Gerard Hoet and others"
+year = 1728
+license = "PD"
+attribution = "Gerard Hoet and others, The Blasphemer Stoned, Figures de la Bible (The Hague, 1728)"
+
+[[plate]]
+n = "PRT034"
+url = "https://iiif.micr.io/KbyxR/pct:4.43,7.26,91.32,88.28/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120893"
+title = "Moses and Aaron Number the Israelites"
+book = "Numbers"
+chapter = 1
+verse = 1
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Moses and Aaron Number the Israelites (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT035"
+url = "https://iiif.micr.io/eaoel/pct:6.14,23.68,89.76,64.54/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120894"
+title = "The Camp of the Tribes of Israel"
+book = "Numbers"
+chapter = 2
+verse = 1
+verse_end = 34
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Camp of the Tribes of Israel (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT036"
+url = "https://iiif.micr.io/HnRXU/pct:3.10,3.17,94.83,94.10/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226050"
+title = "The Trial of Jealousy"
+book = "Numbers"
+chapter = 5
+verse = 11
+verse_end = 31
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Trial of Jealousy (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT037"
+url = "https://iiif.micr.io/vAAWV/pct:0.82,1.96,98.14,92.50/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226101"
+title = "The Consecration of the Levites"
+book = "Numbers"
+chapter = 8
+verse = 5
+verse_end = 22
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Consecration of the Levites (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT038"
+url = "https://iiif.micr.io/SdnFQ/pct:0.90,1.66,98.18,96.60/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226095"
+title = "The March of the Twelve Tribes"
+book = "Numbers"
+chapter = 10
+verse = 11
+verse_end = 28
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The March of the Twelve Tribes (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT039"
+file = "Figures A Plague Inflicted on Israel While Eating the Quails.jpg"
+title = "The Quails and the Plague"
+book = "Numbers"
+chapter = 11
+verse = 31
+verse_end = 34
+kind = "illustration"
+tradition = "engraving"
+artist = "Gerard Hoet and others"
+year = 1728
+license = "PD"
+attribution = "Gerard Hoet and others, The Quails and the Plague, Figures de la Bible (The Hague, 1728)"
+
+[[plate]]
+n = "PRT040"
+url = "https://iiif.micr.io/HVuBG/pct:1.40,2.06,97.70,93.02/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226113"
+title = "The Red Heifer"
+book = "Numbers"
+chapter = 19
+verse = 1
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Red Heifer (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT041"
+url = "https://iiif.micr.io/wIxKm/pct:1.68,55.31,96.40,42.97/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200224145"
+title = "Balaam and Balak on the Height"
+book = "Numbers"
+chapter = 23
+verse = 1
+verse_end = 12
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1698
+license = "PD"
+attribution = "Jan Luyken, Balaam and Balak on the Height (1698) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT042"
+file = "Figures Balaam blessing the Israelites.jpg"
+title = "Balaam Blesses Israel"
+book = "Numbers"
+chapter = 24
+verse = 1
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Gerard Hoet and others"
+year = 1728
+license = "PD"
+attribution = "Gerard Hoet and others, Balaam Blesses Israel, Figures de la Bible (The Hague, 1728)"
+
+[[plate]]
+n = "PRT043"
+file = "The Daughters of Zelophehad (Dalziels' Bible Gallery) MET DP835633.jpg"
+title = "The Daughters of Zelophehad"
+book = "Numbers"
+chapter = 27
+verse = 1
+verse_end = 7
+kind = "illustration"
+tradition = "engraving"
+artist = "Frederick Richard Pickersgill"
+year = 1881
+license = "PD"
+attribution = "Frederick Richard Pickersgill, The Daughters of Zelophehad, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT044"
+url = "https://iiif.micr.io/SKWbG/pct:3.02,7.68,90.22,77.79/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120897"
+title = "Moses Speaks to All Israel"
+book = "Deuteronomy"
+chapter = 1
+verse = 1
+verse_end = 8
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Moses Speaks to All Israel (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT045"
+file = "Figures Moses Promulgates the Law.jpg"
+title = "Moses Gives the Law"
+book = "Deuteronomy"
+chapter = 5
+verse = 1
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Gerard Hoet and others"
+year = 1728
+license = "PD"
+attribution = "Gerard Hoet and others, Moses Gives the Law, Figures de la Bible (The Hague, 1728)"
+
+[[plate]]
+n = "PRT046"
+file = "Tie them as symbols on your hands.jpg"
+title = "Teaching the Children at the Door"
+book = "Deuteronomy"
+chapter = 6
+verse = 6
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Providence Lithograph Company"
+year = 1913
+license = "PD"
+attribution = "Providence Lithograph Company, Teaching the Children at the Door, Bible card (1913)"
+
+[[plate]]
+n = "PRT047"
+url = "https://iiif.micr.io/biiAI/pct:10.15,26.40,81.41,62.98/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120900"
+title = "Moses Teaches the Priests Their Portion"
+book = "Deuteronomy"
+chapter = 18
+verse = 1
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Moses Teaches the Priests Their Portion (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT048"
+url = "https://iiif.micr.io/VwpxZ/pct:3.38,6.74,93.41,81.13/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226102"
+title = "The Blessings and Curses at Ebal and Gerizim"
+book = "Deuteronomy"
+chapter = 27
+verse = 4
+verse_end = 13
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Blessings and Curses at Ebal and Gerizim (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT049"
+url = "https://iiif.micr.io/VXGci/pct:1.25,2.44,97.68,96.62/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225861"
+title = "Moses Takes Leave of Joshua and Eleazar"
+book = "Deuteronomy"
+chapter = 34
+verse = 1
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1704
+license = "PD"
+attribution = "Jan Luyken, Moses Takes Leave of Joshua and Eleazar (1704) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT050"
+url = "https://iiif.micr.io/nqjYj/pct:18.00,13.89,60.33,29.17/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200191539"
+title = "The Twelve Stones Taken from the Jordan"
+book = "Joshua"
+chapter = 4
+verse = 1
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Simon Fokke"
+year = 1791
+license = "PD"
+attribution = "Simon Fokke, The Twelve Stones Taken from the Jordan (1791) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT051"
+url = "https://iiif.micr.io/qpeJU/pct:3.82,3.18,94.69,91.56/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225583"
+title = "The Israelites Cross the Dry Jordan"
+book = "Joshua"
+chapter = 4
+verse = 10
+verse_end = 18
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, The Israelites Cross the Dry Jordan (1703) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT052"
+url = "https://iiif.micr.io/HebqJ/pct:0.97,1.80,97.82,95.37/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225863"
+title = "The Gibeonites Show Joshua Their Moldy Bread"
+book = "Joshua"
+chapter = 9
+verse = 3
+verse_end = 15
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1704
+license = "PD"
+attribution = "Jan Luyken, The Gibeonites Show Joshua Their Moldy Bread (1704) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT053"
+url = "https://iiif.micr.io/BAkho/pct:4.43,6.09,93.32,88.81/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120901"
+title = "Joshua and the Defeated Kings"
+book = "Joshua"
+chapter = 12
+verse = 7
+verse_end = 24
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Joshua and the Defeated Kings (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT054"
+file = "Joshua Renewing the Covenant with Israel (Bible Card).jpg"
+title = "Joshua Renews the Covenant"
+book = "Joshua"
+chapter = 24
+verse = 25
+verse_end = 27
+kind = "illustration"
+tradition = "engraving"
+artist = "Providence Lithograph Company"
+year = 1907
+license = "PD"
+attribution = "Providence Lithograph Company, Joshua Renews the Covenant, Bible card (1907)"
+
+[[plate]]
+n = "PRT055"
+file = "The Death of Eglon (Dalziels' Bible Gallery) MET DP835636.jpg"
+title = "The Death of Eglon"
+book = "Judges"
+chapter = 3
+verse = 20
+verse_end = 22
+kind = "illustration"
+tradition = "engraving"
+artist = "Ford Madox Brown"
+year = 1881
+license = "PD"
+attribution = "Ford Madox Brown, The Death of Eglon, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT056"
+file = "Samson at the Mill (Dalziels' Bible Gallery) MET DP835820.jpg"
+title = "Samson at the Mill"
+book = "Judges"
+chapter = 16
+verse = 21
+kind = "illustration"
+tradition = "engraving"
+artist = "Frederic Leighton"
+year = 1881
+license = "PD"
+attribution = "Frederic Leighton, Samson at the Mill, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT057"
+file = "Naomi and the Child Obed (Dalziels' Bible Gallery) MET DP835620.jpg"
+title = "Naomi and the Child Obed"
+book = "Ruth"
+chapter = 4
+verse = 14
+verse_end = 17
+kind = "illustration"
+tradition = "engraving"
+artist = "Simeon Solomon"
+year = 1881
+license = "PD"
+attribution = "Simeon Solomon, Naomi and the Child Obed, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT058"
+url = "https://iiif.micr.io/ctFRJ/pct:10.99,22.46,80.15,64.30/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120904"
+title = "Hannah Refuses to Eat"
+book = "1 Samuel"
+chapter = 1
+verse = 6
+verse_end = 8
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Hannah Refuses to Eat (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT059"
+url = "https://iiif.micr.io/GFqtR/pct:2.53,2.85,95.66,95.03/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227159"
+title = "The Ark in the Temple of Dagon"
+book = "1 Samuel"
+chapter = 5
+verse = 1
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Caspar Luyken"
+year = 1712
+license = "PD"
+attribution = "Caspar Luyken, The Ark in the Temple of Dagon (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT060"
+url = "https://iiif.micr.io/gxKLR/pct:13.90,4.43,74.00,68.56/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227160"
+title = "Saul and His Servant Seek the Donkeys"
+book = "1 Samuel"
+chapter = 9
+verse = 3
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Caspar Luyken"
+year = 1712
+license = "PD"
+attribution = "Caspar Luyken, Saul and His Servant Seek the Donkeys (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT061"
+url = "https://iiif.micr.io/nzomi/pct:13.00,11.70,69.99,66.28/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200306058"
+title = "Jonathan and His Armor-Bearer Strike the Philistines"
+book = "1 Samuel"
+chapter = 14
+verse = 6
+verse_end = 14
+kind = "illustration"
+tradition = "engraving"
+artist = "Matthijs Pool, after Bernard Picart"
+year = 1705
+license = "PD"
+attribution = "Matthijs Pool, after Bernard Picart, Jonathan and His Armor-Bearer Strike the Philistines (1705 - 1720) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT062"
+url = "https://iiif.micr.io/zMZMl/pct:18.32,50.31,59.81,26.59/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200191944"
+title = "Jonathan Tastes the Honey"
+book = "1 Samuel"
+chapter = 14
+verse = 24
+verse_end = 27
+kind = "illustration"
+tradition = "engraving"
+artist = "Jacob Folkema"
+year = 1791
+license = "PD"
+attribution = "Jacob Folkema, Jonathan Tastes the Honey (1791) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT063"
+url = "https://iiif.micr.io/kUxww/pct:2.95,4.45,93.79,93.12/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227169"
+title = "David Receives the Showbread and Goliath's Sword"
+book = "1 Samuel"
+chapter = 21
+verse = 1
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Caspar Luyken"
+year = 1712
+license = "PD"
+attribution = "Caspar Luyken, David Receives the Showbread and Goliath's Sword (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT064"
+url = "https://iiif.micr.io/VVTOC/pct:2.15,3.84,97.44,91.60/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120907"
+title = "Jonathan Strengthens David"
+book = "1 Samuel"
+chapter = 23
+verse = 16
+verse_end = 18
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Jonathan Strengthens David (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT065"
+url = "https://iiif.micr.io/FDjTJ/pct:3.26,2.33,94.52,94.95/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227172"
+title = "David Takes Saul's Spear and Jug"
+book = "1 Samuel"
+chapter = 26
+verse = 7
+verse_end = 12
+kind = "illustration"
+tradition = "engraving"
+artist = "Caspar Luyken"
+year = 1712
+license = "PD"
+attribution = "Caspar Luyken, David Takes Saul's Spear and Jug (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT066"
+url = "https://iiif.micr.io/SWJqI/pct:14.50,13.97,68.55,63.52/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200160320"
+title = "David Recovers All from the Amalekites"
+book = "1 Samuel"
+chapter = 30
+verse = 16
+verse_end = 20
+kind = "illustration"
+tradition = "engraving"
+artist = "Abraham de Blois"
+year = 1720
+license = "PD"
+attribution = "Abraham de Blois, David Recovers All from the Amalekites (1720 - 1728) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT067"
+url = "https://iiif.micr.io/xqBZz/pct:20.44,32.21,52.55,46.80/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120908"
+title = "Saul's Crown Brought to David"
+book = "2 Samuel"
+chapter = 1
+verse = 2
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Saul's Crown Brought to David (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT068"
+url = "https://iiif.micr.io/dDxCP/pct:4.20,4.39,93.58,91.18/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226232"
+title = "The Head of Ish-bosheth Brought to David"
+book = "2 Samuel"
+chapter = 4
+verse = 5
+verse_end = 12
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1708
+license = "PD"
+attribution = "Jan Luyken, The Head of Ish-bosheth Brought to David (1708) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT069"
+file = "David King Over All Israel.jpg"
+title = "David Takes the Stronghold of Zion"
+book = "2 Samuel"
+chapter = 5
+verse = 6
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Providence Lithograph Company"
+year = 1896
+license = "PD"
+attribution = "Providence Lithograph Company, David Takes the Stronghold of Zion, Bible card (1896)"
+
+[[plate]]
+n = "PRT070"
+url = "https://iiif.micr.io/MpLtm/pct:8.58,19.41,84.55,68.25/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120910"
+title = "David Defeats Hadadezer"
+book = "2 Samuel"
+chapter = 8
+verse = 3
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, David Defeats Hadadezer (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT071"
+url = "https://iiif.micr.io/ygViV/pct:3.43,5.34,92.44,89.05/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120909"
+title = "David Sends Uriah Away"
+book = "2 Samuel"
+chapter = 11
+verse = 14
+verse_end = 15
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, David Sends Uriah Away (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT072"
+url = "https://iiif.micr.io/WwLaN/pct:11.30,24.90,78.69,61.95/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120912"
+title = "The Wise Woman of Tekoa"
+book = "2 Samuel"
+chapter = 14
+verse = 1
+verse_end = 20
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Wise Woman of Tekoa (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT073"
+url = "https://iiif.micr.io/EeQTF/pct:14.72,10.00,69.46,56.82/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120913"
+title = "Joab Kills Amasa"
+book = "2 Samuel"
+chapter = 20
+verse = 9
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Joab Kills Amasa (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT074"
+url = "https://iiif.micr.io/XCmPv/pct:11.29,26.95,78.73,60.49/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120914"
+title = "Abishag before David"
+book = "1 Kings"
+chapter = 1
+verse = 1
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Abishag before David (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT075"
+url = "https://iiif.micr.io/NIVDp/pct:11.43,24.46,79.58,62.45/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120916"
+title = "The Death of Abijah"
+book = "1 Kings"
+chapter = 14
+verse = 12
+verse_end = 18
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Death of Abijah (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT076"
+url = "https://iiif.micr.io/MtVOv/pct:3.24,2.86,94.12,95.21/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227201"
+title = "Elijah Rebukes Ahab in Naboth's Vineyard"
+book = "1 Kings"
+chapter = 21
+verse = 17
+verse_end = 24
+kind = "illustration"
+tradition = "engraving"
+artist = "Caspar Luyken"
+year = 1712
+license = "PD"
+attribution = "Caspar Luyken, Elijah Rebukes Ahab in Naboth's Vineyard (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT077"
+url = "https://iiif.micr.io/pKXEd/pct:3.10,1.94,94.65,95.96/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227211"
+title = "Naaman Is Healed of Leprosy"
+book = "2 Kings"
+chapter = 5
+verse = 9
+verse_end = 14
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, Naaman Is Healed of Leprosy (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT078"
+url = "https://iiif.micr.io/wtqwL/pct:2.00,4.01,96.00,89.35/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120919"
+title = "Athaliah Cries Treason"
+book = "2 Kings"
+chapter = 11
+verse = 13
+verse_end = 16
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Athaliah Cries Treason (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT079"
+file = "The Arrow of Deliverance (Dalziels' Bible Gallery) MET DP835817.jpg"
+title = "The Arrow of Deliverance"
+book = "2 Kings"
+chapter = 13
+verse = 14
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "Arthur Murch"
+year = 1881
+license = "PD"
+attribution = "Arthur Murch, The Arrow of Deliverance, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT080"
+url = "https://iiif.micr.io/jpqHs/pct:7.01,23.04,85.11,68.60/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120920"
+title = "King Ahaz's Altar"
+book = "2 Kings"
+chapter = 16
+verse = 10
+verse_end = 16
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, King Ahaz's Altar (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT081"
+file = "The Flight of Adrammelech (Dalziels' Bible Gallery) MET DP835630.jpg"
+title = "The Flight of Adrammelech"
+book = "2 Kings"
+chapter = 19
+verse = 36
+verse_end = 37
+kind = "illustration"
+tradition = "engraving"
+artist = "Arthur Murch"
+year = 1881
+license = "PD"
+attribution = "Arthur Murch, The Flight of Adrammelech, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT082"
+url = "https://iiif.micr.io/aWvBl/pct:3.80,3.82,92.88,90.98/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226267"
+title = "The Shadow Turned Back for Hezekiah"
+book = "2 Kings"
+chapter = 20
+verse = 8
+verse_end = 11
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1708
+license = "PD"
+attribution = "Jan Luyken, The Shadow Turned Back for Hezekiah (1708) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT083"
+url = "https://iiif.micr.io/pYFvR/pct:13.45,11.50,73.13,57.03/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120921"
+title = "The Book of the Law Read before Josiah"
+book = "2 Kings"
+chapter = 23
+verse = 1
+verse_end = 3
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Book of the Law Read before Josiah (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT084"
+url = "https://iiif.micr.io/vDMFb/pct:10.15,23.65,79.12,64.18/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120922"
+title = "The Genealogies from Adam"
+book = "1 Chronicles"
+chapter = 1
+verse = 1
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Genealogies from Adam (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT085"
+url = "https://iiif.micr.io/oAiKx/pct:6.58,6.93,90.15,77.79/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120923"
+title = "Saul's Head Brought into the Philistines' Temple"
+book = "1 Chronicles"
+chapter = 10
+verse = 8
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Saul's Head Brought into the Philistines' Temple (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT086"
+url = "https://iiif.micr.io/RYGkt/pct:3.00,3.33,94.05,91.09/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226233"
+title = "David Plays before the Ark"
+book = "1 Chronicles"
+chapter = 13
+verse = 7
+verse_end = 8
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1708
+license = "PD"
+attribution = "Jan Luyken, David Plays before the Ark (1708) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT087"
+file = "David's Love for God's House.jpg"
+title = "David Gives Solomon the Pattern of the Temple"
+book = "1 Chronicles"
+chapter = 28
+verse = 11
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "Providence Lithograph Company"
+year = 1896
+license = "PD"
+attribution = "Providence Lithograph Company, David Gives Solomon the Pattern of the Temple, Bible card (1896)"
+
+[[plate]]
+n = "PRT088"
+url = "https://iiif.micr.io/kwUxq/pct:3.72,4.72,94.56,79.31/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120925"
+title = "Solomon Prays for Wisdom"
+book = "2 Chronicles"
+chapter = 1
+verse = 7
+verse_end = 12
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Solomon Prays for Wisdom (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT089"
+url = "https://iiif.micr.io/nAtev/pct:12.71,25.16,78.75,63.45/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120926"
+title = "Solomon Blesses the People"
+book = "2 Chronicles"
+chapter = 6
+verse = 1
+verse_end = 11
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Solomon Blesses the People (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT090"
+url = "https://iiif.micr.io/AEXlb/pct:1.12,1.04,97.97,97.97/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225606"
+title = "The Dedication of Solomon's Temple"
+book = "1 Kings"
+chapter = 8
+verse = 3
+verse_end = 30
+kind = "illustration"
+tradition = "engraving"
+artist = "After Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "After Jan Luyken, The Dedication of Solomon's Temple (1703 - 1762) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT091"
+url = "https://iiif.micr.io/vtVCU/pct:3.29,4.15,94.97,80.82/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120927"
+title = "Shishak Plunders the Temple"
+book = "2 Chronicles"
+chapter = 12
+verse = 2
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Shishak Plunders the Temple (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT092"
+url = "https://iiif.micr.io/qmupY/pct:2.24,2.83,95.54,94.94/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227202"
+title = "Micaiah before Jehoshaphat and Ahab"
+book = "2 Chronicles"
+chapter = 18
+verse = 9
+verse_end = 27
+kind = "illustration"
+tradition = "engraving"
+artist = "Caspar Luyken"
+year = 1712
+license = "PD"
+attribution = "Caspar Luyken, Micaiah before Jehoshaphat and Ahab (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT093"
+url = "https://iiif.micr.io/bcSvu/pct:1.98,2.26,95.66,95.82/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227214"
+title = "Zechariah Is Stoned"
+book = "2 Chronicles"
+chapter = 24
+verse = 20
+verse_end = 22
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, Zechariah Is Stoned (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT094"
+url = "https://iiif.micr.io/lzJZF/pct:2.53,2.83,95.45,95.01/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227220"
+title = "Manasseh Repents in Prison"
+book = "2 Chronicles"
+chapter = 33
+verse = 11
+verse_end = 13
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, Manasseh Repents in Prison (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT095"
+url = "https://iiif.micr.io/fomiM/pct:3.23,3.53,92.67,91.53/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226266"
+title = "Josiah's Messengers Consult Huldah"
+book = "2 Chronicles"
+chapter = 34
+verse = 22
+verse_end = 28
+kind = "illustration"
+tradition = "engraving"
+artist = "Caspar Luyken"
+year = 1708
+license = "PD"
+attribution = "Caspar Luyken, Josiah's Messengers Consult Huldah (1708) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT096"
+url = "https://iiif.micr.io/GSUoj/pct:1.53,2.50,96.39,96.51/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227246"
+title = "The Caravan under Ezra Goes to Jerusalem"
+book = "Ezra"
+chapter = 8
+verse = 21
+verse_end = 32
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Caravan under Ezra Goes to Jerusalem (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT097"
+url = "https://iiif.micr.io/WjeKm/pct:13.43,24.28,73.57,62.99/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120930"
+title = "Nehemiah Hears of Jerusalem"
+book = "Nehemiah"
+chapter = 1
+verse = 1
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Nehemiah Hears of Jerusalem (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT098"
+file = "The Chronicles Being Read to the King (Dalziels' Bible Gallery) MET DP835722.jpg"
+title = "The Chronicles Being Read to the King"
+book = "Esther"
+chapter = 6
+verse = 1
+verse_end = 3
+kind = "illustration"
+tradition = "engraving"
+artist = "Arthur Boyd Houghton"
+year = 1881
+license = "PD"
+attribution = "Arthur Boyd Houghton, The Chronicles Being Read to the King, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT099"
+file = "Esther Denouncing Haman (Dalziels' Bible Gallery) MET DP835816.jpg"
+title = "Esther Denouncing Haman"
+book = "Esther"
+chapter = 7
+verse = 3
+verse_end = 7
+kind = "illustration"
+tradition = "engraving"
+artist = "Edward Frederick Brewtnall"
+year = 1881
+license = "PD"
+attribution = "Edward Frederick Brewtnall, Esther Denouncing Haman, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT100"
+url = "https://iiif.micr.io/BuKBQ/pct:11.30,25.81,77.19,63.47/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120934"
+title = "Job and His Friends"
+book = "Job"
+chapter = 15
+verse = 1
+verse_end = 6
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Job and His Friends (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT101"
+url = "https://iiif.micr.io/CTtpE/pct:11.43,8.41,78.88,83.19/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200167176"
+title = "King Solomon Writes the Proverbs"
+book = "Proverbs"
+chapter = 1
+verse = 1
+verse_end = 7
+kind = "illustration"
+tradition = "engraving"
+artist = "Abraham de Bruyn, after Gerard van Groeningen"
+year = 1577
+license = "PD"
+attribution = "Abraham de Bruyn, after Gerard van Groeningen, King Solomon Writes the Proverbs (c. 1577–83) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT102"
+url = "https://iiif.micr.io/Mgcdn/pct:0.00,0.02,100.00,99.98/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200176566"
+title = "The Virtuous Wife Crowns Her Husband"
+book = "Proverbs"
+chapter = 12
+verse = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "After Maarten van Heemskerck"
+year = 1555
+license = "PD"
+attribution = "After Maarten van Heemskerck, The Virtuous Wife Crowns Her Husband (1555) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT103"
+url = "https://iiif.micr.io/xMzCM/pct:0.00,0.04,100.00,99.96/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200176561"
+title = "The Virtuous Wife Spins"
+book = "Proverbs"
+chapter = 31
+verse = 13
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "After Maarten van Heemskerck"
+year = 1555
+license = "PD"
+attribution = "After Maarten van Heemskerck, The Virtuous Wife Spins (1555) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT104"
+url = "https://iiif.micr.io/ArTKm/pct:0.01,0.01,99.98,99.98/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200176563"
+title = "The Virtuous Wife Serves Her Household"
+book = "Proverbs"
+chapter = 31
+verse = 15
+kind = "illustration"
+tradition = "engraving"
+artist = "After Maarten van Heemskerck"
+year = 1555
+license = "PD"
+attribution = "After Maarten van Heemskerck, The Virtuous Wife Serves Her Household (1555) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT105"
+url = "https://iiif.micr.io/zxlrj/pct:0.00,0.02,99.99,99.98/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200176564"
+title = "The Virtuous Wife Buys a Field"
+book = "Proverbs"
+chapter = 31
+verse = 16
+kind = "illustration"
+tradition = "engraving"
+artist = "After Maarten van Heemskerck"
+year = 1555
+license = "PD"
+attribution = "After Maarten van Heemskerck, The Virtuous Wife Buys a Field (1555) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT106"
+url = "https://iiif.micr.io/slwDn/pct:0.00,0.02,100.00,99.98/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200176565"
+title = "The Virtuous Wife Gives to the Poor"
+book = "Proverbs"
+chapter = 31
+verse = 20
+kind = "illustration"
+tradition = "engraving"
+artist = "Dirck Volckertsz. Coornhert, after Maarten van Heemskerck"
+year = 1555
+license = "PD"
+attribution = "Dirck Volckertsz. Coornhert, after Maarten van Heemskerck, The Virtuous Wife Gives to the Poor (1555) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT107"
+url = "https://iiif.micr.io/ztvQa/pct:0.02,0.02,99.95,99.94/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200176562"
+title = "The Virtuous Wife Sells Her Wares"
+book = "Proverbs"
+chapter = 31
+verse = 24
+kind = "illustration"
+tradition = "engraving"
+artist = "Dirck Volckertsz. Coornhert, after Maarten van Heemskerck"
+year = 1555
+license = "PD"
+attribution = "Dirck Volckertsz. Coornhert, after Maarten van Heemskerck, The Virtuous Wife Sells Her Wares (1555) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT108"
+url = "https://iiif.micr.io/akuTR/pct:0.02,0.02,99.98,99.98/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200167427"
+title = "The House of Mourning"
+book = "Ecclesiastes"
+chapter = 7
+verse = 2
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Nicolaes de Bruyn, after Maerten de Vos"
+license = "PD"
+attribution = "Nicolaes de Bruyn, after Maerten de Vos, The House of Mourning (early 17th century) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT109"
+url = "https://iiif.micr.io/WXeon/pct:0.00,0.03,100.00,99.97/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200167430"
+title = "The House of Mirth"
+book = "Ecclesiastes"
+chapter = 7
+verse = 2
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Nicolaes de Bruyn, after Maerten de Vos"
+license = "PD"
+attribution = "Nicolaes de Bruyn, after Maerten de Vos, The House of Mirth (early 17th century) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT111"
+url = "https://iiif.micr.io/FwnIn/pct:17.40,14.20,61.25,29.60/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200191965"
+title = "Jeremiah Cast into the Pit"
+book = "Jeremiah"
+chapter = 38
+verse = 6
+kind = "illustration"
+tradition = "engraving"
+artist = "Jacob Folkema"
+year = 1791
+license = "PD"
+attribution = "Jacob Folkema, Jeremiah Cast into the Pit (1791) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT112"
+file = "The Parable of the Burning Pot (Dalziels' Bible Gallery) MET DP835725.jpg"
+title = "The Parable of the Boiling Pot"
+book = "Ezekiel"
+chapter = 24
+verse = 3
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Edward Burne-Jones"
+year = 1881
+license = "PD"
+attribution = "Edward Burne-Jones, The Parable of the Boiling Pot, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT113"
+url = "https://iiif.micr.io/yLymR/pct:4.02,2.74,91.99,90.94/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120947"
+title = "The East Gate of the New Temple"
+book = "Ezekiel"
+chapter = 40
+verse = 6
+verse_end = 16
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The East Gate of the New Temple (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT114"
+url = "https://iiif.micr.io/XYQqN/pct:15.29,25.02,69.17,53.42/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120948"
+title = "The Altar of the New Temple"
+book = "Ezekiel"
+chapter = 43
+verse = 13
+verse_end = 17
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Altar of the New Temple (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT115"
+url = "https://iiif.micr.io/GdtMQ/pct:15.00,24.75,73.88,62.23/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120949"
+title = "The Holy City and Its Gates"
+book = "Ezekiel"
+chapter = 48
+verse = 30
+verse_end = 35
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Holy City and Its Gates (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT116"
+file = "Daniel's Prayer (Dalziels' Bible Gallery) MET DP835813.jpg"
+title = "Daniel's Prayer"
+book = "Daniel"
+chapter = 6
+verse = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Edward Poynter"
+year = 1881
+license = "PD"
+attribution = "Edward Poynter, Daniel's Prayer, Dalziels' Bible Gallery (1881) — Metropolitan Museum of Art, New York"
+
+[[plate]]
+n = "PRT117"
+url = "https://iiif.micr.io/ONOrA/pct:22.15,34.70,52.24,46.42/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120954"
+title = "Hosea and His Family"
+book = "Hosea"
+chapter = 1
+verse = 2
+verse_end = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Hosea and His Family (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT118"
+url = "https://iiif.micr.io/SfyBy/pct:2.95,4.31,94.70,93.33/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227095"
+title = "Jacob Wrestles with the Angel"
+book = "Hosea"
+chapter = 12
+verse = 3
+verse_end = 4
+kind = "illustration"
+tradition = "engraving"
+artist = "Caspar Luyken"
+year = 1712
+license = "PD"
+attribution = "Caspar Luyken, Jacob Wrestles with the Angel (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT119"
+url = "https://iiif.micr.io/TEdzh/pct:16.57,27.54,80.30,68.80/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120955"
+title = "Jonah under the Gourd"
+book = "Jonah"
+chapter = 4
+verse = 5
+verse_end = 8
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Jonah under the Gourd (1538 - 1543) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT120"
+url = "https://iiif.micr.io/BBflZ/pct:2.33,3.28,94.77,90.65/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226080"
+title = "Zechariah's Vision of the Lampstand"
+book = "Zechariah"
+chapter = 4
+verse = 1
+verse_end = 14
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, Zechariah's Vision of the Lampstand (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT121"
+url = "https://iiif.micr.io/zrurn/pct:1.97,2.66,95.94,95.39/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225274"
+title = "The Entry into Jerusalem"
+book = "Zechariah"
+chapter = 9
+verse = 9
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1700
+license = "PD"
+attribution = "Jan Luyken, The Entry into Jerusalem (1700) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT122"
+url = "https://iiif.micr.io/edpss/pct:14.86,26.21,72.13,58.62/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120932"
+title = "Tobit Is Blinded"
+book = "Tobit"
+chapter = 2
+verse = 9
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Tobit Is Blinded (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT123"
+url = "https://iiif.micr.io/JtOBW/pct:3.58,6.42,91.29,79.31/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120937"
+title = "Judith and Her Maid Set Out"
+book = "Judith"
+chapter = 10
+verse = 6
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Judith and Her Maid Set Out (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT124"
+url = "https://iiif.micr.io/CjIEi/pct:22.28,32.64,53.01,48.10/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120956"
+title = "Habakkuk Carries Food to the Reapers"
+book = "Bel and the Dragon"
+chapter = 1
+verse = 33
+verse_end = 36
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, Habakkuk Carries Food to the Reapers (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT125"
+url = "https://iiif.micr.io/kDJkA/pct:6.31,5.59,90.70,89.93/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200120931"
+title = "The Passover of Josiah"
+book = "2 Chronicles"
+chapter = 35
+verse = 1
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "Hans Holbein the Younger"
+year = 1538
+license = "PD"
+attribution = "Hans Holbein the Younger, The Passover of Josiah (1538) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT126"
+url = "https://iiif.micr.io/uULjF/pct:0.84,4.07,98.07,93.92/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200540590"
+title = "The Mote and the Beam"
+book = "Matthew"
+chapter = 7
+verse = 3
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Attributed to Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Attributed to Jan Luyken, The Mote and the Beam (1703 - 1762) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT127"
+url = "https://iiif.micr.io/RAkUC/pct:0.83,1.42,98.35,96.35/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225708"
+title = "The Laborers in the Vineyard"
+book = "Matthew"
+chapter = 20
+verse = 1
+verse_end = 16
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, The Laborers in the Vineyard (1703) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT128"
+url = "https://iiif.micr.io/omeCz/pct:1.95,2.30,95.99,96.69/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227357"
+title = "The Slothful Servant"
+book = "Matthew"
+chapter = 25
+verse = 24
+verse_end = 30
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Slothful Servant (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT129"
+url = "https://iiif.micr.io/ZgJsO/pct:2.54,2.50,95.79,94.83/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227308"
+title = "Christ Heals a Deaf Man"
+book = "Mark"
+chapter = 7
+verse = 31
+verse_end = 37
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, Christ Heals a Deaf Man (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT130"
+url = "https://iiif.micr.io/PrnzM/pct:1.54,3.19,97.10,93.75/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227309"
+title = "Christ Heals a Blind Man"
+book = "Mark"
+chapter = 8
+verse = 22
+verse_end = 26
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, Christ Heals a Blind Man (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT131"
+url = "https://iiif.micr.io/amDaN/pct:6.30,4.71,87.43,65.83/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227328"
+title = "Christ Heals the Man with Dropsy"
+book = "Luke"
+chapter = 14
+verse = 1
+verse_end = 6
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, Christ Heals the Man with Dropsy (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT132"
+url = "https://iiif.micr.io/FfNOP/pct:1.55,2.28,97.66,96.11/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227329"
+title = "The Parable of the Great Supper"
+book = "Luke"
+chapter = 14
+verse = 16
+verse_end = 24
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Parable of the Great Supper (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT133"
+url = "https://iiif.micr.io/bsunA/pct:1.67,2.29,96.69,95.74/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227347"
+title = "The Wicked Husbandmen"
+book = "Luke"
+chapter = 20
+verse = 9
+verse_end = 16
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Wicked Husbandmen (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT134"
+url = "https://iiif.micr.io/zvEgO/pct:6.01,10.02,88.07,63.47/max/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200249538"
+title = "Stephen before the Council"
+book = "Acts"
+chapter = 7
+verse = 1
+verse_end = 2
+kind = "illustration"
+tradition = "engraving"
+artist = "After Johann Jakob von Sandrart"
+year = 1697
+license = "PD"
+attribution = "After Johann Jakob von Sandrart, Stephen before the Council (1697) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT135"
+url = "https://iiif.micr.io/ffWin/pct:14.99,7.50,72.51,52.48/max/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200249497"
+title = "Peter's Vision of the Unclean Beasts"
+book = "Acts"
+chapter = 11
+verse = 5
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "After Johann Jakob von Sandrart"
+year = 1697
+license = "PD"
+attribution = "After Johann Jakob von Sandrart, Peter's Vision of the Unclean Beasts (1697) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT136"
+url = "https://iiif.micr.io/PfhEI/pct:13.95,7.98,71.72,51.00/max/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200249507"
+title = "Paul's Vision of the Man of Macedonia"
+book = "Acts"
+chapter = 16
+verse = 9
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "After Johann Jakob von Sandrart"
+year = 1697
+license = "PD"
+attribution = "After Johann Jakob von Sandrart, Paul's Vision of the Man of Macedonia (1697) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT137"
+url = "https://iiif.micr.io/jLKfq/pct:8.95,55.45,81.80,36.38/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225287"
+title = "The Philippian Jailer"
+book = "Acts"
+chapter = 16
+verse = 25
+verse_end = 34
+kind = "illustration"
+tradition = "engraving"
+artist = "Hendrik Elandt"
+year = 1700
+license = "PD"
+attribution = "Hendrik Elandt, The Philippian Jailer (1700) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT138"
+url = "https://iiif.micr.io/LjtEt/pct:1.25,2.62,96.52,94.82/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227388"
+title = "The Conversion of Paul"
+book = "Acts"
+chapter = 22
+verse = 6
+verse_end = 11
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Conversion of Paul (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT139"
+url = "https://iiif.micr.io/EzwUJ/pct:25.99,9.12,53.95,59.47/max/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200179663"
+title = "Paul before the Sanhedrin"
+book = "Acts"
+chapter = 23
+verse = 1
+verse_end = 10
+kind = "illustration"
+tradition = "engraving"
+artist = "Christoffel van Sichem II, after Jan van der Straet"
+year = 1629
+license = "PD"
+attribution = "Christoffel van Sichem II, after Jan van der Straet, Paul before the Sanhedrin (1629 - 1646) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT140"
+url = "https://iiif.micr.io/xtVMw/pct:8.03,12.53,84.89,60.48/max/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200249558"
+title = "Paul before Felix and Drusilla"
+book = "Acts"
+chapter = 24
+verse = 24
+verse_end = 25
+kind = "illustration"
+tradition = "engraving"
+artist = "After Johann Jakob von Sandrart"
+year = 1697
+license = "PD"
+attribution = "After Johann Jakob von Sandrart, Paul before Felix and Drusilla (1697) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT141"
+url = "https://iiif.micr.io/oFRrV/pct:5.03,10.47,88.87,64.55/max/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200249560"
+title = "Paul before Festus"
+book = "Acts"
+chapter = 25
+verse = 6
+verse_end = 12
+kind = "illustration"
+tradition = "engraving"
+artist = "After Johann Jakob von Sandrart"
+year = 1697
+license = "PD"
+attribution = "After Johann Jakob von Sandrart, Paul before Festus (1697) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT142"
+url = "https://iiif.micr.io/CzUOu/pct:0.98,2.34,98.21,91.70/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225773"
+title = "Paul in Chains before King Agrippa"
+book = "Acts"
+chapter = 26
+verse = 1
+verse_end = 29
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, Paul in Chains before King Agrippa (1703) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT143"
+url = "https://iiif.micr.io/stcqB/pct:2.12,2.63,96.04,96.47/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200227366"
+title = "The Last Supper"
+book = "1 Corinthians"
+chapter = 11
+verse = 23
+verse_end = 26
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Last Supper (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT144"
+url = "https://iiif.micr.io/vRzhJ/pct:6.01,8.98,88.03,65.54/max/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200249487"
+title = "Paul Let Down over the Wall of Damascus"
+book = "2 Corinthians"
+chapter = 11
+verse = 32
+verse_end = 33
+kind = "illustration"
+tradition = "engraving"
+artist = "After Johann Jakob von Sandrart"
+year = 1697
+license = "PD"
+attribution = "After Johann Jakob von Sandrart, Paul Let Down over the Wall of Damascus (1697) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT145"
+url = "https://iiif.micr.io/UAZdj/pct:3.51,3.62,93.01,86.02/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225495"
+title = "Abraham Meets Melchizedek"
+book = "Hebrews"
+chapter = 7
+verse = 1
+verse_end = 3
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, Abraham Meets Melchizedek (1703) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT146"
+url = "https://iiif.micr.io/ATwcE/pct:0.83,2.68,97.64,93.04/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226072"
+title = "The Inner Tabernacle and Its Furniture"
+book = "Hebrews"
+chapter = 9
+verse = 1
+verse_end = 5
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1705
+license = "PD"
+attribution = "Jan Luyken, The Inner Tabernacle and Its Furniture (1705) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT147"
+url = "https://iiif.micr.io/QuNUY/pct:4.95,5.52,90.98,89.38/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225485"
+title = "The Building of Noah's Ark"
+book = "Hebrews"
+chapter = 11
+verse = 7
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1703
+license = "PD"
+attribution = "Jan Luyken, The Building of Noah's Ark (1703) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT148"
+url = "https://iiif.micr.io/cxpLj/pct:1.70,5.08,95.63,89.98/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226859"
+title = "The Sacrifice of Abraham"
+book = "Hebrews"
+chapter = 11
+verse = 17
+verse_end = 19
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Sacrifice of Abraham (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT149"
+url = "https://iiif.micr.io/SSmze/pct:2.46,1.01,96.35,96.44/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200226867"
+title = "The Giving of the Law on Mount Sinai"
+book = "Hebrews"
+chapter = 12
+verse = 18
+verse_end = 21
+kind = "illustration"
+tradition = "engraving"
+artist = "Jan Luyken"
+year = 1712
+license = "PD"
+attribution = "Jan Luyken, The Giving of the Law on Mount Sinai (1712) — Rijksmuseum, Amsterdam"
+
+[[plate]]
+n = "PRT150"
+url = "https://iiif.micr.io/wKySJ/pct:9.38,55.76,82.20,36.01/960,/0/default.jpg"
+source_url = "https://id.rijksmuseum.nl/200225288"
+title = "The Seven Angels Pour Out the Vials"
+book = "Revelation"
+chapter = 16
+verse = 1
+verse_end = 21
+kind = "illustration"
+tradition = "engraving"
+artist = "After David van der Plas and Philip Tidemann"
+year = 1700
+license = "PD"
+attribution = "After David van der Plas and Philip Tidemann, The Seven Angels Pour Out the Vials (1700) — Rijksmuseum, Amsterdam"

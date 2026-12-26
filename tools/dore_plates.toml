@@ -4,6 +4,12 @@
 # `file` is the exact Commons filename; each plate is keyed to the
 # verse its scene depicts. Second engraving source alongside Schnorr
 # (same 'engraving' tradition). NT plates are a separate later phase.
+#
+# OT01-OT03 and NT45-NT83 (added 2026-12-25) are plates the Commons
+# category lacks. Most are cut from the 1892 Warsaw New Testament on Commons,
+# whose printed captions name the verse; the rest from the French National
+# Library's 1866 Bible on archive.org. `crop` is the plate's left, top, width
+# and height as fractions of the page, `rotate` the degrees that straighten it.
 
 [[plate]]
 n = "001"
@@ -1672,3 +1678,487 @@ book = "Revelation"
 chapter = 6
 verse = 8
 source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+
+[[plate]]
+n = "OT01"
+url = "https://archive.org/download/bnf-bpt6k1044316d/page/n64_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k1044316d/page/n64"
+crop = [0.1394, 0.1916, 0.6439, 0.5759]
+title = "The Call of Abraham"
+book = "Genesis"
+chapter = 12
+verse = 1
+verse_end = 3
+
+[[plate]]
+n = "OT02"
+url = "https://archive.org/download/bnf-bpt6k1044316d/page/n188_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k1044316d/page/n188"
+crop = [0.1349, 0.1943, 0.6696, 0.5829]
+title = "The Burning Bush"
+book = "Exodus"
+chapter = 3
+verse = 1
+verse_end = 6
+
+[[plate]]
+n = "OT03"
+file = "053.Deborah Praises Jael.jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:053.Deborah_Praises_Jael.jpg"
+crop = [0.0092, 0.0054, 0.9858, 0.9932]
+title = "Deborah Sings Her Song"
+book = "Judges"
+chapter = 5
+verse = 1
+verse_end = 31
+
+[[plate]]
+n = "NT45"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94130756).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894130756%29.jpg"
+crop = [0.2006, 0.1616, 0.7055, 0.6423]
+title = "The Magi Guided by the Star"
+book = "Matthew"
+chapter = 2
+verse = 9
+verse_end = 10
+
+[[plate]]
+n = "NT46"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94130811).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894130811%29.jpg"
+crop = [0.1079, 0.1532, 0.7028, 0.6557]
+title = "The Flight into Egypt"
+book = "Matthew"
+chapter = 2
+verse = 13
+verse_end = 15
+
+[[plate]]
+n = "NT47"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94130838).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894130838%29.jpg"
+crop = [0.1073, 0.1593, 0.6952, 0.6529]
+title = "The Massacre of the Innocents"
+book = "Matthew"
+chapter = 2
+verse = 16
+verse_end = 18
+
+[[plate]]
+n = "NT48"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n274_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n274"
+crop = [0.1425, 0.2084, 0.6357, 0.5648]
+rotate = 1.46
+title = "The Temptation of Jesus"
+book = "Matthew"
+chapter = 4
+verse = 8
+verse_end = 10
+
+[[plate]]
+n = "NT49"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94130970).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894130970%29.jpg"
+crop = [0.1102, 0.1656, 0.6929, 0.6406]
+rotate = 0.85
+title = "Jesus Preaching to the Multitude"
+book = "Matthew"
+chapter = 4
+verse = 23
+verse_end = 25
+
+[[plate]]
+n = "NT50"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131027).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131027%29.jpg"
+crop = [0.0909, 0.1805, 0.6988, 0.64]
+rotate = 0.92
+title = "The Sermon on the Mount"
+book = "Matthew"
+chapter = 5
+verse = 1
+verse_end = 12
+
+[[plate]]
+n = "NT51"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131058).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131058%29.jpg"
+crop = [0.0958, 0.1587, 0.6965, 0.6433]
+rotate = 1.21
+title = "Jesus Heals a Mute Man Possessed by a Demon"
+book = "Matthew"
+chapter = 9
+verse = 32
+verse_end = 33
+
+[[plate]]
+n = "NT52"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131086).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131086%29.jpg"
+crop = [0.1206, 0.1476, 0.6853, 0.6479]
+rotate = 0.8
+title = "The Disciples Pluck Grain on the Sabbath"
+book = "Matthew"
+chapter = 12
+verse = 1
+verse_end = 8
+
+[[plate]]
+n = "NT53"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131259).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131259%29.jpg"
+crop = [0.1008, 0.1472, 0.6909, 0.6507]
+rotate = 0.89
+title = "Jesus Mocked"
+book = "Matthew"
+chapter = 27
+verse = 27
+verse_end = 31
+
+[[plate]]
+n = "NT54"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131268).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131268%29.jpg"
+crop = [0.1046, 0.1441, 0.6946, 0.6474]
+title = "The Death of Christ"
+book = "Matthew"
+chapter = 27
+verse = 45
+verse_end = 56
+
+[[plate]]
+n = "NT55"
+file = "Pismo Swiete Starego i Nowego Testamentu. T. 2 1874 (89479213).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Pismo_Swiete_Starego_i_Nowego_Testamentu._T._2_1874_%2889479213%29.jpg"
+crop = [0.144, 0.2084, 0.5739, 0.5254]
+rotate = -0.88
+title = "Jesus Blesses the Little Children"
+book = "Mark"
+chapter = 10
+verse = 13
+verse_end = 16
+
+[[plate]]
+n = "NT56"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131300).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131300%29.jpg"
+crop = [0.1105, 0.142, 0.7024, 0.6538]
+title = "Jesus Drives the Money Changers from the Temple"
+book = "Mark"
+chapter = 11
+verse = 15
+verse_end = 17
+
+[[plate]]
+n = "NT57"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131309).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131309%29.jpg"
+crop = [0.1135, 0.1477, 0.6902, 0.6445]
+rotate = 0.5
+title = "The Widow's Offering"
+book = "Mark"
+chapter = 12
+verse = 41
+verse_end = 44
+
+[[plate]]
+n = "NT58"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131320).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131320%29.jpg"
+crop = [0.1153, 0.1488, 0.6886, 0.6308]
+rotate = 0.58
+title = "The Angel at the Tomb"
+book = "Mark"
+chapter = 16
+verse = 5
+verse_end = 7
+
+[[plate]]
+n = "NT59"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131383).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131383%29.jpg"
+crop = [0.1204, 0.177, 0.677, 0.6418]
+rotate = 0.62
+title = "Jesus in the Synagogue"
+book = "Luke"
+chapter = 4
+verse = 16
+verse_end = 21
+
+[[plate]]
+n = "NT60"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n298_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n298"
+crop = [0.2185, 0.1231, 0.5632, 0.6372]
+rotate = -89.4
+title = "Jesus Preaching by the Sea of Galilee"
+book = "Luke"
+chapter = 5
+verse = 1
+verse_end = 3
+
+[[plate]]
+n = "NT61"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131438).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131438%29.jpg"
+crop = [0.1215, 0.1401, 0.6717, 0.6499]
+title = "The Good Samaritan"
+book = "Luke"
+chapter = 10
+verse = 33
+verse_end = 34
+
+[[plate]]
+n = "NT62"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131452).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131452%29.jpg"
+crop = [0.1092, 0.1729, 0.6812, 0.6408]
+rotate = 0.54
+title = "The Good Samaritan Arrives at the Inn"
+book = "Luke"
+chapter = 10
+verse = 34
+verse_end = 35
+
+[[plate]]
+n = "NT63"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131503).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131503%29.jpg"
+crop = [0.1208, 0.1453, 0.6743, 0.6326]
+rotate = 1.07
+title = "The Prodigal Son in His Father's Arms"
+book = "Luke"
+chapter = 15
+verse = 20
+verse_end = 24
+
+[[plate]]
+n = "NT64"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131570).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131570%29.jpg"
+crop = [0.1137, 0.1756, 0.6746, 0.6463]
+rotate = 0.81
+title = "Jesus in the Garden of Olives"
+book = "Luke"
+chapter = 22
+verse = 41
+verse_end = 44
+
+[[plate]]
+n = "NT65"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n508_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n508"
+crop = [0.1262, 0.1988, 0.6529, 0.5806]
+rotate = 0.53
+title = "Jesus Falls under the Cross"
+book = "Luke"
+chapter = 23
+verse = 26
+
+[[plate]]
+n = "NT66"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n564_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n564"
+crop = [0.1445, 0.2036, 0.631, 0.5681]
+rotate = 1.13
+title = "Jesus and the Disciples on the Road to Emmaus"
+book = "Luke"
+chapter = 24
+verse = 13
+verse_end = 27
+
+[[plate]]
+n = "NT67"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131686).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131686%29.jpg"
+crop = [0.1123, 0.1573, 0.6829, 0.6375]
+rotate = 0.38
+title = "The Raising of Lazarus"
+book = "John"
+chapter = 11
+verse = 38
+verse_end = 44
+
+[[plate]]
+n = "NT68"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n502_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n502"
+crop = [0.132, 0.1912, 0.6608, 0.5818]
+title = "Jesus Presented to the People"
+book = "John"
+chapter = 19
+verse = 13
+verse_end = 16
+
+[[plate]]
+n = "NT69"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131760).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131760%29.jpg"
+crop = [0.1072, 0.1701, 0.6965, 0.6492]
+rotate = 0.67
+title = "The Raising of the Cross"
+book = "John"
+chapter = 19
+verse = 17
+verse_end = 18
+
+[[plate]]
+n = "NT70"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n544_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n544"
+crop = [0.1203, 0.2013, 0.6539, 0.573]
+title = "The Descent from the Cross"
+book = "John"
+chapter = 19
+verse = 38
+verse_end = 40
+
+[[plate]]
+n = "NT71"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131806).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131806%29.jpg"
+crop = [0.0968, 0.1454, 0.6901, 0.6523]
+rotate = 0.44
+title = "Christ Laid in the Tomb"
+book = "John"
+chapter = 19
+verse = 41
+verse_end = 42
+
+[[plate]]
+n = "NT72"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131814).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131814%29.jpg"
+crop = [0.079, 0.145, 0.7005, 0.6539]
+rotate = 0.43
+title = "Pentecost"
+book = "Acts"
+chapter = 2
+verse = 1
+verse_end = 4
+
+[[plate]]
+n = "NT73"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94131839).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894131839%29.jpg"
+crop = [0.1144, 0.1583, 0.6982, 0.652]
+title = "The Apostles Preaching the Gospel"
+book = "Acts"
+chapter = 2
+verse = 14
+verse_end = 41
+
+[[plate]]
+n = "NT74"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n584_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n584"
+crop = [0.1288, 0.1936, 0.6639, 0.5771]
+title = "Peter and John Heal a Lame Man"
+book = "Acts"
+chapter = 3
+verse = 1
+verse_end = 10
+
+[[plate]]
+n = "NT75"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n602_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n602"
+crop = [0.132, 0.1951, 0.6474, 0.5777]
+rotate = 0.31
+title = "Saul on the Road to Damascus"
+book = "Acts"
+chapter = 9
+verse = 3
+verse_end = 7
+
+[[plate]]
+n = "NT76"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94132012).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894132012%29.jpg"
+crop = [0.1215, 0.1613, 0.6813, 0.6468]
+rotate = 1.24
+title = "Paul at Ephesus"
+book = "Acts"
+chapter = 19
+verse = 18
+verse_end = 20
+
+[[plate]]
+n = "NT77"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94132116).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894132116%29.jpg"
+crop = [0.1194, 0.1518, 0.6963, 0.6555]
+title = "Paul Comes Ashore on Malta"
+book = "Acts"
+chapter = 27
+verse = 39
+verse_end = 44
+
+[[plate]]
+n = "NT78"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94132138).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894132138%29.jpg"
+crop = [0.1179, 0.1557, 0.6979, 0.6505]
+title = "John on Patmos"
+book = "Revelation"
+chapter = 1
+verse = 9
+
+[[plate]]
+n = "NT79"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n660_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n660"
+crop = [0.1377, 0.1961, 0.6666, 0.5888]
+title = "The Worship of the Lamb"
+book = "Revelation"
+chapter = 5
+verse = 6
+verse_end = 14
+
+[[plate]]
+n = "NT80"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94132167).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894132167%29.jpg"
+crop = [0.1266, 0.1439, 0.6897, 0.6504]
+rotate = -0.6
+title = "The Woman Crowned with Stars"
+book = "Revelation"
+chapter = 12
+verse = 1
+verse_end = 9
+
+[[plate]]
+n = "NT81"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94132175).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894132175%29.jpg"
+crop = [0.1189, 0.1661, 0.694, 0.6486]
+title = "Babylon Fallen"
+book = "Revelation"
+chapter = 18
+verse = 1
+verse_end = 3
+
+[[plate]]
+n = "NT82"
+file = "Nowy Testament Pana naszego Jezusa Chrystusa 1892 (94132185).jpg"
+source_url = "https://commons.wikimedia.org/wiki/File:Nowy_Testament_Pana_naszego_Jezusa_Chrystusa_1892_%2894132185%29.jpg"
+crop = [0.1239, 0.166, 0.6973, 0.6551]
+title = "The Last Judgment"
+book = "Revelation"
+chapter = 20
+verse = 11
+verse_end = 15
+
+[[plate]]
+n = "NT83"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n710_w1600.jpg"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n710"
+crop = [0.1985, 0.1486, 0.5806, 0.6389]
+rotate = -89.96
+title = "The Angel Shows John the New Jerusalem"
+book = "Revelation"
+chapter = 21
+verse = 9
+verse_end = 11

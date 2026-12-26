@@ -1,6 +1,6 @@
 # Plate -> scene + scripture reference for Julius Schnorr von Carolsfeld's
 # "Die Bibel in Bildern" (1860). The Wikimedia Commons files are named
-# "Schnorr von Carolsfeld Bibel in Bildern 1860 NNN.png", numbered 1-235
+# "Schnorr von Carolsfeld Bibel in Bildern 1860 NNN.png", numbered 1-240
 # (the full series; confirmed contiguous via the Commons category API).
 #
 # Each plate is keyed independently to its scene's verse range, so plate
@@ -1905,3 +1905,43 @@ book = "Acts"
 chapter = 28
 verse = 16
 verse_end = 31
+
+[[plate]]
+n = 236
+title = "Christ among the Lampstands"
+book = "Revelation"
+chapter = 1
+verse = 12
+verse_end = 18
+
+[[plate]]
+n = 237
+title = "The Four Horsemen"
+book = "Revelation"
+chapter = 6
+verse = 1
+verse_end = 8
+
+[[plate]]
+n = 238
+title = "The Seven Angels with Trumpets"
+book = "Revelation"
+chapter = 8
+verse = 1
+verse_end = 6
+
+[[plate]]
+n = 239
+title = "Michael's Victory over the Dragon"
+book = "Revelation"
+chapter = 12
+verse = 7
+verse_end = 9
+
+[[plate]]
+n = 240
+title = "The Marriage of the Lamb"
+book = "Revelation"
+chapter = 19
+verse = 6
+verse_end = 9

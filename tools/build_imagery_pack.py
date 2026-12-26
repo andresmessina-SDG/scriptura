@@ -94,6 +94,30 @@ def fetch(url, dest):
     return len(data)
 
 
+def fetch_cropped(url, dest, box, turn, width):
+    """Fetch a page or a photograph and keep only the picture. `turn` is the
+    degrees counterclockwise that set it straight; `box` is left, top, width
+    and height as fractions of the straightened page."""
+    if REUSE_IMAGES and os.path.exists(dest) and os.path.getsize(dest) > 0:
+        return os.path.getsize(dest)
+    from PIL import Image
+    page = dest + '.page'
+    fetch(url, page)
+    with Image.open(page) as im:
+        im = im.rotate(turn, Image.Resampling.BICUBIC, expand=True)
+        left, top, w, h = box
+        plate = im.crop((round(left * im.width), round(top * im.height),
+                         round((left + w) * im.width),
+                         round((top + h) * im.height)))
+        if plate.width > width:
+            plate = plate.resize(
+                (width, round(plate.height * width / plate.width)),
+                Image.Resampling.LANCZOS)
+        plate.save(dest, quality=90)
+    os.remove(page)
+    return os.path.getsize(dest)
+
+
 # Protestant 66 in canonical order — index = OpenBible `sort` book number (BB).
 # Names must match the app's book names exactly (so place_verses keys line up).
 CANON66 = [
@@ -156,11 +180,15 @@ def ingest_schnorr(conn, images_dir, width, limit, fetch_images):
 # 960px wide, so 960 (a Commons thumbnail bucket) is all the detail that ever
 # shows, at a quarter the size. Independent of --width (which sizes Schnorr).
 _DORE_WIDTH = 960
+# A plate with a `crop` is fetched larger, since part of it is cut away.
+_PAGE_WIDTH = 1920
 
 
 def ingest_dore(conn, images_dir, width, limit, fetch_images):
-    """Doré's English Bible plates (OT + Apocrypha) from tools/dore_plates.toml.
-    Filenames are irregular, so each plate carries its exact Commons `file`.
+    """Doré's Bible plates from tools/dore_plates.toml. Filenames are
+    irregular, so each plate carries its exact Commons `file`, or a direct
+    `url`. A plate cut from a scanned page also carries its `crop`, and a
+    `rotate` where the page leans.
     Same 'engraving' tradition as Schnorr, so on a shared verse both artists'
     engravings show together."""
     with open(os.path.join(_HERE, 'dore_plates.toml'), 'rb') as f:
@@ -170,13 +198,20 @@ def ingest_dore(conn, images_dir, width, limit, fetch_images):
     rows = 0
     for p in plates:
         n = p['n']
-        ext = os.path.splitext(p['file'])[1] or '.jpg'
+        ext = os.path.splitext(p.get('file', ''))[1] or '.jpg'
         rel = f'images/dore_{n}{ext}'
         size = None
         if fetch_images:
             dest = os.path.join(images_dir, f'dore_{n}{ext}')
             try:
-                size = fetch(commons_filepath_url(p['file'], _DORE_WIDTH), dest)
+                if 'crop' in p:
+                    url = p.get('url') or commons_filepath_url(
+                        p['file'], _PAGE_WIDTH)
+                    size = fetch_cropped(url, dest, p['crop'],
+                                         p.get('rotate', 0), _DORE_WIDTH)
+                else:
+                    size = fetch(commons_filepath_url(p['file'], _DORE_WIDTH),
+                                 dest)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! dore {n} fetch failed: {e}')
                 continue
@@ -441,7 +476,8 @@ def _ingest_plate_file(conn, images_dir, limit, fetch_images,
     """Shared loader for the self-describing plate TOMLs (every plate
     carries its own kind/tradition/artist/license metadata). A plate is
     fetched from Commons via `file`, or from any direct `url` (e.g. the
-    Utrecht IIIF server) — `url` plates must also carry `source_url`."""
+    Utrecht IIIF server) — `url` plates must also carry `source_url`. A
+    `crop` trims a picture that comes with a margin."""
     with open(os.path.join(_HERE, toml_name), 'rb') as f:
         plates = tomllib.load(f)['plate']
     if limit:
@@ -454,10 +490,14 @@ def _ingest_plate_file(conn, images_dir, limit, fetch_images,
         size = None
         if fetch_images:
             dest = os.path.join(images_dir, f'{prefix}_{n}{ext}')
-            url = p.get('url') or commons_filepath_url(p['file'],
-                                                       _CURATED_WIDTH)
+            url = p.get('url') or commons_filepath_url(
+                p['file'], _PAGE_WIDTH if 'crop' in p else _CURATED_WIDTH)
             try:
-                size = fetch(url, dest)
+                if 'crop' in p:
+                    size = fetch_cropped(url, dest, p['crop'], 0,
+                                         _CURATED_WIDTH)
+                else:
+                    size = fetch(url, dest)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! {source_name} {n} fetch failed: {e}')
                 continue
