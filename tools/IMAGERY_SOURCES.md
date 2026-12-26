@@ -19,6 +19,9 @@ three pending sources with `--source oils --source glass --source manuscripts`.
 | Old Master oils | Art (painting) | ✅ built — host pending | 14 |
 | Stained glass | Art (glass) | ✅ built — host pending | 9 |
 | Illuminated manuscripts | Art (illumination) | ✅ built — host pending | 27 |
+| Great paintings (`PNT` plates) | Art (painting) | ✅ built 2026-12-25 — host pending | 171 |
+| Old prints: Holbein, Luyken, Hoet, Dalziel and others (`PRT` plates) | Art (engraving) | ✅ built 2026-12-25 — host pending | 149 |
+| Doré and Schnorr plates the Commons category lacks | Art (engraving) | ✅ built 2026-12-25 — host pending | 47 |
 | Maps — Hurlbut antique | Where (maps) | ✅ shipped | 30 |
 | Maps — modern SVG | Where (maps) | ✅ shipped | 11 |
 | Place photos — OpenBible | Where (photos) | ✅ shipped | 1335 |
@@ -29,7 +32,7 @@ three pending sources with `--source oils --source glass --source manuscripts`.
 |---|---|---|---|
 | **Historical Holy Land photographs** | Where (photos) | **HIGH — next** | Matson Collection (Library of Congress) ~thousands of PD photos, geo-tagged → maps to existing OpenBible places as a "then vs. now" layer; + Frith / Bonfils / American Colony (19th c.). Hundreds easily. The biggest photo source available. |
 | Illuminated manuscripts — *volume expansion* | Art (illumination) | low | The curated set (27, below) is built. Raw-numbers expansion path: bulk-ingest the full Morgan Crusader Bible (~340 OT scenes via its published folio scene-IDs) and/or the Très Riches Heures full-page cycle. Multi-register folios would break the single-scene-per-card consistency the curated set holds to — only worth it if volume is the goal. |
-| Engravings — Merian / Holbein / Dalziel | Art (engraving) | low | Same register as Schnorr/Doré — deepens, doesn't widen. Cheap (PD) but marginal. |
+| Engravings — Merian, and more of Holbein / Dalziel | Art (engraving) | low | Same register as Schnorr/Doré — deepens, doesn't widen. Cheap (PD) but marginal. |
 | Maps — Smith atlas | Where (maps) | low | Same antique-map register as Hurlbut. Only worth it if Hurlbut has real gaps. |
 
 ## Separate module — "Scripture in Stone" (archaeology)
