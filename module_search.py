@@ -2,6 +2,7 @@
 use in the background, and queries against it.
 """
 
+import html as _html
 import logging
 import os
 import sqlite3
@@ -149,8 +150,14 @@ def _build_module_index(module_name: str,
                 verses = (sword_bridge._load_chapter_for_index(module_name, book, ch)
                           if use_fast else sword_bridge.load_chapter(module_name, book, ch))
                 for v_num, html in verses:
-                    plain_text = sword_bridge._STRIP_TAG_RE.sub(
-                        '', sword_bridge.codes_to_tags(str(html)))
+                    raw_html = str(html)
+                    if '<' in raw_html:
+                        plain_text = sword_bridge._STRIP_TAG_RE.sub(
+                            '', sword_bridge.codes_to_tags(raw_html))
+                    else:
+                        plain_text = raw_html
+                    if '&' in plain_text:
+                        plain_text = _html.unescape(plain_text)
                     ref = (book, ch, v_num)
                     line = (sword_bridge._line_ref(module_name, book, ch, v_num)
                             if mapped and v11n else None)

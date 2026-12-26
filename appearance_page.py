@@ -661,32 +661,57 @@ class AppearancePageMixin:
         Adw.StyleManager.get_default().set_color_scheme(adw)
         self._apply_mode_theme()
 
+    def _schedule_slider_apply(self, **pending):
+        """Coalesce rapid Appearance slider drags into one pane/CSS reflow per
+        idle while keeping the numeric value label and saved setting instant."""
+        state = getattr(self, '_pending_sliders', None)
+        if state is None:
+            state = {}
+            self._pending_sliders = state
+        state.update(pending)
+        if not getattr(self, '_slider_idle_id', 0):
+            self._slider_idle_id = GLib.idle_add(self._flush_slider_apply)
+
+    def _flush_slider_apply(self):
+        self._slider_idle_id = 0
+        pending = getattr(self, '_pending_sliders', None)
+        if not pending:
+            return GLib.SOURCE_REMOVE
+        vals = dict(pending)
+        pending.clear()
+        appear = {}
+        if 'font_size' in vals:
+            appear['font_size'] = vals['font_size']
+        if 'line_spacing' in vals:
+            appear['line_spacing'] = vals['line_spacing']
+        if appear:
+            self.pane1.set_appearance(**appear)
+            self.pane2.set_appearance(**appear)
+        if 'reading_width' in vals:
+            px = vals['reading_width']
+            self.pane1.set_reading_width(px)
+            self.pane2.set_reading_width(px)
+        import writing_page
+        writing_page.refresh_writing_style()
+        return GLib.SOURCE_REMOVE
+
     def _on_appear_size(self, scale):
         size = round(scale.get_value(), 1)
         settings.put('font_size', size)
         self._size_val_lbl.set_text(f'{size:.0f}pt')
-        self.pane1.set_appearance(font_size=size)
-        self.pane2.set_appearance(font_size=size)
-        import writing_page
-        writing_page.refresh_writing_style()
+        self._schedule_slider_apply(font_size=size)
 
     def _on_appear_spacing(self, scale):
         val = round(scale.get_value(), 1)
         settings.put('line_spacing', val)
         self._spacing_val_lbl.set_text(f'{val:.1f}×')
-        self.pane1.set_appearance(line_spacing=val)
-        self.pane2.set_appearance(line_spacing=val)
-        import writing_page
-        writing_page.refresh_writing_style()
+        self._schedule_slider_apply(line_spacing=val)
 
     def _on_appear_width(self, scale):
         px = int(round(scale.get_value() / 20.0) * 20)
         settings.put('reading_width', px)
         self._width_val_lbl.set_text(f'{px}px')
-        self.pane1.set_reading_width(px)
-        self.pane2.set_reading_width(px)
-        import writing_page
-        writing_page.refresh_writing_style()
+        self._schedule_slider_apply(reading_width=px)
 
     def _on_appear_bold(self, btn):
         bold = btn.get_active()

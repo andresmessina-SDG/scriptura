@@ -167,6 +167,16 @@ class _VerseDecoration:
 #:
 #: In application order, and the order is load-bearing twice over. The artifact
 #: marker INSERTS a character, so it has to land before `vnum` measures the
+def _iter_at(buf, pos):
+    """Resolve either an integer character offset or a Gtk.TextMark to an iter."""
+    return buf.get_iter_at_offset(pos) if isinstance(pos, int) else buf.get_iter_at_mark(pos)
+
+
+def _offset_at(buf, pos):
+    """Resolve either an integer character offset or a Gtk.TextMark to an int."""
+    return pos if isinstance(pos, int) else buf.get_iter_at_mark(pos).get_offset()
+
+
 #: block's end. And `strong_words` reads the text between `text_mark` and the
 #: end, so it has to come after everything that adds to it.
 _VERSE_DECORATIONS = (
@@ -229,7 +239,7 @@ _VERSE_DECORATIONS = (
     _VerseDecoration(
         'strong_words',
         lambda p, r: p._tag_strong_words(
-            p._buffer.get_iter_at_mark(r.text_mark),
+            _iter_at(p._buffer, r.text_mark),
             p._buffer.get_end_iter(), r.html),
         lambda p, r: (not r.is_commentary and p._lexicon_enabled
                       and p._on_word_click)),
@@ -1704,10 +1714,14 @@ class BiblePane(Gtk.Box):
         buf = getattr(self, '_buffer', None)
         if buf is not None:
             table = buf.get_tag_table()
-            for name, hexcol in self._paper_ink(dark).items():
+            paper_ink = self._paper_ink(dark)
+            for name, hexcol in paper_ink.items():
                 tag = table.lookup(name)
                 if tag is not None:
                     tag.set_property('foreground', hexcol)
+            vstyle = table.lookup('_vnum_style')
+            if vstyle is not None:
+                vstyle.set_property('foreground', paper_ink['_ink_muted'])
         # The pill is cast from the same paper and ink. Its own provider,
         # because this one is on the text view and would never reach a
         # sibling in the overlay.
@@ -2386,9 +2400,9 @@ class BiblePane(Gtk.Box):
         table = self._buffer.get_tag_table()
         tag = table.lookup('_harmony_sign') or self._buffer.create_tag(
             '_harmony_sign')
-        start = self._buffer.get_iter_at_mark(r.start_mark)
+        start = _iter_at(self._buffer, r.start_mark)
         self._buffer.apply_tag(tag, start,
-                               self._buffer.get_iter_at_mark(r.text_mark))
+                               _iter_at(self._buffer, r.text_mark))
         for sid in r.harmony_sids:
             self._harmony_signs.append((self._buffer.create_mark(None, start, True),
                                         sid, harmony.told(sid),
@@ -2572,8 +2586,8 @@ class BiblePane(Gtk.Box):
         return blocks
 
     def _vnum_tags(self, dark):
-        """The tags a verse number wears, ready once per render so numbers go
-        in with insert_with_tags: no markup to parse and nothing to adopt."""
+        """The single tag a verse number wears, ready once per render so
+        numbers go in with one tag application instead of three."""
         buf = self._buffer
         table = buf.get_tag_table()
         vstyle = table.lookup('_vnum_style')
@@ -2581,16 +2595,10 @@ class BiblePane(Gtk.Box):
             vstyle = buf.create_tag(
                 '_vnum_style', scale=1.0 / 1.2,
                 weight=600, rise=2500)
-        ink_muted = table.lookup('_ink_muted')
-        if ink_muted is None:
-            ink_muted = buf.create_tag('_ink_muted')
-        ink_muted.set_property('foreground', self._paper_ink(dark)['_ink_muted'])
-        num_tag = table.lookup(self._NUMERAL_TAG)
-        if num_tag is None:
-            num_tag = buf.create_tag(self._NUMERAL_TAG)
-        num_tag.set_property(
+        vstyle.set_property('foreground', self._paper_ink(dark)['_ink_muted'])
+        vstyle.set_property(
             'font-features', _numeral_features(self._oldstyle_nums))
-        return vstyle, ink_muted, num_tag
+        return (vstyle,)
 
     def _insert_page(self, blocks, dark):
         """Write the blocks into the buffer, each with every mark it wears."""
@@ -2624,12 +2632,14 @@ class BiblePane(Gtk.Box):
             if b.inline_title:
                 self._rendered_inline_titles = True
 
-            b.start_mark = buf.create_mark(None, end(), True)
+            # Append-only within the block: integer offsets avoid 2x GtkTextMark
+            # alloc/free per verse (352 marks on Psalm 119).
+            b.start_mark = buf.get_char_count()
             if b.is_commentary:
                 buf.insert_markup(
                     end(), ('\n' if i else '')
                     + f'<b>{GLib.markup_escape_text(b.label)}</b>\n', -1)
-                b.text_mark = buf.create_mark(None, end(), True)
+                b.text_mark = buf.get_char_count()
                 self._insert_commentary_note(b)
                 self._halve_blank_lines(b.text_mark)
             else:
@@ -2640,7 +2650,7 @@ class BiblePane(Gtk.Box):
                 # and by a different amount each time once justified.
                 label = b.label.lstrip() if end().starts_line() else b.label
                 buf.insert_with_tags(end(), label, *vnum_tags)
-                b.text_mark = buf.create_mark(None, end(), True)
+                b.text_mark = buf.get_char_count()
                 try:
                     buf.insert_markup(end(), b.markup, -1)
                 except Exception:
@@ -2656,8 +2666,8 @@ class BiblePane(Gtk.Box):
 
             # Every mark this verse wears, in one declarative pass.
             self._decorate_verse(b)
-            buf.delete_mark(b.start_mark)
-            buf.delete_mark(b.text_mark)
+            b.start_mark = None
+            b.text_mark = None
 
     def _land_on_page(self):
         """Go where this render was asked to: a verse, the place held through
@@ -2774,7 +2784,7 @@ class BiblePane(Gtk.Box):
         """Tag the whole block with `vnum_N` for every verse it answers to."""
         buf = self._buffer
         table = buf.get_tag_table()
-        start = buf.get_iter_at_mark(r.start_mark)
+        start = _iter_at(buf, r.start_mark)
         end = buf.get_end_iter()
         for v in range(r.start_v, r.end_v + 1):
             name = f'vnum_{v}'
@@ -2860,6 +2870,9 @@ class BiblePane(Gtk.Box):
             # Above the body spans, for the same priority decay
             # _bump_overlay_priorities exists for.
             ours.set_priority(table.get_size() - 1)
+        vstyle = table.lookup('_vnum_style')
+        if vstyle is not None:
+            vstyle.set_priority(table.get_size() - 1)
 
     #: The figure style is one OpenType feature on the chapter heading and on
     #: every verse number. Same adoption as the colours, and for the same
@@ -2875,7 +2888,7 @@ class BiblePane(Gtk.Box):
         victims = []
 
         def _collect(tag, _user_data=None):
-            if tag.get_property('name') == self._NUMERAL_TAG:
+            if tag.get_property('name') in (self._NUMERAL_TAG, '_vnum_style'):
                 return
             if (tag.get_property('font-features-set')
                     and tag.get_property('font-features') == want):
@@ -2936,10 +2949,16 @@ class BiblePane(Gtk.Box):
         applied a locus captured before the toggle and threw the reader
         2504px up Psalm 119.
         """
-        tag = self._buffer.get_tag_table().lookup(self._NUMERAL_TAG)
-        if tag is None:
+        table = self._buffer.get_tag_table()
+        tag = table.lookup(self._NUMERAL_TAG)
+        vstyle = table.lookup('_vnum_style')
+        if tag is None and vstyle is None:
             return False
-        tag.set_property('font-features', _numeral_features(self._oldstyle_nums))
+        features = _numeral_features(self._oldstyle_nums)
+        if tag is not None:
+            tag.set_property('font-features', features)
+        if vstyle is not None:
+            vstyle.set_property('font-features', features)
         return True
 
     #: The cap's ink. Same name the `theme_ink` table keys it under, so the
@@ -2951,7 +2970,7 @@ class BiblePane(Gtk.Box):
     def _apply_dropcap_tag(self, text_start_mark, index):
         """Tag the drop-cap character, `index` characters into the verse text."""
         buf = self._buffer
-        base = buf.get_iter_at_mark(text_start_mark).get_offset()
+        base = _offset_at(buf, text_start_mark)
         table = buf.get_tag_table()
         tag = table.lookup(self._DROPCAP_TAG)
         if tag is None:
@@ -3113,7 +3132,7 @@ class BiblePane(Gtk.Box):
         """Tag each marker label with fnote:{verse}:{n} (click → peek) and
         stash (type, body, label) for the handler. Offsets from
         _substitute_footnote_markers are relative to text_start_mark."""
-        base = self._buffer.get_iter_at_mark(text_start_mark).get_offset()
+        base = _offset_at(self._buffer, text_start_mark)
         table = self._buffer.get_tag_table()
         shared = self._fn_marker_tag()
         for off, n, label in markers:
@@ -3213,7 +3232,7 @@ class BiblePane(Gtk.Box):
         stanza gap: half a step, at any size or line spacing. The newline
         stays, so no offset moves."""
         self._ensure_poetry_tags()
-        it = self._buffer.get_iter_at_mark(from_mark)
+        it = _iter_at(self._buffer, from_mark)
         if not it.starts_line():
             it.forward_line()
         while not it.is_end():
@@ -3230,7 +3249,7 @@ class BiblePane(Gtk.Box):
         table = self._buffer.get_tag_table()
         left = table.lookup('_title_left') or self._buffer.create_tag(
             '_title_left', justification=Gtk.Justification.LEFT)
-        it = self._buffer.get_iter_at_mark(from_mark)
+        it = _iter_at(self._buffer, from_mark)
         while not it.is_end():
             nxt = it.copy()
             nxt.forward_line()
@@ -3738,7 +3757,7 @@ class BiblePane(Gtk.Box):
         from its own line start, so the paragraph attribute covers the
         verse-number prefix too."""
         self._ensure_poetry_tags()
-        base = self._buffer.get_iter_at_mark(text_start_mark).get_line()
+        base = _iter_at(self._buffer, text_start_mark).get_line()
         for k, lvl in levels.items():
             ok, start = self._buffer.get_iter_at_line(base + k)
             if not ok:
@@ -5041,6 +5060,9 @@ class BiblePane(Gtk.Box):
             tag = table.lookup(name)
             if tag is not None:
                 tag.set_property('foreground', hexcol)
+        vstyle = table.lookup('_vnum_style')
+        if vstyle is not None:
+            vstyle.set_property('foreground', ink['_ink_muted'])
         # The cap is the one entry in that table whose colour is conditional:
         # the loop above just set a foreground on it, which would light up a
         # cap the reader has turned off. This has the last word.

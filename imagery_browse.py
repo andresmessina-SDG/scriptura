@@ -28,6 +28,7 @@ try:
 except (ValueError, ImportError):   # pragma: no cover — runtime fallback
     Rsvg = None
 
+import gtk_utils
 import imagery_bridge
 from archaeology_layout import _ByWidth, _children, _height
 from empty_state import compact_empty_state
@@ -184,7 +185,7 @@ def _decode(path: str, side: int) -> Gdk.Texture:
         w, h = round(w * scale), round(h * scale)
         return _draw(path, w, h, (side - w) // 2, round((side - h) * 0.25),
                      side, side)
-    _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
+    w, h = gtk_utils.image_size(path)
     if w and h:
         scale = side / min(w, h)
         buf = GdkPixbuf.Pixbuf.new_from_file_at_scale(

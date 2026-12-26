@@ -856,6 +856,17 @@ def _load_chapter_for_index(module_name: str, book: str,
         results = []
         if lines is None:
             lines = [(v, book, chapter, v) for v in range(1, verse_max + 1)]
+        has_raw = hasattr(mod, 'getRawEntry')
+        src_type = (mod.getConfigEntry('SourceType') or '').strip().upper()
+        # Most SWORD Bibles are unencrypted OSIS/GBF/Plain where stripping
+        # notes/tags from getRawEntry() produces the same searchable text as
+        # renderText() ~6x faster. Any verse carrying preverse headings,
+        # textual variants, GBF footnote markers, or nested/unclosed notes
+        # falls back to _verse_html() so SWORD's own filters handle it.
+        fast_raw = (has_raw
+                    and src_type in ('OSIS', 'PLAIN', 'GBF', '')
+                    and module_name not in _LOST_TEXT
+                    and mod.getConfigEntry('CipherKey') is None)
         failed = ''
         for v, _m_book, m_ch, m_v in lines:
             try:
@@ -863,11 +874,36 @@ def _load_chapter_for_index(module_name: str, book: str,
                     vk.setText(f'{book} {m_ch}:1')
                 vk.setVerse(m_v)
                 mod.setKey(vk)
-                results.append((v, _verse_html(mod, module_name)))
-                if 'x-preverse' in str(mod.getRawEntry()):
-                    before = _collect_entry_attrs(mod)[3]
-                    if before:
-                        _give_back(results, {}, _TITLE_RE.sub('', before))
+                if fast_raw:
+                    raw = str(mod.getRawEntry())
+                    if not raw:
+                        results.append((v, ''))
+                        continue
+                    if ('x-preverse' not in raw and 'x-variant' not in raw
+                            and '<RF' not in raw and '<Rx' not in raw):
+                        if '<note' in raw:
+                            if _MILESTONE_NOTE_RE.search(raw):
+                                results.append((v, _verse_html(mod, module_name)))
+                            else:
+                                cleaned = _NOTE_RE.sub('', raw)
+                                if '<note' in cleaned or '</note>' in cleaned:
+                                    results.append((v, _verse_html(mod, module_name)))
+                                else:
+                                    results.append((v, cleaned))
+                        else:
+                            results.append((v, raw))
+                        continue
+                    results.append((v, _verse_html(mod, module_name)))
+                    if 'x-preverse' in raw:
+                        before = _collect_entry_attrs(mod)[3]
+                        if before:
+                            _give_back(results, {}, _TITLE_RE.sub('', before))
+                else:
+                    results.append((v, _verse_html(mod, module_name)))
+                    if has_raw and 'x-preverse' in str(mod.getRawEntry()):
+                        before = _collect_entry_attrs(mod)[3]
+                        if before:
+                            _give_back(results, {}, _TITLE_RE.sub('', before))
             except Exception as e:
                 failed = repr(e)       # not e: its traceback holds SWORD objects
                 continue
@@ -1101,6 +1137,7 @@ _SKIP_TITLE_TYPES = frozenset({'parallel', 'psalm', 'acrostic', 'sub'})
 # reads these for the pane to set as text.
 _SCRIPTURE_TITLE_TYPES = frozenset({'psalm', 'acrostic'})
 _NOTE_RE = re.compile(r'<note\b[^>]*>.*?</note>', re.DOTALL)
+_MILESTONE_NOTE_RE = re.compile(r'<note\b[^>]*/>')
 _NOTE_ANCHOR_RE = re.compile(r'(?<=swordFootnote=")\d+')
 
 

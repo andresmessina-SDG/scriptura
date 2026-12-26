@@ -121,6 +121,9 @@ def _apply_high_contrast(display: Gdk.Display,
 
 _reading_provider: Gtk.CssProvider | None = None
 _reading_css = ''
+_reading_key: tuple[float, str, float, float, str] | None = None
+_pango_ctx: Pango.Context | None = None
+_pango_layout: Pango.Layout | None = None
 
 #: The reading size the surfaces below were drawn for before they followed
 #: it (settings' default), so they look as before at that size.
@@ -157,11 +160,14 @@ GREEK_SERIF = "'Noto Serif', 'DejaVu Serif', serif"
 _reading_family = READING_SERIF_STACK
 
 
-@functools.lru_cache(maxsize=512)
-def _face(family: str, pt: float, letter: str) -> tuple[float, float]:
-    """A face's small-letter height and its natural line, both in ems."""
-    context = PangoCairo.FontMap.get_default().create_context()
-    context.set_round_glyph_positions(False)
+def _measure_face(family: str, pt: float, letter: str) -> tuple[float, float]:
+    """Measure one face's small-letter height and natural line height in ems,
+    reusing a single Pango context and layout across calls."""
+    global _pango_ctx, _pango_layout
+    if _pango_ctx is None or _pango_layout is None:
+        _pango_ctx = PangoCairo.FontMap.get_default().create_context()
+        _pango_ctx.set_round_glyph_positions(False)
+        _pango_layout = Pango.Layout.new(_pango_ctx)
     font = Pango.FontDescription()
     font.set_family(family.replace("'", ''))
     # Measured large, so hinting does not round it, but cut for `pt`:
@@ -169,11 +175,31 @@ def _face(family: str, pt: float, letter: str) -> tuple[float, float]:
     em = 1000 * Pango.SCALE
     font.set_absolute_size(em)
     font.set_variations(f'opsz={pt:g}')
-    layout = Pango.Layout.new(context)
-    layout.set_font_description(font)
-    layout.set_text(letter, -1)
-    ink, _logical = layout.get_extents()
-    return ink.height / em, context.get_metrics(font, None).get_height() / em
+    _pango_layout.set_font_description(font)
+    _pango_layout.set_text(letter, -1)
+    ink, _logical = _pango_layout.get_extents()
+    return ink.height / em, _pango_ctx.get_metrics(font, None).get_height() / em
+
+
+@functools.lru_cache(maxsize=64)
+def _face_probe(family: str, letter: str) -> tuple[bool, tuple[float, float]]:
+    """Whether `family` changes metrics across the app's optical-size range,
+    and its baseline at 12pt. Most bundled/system serif faces have no `opsz`
+    axis; caching that fact once avoids re-measuring them on every tick."""
+    m8 = _measure_face(family, 8.0, letter)
+    m26 = _measure_face(family, 26.0, letter)
+    if m8 == m26:
+        return False, m8
+    return True, m8
+
+
+@functools.lru_cache(maxsize=512)
+def _face(family: str, pt: float, letter: str) -> tuple[float, float]:
+    """A face's small-letter height and its natural line, both in ems."""
+    varies, baseline = _face_probe(family, letter)
+    if not varies:
+        return baseline
+    return _measure_face(family, pt, letter)
 
 
 def _small_letter() -> str:
@@ -187,6 +213,10 @@ def match_pt(pt: float, face: str, to: str, letter: str = '') -> float:
     that makes their small letters the same height."""
     letter = letter or _small_letter()
     height = pt * _face(face, round(pt, 1), letter)[0]
+    to_varies, to_base = _face_probe(to, letter)
+    if not to_varies:
+        ems = to_base[0]
+        return (height / ems) if (height and ems) else pt
     size = pt
     for _pass in range(3):      # the cut changes with the size it is set at
         ems = _face(to, round(size, 1), letter)[0]
@@ -299,12 +329,18 @@ def set_reading_text(reading_pt: float, family: str, leading: float) -> None:
     """Carry the reader's size, face and leading to the text that is not
     under a pane's own provider: the resource pages, the peeks, the chips,
     the panels. `family` is a CSS font list."""
-    global _reading_provider, _reading_family, _reading_css
+    global _reading_provider, _reading_family, _reading_css, _reading_key
     display = Gdk.Display.get_default()
     if display is None:
         return
+    ui_pt = _ui_font_pt()
+    key = (reading_pt, family, leading, ui_pt, current_language())
+    if (key == _reading_key and _reading_provider is not None
+            and _reading_family == family and _reading_css):
+        return
     _reading_family = family
-    css = reading_size_css(reading_pt, _ui_font_pt(), leading)
+    css = reading_size_css(reading_pt, ui_pt, leading)
+    _reading_key = key
     if css == _reading_css:
         return      # the other pane, or a change of ink
     if _reading_provider is None:

@@ -10,6 +10,7 @@ closing tags in a row would make.
 Nothing here needs a display. The pane turns the result into its buffer.
 """
 
+import functools
 import html as _html
 import re
 from typing import Callable, NamedTuple
@@ -81,13 +82,20 @@ class _Line:
     """Runs up to the next break, tidied as one string."""
 
     def __init__(self) -> None:
+        self._parts: list[str] = []
+        self._len = 0
+        self._has_nonws = False
         self.text = ''
         self.marks: list[tuple[int, int, Run]] = []
 
     def add(self, run: Run) -> None:
-        start = len(self.text)
-        self.text += run.text
-        self.marks.append((start, len(self.text), run))
+        start = self._len
+        t = run.text
+        self._parts.append(t)
+        self._len += len(t)
+        if not self._has_nonws and t and not t.isspace():
+            self._has_nonws = True
+        self.marks.append((start, self._len, run))
 
     def _edit(self, edits: list[tuple[int, int]], repl: str) -> None:
         """Put `repl` over each span, carrying the runs' edges along."""
@@ -116,12 +124,19 @@ class _Line:
         self.marks = [(moved(a), moved(b), run) for a, b, run in self.marks]
 
     def tidy(self, stray: re.Pattern[str]) -> list[Run]:
+        if not self._parts:
+            return []
+        self.text = ''.join(self._parts) if len(self._parts) > 1 else self._parts[0]
         # isprintable is false for every space but the plain one.
         if '  ' in self.text or not self.text.isprintable():
             self._edit([m.span() for m in _SPACES.finditer(self.text)], ' ')
-        self._edit([m.span() for m in stray.finditer(self.text)], '')
-        self._edit([(m.end(), m.end())
-                    for m in _RUN_ON.finditer(self.text)], ' ')
+        if ' ' in self.text:
+            edits = [m.span() for m in stray.finditer(self.text)]
+            if edits:
+                self._edit(edits, '')
+        run_on = [(m.end(), m.end()) for m in _RUN_ON.finditer(self.text)]
+        if run_on:
+            self._edit(run_on, ' ')
         lo = len(self.text) - len(self.text.lstrip())
         hi = len(self.text.rstrip())
         out: list[Run] = []
@@ -199,6 +214,12 @@ _SUPER = re.compile(r'<hi\s[^>]*type="super"[^>]*>\s*(\d{1,3})\s*</hi>')
 _NUMBERED_BOOK = (r'(?!Sam|Ki|Chr|Cor|Thes|Tim|Pet|Jo?h?n|Esd|Mac|[A-Z]\w?\.)')
 
 
+@functools.lru_cache(maxsize=256)
+def _raise_pattern(n: int) -> re.Pattern[str]:
+    book = _NUMBERED_BOOK if n < 4 else ''
+    return re.compile(rf'(?<=[ >]){n}(?= {book}[A-Z])')
+
+
 def _raise_numbers(source: str) -> str:
     """Raise the verse numbers a module left plain among raised ones. Matthew
     Henry prints the passage before his notes, "<hi>5</hi> Jesus answered ...
@@ -214,9 +235,7 @@ def _raise_numbers(source: str) -> str:
     at: list[tuple[int, int]] = []
     for (start, n, _at), (_end, after, stop) in zip(raised, raised[1:]):
         for n in range(n + 1, after):
-            book = _NUMBERED_BOOK if n < 4 else ''
-            m = re.compile(rf'(?<=[ >]){n}(?= {book}[A-Z])').search(
-                source, start, stop)
+            m = _raise_pattern(n).search(source, start, stop)
             if m is None:
                 break
             at.append(m.span())
@@ -315,7 +334,7 @@ def typeset(source: str, lang: str = '', headings: bool = True,
         elif name in _LINE:
             # Two <br/> with nothing between them part paragraphs; a row that
             # closes and the next that opens are one break.
-            blank = not line.text.strip()
+            blank = not line._has_nonws
             end_line(2 if blank and gap == 1 and name in ('br', 'lb') else 1)
         elif name in ('cell', 'td', 'th'):
             line.add(Run(' '))

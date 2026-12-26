@@ -13,7 +13,6 @@ from gtk_utils import (ProportionalPaned, clear_children, fade_in,
 import daily_readings
 import dictionary_lookup
 import module_labels
-import module_store
 import sword_bridge
 import word_morphology
 import settings
@@ -2111,6 +2110,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             if resp == 'save':
                 key = entry.get_text().strip()
                 if key:
+                    import module_store
                     module_store.set_cipher_key(module, key)
                     self._reload_module_panes(module)
 
@@ -2480,6 +2480,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     def _on_today_add_bible(self):
         """Install the Douay-Rheims from the Mass's offer, then set the page."""
+        import module_store
         import today_page
 
         def done(_r=None):
@@ -2496,6 +2497,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     def _on_today_add_daily(self):
         """Install Daily Light from the card's offer, then set the card."""
+        import module_store
         import today_page
 
         def done(_r=None):
@@ -3283,6 +3285,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if tools_fold:
             GLib.source_remove(tools_fold)
             self._tools_fold_timer = 0
+        slider_idle = getattr(self, '_slider_idle_id', 0)
+        if slider_idle:
+            GLib.source_remove(slider_idle)
+            self._slider_idle_id = 0
         dark_handler = getattr(self, '_today_dark_handler', None)
         if dark_handler is not None:
             Adw.StyleManager.get_default().disconnect(dark_handler)

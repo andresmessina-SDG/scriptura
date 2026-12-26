@@ -35,7 +35,7 @@ import archaeology_bridge
 from archaeology_charts import PlacesMap, Timeline
 from archaeology_layout import CardLayout, PhotoLayout, VerseLayout
 import family_read
-from gtk_utils import links_label
+from gtk_utils import image_size, links_label
 from imagery_reader import ZoomViewer, zoom_buttons
 import module_labels
 import motion
@@ -84,7 +84,7 @@ _MAX_CONCURRENT_DECODES = 2
 def _shape(path):
     """(a photograph's width over its height, its width), from its file's
     first bytes."""
-    _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
+    w, h = image_size(path)
     return w / h, w
 
 
@@ -1228,7 +1228,7 @@ class ArchaeologyReader:
     def _decode_texture(path, longest):
         """Decode one photograph, no larger than `longest`, on a worker
         thread (no GTK widget touches)."""
-        _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
+        w, h = image_size(path)
         if max(w, h) <= longest:
             return Gdk.Texture.new_from_filename(path)
         return ArchaeologyReader._texture(
