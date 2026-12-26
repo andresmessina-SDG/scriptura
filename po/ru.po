@@ -190,6 +190,34 @@ msgid "Commentary"
 msgstr "Комментарий"
 
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
+msgid "This release brings back words that some Bibles and books were missing."
+msgstr "Этот выпуск возвращает слова, которых не хватало в некоторых Библиях и книгах."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:177
+msgid "Spurgeon's Morning and Evening shows every word, with the hymns he quotes."
+msgstr "В книге Сперджена Morning and Evening теперь виден весь текст вместе с гимнами, которые он приводит."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:178
+msgid "Missing words are back in the Berean Standard Bible, La Biblia de las Américas, the Nueva Biblia de las Américas and the Menge Bible."
+msgstr "Возвращены пропавшие слова в Berean Standard Bible, La Biblia de las Américas, Nueva Biblia de las Américas и Библии Менге."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:179
+msgid "Bibles from eBible.org no longer show stray codes in the text. To get the clean text, press Update beside each one in the Module Manager."
+msgstr "В Библиях с eBible.org больше нет лишних кодов в тексте. Чтобы получить чистый текст, нажмите «Обновить» рядом с каждой из них в Менеджере модулей."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:180
+msgid "Headings in those Bibles stand above the verse, and none are left out."
+msgstr "Заголовки в этих Библиях стоят над стихом, и ни один не пропущен."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:181
+msgid "Short notes in commentaries are shown."
+msgstr "Короткие заметки в комментариях теперь видны."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:182
+msgid "More Bibles show the Hebrew letters of Psalm 119 and Lamentations."
+msgstr "Еврейские буквы Псалма 118 и Плача Иеремии видны в большем числе Библий."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
 msgid "The pages for art, archaeology and genealogies are rebuilt, with hundreds of new pictures."
 msgstr "Страницы искусства, археологии и родословий сделаны заново, с сотнями новых изображений."
 
