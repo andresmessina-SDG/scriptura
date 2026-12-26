@@ -6,7 +6,14 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+## [1.16.0] — 2026-12-26
+
 ### Added
+- **More than 500 new pictures in Scripture in Art**: paintings, old prints, Doré and Schnorr plates the lists lacked, the tabernacle and the temples, and scenes by Tissot. 625 of the 1,189 chapters now have a picture. They come with the new picture pack: press Update beside Scripture in Art in the Module Manager.
+- **104 older photographs of the Holy Land**, from the Matson Collection at the Library of Congress, at the verses that name their places. Captions say where a site is traditional, or a building later than the text.
+- **Four maps of Paul's journeys**, by their ancient or present-day names.
+- **Contents in Scripture in Art**: every picture in Bible order, by book, kind or artist.
+- **Four objects in Scripture in Stone**: the Flood Tablet, the rations of Jehoiachin, the Gallio inscription and the Galilee boat.
 - **The Book of Generations opens on a map** of the whole line from Adam to Jesus, and each branch opens its page. New pages: the nations of Genesis 10, Terah's house, Levi and the priests, and David's house with his sons and the kings of Judah. Cain's line stands beside Seth's.
 - **Press a name for a small card**: what the name means, father, mother, marriage and children with a verse for each, and the other charts that draw the person.
 - **The lives of Genesis 11** on one axis beside those of Genesis 5, by the Hebrew's numbers or the Septuagint's. Abraham is drawn twice, for his birth can be reckoned two ways.
@@ -15,12 +22,21 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **The charts work from the keyboard**: arrows go from name to name, Enter opens one.
 
 ### Changed
+- **Scripture in Art puts the closest picture first and large**, with other kinds small below it. A verse with no picture shows the chapter's, or the nearest before and after. Where puts places before maps and satellite views last, and the tab you choose stays from verse to verse. The enlarged view has the full credit, the source page, and Previous and Next.
+- **Better scans** for more than 80 pictures, and some 260 lost a mount, margin, caption or watermark. French titles are in English.
+- **Scripture in Stone is rebuilt**: its first page shows the eleven chapters, each with a photograph, and it opens at the object for the chapter beside it, or where you left it. Photographs keep their own shape and zoom with the wheel, a pinch or the keys. Its verses come from the Bible beside the page, a verse with several objects lists them, and the map and timeline work from the keyboard. Its quotations are translated into Spanish and Russian.
 - **Every name in a list is printed.** Long runs were folded away; now they stand in columns, numbered as Matthew counts them, with his third set of 13 marked.
 - **Names in the form modern Bibles use**, with the King James spelling beneath where it differs.
 - **The Book of Generations opens at the chart for the chapter beside it**, or else where you left it.
 - **Charts fit half a window**, and their small print is darker.
 
 ### Fixed
+- **Links to Scripture in Stone open the right object.** A verse mark, a map pin, a See also name or a line in Contents missed for 51 of 56 objects, since 1.14.0.
+- **Wrong pictures and statements in Scripture in Stone**: Arad, Megiddo, Shishak and Pilate showed another subject, and several dates and descriptions were wrong.
+- **Engravings no longer show waves.** Large pictures are drawn at the exact size they have on screen.
+- **2 Kings 15 to 19 no longer freezes** beside Scripture in Art in English, where one map claimed to be 46,995 px wide.
+- **Pictures that stood twice are gone**, 24 of them, and Obadiah and Micah show their own prophet.
+- **An enlarged picture leaves memory when you close it**, in Scripture in Art and Scripture in Stone. Each one stayed, about 3 MB.
 - **Double-clicking a name no longer gives another man's family**: Joseph in Acts 1 is not Mary's husband, and Judah the kingdom is not Judah the man. Where the app cannot tell, it says nothing.
 - **Jesus is given one parent, Mary**, and is "son, as was supposed, of Joseph" (Luke 3:23). Joseph is one man in both lists.
 
