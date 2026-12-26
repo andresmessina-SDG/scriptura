@@ -320,6 +320,18 @@ def test_every_crop_lies_inside_its_picture():
                             name, p['n'])
 
 
+def test_a_plate_made_from_a_page_says_all_it_needs():
+    """The builder reads these only while it crops, and a scan from outside
+    Commons has no page to credit unless the list names one."""
+    for name, plates in _plate_lists().items():
+        for p in plates:
+            if {'rotate', 'grey', 'ink', 'white'} & p.keys():
+                assert 'crop' in p, (name, p['n'])
+            if 'url' in p and 'file' not in p:
+                assert 'source_url' in p, (name, p['n'])
+            assert len(p.get('white', (1, 1, 1))) == 3, (name, p['n'])
+
+
 def test_the_photograph_list_is_whole():
     """Every note has its translation entry, and no number is used twice."""
     plates = _plate_lists()['photo_plates.toml']

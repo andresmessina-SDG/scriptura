@@ -10,6 +10,9 @@
 # whose printed captions name the verse; the rest from the French National
 # Library's 1866 Bible on archive.org. `crop` is the plate's left, top, width
 # and height as fractions of the page, `rotate` the degrees that straighten it.
+#
+# The plates from archive.org's AI159 are the 1884 Barcelona Bible of the
+# University of Seville. Its ink is pale: `ink` sets it back to black.
 
 [[plate]]
 n = "001"
@@ -1285,12 +1288,15 @@ verse = 8
 
 [[plate]]
 n = "NT01"
-file = "Gustave Dore - The Annunciation.jpg"
+url = "https://archive.org/download/AI159/page/n12_w1900.jpg"
+crop = [0.1123, 0.1582, 0.7485, 0.6384]
+rotate = -0.53
+ink = true
 title = "The Annunciation"
 book = "Luke"
 chapter = 1
 verse = 28
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n12"
 
 [[plate]]
 n = "NT02"
@@ -1303,30 +1309,39 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT03"
-file = "Gustave Dore - Jesus converses with the learned ones in the Temple.jpg"
+url = "https://archive.org/download/AI159/page/n42_w1900.jpg"
+crop = [0.1044, 0.1491, 0.7649, 0.6454]
+rotate = -0.28
+ink = true
 title = "Jesus in the Temple with the Doctors"
 book = "Luke"
 chapter = 2
 verse = 46
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n42"
 
 [[plate]]
 n = "NT04"
-file = "DoreJohntheBaptistPreachingintheWilderness.jpg"
+url = "https://archive.org/download/AI159/page/n48_w1900.jpg"
+crop = [0.1269, 0.1611, 0.7502, 0.6375]
+rotate = -0.86
+ink = true
 title = "John the Baptist Preaching in the Wilderness"
 book = "Matthew"
 chapter = 3
 verse = 1
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n48"
 
 [[plate]]
 n = "NT05"
-file = "Gustave Dore - John the Baptist baptizes Jesus.jpg"
+url = "https://archive.org/download/AI159/page/n54_w1900.jpg"
+crop = [0.1322, 0.148, 0.7287, 0.6308]
+rotate = -1.68
+ink = true
 title = "The Baptism of Jesus"
 book = "Matthew"
 chapter = 3
 verse = 16
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n54"
 
 [[plate]]
 n = "NT06"
@@ -1339,12 +1354,15 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT07"
-file = "Jesus asks the Samaritan woman for a draft from the well.jpg"
+url = "https://archive.org/download/AI159/page/n72_w1900.jpg"
+crop = [0.1238, 0.1514, 0.7535, 0.6398]
+rotate = -0.9
+ink = true
 title = "Jesus and the Woman of Samaria"
 book = "John"
 chapter = 4
 verse = 7
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n72"
 
 [[plate]]
 n = "NT09"
@@ -1357,93 +1375,123 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT10"
-file = "La pêche miraculeuse de Gustave Doré.jpg"
+url = "https://archive.org/download/AI159/page/n90_w1900.jpg"
+crop = [0.1394, 0.1437, 0.7522, 0.6462]
+rotate = -0.7
+ink = true
 title = "The Miraculous Draught of Fishes"
 book = "Luke"
 chapter = 5
 verse = 6
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n90"
 
 [[plate]]
 n = "NT11"
-file = "JesusCalmingtheTempestDore.jpg"
+url = "https://archive.org/download/AI159/page/n114_w1900.jpg"
+crop = [0.1365, 0.1678, 0.7686, 0.6554]
+rotate = 0.05
+ink = true
 title = "Jesus Stilling the Tempest"
 book = "Mark"
 chapter = 4
 verse = 39
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n114"
 
 [[plate]]
 n = "NT12"
-file = "Gustave Dore - Jesus raises the daughter of Jairus from the dead.jpg"
+url = "https://archive.org/download/AI159/page/n126_w1900.jpg"
+crop = [0.1335, 0.1448, 0.7665, 0.6449]
+rotate = -0.05
+ink = true
 title = "The Raising of Jairus' Daughter"
 book = "Mark"
 chapter = 5
 verse = 41
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n126"
 
 [[plate]]
 n = "NT13"
-file = "Jesus walks on the sea.jpg"
+url = "https://archive.org/download/AI159/page/n142_w1900.jpg"
+crop = [0.1923, 0.1074, 0.6495, 0.7619]
+rotate = -89.85
+ink = true
 title = "Jesus Walking on the Water"
 book = "Matthew"
 chapter = 14
 verse = 25
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n142"
 
 [[plate]]
 n = "NT14"
-file = "JesusFeedingMultitude.jpg"
+url = "https://archive.org/download/AI159/page/n146_w1900.jpg"
+crop = [0.114, 0.1459, 0.7569, 0.6468]
+rotate = 0.15
+ink = true
 title = "The Feeding of the Five Thousand"
 book = "Matthew"
 chapter = 14
 verse = 19
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n146"
 
 [[plate]]
 n = "NT15"
-file = "Jesus talks with Mary and Martha in their house.jpg"
+url = "https://archive.org/download/AI159/page/n166_w1900.jpg"
+crop = [0.0982, 0.1592, 0.7573, 0.6597]
+rotate = -0.38
+ink = true
 title = "Jesus with Mary and Martha"
 book = "Luke"
 chapter = 10
 verse = 39
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n166"
 
 [[plate]]
 n = "NT16"
-file = "Gustave Dore - The Transfiguration.jpg"
+url = "https://archive.org/download/AI159/page/n150_w1900.jpg"
+crop = [0.1261, 0.1536, 0.7579, 0.6489]
+rotate = 0.16
+ink = true
 title = "The Transfiguration"
 book = "Matthew"
 chapter = 17
 verse = 2
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n150"
 
 [[plate]]
 n = "NT17"
-file = "DoreJesusHealingtheLunatic.jpg"
+url = "https://archive.org/download/AI159/page/n154_w1900.jpg"
+crop = [0.1184, 0.1552, 0.7541, 0.647]
+rotate = -0.01
+ink = true
 title = "Jesus Healing the Possessed Boy"
 book = "Mark"
 chapter = 9
 verse = 25
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n154"
 
 [[plate]]
 n = "NT18"
-file = "Dore adultress.jpg"
+url = "https://archive.org/download/AI159/page/n182_w1900.jpg"
+crop = [0.1224, 0.1535, 0.7582, 0.6597]
+rotate = -0.01
+ink = true
 title = "The Woman Taken in Adultery"
 book = "John"
 chapter = 8
 verse = 7
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n182"
 
 [[plate]]
 n = "NT19"
-file = "Gustave Dore - The prodigal son decides to return to his father.jpg"
+url = "https://archive.org/download/AI159/page/n170_w1900.jpg"
+crop = [0.1764, 0.1004, 0.6486, 0.7526]
+rotate = -89.89
+ink = true
 title = "The Return of the Prodigal Son"
 book = "Luke"
 chapter = 15
 verse = 20
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n170"
 
 [[plate]]
 n = "NT20"
@@ -1456,48 +1504,63 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT21"
-file = "The Pharisee and the publican.jpg"
+url = "https://archive.org/download/AI159/page/n186_w1900.jpg"
+crop = [0.1191, 0.1561, 0.7617, 0.6581]
+rotate = 0.12
+ink = true
 title = "The Pharisee and the Publican"
 book = "Luke"
 chapter = 18
 verse = 11
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n186"
 
 [[plate]]
 n = "NT22"
-file = "Gustave Dore - Jesus rides into Jerusalem on a donkey on Palm Sunday.jpg"
+url = "https://archive.org/download/AI159/page/n198_w1900.jpg"
+crop = [0.1373, 0.1754, 0.7596, 0.6541]
+rotate = -0.41
+ink = true
 title = "The Entry into Jerusalem"
 book = "Matthew"
 chapter = 21
 verse = 8
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n198"
 
 [[plate]]
 n = "NT23"
-file = "Gustave Dore - Jesus talks of the tribute money.jpg"
+url = "https://archive.org/download/AI159/page/n206_w1900.jpg"
+crop = [0.1223, 0.1612, 0.7594, 0.6628]
+rotate = -0.08
+ink = true
 title = "The Tribute Money"
 book = "Matthew"
 chapter = 22
 verse = 21
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n206"
 
 [[plate]]
 n = "NT24"
-file = "Jesus and the disciples at the Last Supper.jpg"
+url = "https://archive.org/download/AI159/page/n214_w1900.jpg"
+crop = [0.1389, 0.1566, 0.7536, 0.6557]
+rotate = -0.27
+ink = true
 title = "The Last Supper"
 book = "Matthew"
 chapter = 26
 verse = 26
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n214"
 
 [[plate]]
 n = "NT25"
-file = "DoreJesusPrayingintheGarden.jpg"
+url = "https://archive.org/download/AI159/page/n218_w1900.jpg"
+crop = [0.1431, 0.1687, 0.7432, 0.6463]
+rotate = -0.23
+ink = true
 title = "The Agony in the Garden"
 book = "Luke"
 chapter = 22
 verse = 44
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n218"
 
 [[plate]]
 n = "NT26"
@@ -1521,12 +1584,15 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT28"
-file = "Christ Presented to the PeopleDore.jpg"
+url = "https://archive.org/download/AI159/page/n246_w1900.jpg"
+crop = [0.1181, 0.1647, 0.7607, 0.6621]
+rotate = 0.1
+ink = true
 title = "Christ Presented to the People"
 book = "John"
 chapter = 19
 verse = 5
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n246"
 
 [[plate]]
 n = "NT29"
@@ -1539,12 +1605,15 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT30"
-file = "Jesus is scourged.jpg"
+url = "https://archive.org/download/AI159/page/n234_w1900.jpg"
+crop = [0.1167, 0.1475, 0.7566, 0.6656]
+rotate = -0.25
+ink = true
 title = "The Flagellation"
 book = "John"
 chapter = 19
 verse = 1
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n234"
 
 [[plate]]
 n = "NT31"
@@ -1557,30 +1626,39 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT32"
-file = "DoreArrivalatCalvary.jpg"
+url = "https://archive.org/download/AI159/page/n254_w1900.jpg"
+crop = [0.1765, 0.1351, 0.6441, 0.7399]
+rotate = -89.97
+ink = true
 title = "The Arrival at Calvary"
 book = "Luke"
 chapter = 23
 verse = 26
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n254"
 
 [[plate]]
 n = "NT33"
-file = "Gustave Dore - Jesus is nailed to the cross.jpg"
+url = "https://archive.org/download/AI159/page/n258_w1900.jpg"
+crop = [0.1231, 0.1611, 0.7538, 0.6546]
+rotate = -0.15
+ink = true
 title = "The Crucifixion"
 book = "John"
 chapter = 19
 verse = 18
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n258"
 
 [[plate]]
 n = "NT34"
-file = "Crucifixiondarkness.jpg"
+url = "https://archive.org/download/AI159/page/n270_w1900.jpg"
+crop = [0.1469, 0.1582, 0.7452, 0.6562]
+rotate = 0.53
+ink = true
 title = "The Darkness at the Crucifixion"
 book = "Matthew"
 chapter = 27
 verse = 45
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n270"
 
 [[plate]]
 n = "NT35"
@@ -1594,30 +1672,39 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT36"
-file = "Gusta Dore - The Ascension.jpg"
+url = "https://archive.org/download/AI159/page/n294_w1900.jpg"
+crop = [0.0995, 0.1651, 0.7526, 0.6565]
+rotate = -0.28
+ink = true
 title = "The Ascension"
 book = "Acts"
 chapter = 1
 verse = 9
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n294"
 
 [[plate]]
 n = "NT37"
-file = "DoreDeathofAnanias.jpg"
+url = "https://archive.org/download/bnf-bpt6k10443187/page/n590_w1600.jpg"
+crop = [0.1287, 0.1846, 0.6516, 0.5845]
+rotate = 0.36
+ink = true
 title = "The Death of Ananias"
 book = "Acts"
 chapter = 5
 verse = 5
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/bnf-bpt6k10443187/page/n590"
 
 [[plate]]
 n = "NT38"
-file = "The Death of Stephen by Gustave Doré.jpg"
+url = "https://archive.org/download/AI159/page/n310_w1900.jpg"
+crop = [0.1389, 0.1715, 0.7432, 0.6591]
+rotate = -0.54
+ink = true
 title = "The Death of Stephen"
 book = "Acts"
 chapter = 7
 verse = 59
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n310"
 
 [[plate]]
 n = "NT39"
@@ -1639,21 +1726,27 @@ source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_
 
 [[plate]]
 n = "NT41"
-file = "DoreStPaulPreachingtotheThessalonians.jpg"
+url = "https://archive.org/download/AI159/page/n328_w1900.jpg"
+crop = [0.1184, 0.1663, 0.7582, 0.6563]
+rotate = -0.72
+ink = true
 title = "Paul Preaching to the Thessalonians"
 book = "Acts"
 chapter = 17
 verse = 2
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n328"
 
 [[plate]]
 n = "NT42"
-file = "Paul Addresses the Crowd After His Arrest by Gustave Doré.jpg"
+url = "https://archive.org/download/AI159/page/n340_w1900.jpg"
+crop = [0.1281, 0.1647, 0.7568, 0.6565]
+rotate = -0.45
+ink = true
 title = "Paul Addresses the Crowd After His Arrest"
 book = "Acts"
 chapter = 22
 verse = 1
-source_url = "https://commons.wikimedia.org/wiki/Category:Art_depicting_the_New_Testament_by_Gustave_Doré"
+source_url = "https://archive.org/details/AI159/page/n340"
 
 [[plate]]
 n = "NT43"

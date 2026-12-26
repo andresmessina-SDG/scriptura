@@ -1615,7 +1615,10 @@ attribution = "The Prophet Zephaniah — Russian icon, Yaroslavl school (18th ce
 
 [[plate]]
 n = "GAP18"
-file = "Tissot Haggai.jpg"
+url = "https://archive.org/download/oldtestamentthre0002unse/page/n400_w3000.jpg"
+source_url = "https://archive.org/details/oldtestamentthre0002unse/page/n400"
+crop = [0.571, 0.1736, 0.325, 0.5402]
+white = [196, 200, 145]
 title = "Haggai"
 book = "Haggai"
 chapter = 1
@@ -1628,11 +1631,11 @@ tradition = "watercolor"
 artist = "James Tissot"
 year = 1896
 license = "PD"
-attribution = "James Tissot, Haggai (c. 1888–1902) — The Jewish Museum, New York"
+attribution = "James Tissot, Haggai, from The Old Testament (de Brunoff, 1904)"
 
 [[plate]]
 n = "GAP19"
-file = "Tissot Zechariah.jpg"
+file = "Zacharie (Zechariah 9 9) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
 title = "Zechariah"
 book = "Zechariah"
 chapter = 1
@@ -1644,8 +1647,8 @@ kind = "painting"
 tradition = "watercolor"
 artist = "James Tissot"
 year = 1896
-license = "PD"
-attribution = "James Tissot, Zechariah (c. 1888–1902) — The Jewish Museum, New York"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "GAP20"

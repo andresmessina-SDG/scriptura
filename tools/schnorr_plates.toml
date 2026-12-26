@@ -326,6 +326,11 @@ verse_end = 28
 
 [[plate]]
 n = 39
+url = "https://archive.org/download/diebibelinbilder00schn/page/n130_w3000.jpg"
+crop = [0.09, 0.042, 0.8242, 0.7735]
+rotate = -90.03
+ink = true
+source_url = "https://archive.org/details/diebibelinbilder00schn/page/n130"
 title = "Joseph and Potiphar's Wife"
 book = "Genesis"
 chapter = 39
@@ -1916,6 +1921,11 @@ verse_end = 18
 
 [[plate]]
 n = 237
+url = "https://archive.org/download/diebibelinbilder00schn/page/n526_w3000.jpg"
+crop = [0.0932, 0.0442, 0.822, 0.8078]
+rotate = -90.06
+ink = true
+source_url = "https://archive.org/details/diebibelinbilder00schn/page/n526"
 title = "The Four Horsemen"
 book = "Revelation"
 chapter = 6

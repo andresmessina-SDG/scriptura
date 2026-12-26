@@ -96,19 +96,22 @@ def fetch(url, dest):
     return len(data)
 
 
-def fetch_cropped(url, dest, box, turn, width, grey=False):
-    """Fetch a page or a photograph and keep only the picture. `turn` is the
-    degrees counterclockwise that set it straight; `box` is left, top, width
-    and height as fractions of the straightened page. `grey` is for a colour
-    slide whose colours have gone."""
+def fetch_cropped(url, dest, p, width):
+    """Fetch a page or a photograph and keep only the picture. The plate's
+    `rotate` is the degrees counterclockwise that set it straight; its `crop`
+    is left, top, width and height as fractions of the straightened page.
+    `grey` is for a colour slide whose colours have gone, `ink` for an
+    engraving printed pale, and `white`, for a print on yellowed paper, is the
+    red, green and blue that ought to be white."""
     if REUSE_IMAGES and os.path.exists(dest) and os.path.getsize(dest) > 0:
         return os.path.getsize(dest)
-    from PIL import Image
+    from PIL import Image, ImageOps
     page = dest + '.page'
     fetch(url, page)
     with Image.open(page) as im:
-        im = im.rotate(turn, Image.Resampling.BICUBIC, expand=True)
-        left, top, w, h = box
+        im = im.rotate(p.get('rotate', 0), Image.Resampling.BICUBIC,
+                       expand=True)
+        left, top, w, h = p['crop']
         plate = im.crop((round(left * im.width), round(top * im.height),
                          round((left + w) * im.width),
                          round((top + h) * im.height)))
@@ -116,8 +119,13 @@ def fetch_cropped(url, dest, box, turn, width, grey=False):
             plate = plate.resize(
                 (width, round(plate.height * width / plate.width)),
                 Image.Resampling.LANCZOS)
-        if grey:
+        if p.get('grey') or p.get('ink'):
             plate = plate.convert('L')
+        if p.get('ink'):
+            plate = ImageOps.autocontrast(plate, cutoff=1)
+        if 'white' in p:
+            plate = plate.point([min(255, round(v * 255 / full))
+                                 for full in p['white'] for v in range(256)])
         plate.save(dest, quality=90)
     os.remove(page)
     return os.path.getsize(dest)
@@ -154,8 +162,17 @@ def fetch_plate(p, dest, width):
     """A plate from Commons, trimmed where its list gives a `crop`."""
     if 'crop' in p:
         url = p.get('url') or commons_filepath_url(p['file'], _PAGE_WIDTH)
-        return fetch_cropped(url, dest, p['crop'], p.get('rotate', 0), width)
+        return fetch_cropped(url, dest, p, width)
     return fetch(commons_filepath_url(p['file'], width), dest)
+
+
+def fetch_engraving(p, dest, width):
+    """A plate with its blank edges cut. One already staged was cut when it
+    came, and a second cut would take some of the picture."""
+    if REUSE_IMAGES and os.path.exists(dest) and os.path.getsize(dest) > 0:
+        return os.path.getsize(dest)
+    fetch_plate(p, dest, width)
+    return trim_blank(dest)
 
 
 # Protestant 66 in canonical order — index = OpenBible `sort` book number (BB).
@@ -191,8 +208,7 @@ def ingest_schnorr(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'schnorr_{num:03d}.png')
             try:
-                fetch(commons_filepath_url(commons, width), dest)
-                size = trim_blank(dest)
+                size = fetch_engraving({'file': commons, **p}, dest, width)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! plate {num:03d} fetch failed: {e}')
                 continue
@@ -207,7 +223,9 @@ def ingest_schnorr(conn, images_dir, width, limit, fetch_images):
             ('illustration', 'engraving', p['title'], None, p['book'],
              encode(p['chapter'], v), encode(ch_end, v_end),
              p.get('passage_label'), rel, size, 'schnorr_1860',
-             'https://commons.wikimedia.org/wiki/Die_Bibel_in_Bildern', 'PD',
+             p.get('source_url',
+                   'https://commons.wikimedia.org/wiki/Die_Bibel_in_Bildern'),
+             'PD',
              'Julius Schnorr von Carolsfeld, Die Bibel in Bildern (1860)',
              'Julius Schnorr von Carolsfeld', 1860, None))
         rows += 1
@@ -245,8 +263,7 @@ def ingest_dore(conn, images_dir, width, limit, fetch_images):
         if fetch_images:
             dest = os.path.join(images_dir, f'dore_{n}{ext}')
             try:
-                fetch_plate(p, dest, _DORE_WIDTH)
-                size = trim_blank(dest)
+                size = fetch_engraving(p, dest, _DORE_WIDTH)
             except Exception as e:  # noqa: BLE001 — report and skip one plate
                 print(f'  ! dore {n} fetch failed: {e}')
                 continue
@@ -532,9 +549,7 @@ def _ingest_plate_file(conn, images_dir, limit, fetch_images,
                 p['file'], _PAGE_WIDTH if 'crop' in p else _CURATED_WIDTH)
             try:
                 if 'crop' in p:
-                    size = fetch_cropped(url, dest, p['crop'],
-                                         p.get('rotate', 0), _CURATED_WIDTH,
-                                         p.get('grey', False))
+                    size = fetch_cropped(url, dest, p, _CURATED_WIDTH)
                 else:
                     size = fetch(url, dest)
             except Exception as e:  # noqa: BLE001 — report and skip one plate

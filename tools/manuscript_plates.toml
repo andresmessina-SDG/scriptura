@@ -73,7 +73,8 @@ attribution = "Morgan Crusader Bible (MS M.638), France, c. 1250 · Morgan Libra
 
 [[plate]]
 n = "MS06"
-file = "MaciejowskiExodusManna.jpg"
+file = "Maciejowski Bible - Morgan Library & Museum MS M.638, fol. 9v.jpg"
+crop = [0.524, 0.121, 0.329, 0.314]
 title = "The Gathering of the Manna"
 book = "Exodus"
 chapter = 16

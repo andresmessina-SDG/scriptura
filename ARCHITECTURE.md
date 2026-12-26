@@ -723,7 +723,8 @@ narrative **art**, **maps**, and **photos of the places** named in the verse.
   Hurlbut atlas maps, modern PD vector SVG journey maps, and the Matson
   Collection's older photographs (`photo_plates.toml`; its `places` fill the
   `place_photos` table, so a photograph stands at every verse that names its
-  place). A plate's `crop` trims a mount or a margin; `trim_blank` cuts the
+  place). A plate's `crop` trims a mount or a margin, and `ink` or
+  `white` mends a pale or yellowed scan; `trim_blank` cuts the
   blank paper from the edges of the Schnorr and Doré scans. Verse ranges
   use the catena encoding (`chapter*1_000_000 + verse`, `[loc_start,
   loc_end]`). Hosted on GitHub Releases; large pack — downloaded on
