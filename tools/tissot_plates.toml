@@ -5,7 +5,11 @@
 # are CC BY-SA 4.0 — license/attribution carried per plate). First written
 # by tools/gen_tissot.py, since corrected by hand: titles, verses, better scans
 # and a `crop` where the museum's mount shows. Running that script again would
-# undo it. `n` keys are "TN###"/"TO###" so dest filenames never collide.
+# undo it. TO152-TO196 (added 2026-12-26) stand in Old Testament chapters that
+# had few pictures or none; their titles and verses follow the captions of the
+# 1904 English edition (archive.org/details/oldtestamentthre0001unse, 0002unse),
+# save where the picture or the text says otherwise. `n` keys are
+# "TN###"/"TO###" so dest filenames never collide.
 
 [[plate]]
 n = "TN001"
@@ -3807,7 +3811,7 @@ attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
 
 [[plate]]
 n = "TO028"
-file = "Tissot The Songs of Joy.jpg"
+file = "The Songs of Joy, by James Tissot.jpg"
 title = "The Songs of Joy"
 book = "Exodus"
 chapter = 15
@@ -4933,3 +4937,505 @@ testament = "OT"
 license = "PD"
 attribution = "James Tissot, The Old Testament"
 
+[[plate]]
+n = "TO152"
+file = "Le corps de Jacob ramené en Égypte (Genesis 50 9) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Jacob's Body Is Carried to Canaan"
+book = "Genesis"
+chapter = 50
+verse = 9
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO153"
+file = "La verge de Moïse changée en serpent (Exodus 4 3) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Moses' Rod Is Turned into a Serpent"
+book = "Exodus"
+chapter = 4
+verse = 3
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO154"
+file = "Aaron (Exodus 4 16) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Aaron"
+book = "Exodus"
+chapter = 4
+verse = 14
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO155"
+file = "Moïse et Aaron parlent au peuple (Exodus 4 29) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Moses and Aaron Speak to the People"
+book = "Exodus"
+chapter = 4
+verse = 29
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO156"
+file = "Dieu rassure Moïse (Exodus 6 1) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "God Reassures Moses"
+book = "Exodus"
+chapter = 6
+verse = 1
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO157"
+file = "Moïse parle au peuple (Exodus 6 9) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Moses Speaks to the People"
+book = "Exodus"
+chapter = 6
+verse = 9
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO158"
+file = "Moïse en colère se retire (Exodus 11 8) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Moses Leaves Pharaoh in Anger"
+book = "Exodus"
+chapter = 11
+verse = 8
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO159"
+file = "Jéthro et Moïse (Exodus 18 7)• invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Jethro and Moses"
+book = "Exodus"
+chapter = 18
+verse = 7
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO160"
+file = "Moïse défend que le peuple le suive (Exodus 24 14) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Moses Forbids the People to Follow Him"
+book = "Exodus"
+chapter = 24
+verse = 14
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO161"
+file = "L'eau dans le désert (Numbers 20 11) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+crop = [0, 0, 0.995, 1]
+title = "Moses Smites the Rock in the Desert"
+book = "Numbers"
+chapter = 20
+verse = 11
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO162"
+file = "Mort d'Aaron (Numbers 20 28) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Death of Aaron"
+book = "Numbers"
+chapter = 20
+verse = 28
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO163"
+file = "Le meurtre de Phinées (Numbers 25 8) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Phinehas Slays Zimri and Cozbi"
+book = "Numbers"
+chapter = 25
+verse = 8
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO164"
+file = "Moïse assisté de Josué dans le tabernacle (Deuteronomy 31 14) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+crop = [0, 0, 0.993, 1]
+title = "Moses and Joshua in the Tabernacle"
+book = "Deuteronomy"
+chapter = 31
+verse = 14
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO165"
+file = "Josué dans le tabernacle (Joshua 1 2) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Joshua in the Sanctuary"
+book = "Joshua"
+chapter = 1
+verse = 1
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO166"
+file = "Destruction des géants par Josué (Joshua 11 21) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Joshua Destroys the Giants"
+book = "Joshua"
+chapter = 11
+verse = 21
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO167"
+file = "Le festin d'Adonibezec (Judges 1 7) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Feast of Adoni-Bezek"
+book = "Judges"
+chapter = 1
+verse = 7
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO168"
+file = "Les reproches de l'ange (Judges 2 1) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Angel's Rebuke"
+book = "Judges"
+chapter = 2
+verse = 1
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO169"
+file = "Gédéon demande des vivres à ceux de Soccoth (Judges 8 5) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Gideon Asks for Bread from the Men of Succoth"
+book = "Judges"
+chapter = 8
+verse = 5
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO170"
+file = "L'ange monte vers le ciel (Judges 13 20) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Angel Ascends toward Heaven"
+book = "Judges"
+chapter = 13
+verse = 20
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO171"
+file = "219.3 402 On apporte les idoles (Judges 18 18) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Idols Are Brought Out"
+book = "Judges"
+chapter = 18
+verse = 18
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO172"
+file = "Les Israélites jurent de le venger (Judges 20 8-9) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Israelites Declare Vengeance"
+book = "Judges"
+chapter = 20
+verse = 8
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO173"
+file = "Une Embuscade (Judges 20 36) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "An Ambuscade"
+book = "Judges"
+chapter = 20
+verse = 36
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO174"
+file = "Ruth et Booz (Ruth 7-8) • invenit James Tissot • pinxit Auguste-François Gorguet • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Ruth and Boaz"
+book = "Ruth"
+chapter = 3
+verse = 8
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Auguste-François Gorguet · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO175"
+file = "Samuel et ses deux fils (1 Samuel 8 2) • invenit James Tissot • pinxit James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Samuel and His Two Sons"
+book = "1 Samuel"
+chapter = 8
+verse = 2
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO176"
+file = "Samuel à Ramatha (1 Samuel 8 4) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+crop = [0, 0, 0.996, 0.993]
+title = "Samuel at Ramah"
+book = "1 Samuel"
+chapter = 8
+verse = 4
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO177"
+file = "Saül sacrifie les bœufs (1 Samuel 11 7) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Saul Sacrifices the Oxen"
+book = "1 Samuel"
+chapter = 11
+verse = 7
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO178"
+file = "David se retire dans la caverne d'Odollam (1 Samuel 22 1) • invenit James Tissot • pinxit Louis de Parys • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "David Goes to the Cave of Adullam"
+book = "1 Samuel"
+chapter = 22
+verse = 1
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Louis de Parys · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO179"
+file = "Saül fait tuer ses prètres par Doëg (1 Samuel 22 18) • invenit James Tissot • pinxit Louis de Parys • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Saul Commands Doeg to Slay the Priests"
+book = "1 Samuel"
+chapter = 22
+verse = 18
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Louis de Parys · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO180"
+file = "David revient trouver Achis (1 Samuel 27 9) • invenit James Tissot • pinxit Louis de Parys • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "David Returns to Achish"
+book = "1 Samuel"
+chapter = 27
+verse = 9
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Louis de Parys · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO181"
+file = "Les cadavres jetés à la porte du temple (2 Kings 10 25) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Dead Bodies Thrown Outside the Temple"
+book = "2 Kings"
+chapter = 10
+verse = 25
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO182"
+file = "Trois des braves de David (1 Chronicles 11 15) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Three of David's Captains"
+book = "1 Chronicles"
+chapter = 11
+verse = 15
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO183"
+file = "Celui qui tua le lion (1 Chronicles 11 22) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Benaiah, Who Slew the Lion"
+book = "1 Chronicles"
+chapter = 11
+verse = 22
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO184"
+file = "Les plus braves (1 Chronicles 11 26) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff.jpg"
+crop = [0.0085, 0, 0.9915, 1]
+title = "David's Valiant Men"
+book = "1 Chronicles"
+chapter = 11
+verse = 26
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO185"
+file = "Ceux de la ville de Gaddi (1 Chronicles 12 8) • invenit James Tissot • faciebat James Tissot • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Gadites"
+book = "1 Chronicles"
+chapter = 12
+verse = 8
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO186"
+file = "Un ange apparut (1 Chronicles 21 16) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "An Armed Angel Appears to Many"
+book = "1 Chronicles"
+chapter = 21
+verse = 16
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO187"
+file = "336.3 402 Les prètres (1 Chronicles 24 1-2) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Priests"
+book = "1 Chronicles"
+chapter = 24
+verse = 1
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO188"
+file = "Les chantres (1Chronicles 25 1) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+crop = [0, 0.052, 1, 0.948]
+title = "The Choristers"
+book = "1 Chronicles"
+chapter = 25
+verse = 1
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO189"
+file = "Les trésoriers et les gardiens des vases (1 Chronicles 26 20) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Treasurers and Keepers of the Vases"
+book = "1 Chronicles"
+chapter = 26
+verse = 26
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO190"
+file = "Les chefs de l'armée (1 Chronicles 26 30) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Chiefs of the Army"
+book = "1 Chronicles"
+chapter = 26
+verse = 30
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO191"
+file = "Salomon dans sa gloire (1 Chronicles 29 23) • invenit James Tissot • pinxit Georges Bertin Scott • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Solomon Is Made King"
+book = "1 Chronicles"
+chapter = 29
+verse = 23
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Georges Bertin Scott · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO192"
+file = "La procession sur les murs (Nehemiah 12 36) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "The Procession on the Walls of Jerusalem"
+book = "Nehemiah"
+chapter = 12
+verse = 31
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO193"
+file = "Mardichée et son ennemi dans son triomphe (Esther 3 2) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+crop = [0.003, 0, 0.987, 1]
+title = "Mordecai and His Triumphant Enemy"
+book = "Esther"
+chapter = 3
+verse = 2
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO194"
+file = "Le triomphe de Mardochée (Esther 8 15) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+title = "Mordecai's Honour"
+book = "Esther"
+chapter = 8
+verse = 15
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO195"
+file = "Jéremie (Jeremiah 19 11) • invenit James Tissot • pinxit Charles Hoffbauer • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+crop = [0, 0, 0.99, 1]
+title = "Jeremiah Breaks the Potter's Vessel"
+book = "Jeremiah"
+chapter = 19
+verse = 11
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Charles Hoffbauer · Phillip Medhurst Collection · CC BY-SA 4.0"
+
+[[plate]]
+n = "TO196"
+file = "Daniel et les savants (Daniel 2 36) • invenit James Tissot • pinxit Michel Simonidy • excudit Maurice de Brunoff apud Philip de Vere • praesentat Phillip Medhurst.jpg"
+crop = [0, 0, 1, 0.995]
+title = "Daniel and the Wise Men"
+book = "Daniel"
+chapter = 2
+verse = 36
+testament = "OT"
+license = "CC-BY-SA-4.0"
+attribution = "James Tissot, painted by Michel Simonidy · Phillip Medhurst Collection · CC BY-SA 4.0"

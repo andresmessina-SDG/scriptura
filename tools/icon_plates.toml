@@ -19,13 +19,13 @@ attribution = "Byzantine, 12th c. · St Catherine's Monastery, Sinai"
 
 [[icon]]
 n = "IC02"
-file = "Icon Nativity Kargopol.jpg"
+file = "Nativity (15th c., Annunciation Cathedral in Moscow).jpg"
 title = "The Nativity"
 book = "Luke"
 chapter = 2
 verse = 7
-year = 1550
-attribution = "Russian (Kargopol), 16th c."
+year = 1405
+attribution = "Russian, 15th c. · Annunciation Cathedral, Moscow"
 
 [[icon]]
 n = "IC03"
@@ -70,11 +70,11 @@ attribution = "Russian, 15th c. · Annunciation Cathedral, Moscow"
 
 [[icon]]
 n = "IC07"
-file = "Eucharisty with bread (1420s, Sergiev Posad).jpg"
+file = "Eucharisty with wine (1420s, Sergiev Posad).jpg"
 title = "The Mystical Supper (Communion of the Apostles)"
 book = "Matthew"
 chapter = 26
-verse = 26
+verse = 27
 year = 1425
 attribution = "Russian, 1420s · Sergiev Posad"
 
