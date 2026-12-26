@@ -252,6 +252,8 @@ def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
             def _title_sub(m):
                 attr = _RE_TITLE_TYPE.search(m.group(1) or '')
                 kind = attr.group(1).lower() if attr else ''
+                if kind in ('psalm', 'acrostic'):    # Scripture, no heading
+                    return f'[[ST_S]]{m.group(2)}[[ST_E]]'
                 if not show_headings or kind in _SKIP_INLINE_TITLE_TYPES:
                     return ''
                 return f'[[B_S]]{m.group(2)}[[B_E]]'
@@ -300,6 +302,10 @@ def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
                 '[[B_S]]',
                 '\n\n<span size="90%" weight="bold" letter_spacing="800" '
                 f'foreground="{muted}">').replace('[[B_E]]', '</span>\n')
+        if '[[ST_S]]' in html:
+            html = html.replace(
+                '[[ST_S]]', '\n\n<span style="italic" size="92%">'
+            ).replace('[[ST_E]]', '</span>\n')
         if '[[INLINE_B_S]]' in html:
             html = html.replace('[[INLINE_B_S]]', '<b>').replace('[[INLINE_B_E]]', '</b>')
         if '[[SUP_S]]' in html:

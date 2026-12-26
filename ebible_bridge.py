@@ -35,12 +35,14 @@ PREFIX = 'eBible: '
 # 1 = anything imported before the USFM parser kept Strong's numbers and split
 #     markup out of the searchable text. Those rows were never stamped, so a
 #     NULL reads as 1.
-# 2 = the current parser.
+# 2 = Strong's numbers and split markup.
+# 3 = the current parser: paragraph marks and heading codes no longer leak
+#     into the text, and every heading is kept, in its place.
 # Bump this whenever a parser change means an already-installed translation
 # would gain something by being downloaded again — that is the whole point of
 # the stamp: it is what lets the Module Manager offer Update only where an
 # update would do something.
-IMPORT_VERSION = 2
+IMPORT_VERSION = 3
 
 # ── USFM book-code → canonical name ──────────────────────────────────────────
 
@@ -518,7 +520,49 @@ def load_chapter(module_name: str, book: str,
     files the same text one psalm back, so the reference is mapped before
     the query. Verse numbers inside the chapter stay the module's own, as
     they do for a mapped SWORD module — a Vulgate psalter shows its printed
-    numbering, and the pane translates at the tag level."""
+    numbering, and the pane translates at the tag level.
+
+    The titles a verse opens on are left out: see chapter_headings."""
+    import sword_bridge
+    return [(v, sword_bridge.lift_titles(html)[0].lstrip())
+            for v, html in _stored_chapter(module_name, book, chapter)]
+
+
+def chapter_headings(module_name: str, book: str,
+                     chapter: int) -> dict[int, list[str]]:
+    """{verse: [heading, …]} — same shape as sword_bridge.chapter_headings."""
+    import sword_bridge
+    return _titles_above(module_name, book, chapter,
+                         sword_bridge._titles_from_raw)
+
+
+def chapter_titles(module_name: str, book: str,
+                   chapter: int) -> dict[int, list[str]]:
+    """{verse: [title, …]} — psalm titles and the letters of Psalm 119, same
+    shape as sword_bridge.chapter_titles."""
+    import sword_bridge
+    return _titles_above(module_name, book, chapter,
+                         sword_bridge._scripture_titles_from_raw)
+
+
+def module_marks_sections(module_name: str) -> bool:
+    """Whether this translation has section headings, asked of the chapters
+    sword_bridge asks: three quick queries, so nothing is kept."""
+    import sword_bridge
+    return any(chapter_headings(module_name, book, chapter)
+               for book, chapter in sword_bridge._SECTION_PROBE)
+
+
+def _titles_above(module_name: str, book: str, chapter: int,
+                  parse: Callable[[str], list[str]]) -> dict[int, list[str]]:
+    import sword_bridge
+    found = {v: parse(sword_bridge.lift_titles(html)[1])
+             for v, html in _stored_chapter(module_name, book, chapter)}
+    return {v: titles for v, titles in found.items() if titles}
+
+
+def _stored_chapter(module_name: str, book: str,
+                    chapter: int) -> list[tuple[int, str]]:
     tid = _tid(module_name)
     try:
         conn = _db()
@@ -748,9 +792,14 @@ _RE_NOTE_PH = re.compile(r'\[\[EBN_(\d+)\]\]')
 _RE_BOOK    = re.compile(r'^\\id\s+([A-Z1-9]{3})',   re.IGNORECASE)
 _RE_CHAPTER = re.compile(r'^\\c\s+(\d+)')
 _RE_VERSE   = re.compile(r'^\\v\s+(\d+)(?:-\d+)?\s*(.*)')
-_RE_HEADING = re.compile(r'^\\(?:s\d?|ms\d?|d)\s+(.*)')
-_RE_POETRY  = re.compile(r'^\\(q[cmr]?\d?|b)\s*(.*)')
-_RE_PARA    = re.compile(r'^\\(?:p|m|pi\d?|mi|nb|ph\d?|pr|li\d?|pc|po)\s*(.*)')
+# Headings, and what stands on a line of its own above a verse: a speaker
+# (\sp), a psalm's title (\d), a letter of Psalm 119 (\qa).
+_RE_HEADING = re.compile(r'^\\(s\d?|ms\d?|sp|d|qa)\s+(.*)')
+_TITLE_TYPES = {'d': ' type="psalm"', 'qa': ' type="acrostic"'}
+# The \b matters: without it \pmo reads as \p and leaves "mo" in the text.
+_RE_POETRY  = re.compile(r'^\\(q[cmr]?\d?|b)\b\s*(.*)')
+_RE_PARA    = re.compile(r'^\\(?:p|m|pi\d?|mi|nb|ph\d?|pr|li\d?|pc|po)\b\s*(.*)')
+_RE_CHAR    = re.compile(r'^\\(\+?[a-z]+\d*)\s')
 # Markers to skip entirely (metadata, titles, references)
 _RE_SKIP    = re.compile(
     r'^\\(?:ide|rem|sts|h|toc\d?|cl|mt\d?|mte\d?|imt\d?|imte?\d?'
@@ -758,6 +807,7 @@ _RE_SKIP    = re.compile(
 
 
 _TAG_RE = re.compile(r'<[^>]+>')
+_TITLE_RE = re.compile(r'<title[^>]*>.*?</title>', re.DOTALL)
 
 
 def _plain_text(markup: str) -> str:
@@ -766,9 +816,9 @@ def _plain_text(markup: str) -> str:
     The index is external-content over `verses.text`, so whatever sits in
     that column is what a reader can match — tag names included. Stripping
     them here is what keeps `who`, `lemma` and `strong` from behaving as
-    words that appear in thousands of verses.
+    words that appear in thousands of verses. Headings are not the text.
     """
-    return _TAG_RE.sub('', markup).strip()
+    return _TAG_RE.sub('', _TITLE_RE.sub('', markup)).strip()
 
 
 def _verse_rows(tid: str, verses: Any) -> list[Any]:
@@ -902,7 +952,7 @@ def _parse_usfm(content: str) -> Any:
     Output html_text is compatible with page_markup._html_to_markup():
       • Red-letter words in <q who="Jesus">…</q>
       • Translator additions in <transChange type="added">…</transChange>
-      • Section / psalm headings in <title>…</title> prepended to first verse
+      • Section / psalm headings in <title>…</title> before the words they head
       • Poetry lines indented with em-spaces and separated by newlines
       • Footnotes become <note swordFootnote="n"/> anchors (bodies in the
         second dict); cross-references and metadata fully stripped
@@ -930,7 +980,7 @@ def _parse_usfm(content: str) -> Any:
     chapter = None
     vnum    = None
     parts: list[str] = []       # text segments for the current verse
-    heading = None        # pending section/psalm heading
+    heads: list[str] = []     # headings waiting for the words they head
     pre: list[str] = []       # text after \c but before the first \v
 
     def flush() -> None:
@@ -952,6 +1002,21 @@ def _parse_usfm(content: str) -> Any:
                     notes[(book, chapter, vnum)] = vnotes
         parts.clear()
 
+    def add(text: str) -> None:
+        """Words that go on with the verse, or stand before the first one."""
+        if vnum is None:
+            pre.append(text)
+            return
+        parts.extend(heads)
+        heads.clear()
+        parts.append(text)
+
+    def close_book() -> None:
+        if vnum is not None:
+            parts.extend(heads)       # the last verse has none after it
+        heads.clear()
+        flush()
+
     for line in content.splitlines():
         line = line.strip()
         if not line:
@@ -960,10 +1025,9 @@ def _parse_usfm(content: str) -> Any:
         # ── Book identifier ───────────────────────────────────────────────────
         m = _RE_BOOK.match(line)
         if m:
-            flush()
+            close_book()
             book    = _BOOK.get(m.group(1).upper())
             chapter = vnum = None
-            heading = None
             pre.clear()
             continue
 
@@ -979,13 +1043,14 @@ def _parse_usfm(content: str) -> Any:
         # ── Section / psalm / descriptive heading ─────────────────────────────
         m = _RE_HEADING.match(line)
         if m:
-            txt = m.group(1).strip()
-            # Strip inline markers from heading text; a footnote in a
-            # heading has no verse to attach to, so it stays dropped.
-            txt = re.sub(r'\\[a-zA-Z]+\d*\+?\s?', '', txt).strip()
-            txt = _RE_NOTE_PH.sub('', txt).strip()
+            # A footnote in a heading has no verse to attach to, so it is
+            # dropped. A psalm's title keeps its markup: it is Scripture.
+            kind = _TITLE_TYPES.get(m.group(1), '')
+            txt = _apply_char(_RE_NOTE_PH.sub('', m.group(2)))
+            if not kind:
+                txt = _TAG_RE.sub('', txt)
             if txt:
-                heading = txt
+                heads.append(f'<title{kind}>{txt}</title>')
             continue
 
         # ── Metadata / reference lines to skip entirely ───────────────────────
@@ -995,12 +1060,14 @@ def _parse_usfm(content: str) -> Any:
         # ── Verse ─────────────────────────────────────────────────────────────
         m = _RE_VERSE.match(line)
         if m:
+            rest = m.group(2).strip()
+            if int(m.group(1)) == vnum:   # the number again, further on in
+                add(rest)                 # the verse (Job 41:3 in the ERV)
+                continue
             flush()
             vnum = int(m.group(1))
-            rest = m.group(2).strip()
-            if heading:
-                parts.append(f'<title>{heading}</title>')
-                heading = None
+            parts.extend(heads)
+            heads.clear()
             if pre:
                 parts.extend(pre)
                 pre.clear()
@@ -1011,43 +1078,34 @@ def _parse_usfm(content: str) -> Any:
         # ── Poetry lines ──────────────────────────────────────────────────────
         m = _RE_POETRY.match(line)
         if m and (vnum is not None or chapter is not None):
-            target = parts if vnum is not None else pre
             marker = m.group(1)
             rest   = m.group(2).strip()
             if marker == 'b':                       # stanza break
-                target.append('\n')
+                (parts if vnum is not None else pre).append('\n')
             elif rest:
                 level  = int(marker[-1]) if marker[-1:].isdigit() else 1
                 indent = ' ' * level           # em-space per indent level
-                target.append(f'\n{indent}{rest}')
+                add(f'\n{indent}{rest}')
             continue
 
         # ── Paragraph markers (may carry text after them) ─────────────────────
         m = _RE_PARA.match(line)
         if m:
             rest = m.group(1).strip()
-            if rest:
-                if vnum is not None:
-                    parts.append(rest)
-                elif chapter is not None:
-                    pre.append(rest)
+            if rest and chapter is not None:
+                add(rest)
             continue
 
         # ── Unknown marker: try to salvage any text content ───────────────────
-        if line.startswith('\\'):
-            rest = re.sub(r'^\\[a-zA-Z]+\d*\s*', '', line).strip()
-            if rest:
-                if vnum is not None:
-                    parts.append(rest)
-                elif chapter is not None:
-                    pre.append(rest)
-            continue
+        # A marker that closes on its line (\nd … \nd*) is part of the words,
+        # and _apply_char reads it.
+        m = _RE_CHAR.match(line)
+        if line.startswith('\\') and not (m and f'\\{m.group(1)}*' in line):
+            line = re.sub(r'^\\[a-zA-Z]+\d*\s*', '', line).strip()
 
         # ── Plain continuation text ───────────────────────────────────────────
-        if vnum is not None:
-            parts.append(line)
-        elif chapter is not None:
-            pre.append(line)
+        if line and chapter is not None:
+            add(line)
 
-    flush()
+    close_book()
     return verses, notes

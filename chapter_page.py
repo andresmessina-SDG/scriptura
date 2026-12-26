@@ -193,8 +193,8 @@ def commentary_page(verses: Verses, look: Look, notes: Notes, lang: str,
     letter = 0
 
     for start_v, end_v, html in group_commentary_verses(verses):
-        if len(_RE_TAG_STRIP.sub('', html).strip()) < 20:
-            continue             # nothing said about this verse
+        if not re.search(r'[^\W\d_]', _RE_TAG_STRIP.sub('', html)):
+            continue             # nothing said: TSK leaves the bare number
         vnotes = _vnotes(notes, start_v)
 
         def marker(n: str, vnotes: dict[str, Any] = vnotes) -> str:

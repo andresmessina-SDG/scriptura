@@ -24,6 +24,7 @@ gi.require_version('Adw', '1')
 from gi.repository import Adw, Gdk, GLib, Gtk
 
 import catena_bridge
+import content
 import passage_export
 import sword_bridge
 import verse_card
@@ -91,7 +92,7 @@ def _card_heading(module, book, chapter, verse):
     The nearest heading at or before the verse, in this chapter: a passage
     that starts inside a section still belongs to it.
     """
-    headings = sword_bridge.chapter_headings(module, book, chapter) or {}
+    headings = content.chapter_headings(module, book, chapter) or {}
     before = [k for k in headings if k <= verse and headings[k]]
     if not before:
         return None
@@ -170,7 +171,7 @@ class ExportSheet:
         # chapter, and two rows that do the same thing is not a choice.
         # It also needs a verse to be the unit AROUND, so it goes with the
         # selection when there is none.
-        if self._verses and sword_bridge.chapter_headings(
+        if self._verses and content.chapter_headings(
                 self._module, self._book, self._chapter):
             self._scopes.append(UNIT)
             labels.append(_('This sense-unit'))

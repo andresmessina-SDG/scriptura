@@ -281,7 +281,7 @@ def pericope_verses(module: str, book: str, chapter: int,
     verses = chapter_verses(module, book, chapter)
     if not verses:
         return []
-    heads = sorted(sword_bridge.chapter_headings(module, book, chapter) or {})
+    heads = sorted(content.chapter_headings(module, book, chapter) or {})
     verse_set = set(verses)
     starts = [v for v in heads if v in verse_set]
     if not starts:
@@ -507,7 +507,7 @@ def build(module: str, book: str, chapter: int,
                                  version=version or version_label(module))
     # Psalm superscriptions and Psalm 119's letters: Scripture standing above
     # a verse with no number of their own, so they come with that verse.
-    titles = sword_bridge.chapter_titles(module, book, chapter)
+    titles = content.chapter_titles(module, book, chapter)
 
     lines: list[str] = []
     if markdown:

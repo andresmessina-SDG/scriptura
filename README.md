@@ -264,9 +264,10 @@ This app stands on the work of others:
 - **Door43**: the aligned Russian Literal Open Bible behind the Russian
   line under each Strong's entry (CC BY-SA 4.0; the derived word list in
   `data/renderings/ru.tsv` carries the same licence).
-- **HistoricalChristianFaith Commentaries Database**: the
-  public-domain patristic, medieval, and Reformation commentary that
-  powers the Historical Commentaries pack.
+- **HistoricalChristianFaith Commentaries Database**: the patristic,
+  medieval, and Reformation commentary that powers the Historical
+  Commentaries pack. Most of its translations are in the public domain;
+  some are newer, and some quotations name no source.
 - **Wikimedia Commons & Project Gutenberg**: the public-domain and
   openly-licensed scans behind the Scripture in Art pack: Schnorr von
   Carolsfeld and Doré engravings, Tissot watercolours, Old Master

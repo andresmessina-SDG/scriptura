@@ -133,3 +133,30 @@ def test_the_installed_bibles_show_the_words(
     for load in (sb.load_chapter, sb._load_chapter_for_index):
         html = str(dict(load(module, book, chapter))[verse])
         assert words in re.sub(r'<[^>]+>', '', html)
+
+
+_BETH = '<title type="acrostic">BETH</title>'
+
+
+def test_titles_at_the_ends_of_a_verse_are_lifted_off():
+    # Lamentations 1:1 in SpaPlatense, Psalm 119:8 in BSB, 1:4 of the Song.
+    assert sb.lift_titles(f'<lg/> {_BETH} <l/>¡Cómo') == (
+        '<lg/>  <l/>¡Cómo', _BETH, '')
+    assert sb.lift_titles(f'forsake me.<l/> {_BETH} <lg/>') == (
+        'forsake me.<l/>  <lg/>', '', _BETH)
+    middle = 'his rooms. <title>Friends</title> We will be glad'
+    assert sb.lift_titles(middle) == (middle, '', '')
+
+
+def test_titles_sword_mixes_up_are_told_apart():
+    before = ('<div type="x-milestone" subType="x-preverse" sID="pv1"/>'
+              '<title subType="x-preverse" type="section">La esposa habla</title>'
+              '<div type="x-milestone" subType="x-preverse" eID="pv1"/>')
+    speaker = '<title subType="x-preverse" type="scope">LA ESPOSA:</title>'
+    psalm = '<title subType="x-preverse" type="psalm">Псалом</title>'
+    assert sb._stray_titles(f'{before}El cantar') == ('', '')
+    own, late = sb._stray_titles(f'{before}El cantar. {speaker} <l/>')
+    assert sb._titles_from_raw(own) == ['La esposa habla']
+    assert late == speaker
+    own, late = sb._stray_titles(f'{before} {psalm} Блажен')
+    assert sb._titles_from_raw(own) == ['La esposa habla'] and not late

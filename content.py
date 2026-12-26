@@ -320,6 +320,21 @@ def load_chapter(name: str, book: str, chapter: int) -> list:
     return _type_for(name).load_chapter(name, book, chapter)
 
 
+def chapter_headings(name: str, book: str, chapter: int) -> dict[int, list[str]]:
+    """{verse: [heading, …]}: the section headings above each verse, from
+    whichever Bible source owns this key."""
+    if ebible_bridge.is_ebible_module(name):
+        return ebible_bridge.chapter_headings(name, book, chapter)
+    return sword_bridge.chapter_headings(name, book, chapter)
+
+
+def chapter_titles(name: str, book: str, chapter: int) -> dict[int, list[str]]:
+    """{verse: [title, …]}: psalm titles and the letters of Psalm 119."""
+    if ebible_bridge.is_ebible_module(name):
+        return ebible_bridge.chapter_titles(name, book, chapter)
+    return sword_bridge.chapter_titles(name, book, chapter)
+
+
 def kind(name: str) -> str:
     """Coarse content category for the module picker's tabs.
 

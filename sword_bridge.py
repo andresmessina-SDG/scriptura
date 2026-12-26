@@ -934,6 +934,8 @@ def load_chapter(module_name: str, book: str, chapter: int) -> Verses:
         if lines is None:
             lines = [(v, book, chapter, v) for v in range(1, verse_max + 1)]
         failed = ''
+        is_bible = str(mod.getType()) == 'Biblical Texts'
+        carried = ''        # titles the verse before ends on
         for v, _m_book, m_ch, m_v in lines:
             try:
                 if m_ch != vk.getChapter():
@@ -945,6 +947,18 @@ def load_chapter(module_name: str, book: str, chapter: int) -> Verses:
                 failed = repr(e)
                 continue
             v_notes, v_heads, v_titles, before = _collect_entry_attrs(mod)
+            if is_bible:
+                above, late = carried, ''
+                if v_heads or v_titles:
+                    own, late = _stray_titles(str(mod.getRawEntry()))
+                    if own or late:
+                        v_heads = _titles_from_raw(own)
+                html, first, last = lift_titles(results[-1][1])
+                results[-1] = (v, html)
+                above, carried = above + first, last + late
+                if above:
+                    v_heads = _titles_from_raw(above) + v_heads
+                    v_titles = _scripture_titles_from_raw(above) + v_titles
             if v_notes:
                 notes[v] = v_notes
             if v_heads:
@@ -953,6 +967,8 @@ def load_chapter(module_name: str, book: str, chapter: int) -> Verses:
                 titles[v] = v_titles
             if before:
                 _give_back(results, notes, before)
+        if carried:                     # no verse follows: they stay here
+            results[-1] = (results[-1][0], f'{results[-1][1]} {carried}')
 
         if failed:
             _log_unread(module_name, book, chapter, failed)
@@ -1147,6 +1163,56 @@ def _verse_text_from_raw(raw: str) -> str:
     if not re.search(r'\w', plain):
         return ''
     return re.sub(r'(?<=</title>)\s+', '', out.strip())
+
+
+def lift_titles(html: str) -> tuple[str, str, str]:
+    """A Bible verse without the titles it opens or closes on, then those
+    titles. The first belong above the verse and its number; the last head
+    the verse that follows. One in the middle of a verse stays there."""
+    if '<title' not in html:
+        return html, '', ''
+    first = last = ''
+    while (m := _TITLE_RE.search(html)) and _is_bare(html[:m.start()]):
+        first += m.group()
+        html = html[:m.start()] + html[m.end():]
+    for m in reversed(list(_TITLE_RE.finditer(html))):
+        if not _is_bare(html[m.end():]):
+            break
+        last = m.group() + last
+        html = html[:m.start()] + html[m.end():]
+    return html, first, last
+
+
+def _is_bare(html: str) -> bool:
+    return not _STRIP_TAG_RE.sub('', html).strip()
+
+
+_PREVERSE_RE = re.compile(
+    r'<div\b(?=[^>]*x-preverse)[^>]*\bsID=.*?'
+    r'<div\b(?=[^>]*x-preverse)[^>]*\beID=[^>]*>', re.DOTALL)
+
+
+def _stray_titles(raw: str) -> tuple[str, str]:
+    """All the titles above a verse, and those after its last word, for an
+    entry whose titles SWORD mixes up; ('', '') for any other.
+
+    SWORD keeps one of the titles marked as standing before the verse when
+    some are outside the block for them. LBLA and NBLA set the speakers of
+    the Song of Solomon that way after the verse, and RusSynodalLIO a psalm's
+    own title after its heading."""
+    rest = _PREVERSE_RE.sub('', raw)
+    own = late = ''
+    for m in _TITLE_RE.finditer(rest):
+        if 'x-preverse' not in m.group(1):
+            continue
+        if not _is_bare(rest[:m.start()]) and _is_bare(
+                _TITLE_RE.sub('', rest[m.end():])):
+            late += m.group()
+        else:
+            own += m.group()
+    if own or late:
+        own = _NOTE_RE.sub('', ''.join(_PREVERSE_RE.findall(raw)) + own)
+    return own, late
 
 
 def _collect_preverse(mod: Any,
