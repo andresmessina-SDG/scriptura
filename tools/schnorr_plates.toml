@@ -24,14 +24,14 @@
 # ── Genesis ─────────────────────────────────────────────────────────────────
 [[plate]]
 n = 1
-title = "The First Day — Let there be light"
+title = "The First Day — Let There Be Light"
 book = "Genesis"
 chapter = 1
 verse = 3
 
 [[plate]]
 n = 2
-title = "The Second Day — The firmament"
+title = "The Second Day — The Firmament"
 book = "Genesis"
 chapter = 1
 verse = 6
@@ -39,7 +39,7 @@ verse_end = 8
 
 [[plate]]
 n = 3
-title = "The Third Day — Dry land and plants"
+title = "The Third Day — Dry Land and Plants"
 book = "Genesis"
 chapter = 1
 verse = 9
@@ -47,7 +47,7 @@ verse_end = 13
 
 [[plate]]
 n = 4
-title = "The Fourth Day — Sun, moon, and stars"
+title = "The Fourth Day — Sun, Moon, and Stars"
 book = "Genesis"
 chapter = 1
 verse = 14
@@ -55,7 +55,7 @@ verse_end = 19
 
 [[plate]]
 n = 5
-title = "The Fifth Day — Birds and sea creatures"
+title = "The Fifth Day — Birds and Sea Creatures"
 book = "Genesis"
 chapter = 1
 verse = 20
@@ -63,7 +63,7 @@ verse_end = 23
 
 [[plate]]
 n = 6
-title = "The Sixth Day — The creation of humankind"
+title = "The Sixth Day — The Creation of Humankind"
 book = "Genesis"
 chapter = 1
 verse = 26
@@ -71,7 +71,7 @@ verse_end = 31
 
 [[plate]]
 n = 7
-title = "The Seventh Day — God rests"
+title = "The Seventh Day — God Rests"
 book = "Genesis"
 chapter = 2
 verse = 1
@@ -87,7 +87,7 @@ verse_end = 7
 
 [[plate]]
 n = 9
-title = "God confronts Adam and Eve"
+title = "God Confronts Adam and Eve"
 book = "Genesis"
 chapter = 3
 verse = 8
@@ -103,7 +103,7 @@ verse_end = 24
 
 [[plate]]
 n = 11
-title = "Adam, Eve, and their family"
+title = "Adam, Eve, and Their Family"
 book = "Genesis"
 chapter = 4
 verse = 1
@@ -111,7 +111,7 @@ verse_end = 2
 
 [[plate]]
 n = 12
-title = "The offerings of Cain and Abel"
+title = "The Offerings of Cain and Abel"
 book = "Genesis"
 chapter = 4
 verse = 3
@@ -119,21 +119,21 @@ verse_end = 5
 
 [[plate]]
 n = 13
-title = "Cain slays Abel"
+title = "Cain Slays Abel"
 book = "Genesis"
 chapter = 4
 verse = 8
 
 [[plate]]
 n = 14
-title = "Cain builds the city of Enoch"
+title = "Cain Builds the City of Enoch"
 book = "Genesis"
 chapter = 4
 verse = 17
 
 [[plate]]
 n = 15
-title = "The days of Noah"
+title = "The Days of Noah"
 book = "Genesis"
 chapter = 6
 verse = 1
@@ -141,7 +141,7 @@ verse_end = 8
 
 [[plate]]
 n = 16
-title = "Noah builds the ark"
+title = "Noah Builds the Ark"
 book = "Genesis"
 chapter = 6
 verse = 14
@@ -157,7 +157,7 @@ verse_end = 24
 
 [[plate]]
 n = 18
-title = "Noah leaves the ark"
+title = "Noah Leaves the Ark"
 book = "Genesis"
 chapter = 8
 verse = 15
@@ -165,7 +165,7 @@ verse_end = 19
 
 [[plate]]
 n = 19
-title = "Noah's altar and God's promise"
+title = "Noah's Altar and God's Promise"
 book = "Genesis"
 chapter = 8
 verse = 20
@@ -174,7 +174,7 @@ verse_end = 17
 
 [[plate]]
 n = 20
-title = "Noah curses Ham"
+title = "Noah Curses Ham"
 book = "Genesis"
 chapter = 9
 verse = 20
@@ -190,7 +190,7 @@ verse_end = 9
 
 [[plate]]
 n = 22
-title = "God's covenant with Abram"
+title = "God's Covenant with Abram"
 book = "Genesis"
 chapter = 15
 verse = 1
@@ -206,7 +206,7 @@ verse_end = 20
 
 [[plate]]
 n = 24
-title = "Abram leaves Haran"
+title = "Abram Leaves Haran"
 book = "Genesis"
 chapter = 12
 verse = 4
@@ -214,7 +214,7 @@ verse_end = 5
 
 [[plate]]
 n = 25
-title = "Abraham's three visitors"
+title = "Abraham's Three Visitors"
 book = "Genesis"
 chapter = 18
 verse = 1
@@ -230,7 +230,7 @@ verse_end = 26
 
 [[plate]]
 n = 27
-title = "Hagar and Ishmael sent away"
+title = "Hagar and Ishmael Sent Away"
 book = "Genesis"
 chapter = 21
 verse = 14
@@ -238,7 +238,7 @@ verse_end = 19
 
 [[plate]]
 n = 28
-title = "The sacrifice of Isaac"
+title = "The Sacrifice of Isaac"
 book = "Genesis"
 chapter = 22
 verse = 9
@@ -246,7 +246,7 @@ verse_end = 13
 
 [[plate]]
 n = 29
-title = "Rebekah at the well"
+title = "Rebekah at the Well"
 book = "Genesis"
 chapter = 24
 verse = 15
@@ -254,7 +254,7 @@ verse_end = 27
 
 [[plate]]
 n = 30
-title = "Isaac and Rebekah meet"
+title = "Isaac and Rebekah Meet"
 book = "Genesis"
 chapter = 24
 verse = 62
@@ -262,7 +262,7 @@ verse_end = 67
 
 [[plate]]
 n = 31
-title = "Isaac blesses Jacob"
+title = "Isaac Blesses Jacob"
 book = "Genesis"
 chapter = 27
 verse = 18
@@ -270,7 +270,7 @@ verse_end = 29
 
 [[plate]]
 n = 32
-title = "Jacob's dream"
+title = "Jacob's Dream"
 book = "Genesis"
 chapter = 28
 verse = 10
@@ -278,7 +278,7 @@ verse_end = 17
 
 [[plate]]
 n = 33
-title = "Jacob meets Rachel"
+title = "Jacob Meets Rachel"
 book = "Genesis"
 chapter = 29
 verse = 9
@@ -286,7 +286,7 @@ verse_end = 12
 
 [[plate]]
 n = 34
-title = "Jacob works for Laban"
+title = "Jacob Works for Laban"
 book = "Genesis"
 chapter = 29
 verse = 15
@@ -294,7 +294,7 @@ verse_end = 30
 
 [[plate]]
 n = 35
-title = "Jacob flees Laban"
+title = "Jacob Flees Laban"
 book = "Genesis"
 chapter = 31
 verse = 17
@@ -302,7 +302,7 @@ verse_end = 21
 
 [[plate]]
 n = 36
-title = "Jacob wrestles with God"
+title = "Jacob Wrestles with God"
 book = "Genesis"
 chapter = 32
 verse = 24
@@ -310,7 +310,7 @@ verse_end = 30
 
 [[plate]]
 n = 37
-title = "Jacob and Esau reunited"
+title = "Jacob and Esau Reunited"
 book = "Genesis"
 chapter = 33
 verse = 1
@@ -318,7 +318,7 @@ verse_end = 11
 
 [[plate]]
 n = 38
-title = "The Ishmaelites purchase Joseph"
+title = "The Ishmaelites Purchase Joseph"
 book = "Genesis"
 chapter = 37
 verse = 23
@@ -326,7 +326,7 @@ verse_end = 28
 
 [[plate]]
 n = 39
-title = "Joseph and Potiphar's wife"
+title = "Joseph and Potiphar's Wife"
 book = "Genesis"
 chapter = 39
 verse = 7
@@ -334,7 +334,7 @@ verse_end = 18
 
 [[plate]]
 n = 40
-title = "Joseph interprets Pharaoh's dreams"
+title = "Joseph Interprets Pharaoh's Dreams"
 book = "Genesis"
 chapter = 41
 verse = 14
@@ -342,7 +342,7 @@ verse_end = 36
 
 [[plate]]
 n = 41
-title = "Joseph promoted in Egypt"
+title = "Joseph Promoted in Egypt"
 book = "Genesis"
 chapter = 41
 verse = 37
@@ -350,7 +350,7 @@ verse_end = 45
 
 [[plate]]
 n = 42
-title = "Joseph reveals himself to his brothers"
+title = "Joseph Reveals Himself to His Brothers"
 book = "Genesis"
 chapter = 45
 verse = 1
@@ -358,7 +358,7 @@ verse_end = 15
 
 [[plate]]
 n = 43
-title = "Jacob and Joseph reunited"
+title = "Jacob and Joseph Reunited"
 book = "Genesis"
 chapter = 46
 verse = 28
@@ -367,14 +367,14 @@ verse_end = 30
 # ── Exodus / Leviticus / Numbers / Deuteronomy ──────────────────────────────
 [[plate]]
 n = 44
-title = "Slavery and the massacre of the infants"
+title = "Slavery and the Massacre of the Infants"
 book = "Exodus"
 chapter = 1
 verse = 22
 
 [[plate]]
 n = 45
-title = "Moses is found"
+title = "Moses Is Found"
 book = "Exodus"
 chapter = 2
 verse = 1
@@ -382,7 +382,7 @@ verse_end = 10
 
 [[plate]]
 n = 46
-title = "Moses kills an Egyptian"
+title = "Moses Kills an Egyptian"
 book = "Exodus"
 chapter = 2
 verse = 11
@@ -390,7 +390,7 @@ verse_end = 12
 
 [[plate]]
 n = 47
-title = "The burning bush"
+title = "The Burning Bush"
 book = "Exodus"
 chapter = 3
 verse = 1
@@ -398,7 +398,7 @@ verse_end = 6
 
 [[plate]]
 n = 48
-title = "Staffs turned to snakes"
+title = "Staffs Turned to Snakes"
 book = "Exodus"
 chapter = 7
 verse = 8
@@ -406,7 +406,7 @@ verse_end = 13
 
 [[plate]]
 n = 49
-title = "The Passover and death of the firstborn"
+title = "The Passover and Death of the Firstborn"
 book = "Exodus"
 chapter = 12
 verse = 29
@@ -414,7 +414,7 @@ verse_end = 30
 
 [[plate]]
 n = 50
-title = "Pharaoh frees the Hebrews"
+title = "Pharaoh Frees the Hebrews"
 book = "Exodus"
 chapter = 12
 verse = 31
@@ -422,7 +422,7 @@ verse_end = 33
 
 [[plate]]
 n = 51
-title = "Miriam's song"
+title = "Miriam's Song"
 book = "Exodus"
 chapter = 15
 verse = 20
@@ -430,7 +430,7 @@ verse_end = 21
 
 [[plate]]
 n = 52
-title = "Manna and water from the rock"
+title = "Manna and Water from the Rock"
 book = "Exodus"
 chapter = 16
 verse = 11
@@ -454,7 +454,7 @@ verse_end = 17
 
 [[plate]]
 n = 55
-title = "The golden calf"
+title = "The Golden Calf"
 book = "Exodus"
 chapter = 32
 verse = 1
@@ -462,7 +462,7 @@ verse_end = 6
 
 [[plate]]
 n = 56
-title = "Judgment after the golden calf"
+title = "Judgment After the Golden Calf"
 book = "Exodus"
 chapter = 32
 verse = 25
@@ -470,7 +470,7 @@ verse_end = 28
 
 [[plate]]
 n = 57
-title = "The second tablets of the Law"
+title = "The Second Tablets of the Law"
 book = "Exodus"
 chapter = 34
 verse = 1
@@ -478,7 +478,7 @@ verse_end = 4
 
 [[plate]]
 n = 58
-title = "The spies return from Canaan"
+title = "The Spies Return from Canaan"
 book = "Numbers"
 chapter = 13
 verse = 23
@@ -486,7 +486,7 @@ verse_end = 27
 
 [[plate]]
 n = 59
-title = "Korah's rebellion"
+title = "Korah's Rebellion"
 book = "Numbers"
 chapter = 16
 verse = 31
@@ -494,14 +494,14 @@ verse_end = 33
 
 [[plate]]
 n = 60
-title = "Aaron's staff buds"
+title = "Aaron's Staff Buds"
 book = "Numbers"
 chapter = 17
 verse = 8
 
 [[plate]]
 n = 61
-title = "The bronze serpent"
+title = "The Bronze Serpent"
 book = "Numbers"
 chapter = 21
 verse = 8
@@ -509,7 +509,7 @@ verse_end = 9
 
 [[plate]]
 n = 62
-title = "Balaam's donkey"
+title = "Balaam's Donkey"
 book = "Numbers"
 chapter = 22
 verse = 21
@@ -517,7 +517,7 @@ verse_end = 33
 
 [[plate]]
 n = 63
-title = "The selection of Joshua"
+title = "The Selection of Joshua"
 book = "Numbers"
 chapter = 27
 verse = 18
@@ -525,7 +525,7 @@ verse_end = 23
 
 [[plate]]
 n = 64
-title = "Moses sees the Promised Land"
+title = "Moses Sees the Promised Land"
 book = "Deuteronomy"
 chapter = 34
 verse = 1
@@ -533,7 +533,7 @@ verse_end = 4
 
 [[plate]]
 n = 65
-title = "The burial of Moses"
+title = "The Burial of Moses"
 book = "Deuteronomy"
 chapter = 34
 verse = 5
@@ -542,7 +542,7 @@ verse_end = 8
 # ── Joshua ──────────────────────────────────────────────────────────────────
 [[plate]]
 n = 66
-title = "Rahab and the spies"
+title = "Rahab and the Spies"
 book = "Joshua"
 chapter = 2
 verse = 1
@@ -558,7 +558,7 @@ verse_end = 17
 
 [[plate]]
 n = 68
-title = "Joshua and the commander of the Lord's army"
+title = "Joshua and the Commander of the Lord's Army"
 book = "Joshua"
 chapter = 5
 verse = 13
@@ -566,7 +566,7 @@ verse_end = 15
 
 [[plate]]
 n = 69
-title = "The battle of Jericho"
+title = "The Battle of Jericho"
 book = "Joshua"
 chapter = 6
 verse = 15
@@ -574,7 +574,7 @@ verse_end = 20
 
 [[plate]]
 n = 70
-title = "The fall of Ai"
+title = "The Fall of Ai"
 book = "Joshua"
 chapter = 8
 verse = 18
@@ -582,7 +582,7 @@ verse_end = 28
 
 [[plate]]
 n = 71
-title = "The sun stands still"
+title = "The Sun Stands Still"
 book = "Joshua"
 chapter = 10
 verse = 12
@@ -590,7 +590,7 @@ verse_end = 14
 
 [[plate]]
 n = 72
-title = "The five kings captured"
+title = "The Five Kings Captured"
 book = "Joshua"
 chapter = 10
 verse = 16
@@ -598,7 +598,7 @@ verse_end = 27
 
 [[plate]]
 n = 73
-title = "The tribal inheritance"
+title = "The Tribal Inheritance"
 book = "Joshua"
 chapter = 14
 verse = 1
@@ -607,14 +607,14 @@ verse_end = 5
 # ── Judges ──────────────────────────────────────────────────────────────────
 [[plate]]
 n = 74
-title = "Jael shows Barak the body of Sisera"
+title = "Jael Shows Barak the Body of Sisera"
 book = "Judges"
 chapter = 4
 verse = 22
 
 [[plate]]
 n = 75
-title = "Gideon's call"
+title = "Gideon's Call"
 book = "Judges"
 chapter = 6
 verse = 11
@@ -622,7 +622,7 @@ verse_end = 24
 
 [[plate]]
 n = 76
-title = "Gideon chooses his soldiers"
+title = "Gideon Chooses His Soldiers"
 book = "Judges"
 chapter = 7
 verse = 4
@@ -630,7 +630,7 @@ verse_end = 7
 
 [[plate]]
 n = 77
-title = "The death of Abimelech"
+title = "The Death of Abimelech"
 book = "Judges"
 chapter = 9
 verse = 50
@@ -638,7 +638,7 @@ verse_end = 54
 
 [[plate]]
 n = 78
-title = "Jephthah's daughter"
+title = "Jephthah's Daughter"
 book = "Judges"
 chapter = 11
 verse = 34
@@ -646,7 +646,7 @@ verse_end = 40
 
 [[plate]]
 n = 79
-title = "Samson slays a lion"
+title = "Samson Slays a Lion"
 book = "Judges"
 chapter = 14
 verse = 5
@@ -654,7 +654,7 @@ verse_end = 6
 
 [[plate]]
 n = 80
-title = "Samson slays the Philistines"
+title = "Samson Slays the Philistines"
 book = "Judges"
 chapter = 15
 verse = 14
@@ -670,7 +670,7 @@ verse_end = 19
 
 [[plate]]
 n = 82
-title = "The death of Samson"
+title = "The Death of Samson"
 book = "Judges"
 chapter = 16
 verse = 28
@@ -678,7 +678,7 @@ verse_end = 30
 
 [[plate]]
 n = 83
-title = "The Benjaminites seize wives at Shiloh"
+title = "The Benjaminites Seize Wives at Shiloh"
 book = "Judges"
 chapter = 21
 verse = 20
@@ -695,7 +695,7 @@ verse_end = 18
 
 [[plate]]
 n = 85
-title = "Boaz meets Ruth"
+title = "Boaz Meets Ruth"
 book = "Ruth"
 chapter = 2
 verse = 5
@@ -704,7 +704,7 @@ verse_end = 12
 # ── 1 & 2 Samuel ────────────────────────────────────────────────────────────
 [[plate]]
 n = 86
-title = "Hannah's prayer"
+title = "Hannah's Prayer"
 book = "1 Samuel"
 chapter = 1
 verse = 9
@@ -712,7 +712,7 @@ verse_end = 18
 
 [[plate]]
 n = 87
-title = "God calls Samuel"
+title = "God Calls Samuel"
 book = "1 Samuel"
 chapter = 3
 verse = 1
@@ -720,21 +720,21 @@ verse_end = 10
 
 [[plate]]
 n = 88
-title = "The death of Eli"
+title = "The Death of Eli"
 book = "1 Samuel"
 chapter = 4
 verse = 18
 
 [[plate]]
 n = 89
-title = "Samuel anoints Saul"
+title = "Samuel Anoints Saul"
 book = "1 Samuel"
 chapter = 10
 verse = 1
 
 [[plate]]
 n = 90
-title = "God rejects Saul"
+title = "God Rejects Saul"
 book = "1 Samuel"
 chapter = 15
 verse = 26
@@ -742,7 +742,7 @@ verse_end = 28
 
 [[plate]]
 n = 91
-title = "David is chosen"
+title = "David Is Chosen"
 book = "1 Samuel"
 chapter = 16
 verse = 1
@@ -758,7 +758,7 @@ verse_end = 51
 
 [[plate]]
 n = 93
-title = "Saul attacks David"
+title = "Saul Attacks David"
 book = "1 Samuel"
 chapter = 18
 verse = 10
@@ -774,7 +774,7 @@ verse_end = 42
 
 [[plate]]
 n = 95
-title = "David spares Saul's life"
+title = "David Spares Saul's Life"
 book = "1 Samuel"
 chapter = 24
 verse = 1
@@ -790,7 +790,7 @@ verse_end = 35
 
 [[plate]]
 n = 97
-title = "Saul consults the medium at Endor"
+title = "Saul Consults the Medium at Endor"
 book = "1 Samuel"
 chapter = 28
 verse = 7
@@ -798,7 +798,7 @@ verse_end = 20
 
 [[plate]]
 n = 98
-title = "The death of Saul"
+title = "The Death of Saul"
 book = "1 Samuel"
 chapter = 31
 verse = 1
@@ -806,7 +806,7 @@ verse_end = 6
 
 [[plate]]
 n = 99
-title = "David anointed king"
+title = "David Anointed King"
 book = "2 Samuel"
 chapter = 5
 verse = 1
@@ -814,7 +814,7 @@ verse_end = 5
 
 [[plate]]
 n = 100
-title = "David brings the ark to Jerusalem"
+title = "David Brings the Ark to Jerusalem"
 book = "2 Samuel"
 chapter = 6
 verse = 12
@@ -830,7 +830,7 @@ verse_end = 5
 
 [[plate]]
 n = 102
-title = "Nathan confronts David"
+title = "Nathan Confronts David"
 book = "2 Samuel"
 chapter = 12
 verse = 1
@@ -838,7 +838,7 @@ verse_end = 14
 
 [[plate]]
 n = 103
-title = "David's child dies"
+title = "David's Child Dies"
 book = "2 Samuel"
 chapter = 12
 verse = 15
@@ -846,7 +846,7 @@ verse_end = 23
 
 [[plate]]
 n = 104
-title = "Shimei curses David"
+title = "Shimei Curses David"
 book = "2 Samuel"
 chapter = 16
 verse = 5
@@ -854,7 +854,7 @@ verse_end = 13
 
 [[plate]]
 n = 105
-title = "The death of Absalom"
+title = "The Death of Absalom"
 book = "2 Samuel"
 chapter = 18
 verse = 9
@@ -862,7 +862,7 @@ verse_end = 15
 
 [[plate]]
 n = 106
-title = "David pours out the water"
+title = "David Pours Out the Water"
 book = "2 Samuel"
 chapter = 23
 verse = 15
@@ -870,7 +870,7 @@ verse_end = 17
 
 [[plate]]
 n = 107
-title = "God smites Israel with a plague"
+title = "God Smites Israel with a Plague"
 book = "2 Samuel"
 chapter = 24
 verse = 15
@@ -879,7 +879,7 @@ verse_end = 17
 # ── 1 & 2 Kings ─────────────────────────────────────────────────────────────
 [[plate]]
 n = 108
-title = "Solomon made king"
+title = "Solomon Made King"
 book = "1 Kings"
 chapter = 1
 verse = 32
@@ -887,7 +887,7 @@ verse_end = 40
 
 [[plate]]
 n = 109
-title = "Solomon's wisdom"
+title = "Solomon's Wisdom"
 book = "1 Kings"
 chapter = 3
 verse = 16
@@ -895,7 +895,7 @@ verse_end = 28
 
 [[plate]]
 n = 110
-title = "Solomon plans the temple"
+title = "Solomon Plans the Temple"
 book = "1 Kings"
 chapter = 6
 verse = 1
@@ -911,7 +911,7 @@ verse_end = 13
 
 [[plate]]
 n = 112
-title = "Solomon's idolatry"
+title = "Solomon's Idolatry"
 book = "1 Kings"
 chapter = 11
 verse = 1
@@ -927,7 +927,7 @@ verse_end = 19
 
 [[plate]]
 n = 114
-title = "Ravens feed Elijah"
+title = "Ravens Feed Elijah"
 book = "1 Kings"
 chapter = 17
 verse = 1
@@ -935,7 +935,7 @@ verse_end = 6
 
 [[plate]]
 n = 115
-title = "Elijah raises the widow's son"
+title = "Elijah Raises the Widow's Son"
 book = "1 Kings"
 chapter = 17
 verse = 17
@@ -943,7 +943,7 @@ verse_end = 24
 
 [[plate]]
 n = 116
-title = "Elijah and the prophets of Baal"
+title = "Elijah and the Prophets of Baal"
 book = "1 Kings"
 chapter = 18
 verse = 20
@@ -951,7 +951,7 @@ verse_end = 40
 
 [[plate]]
 n = 117
-title = "God appears to Elijah"
+title = "God Appears to Elijah"
 book = "1 Kings"
 chapter = 19
 verse = 9
@@ -959,7 +959,7 @@ verse_end = 13
 
 [[plate]]
 n = 118
-title = "The death of Ahab"
+title = "The Death of Ahab"
 book = "1 Kings"
 chapter = 22
 verse = 29
@@ -967,7 +967,7 @@ verse_end = 38
 
 [[plate]]
 n = 119
-title = "The chariot of fire"
+title = "The Chariot of Fire"
 book = "2 Kings"
 chapter = 2
 verse = 11
@@ -975,7 +975,7 @@ verse_end = 12
 
 [[plate]]
 n = 120
-title = "Elisha raises the Shunammite's son"
+title = "Elisha Raises the Shunammite's Son"
 book = "2 Kings"
 chapter = 4
 verse = 32
@@ -983,7 +983,7 @@ verse_end = 37
 
 [[plate]]
 n = 121
-title = "The death of Jezebel"
+title = "The Death of Jezebel"
 book = "2 Kings"
 chapter = 9
 verse = 30
@@ -991,7 +991,7 @@ verse_end = 37
 
 [[plate]]
 n = 122
-title = "Jerusalem delivered from Sennacherib"
+title = "Jerusalem Delivered from Sennacherib"
 book = "2 Kings"
 chapter = 19
 verse = 32
@@ -999,7 +999,7 @@ verse_end = 36
 
 [[plate]]
 n = 123
-title = "The Book of the Law found"
+title = "The Book of the Law Found"
 book = "2 Kings"
 chapter = 22
 verse = 8
@@ -1007,7 +1007,7 @@ verse_end = 13
 
 [[plate]]
 n = 124
-title = "The fall of Jerusalem"
+title = "The Fall of Jerusalem"
 book = "2 Kings"
 chapter = 25
 verse = 8
@@ -1016,7 +1016,7 @@ verse_end = 10
 # ── Ezra / Nehemiah ─────────────────────────────────────────────────────────
 [[plate]]
 n = 125
-title = "The return from exile"
+title = "The Return from Exile"
 book = "Ezra"
 chapter = 1
 verse = 1
@@ -1024,7 +1024,7 @@ verse_end = 4
 
 [[plate]]
 n = 126
-title = "Rebuilding the temple"
+title = "Rebuilding the Temple"
 book = "Ezra"
 chapter = 3
 verse = 8
@@ -1032,7 +1032,7 @@ verse_end = 11
 
 [[plate]]
 n = 127
-title = "The temple completed"
+title = "The Temple Completed"
 book = "Ezra"
 chapter = 6
 verse = 14
@@ -1040,7 +1040,7 @@ verse_end = 16
 
 [[plate]]
 n = 128
-title = "Ezra reads the Book of the Law"
+title = "Ezra Reads the Book of the Law"
 book = "Nehemiah"
 chapter = 8
 verse = 1
@@ -1049,14 +1049,14 @@ verse_end = 8
 # ── Esther ──────────────────────────────────────────────────────────────────
 [[plate]]
 n = 129
-title = "The coronation of Esther"
+title = "The Coronation of Esther"
 book = "Esther"
 chapter = 2
 verse = 17
 
 [[plate]]
 n = 130
-title = "Mordecai honored"
+title = "Mordecai Honored"
 book = "Esther"
 chapter = 6
 verse = 10
@@ -1065,7 +1065,7 @@ verse_end = 11
 # ── Job ─────────────────────────────────────────────────────────────────────
 [[plate]]
 n = 131
-title = "The messengers come to Job"
+title = "The Messengers Come to Job"
 book = "Job"
 chapter = 1
 verse = 13
@@ -1073,7 +1073,7 @@ verse_end = 19
 
 [[plate]]
 n = 132
-title = "Job's affliction"
+title = "Job's Affliction"
 book = "Job"
 chapter = 2
 verse = 7
@@ -1081,7 +1081,7 @@ verse_end = 10
 
 [[plate]]
 n = 133
-title = "The restoration of Job"
+title = "The Restoration of Job"
 book = "Job"
 chapter = 42
 verse = 10
@@ -1090,7 +1090,7 @@ verse_end = 13
 # ── Psalms ──────────────────────────────────────────────────────────────────
 [[plate]]
 n = 134
-title = "David the psalmist"
+title = "David the Psalmist"
 book = "Psalms"
 chapter = 1
 verse = 1
@@ -1098,7 +1098,7 @@ verse_end = 6
 
 [[plate]]
 n = 135
-title = "David confesses his sin"
+title = "David Confesses His Sin"
 book = "Psalms"
 chapter = 51
 verse = 1
@@ -1106,7 +1106,7 @@ verse_end = 4
 
 [[plate]]
 n = 136
-title = "David prays for deliverance"
+title = "David Prays for Deliverance"
 book = "Psalms"
 chapter = 3
 verse = 1
@@ -1114,7 +1114,7 @@ verse_end = 8
 
 [[plate]]
 n = 137
-title = "A psalm of praise"
+title = "A Psalm of Praise"
 book = "Psalms"
 chapter = 150
 verse = 1
@@ -1132,7 +1132,7 @@ verse_end = 11
 # ── Prophets ────────────────────────────────────────────────────────────────
 [[plate]]
 n = 139
-title = "The call of Isaiah"
+title = "The Call of Isaiah"
 book = "Isaiah"
 chapter = 6
 verse = 1
@@ -1140,7 +1140,7 @@ verse_end = 8
 
 [[plate]]
 n = 140
-title = "The call of Jeremiah"
+title = "The Call of Jeremiah"
 book = "Jeremiah"
 chapter = 1
 verse = 4
@@ -1148,7 +1148,7 @@ verse_end = 10
 
 [[plate]]
 n = 141
-title = "Jeremiah's lament"
+title = "Jeremiah's Lament"
 book = "Lamentations"
 chapter = 1
 verse = 1
@@ -1156,7 +1156,7 @@ verse_end = 5
 
 [[plate]]
 n = 142
-title = "Ezekiel's vision"
+title = "Ezekiel's Vision"
 book = "Ezekiel"
 chapter = 1
 verse = 4
@@ -1164,7 +1164,7 @@ verse_end = 28
 
 [[plate]]
 n = 143
-title = "The writing on the wall"
+title = "The Writing on the Wall"
 book = "Daniel"
 chapter = 5
 verse = 5
@@ -1173,7 +1173,7 @@ verse_end = 28
 # ── Deuterocanon (surfaces only with an apocrypha Bible loaded) ─────────────
 [[plate]]
 n = 144
-title = "The death of Holofernes"
+title = "The Death of Holofernes"
 book = "Judith"
 chapter = 13
 verse = 6
@@ -1181,7 +1181,7 @@ verse_end = 10
 
 [[plate]]
 n = 145
-title = "Judith returns to Bethulia"
+title = "Judith Returns to Bethulia"
 book = "Judith"
 chapter = 13
 verse = 11
@@ -1189,7 +1189,7 @@ verse_end = 20
 
 [[plate]]
 n = 146
-title = "Tobias and Sarah pray"
+title = "Tobias and Sarah Pray"
 book = "Tobit"
 chapter = 8
 verse = 4
@@ -1212,14 +1212,14 @@ verse = 1
 
 [[plate]]
 n = 149
-title = "The praise of wisdom"
+title = "The Praise of Wisdom"
 book = "Sirach"
 chapter = 24
 verse = 1
 
 [[plate]]
 n = 150
-title = "The Maccabean martyrs"
+title = "The Maccabean Martyrs"
 book = "2 Maccabees"
 chapter = 7
 verse = 1
@@ -1227,7 +1227,7 @@ verse_end = 42
 
 [[plate]]
 n = 151
-title = "The followers of Mattathias"
+title = "The Followers of Mattathias"
 book = "1 Maccabees"
 chapter = 2
 verse = 15
@@ -1243,7 +1243,7 @@ verse_end = 9
 
 [[plate]]
 n = 153
-title = "Simon Maccabeus made high priest"
+title = "Simon Maccabeus Made High Priest"
 book = "1 Maccabees"
 chapter = 14
 verse = 41
@@ -1251,7 +1251,7 @@ verse_end = 47
 
 [[plate]]
 n = 154
-title = "The death of Heliodorus"
+title = "The Death of Heliodorus"
 book = "2 Maccabees"
 chapter = 3
 verse = 24
@@ -1259,7 +1259,7 @@ verse_end = 30
 
 [[plate]]
 n = 155
-title = "The martyrs"
+title = "The Martyrs"
 book = "2 Maccabees"
 chapter = 6
 verse = 18
@@ -1267,7 +1267,7 @@ verse_end = 31
 
 [[plate]]
 n = 156
-title = "The rider on the horse"
+title = "The Rider on the Horse"
 book = "2 Maccabees"
 chapter = 3
 verse = 25
@@ -1275,7 +1275,7 @@ verse_end = 27
 
 [[plate]]
 n = 157
-title = "The vision of Judas Maccabeus"
+title = "The Vision of Judas Maccabeus"
 book = "2 Maccabees"
 chapter = 15
 verse = 11
@@ -1283,7 +1283,7 @@ verse_end = 16
 
 [[plate]]
 n = 158
-title = "Susanna and the elders"
+title = "Susanna and the Elders"
 book = "Susanna"
 chapter = 1
 verse = 19
@@ -1291,7 +1291,7 @@ verse_end = 27
 
 [[plate]]
 n = 159
-title = "The trial of Susanna"
+title = "The Trial of Susanna"
 book = "Susanna"
 chapter = 1
 verse = 45
@@ -1300,7 +1300,7 @@ verse_end = 62
 # ── Daniel ──────────────────────────────────────────────────────────────────
 [[plate]]
 n = 160
-title = "Daniel in the lions' den"
+title = "Daniel in the Lions' Den"
 book = "Daniel"
 chapter = 6
 verse = 16
@@ -1309,7 +1309,7 @@ verse_end = 23
 # ── Gospels ─────────────────────────────────────────────────────────────────
 [[plate]]
 n = 161
-title = "Gabriel visits Zechariah"
+title = "Gabriel Visits Zechariah"
 book = "Luke"
 chapter = 1
 verse = 11
@@ -1333,7 +1333,7 @@ verse_end = 45
 
 [[plate]]
 n = 164
-title = "The naming of John the Baptist"
+title = "The Naming of John the Baptist"
 book = "Luke"
 chapter = 1
 verse = 57
@@ -1341,7 +1341,7 @@ verse_end = 66
 
 [[plate]]
 n = 165
-title = "The angel visits the shepherds"
+title = "The Angel Visits the Shepherds"
 book = "Luke"
 chapter = 2
 verse = 8
@@ -1349,7 +1349,7 @@ verse_end = 14
 
 [[plate]]
 n = 166
-title = "The shepherds visit"
+title = "The Shepherds Visit"
 book = "Luke"
 chapter = 2
 verse = 15
@@ -1357,7 +1357,7 @@ verse_end = 20
 
 [[plate]]
 n = 167
-title = "The shepherds spread the good news"
+title = "The Shepherds Spread the Good News"
 book = "Luke"
 chapter = 2
 verse = 17
@@ -1373,7 +1373,7 @@ verse_end = 38
 
 [[plate]]
 n = 169
-title = "The visit of the wise men"
+title = "The Visit of the Wise Men"
 book = "Matthew"
 chapter = 2
 verse = 1
@@ -1381,14 +1381,14 @@ verse_end = 12
 
 [[plate]]
 n = 170
-title = "The angel warns Joseph"
+title = "The Angel Warns Joseph"
 book = "Matthew"
 chapter = 2
 verse = 13
 
 [[plate]]
 n = 171
-title = "The flight to Egypt"
+title = "The Flight to Egypt"
 book = "Matthew"
 chapter = 2
 verse = 14
@@ -1396,7 +1396,7 @@ verse_end = 15
 
 [[plate]]
 n = 172
-title = "The massacre of the innocents"
+title = "The Massacre of the Innocents"
 book = "Matthew"
 chapter = 2
 verse = 16
@@ -1404,7 +1404,7 @@ verse_end = 18
 
 [[plate]]
 n = 173
-title = "The young Jesus in the temple"
+title = "The Young Jesus in the Temple"
 book = "Luke"
 chapter = 2
 verse = 41
@@ -1412,7 +1412,7 @@ verse_end = 52
 
 [[plate]]
 n = 174
-title = "John the Baptist preaches"
+title = "John the Baptist Preaches"
 book = "Matthew"
 chapter = 3
 verse = 1
@@ -1420,7 +1420,7 @@ verse_end = 6
 
 [[plate]]
 n = 175
-title = "The baptism of Jesus"
+title = "The Baptism of Jesus"
 book = "Matthew"
 chapter = 3
 verse = 13
@@ -1428,14 +1428,14 @@ verse_end = 17
 
 [[plate]]
 n = 176
-title = "Angels attend Jesus"
+title = "Angels Attend Jesus"
 book = "Matthew"
 chapter = 4
 verse = 11
 
 [[plate]]
 n = 177
-title = "The witness of John the Baptist"
+title = "The Witness of John the Baptist"
 book = "John"
 chapter = 1
 verse = 29
@@ -1443,7 +1443,7 @@ verse_end = 34
 
 [[plate]]
 n = 178
-title = "The first disciples"
+title = "The First Disciples"
 book = "John"
 chapter = 1
 verse = 35
@@ -1451,7 +1451,7 @@ verse_end = 42
 
 [[plate]]
 n = 179
-title = "The wedding at Cana"
+title = "The Wedding at Cana"
 book = "John"
 chapter = 2
 verse = 1
@@ -1459,7 +1459,7 @@ verse_end = 11
 
 [[plate]]
 n = 180
-title = "Cleansing the temple"
+title = "Cleansing the Temple"
 book = "John"
 chapter = 2
 verse = 13
@@ -1475,7 +1475,7 @@ verse_end = 21
 
 [[plate]]
 n = 182
-title = "The woman at the well"
+title = "The Woman at the Well"
 book = "John"
 chapter = 4
 verse = 1
@@ -1483,7 +1483,7 @@ verse_end = 26
 
 [[plate]]
 n = 183
-title = "Jesus heals a paralytic"
+title = "Jesus Heals a Paralytic"
 book = "Mark"
 chapter = 2
 verse = 1
@@ -1491,7 +1491,7 @@ verse_end = 12
 
 [[plate]]
 n = 184
-title = "Jairus' daughter"
+title = "Jairus' Daughter"
 book = "Mark"
 chapter = 5
 verse = 22
@@ -1499,7 +1499,7 @@ verse_end = 43
 
 [[plate]]
 n = 185
-title = "Healing the man born blind"
+title = "Healing the Man Born Blind"
 book = "John"
 chapter = 9
 verse = 1
@@ -1515,7 +1515,7 @@ verse_end = 12
 
 [[plate]]
 n = 187
-title = "The death of John the Baptist"
+title = "The Death of John the Baptist"
 book = "Matthew"
 chapter = 14
 verse = 6
@@ -1523,7 +1523,7 @@ verse_end = 12
 
 [[plate]]
 n = 188
-title = "The raising of the son at Nain"
+title = "The Raising of the Son at Nain"
 book = "Luke"
 chapter = 7
 verse = 11
@@ -1531,7 +1531,7 @@ verse_end = 17
 
 [[plate]]
 n = 189
-title = "Jesus forgives the sinful woman"
+title = "Jesus Forgives the Sinful Woman"
 book = "Luke"
 chapter = 7
 verse = 36
@@ -1539,7 +1539,7 @@ verse_end = 50
 
 [[plate]]
 n = 190
-title = "Jesus calms the storm"
+title = "Jesus Calms the Storm"
 book = "Mark"
 chapter = 4
 verse = 35
@@ -1547,7 +1547,7 @@ verse_end = 41
 
 [[plate]]
 n = 191
-title = "The Gerasene demoniac"
+title = "The Gerasene Demoniac"
 book = "Mark"
 chapter = 5
 verse = 1
@@ -1555,7 +1555,7 @@ verse_end = 20
 
 [[plate]]
 n = 192
-title = "Jesus sends out the twelve"
+title = "Jesus Sends Out the Twelve"
 book = "Matthew"
 chapter = 10
 verse = 1
@@ -1563,7 +1563,7 @@ verse_end = 10
 
 [[plate]]
 n = 193
-title = "Feeding the five thousand"
+title = "Feeding the Five Thousand"
 book = "Mark"
 chapter = 6
 verse = 30
@@ -1571,7 +1571,7 @@ verse_end = 44
 
 [[plate]]
 n = 194
-title = "Jesus walks on water"
+title = "Jesus Walks on Water"
 book = "Matthew"
 chapter = 14
 verse = 22
@@ -1611,7 +1611,7 @@ verse_end = 32
 
 [[plate]]
 n = 199
-title = "The rich man and Lazarus"
+title = "The Rich Man and Lazarus"
 book = "Luke"
 chapter = 16
 verse = 19
@@ -1619,7 +1619,7 @@ verse_end = 31
 
 [[plate]]
 n = 200
-title = "The Pharisee and the tax collector"
+title = "The Pharisee and the Tax Collector"
 book = "Luke"
 chapter = 18
 verse = 9
@@ -1627,7 +1627,7 @@ verse_end = 14
 
 [[plate]]
 n = 201
-title = "The woman taken in adultery"
+title = "The Woman Taken in Adultery"
 book = "John"
 chapter = 8
 verse = 1
@@ -1635,7 +1635,7 @@ verse_end = 11
 
 [[plate]]
 n = 202
-title = "Jesus raises Lazarus"
+title = "Jesus Raises Lazarus"
 book = "John"
 chapter = 11
 verse = 38
@@ -1643,7 +1643,7 @@ verse_end = 44
 
 [[plate]]
 n = 203
-title = "Jesus' teaching on greatness"
+title = "Jesus' Teaching on Greatness"
 book = "Mark"
 chapter = 9
 verse = 33
@@ -1651,7 +1651,7 @@ verse_end = 37
 
 [[plate]]
 n = 204
-title = "The anointing at Bethany"
+title = "The Anointing at Bethany"
 book = "John"
 chapter = 12
 verse = 1
@@ -1659,7 +1659,7 @@ verse_end = 8
 
 [[plate]]
 n = 205
-title = "The triumphal entry"
+title = "The Triumphal Entry"
 book = "Matthew"
 chapter = 21
 verse = 1
@@ -1667,7 +1667,7 @@ verse_end = 11
 
 [[plate]]
 n = 206
-title = "Jesus washes the disciples' feet"
+title = "Jesus Washes the Disciples' Feet"
 book = "John"
 chapter = 13
 verse = 1
@@ -1675,7 +1675,7 @@ verse_end = 17
 
 [[plate]]
 n = 207
-title = "The institution of the Lord's Supper"
+title = "The Institution of the Lord's Supper"
 book = "Matthew"
 chapter = 26
 verse = 26
@@ -1683,7 +1683,7 @@ verse_end = 29
 
 [[plate]]
 n = 208
-title = "The agony in Gethsemane"
+title = "The Agony in Gethsemane"
 book = "Matthew"
 chapter = 26
 verse = 36
@@ -1691,7 +1691,7 @@ verse_end = 46
 
 [[plate]]
 n = 209
-title = "The arrest of Jesus"
+title = "The Arrest of Jesus"
 book = "Matthew"
 chapter = 26
 verse = 47
@@ -1699,7 +1699,7 @@ verse_end = 56
 
 [[plate]]
 n = 210
-title = "Jesus before Caiaphas"
+title = "Jesus Before Caiaphas"
 book = "Matthew"
 chapter = 26
 verse = 57
@@ -1707,7 +1707,7 @@ verse_end = 68
 
 [[plate]]
 n = 211
-title = "Peter denies Jesus"
+title = "Peter Denies Jesus"
 book = "Matthew"
 chapter = 26
 verse = 69
@@ -1715,7 +1715,7 @@ verse_end = 75
 
 [[plate]]
 n = 212
-title = "Jesus mocked"
+title = "Jesus Mocked"
 book = "Matthew"
 chapter = 27
 verse = 27
@@ -1723,7 +1723,7 @@ verse_end = 31
 
 [[plate]]
 n = 213
-title = "Jesus delivered to be crucified"
+title = "Jesus Delivered to Be Crucified"
 book = "Matthew"
 chapter = 27
 verse = 24
@@ -1731,7 +1731,7 @@ verse_end = 26
 
 [[plate]]
 n = 214
-title = "The death of Judas"
+title = "The Death of Judas"
 book = "Matthew"
 chapter = 27
 verse = 3
@@ -1739,7 +1739,7 @@ verse_end = 5
 
 [[plate]]
 n = 215
-title = "Carrying the cross"
+title = "Carrying the Cross"
 book = "John"
 chapter = 19
 verse = 16
@@ -1755,7 +1755,7 @@ verse_end = 50
 
 [[plate]]
 n = 217
-title = "The burial of Jesus"
+title = "The Burial of Jesus"
 book = "Matthew"
 chapter = 27
 verse = 57
@@ -1771,7 +1771,7 @@ verse_end = 7
 
 [[plate]]
 n = 219
-title = "The empty tomb"
+title = "The Empty Tomb"
 book = "Luke"
 chapter = 24
 verse = 1
@@ -1779,7 +1779,7 @@ verse_end = 8
 
 [[plate]]
 n = 220
-title = "Jesus appears to Mary Magdalene"
+title = "Jesus Appears to Mary Magdalene"
 book = "John"
 chapter = 20
 verse = 11
@@ -1787,7 +1787,7 @@ verse_end = 18
 
 [[plate]]
 n = 221
-title = "Jesus meets the women"
+title = "Jesus Meets the Women"
 book = "Matthew"
 chapter = 28
 verse = 8
@@ -1795,7 +1795,7 @@ verse_end = 10
 
 [[plate]]
 n = 222
-title = "The road to Emmaus"
+title = "The Road to Emmaus"
 book = "Luke"
 chapter = 24
 verse = 13
@@ -1811,7 +1811,7 @@ verse_end = 29
 
 [[plate]]
 n = 224
-title = "The miraculous catch of fish"
+title = "The Miraculous Catch of Fish"
 book = "John"
 chapter = 21
 verse = 1
@@ -1836,7 +1836,7 @@ verse_end = 4
 
 [[plate]]
 n = 227
-title = "Healing the crippled beggar"
+title = "Healing the Crippled Beggar"
 book = "Acts"
 chapter = 3
 verse = 1
@@ -1844,7 +1844,7 @@ verse_end = 10
 
 [[plate]]
 n = 228
-title = "The stoning of Stephen"
+title = "The Stoning of Stephen"
 book = "Acts"
 chapter = 7
 verse = 54
@@ -1852,7 +1852,7 @@ verse_end = 60
 
 [[plate]]
 n = 229
-title = "Philip baptises the Ethiopian"
+title = "Philip Baptizes the Ethiopian"
 book = "Acts"
 chapter = 8
 verse = 26
@@ -1860,7 +1860,7 @@ verse_end = 40
 
 [[plate]]
 n = 230
-title = "The conversion of Saul"
+title = "The Conversion of Saul"
 book = "Acts"
 chapter = 9
 verse = 1
@@ -1868,7 +1868,7 @@ verse_end = 19
 
 [[plate]]
 n = 231
-title = "Peter's vision"
+title = "Peter's Vision"
 book = "Acts"
 chapter = 10
 verse = 9
@@ -1908,7 +1908,7 @@ verse_end = 31
 
 [[plate]]
 n = 236
-title = "Christ among the Lampstands"
+title = "Christ Among the Lampstands"
 book = "Revelation"
 chapter = 1
 verse = 12
