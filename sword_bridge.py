@@ -862,11 +862,15 @@ def _load_chapter_for_index(module_name: str, book: str,
         # notes/tags from getRawEntry() produces the same searchable text as
         # renderText() ~6x faster. Any verse carrying preverse headings,
         # textual variants, GBF footnote markers, or nested/unclosed notes
-        # falls back to _verse_html() so SWORD's own filters handle it.
+        # falls back to _verse_html() so SWORD's own filters handle it, and so
+        # does a Hebrew Bible with chant marks: the page leaves them out, and
+        # in the index they would part a word where they stand.
         fast_raw = (has_raw
                     and src_type in ('OSIS', 'PLAIN', 'GBF', '')
                     and module_name not in _LOST_TEXT
-                    and mod.getConfigEntry('CipherKey') is None)
+                    and mod.getConfigEntry('CipherKey') is None
+                    and not any(str(v) == 'UTF8Cantillation'
+                                for v in mod.getConfigMap().values()))
         failed = ''
         for v, _m_book, m_ch, m_v in lines:
             try:

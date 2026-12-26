@@ -160,13 +160,6 @@ class _VerseDecoration:
         return self.enabled is None or bool(self.enabled(pane, r))
 
 
-#: Commentaries carry none of the verse-level marks but `vnum`: they render one
-#: block per section, their own `Verse N` header stands in for the number, and
-#: they take no user annotations — hence the `not r.is_commentary` on all but
-#: one entry below.
-#:
-#: In application order, and the order is load-bearing twice over. The artifact
-#: marker INSERTS a character, so it has to land before `vnum` measures the
 def _iter_at(buf, pos):
     """Resolve either an integer character offset or a Gtk.TextMark to an iter."""
     return buf.get_iter_at_offset(pos) if isinstance(pos, int) else buf.get_iter_at_mark(pos)
@@ -177,6 +170,13 @@ def _offset_at(buf, pos):
     return pos if isinstance(pos, int) else buf.get_iter_at_mark(pos).get_offset()
 
 
+#: Commentaries carry none of the verse-level marks but `vnum`: they render one
+#: block per section, their own `Verse N` header stands in for the number, and
+#: they take no user annotations — hence the `not r.is_commentary` on all but
+#: one entry below.
+#:
+#: In application order, and the order is load-bearing twice over. The artifact
+#: marker INSERTS a character, so it has to land before `vnum` measures the
 #: block's end. And `strong_words` reads the text between `text_mark` and the
 #: end, so it has to come after everything that adds to it.
 _VERSE_DECORATIONS = (

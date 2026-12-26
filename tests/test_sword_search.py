@@ -47,6 +47,14 @@ def _books(results):
     return [(b, c, v) for (b, c, v, _t) in results]
 
 
+def test_a_byte_that_is_not_utf8_does_not_stop_the_index(fts_module, monkeypatch):
+    # OrthJBC writes "agapé" in an old encoding; its whole index failed.
+    monkeypatch.setitem(_VERSES, ('John', 3),
+                        [(16, 'the ahavah (agap\udc82) of God')])
+    res = module_search.search_module(fts_module, 'agap')
+    assert res == [('John', 3, 16, 'the ahavah (agap) of God')]
+
+
 def test_builds_and_searches(fts_module):
     res = module_search.search_module(fts_module, 'God')
     # All three verses contain "God"; Genesis 1:2 does not.
