@@ -8,7 +8,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 import datetime
 from gi.repository import Gtk, Adw, GLib, Gdk, Gio
-from gtk_utils import (ProportionalPaned, clear_children, fade_in,
+from gtk_utils import (ProportionalPaned, fade_in,
                        file_dialog_failed, free_when_closed)
 import daily_readings
 import dictionary_lookup
@@ -18,7 +18,7 @@ import word_morphology
 import settings
 import updates
 from menu_rows import (fill_on_open, menu_page, menu_popover, menu_row,
-                       menu_separator, menu_title, set_checked, short_title)
+                       menu_separator, menu_title, short_title)
 import mpris
 import tasks
 import motion
@@ -35,13 +35,14 @@ from pane import BiblePane
 from appearance_page import AppearancePageMixin
 from present import PresentView
 from plan_session import PlanPill, PlanSession
+from plan_view import PlanPages, carry_message
 from family_card import FamilyCard
 from search_panel import SearchPanel
 
 _log = logging.getLogger('scriptura.window')
 from crossref_panel import CrossRefPanel
 from a11y import announce, set_accessible_label
-from i18n import _, ngettext, book_label, month_abbr
+from i18n import _, ngettext, book_label
 
 
 def _annotations_window_cls():
@@ -1442,8 +1443,17 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if not self.is_active():
             return
         self.queue_resize()
-        # Left open overnight, Today still showed yesterday. Not while its
-        # reading plays: the player holds the day it started on.
+        self.turn_day()
+
+    def turn_day(self):
+        """Set Today and the plan for the day it now is, when that has
+        changed since they were set: a window left open overnight showed
+        yesterday. Called as the window comes back into use, and each hour
+        for one left in view."""
+        if self._menu_panel_built and self._menu_split.get_show_sidebar() \
+                and self._plans_day != datetime.date.today():
+            self._refresh_plan_ui()
+        # Not while its reading plays: the player holds the day it started on.
         player = getattr(self, '_today_player', None)
         if (self._today_view is not None
                 and self._today_set_for != self._today_hour()
@@ -1881,25 +1891,57 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             self.bookmarks_changed()
 
     def open_bookmark(self, bm):
-        import content
         if 'module' in bm:
             self._open_bookmarked_page(bm['module'], bm['key'])
             return
+        self._show_bible_for(bm['book'], bm['chapter'])
+        self._go_to(bm['book'], bm['chapter'], bm.get('verse'))
+
+    @staticmethod
+    def _holds(module, book, chapter):
+        """Whether a module has words for a chapter. Its versification may
+        number a book it does not carry: a Greek New Testament's has Genesis,
+        and opened an empty page there."""
+        import content
+        return (sword_bridge.module_has_book(module, book)
+                and any(text for _v, text in
+                        content.load_chapter(module, book, chapter)))
+
+    def _show_bible_for(self, book, chapter, to_read=False):
+        """Have a Bible in view that holds a chapter, before going there. A
+        commentary or a page of pictures goes to the chapter itself and is
+        left alone, unless the chapter is `to_read`: then a Bible opens
+        beside it."""
+        import content
+        import i18n
         # A page with no verses stays where it is, so the place opens beside
         # it.
         if not any(p.get_visible() and p.place_label() is None
                    for p in (self.pane1, self.pane2)):
             self._ensure_bible_visible()
-        if self._nav._book_module(bm['book']) is None:
-            pane = self._bible_pane_in_view()
-            tongue = content.language_code(pane.module) if pane else ''
-            bibles = [n for n in content.readable_module_names()
-                      if content.is_text_bible(n)
-                      and sword_bridge.module_has_book(n, bm['book'])]
-            bibles.sort(key=lambda n: content.language_code(n) != tongue)
-            if pane is not None and bibles:
-                pane._apply_module_change(bibles[0])
-        self._go_to(bm['book'], bm['chapter'], bm.get('verse'))
+        texts = [p for p in (self.pane1, self.pane2)
+                 if p.get_visible() and content.is_text_bible(p.module)]
+        if any(self._holds(p.module, book, chapter) for p in texts) \
+                or not (texts or to_read):
+            return
+        here = self._pane_in_view()
+        pane = texts[0] if texts else (
+            self.pane2 if here is self.pane1 else self.pane1)
+        tongues = (content.language_code(pane.module), i18n.current_language())
+        lately = self._first_bible_module()
+        bibles = sorted(content.text_bible_names(), key=lambda n: [
+            n != pane.module, n != lately,
+            *(content.language_code(n) != tongue for tongue in tongues)])
+        bible = next((n for n in bibles if self._holds(n, book, chapter)),
+                     None)
+        if bible is None:
+            return
+        if not texts:
+            self._btn_split.set_active(True)
+        if bible != pane.module:
+            pane._apply_module_change(bible)
+        if self._panes_narrow:
+            self._select_narrow_pane(2 if pane is self.pane2 else 1)
 
     def _open_bookmarked_page(self, module, key):
         """In the pane already showing that book, else in one showing another
@@ -2585,56 +2627,55 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         announce(self, message, urgent=True)
         self._toast(message)
 
-    # ── Today's spoken devotional ────────────────────────────────────────
-    # Offered only for the current day. Its feed is a rolling thirty-day
-    # window rather than a back catalogue, so any other date is simply absent
-    # — and a control that worked in July and failed in October, for reasons
-    # no reader could see, would be worse than no control at all.
+    # ── The day's reading, read aloud ────────────────────────────────────
+    # The chapters the page names, in order, from the recording of the Bible
+    # in the first pane or one in its language. A recording is a whole
+    # chapter with no verse marks, so a passage of verses plays its chapter.
 
     def _sync_today_listen(self):
         if self._today_view is None:
             return
-        if not settings.get('show_audio'):
+        import content
+        import bible_audio
+        import devotional_audio
+        import i18n
+        module = self.pane1.module
+        reading = bible_audio.reading_in(
+            module, content.language_code(module) if
+            content.is_text_bible(module) else i18n.current_language())
+        chapters = [
+            (url, f'{book_label(book)} {chapter}')
+            for book, chapter in self._today_view.listen_chapters
+            if reading is not None
+            and (url := bible_audio.chapter_url(reading, book, chapter))]
+        if not settings.get('show_audio') or not chapters or reading is None:
             self._stop_today_listen()
             self._today_view.clear_listen()
             return
-        import devotional_audio
         if not devotional_audio.playback_ready(f'today:{id(self)}',
                                                self._sync_today_listen):
             self._today_view.clear_listen()
             return
-        today = datetime.date.today()
-        got = devotional_audio.todays_strength(today)
-        if got is not None:
-            self._today_listen = got
-            # The page is rebuilt in place when the calendar changes; restating
-            # the offer mid-fetch would put a play icon over a fetch that is
-            # still running.
-            player = getattr(self, '_today_player', None)
-            self._today_view.set_listen(
-                got[1], playing=(player is not None and player.playing),
-                fetching=getattr(self, '_today_fetching', False))
-            return
-        self._today_view.clear_listen()
-        tasks.submit(
-            key=f'today-listen:{id(self)}',
-            work=lambda _t: devotional_audio.refresh_index(
-                feed=devotional_audio.DAILY_STRENGTH_FEED_URL),
-            apply=lambda _i: self._on_today_listen_index(today),
-            on_error=lambda _e: None)
+        if chapters != getattr(self, '_today_listen', None):
+            self._stop_today_listen()
+            self._today_listen, self._today_at = chapters, 0
+            self._today_series = reading.translation
+        # Restated, not reset: the page is rebuilt in place when the calendar
+        # changes, and a play icon would stand over a fetch still running.
+        player = getattr(self, '_today_player', None)
+        self._show_today_listen(
+            playing=(player is not None and player.playing),
+            fetching=getattr(self, '_today_fetching', False))
 
-    def _on_today_listen_index(self, day):
-        if self._today_view is None or datetime.date.today() != day:
-            return
-        import devotional_audio
-        got = devotional_audio.todays_strength(day)
-        if got is not None:
-            self._today_listen = got
-            self._today_view.set_listen(got[1])
+    def _show_today_listen(self, playing=False, fetching=False):
+        if self._today_view is not None and getattr(
+                self, '_today_listen', None):
+            self._today_view.set_listen(self._today_listen[self._today_at][1],
+                                        playing=playing, fetching=fetching)
 
     def _on_today_listen(self):
         if getattr(self, '_today_fetching', False):
-            # A devotional is a few megabytes; the reader who changes their
+            # A chapter is a few megabytes; the reader who changes their
             # mind says so with the same press that started it.
             self._end_today_fetch()
             tasks.cancel(f'today-audio:{id(self)}')
@@ -2645,39 +2686,40 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             if getattr(self, '_today_listen_tick', None) is not None:
                 GLib.source_remove(self._today_listen_tick)
                 self._today_listen_tick = None
-            self._today_view.set_listen(self._today_listen[1])
+            self._show_today_listen()
             mpris.update(getattr(self, '_today_media', None))
             return
-        if not getattr(self, '_today_listen', None):
-            return
-        import devotional_audio
-        url, title = self._today_listen
-        cached = devotional_audio.cached_episode(url)
+        if getattr(self, '_today_listen', None):
+            self._play_today_chapter()
+
+    def _play_today_chapter(self):
+        import bible_audio
+        url, _title = self._today_listen[self._today_at]
+        cached = bible_audio.cached_chapter(url)
         if cached:
-            self._today_view.set_listen(title, playing=True)
+            self._show_today_listen(playing=True)
             self._start_today_listen(cached)
             return
         # Nothing to hear until the file is here — the disc shows the fetch
         # and turns to pause only when the reading actually starts.
         self._today_fetching = True
-        self._today_view.set_listen(title, fetching=True)
+        self._show_today_listen(fetching=True)
         announce(self, _('Fetching the reading'))
         tasks.submit(
             key=f'today-audio:{id(self)}',
-            work=lambda _t: devotional_audio.fetch_episode(url),
+            work=lambda _t: bible_audio.fetch_chapter(url),
             apply=self._finish_today_fetch,
             on_error=lambda _e: self._finish_today_fetch(None))
 
     def _end_today_fetch(self):
         """Return the disc to rest — success, failure and cancel alike."""
         self._today_fetching = False
-        if self._today_view is not None and getattr(self, '_today_listen', None):
-            self._today_view.set_listen(self._today_listen[1])
+        self._show_today_listen()
 
     def _finish_today_fetch(self, path):
         self._end_today_fetch()
         if not path:
-            # fetch_episode answers every failure with None, so this says no
+            # fetch_chapter answers every failure with None, so this says no
             # more than it knows.
             message = _('Could not fetch the reading')
             announce(self, message, urgent=True)
@@ -2698,21 +2740,35 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             announce(self, message, urgent=True)
             self._toast(message)
             return
-        self._today_view.set_listen(self._today_listen[1], playing=True)
+        from audio_pill import sane_rate
+        rate = sane_rate(settings.get('reading_rate'))
+        if rate != getattr(self._today_player, 'rate', 1.0):
+            self._today_player.set_rate(rate)
+        self._show_today_listen(playing=True)
         self._publish_today_media()
         if getattr(self, '_today_listen_tick', None) is None:
             self._today_listen_tick = GLib.timeout_add(
                 500, self._on_today_listen_tick)
+        self._fetch_next_today_chapter()
+
+    def _fetch_next_today_chapter(self):
+        """Have the next chapter here before this one ends, so the day is
+        heard without a wait between them."""
+        import bible_audio
+        after = self._today_listen[self._today_at + 1:][:1]
+        if after and not bible_audio.cached_chapter(after[0][0]):
+            tasks.submit(
+                key=f'today-next:{id(self)}',
+                work=lambda _t: bible_audio.fetch_chapter(after[0][0]),
+                apply=lambda _path: None, on_error=lambda _e: None)
 
     def _publish_today_media(self):
-        """Hand the day's devotional to the desktop's media bus, titled by
-        the publisher's own title for the day."""
-        title = self._today_listen[1]
+        """Hand the chapter to the desktop's media bus."""
+        title = self._today_listen[self._today_at][1]
         media = getattr(self, '_today_media', None)
         if media is None or media.title != title:
-            import devotional_audio
             self._today_media = mpris.Reading(
-                title, devotional_audio.DAILY_STRENGTH_SERIES,
+                title, self._today_series,
                 player=self._today_player,
                 on_play=self._on_today_listen,
                 on_pause=self._on_today_listen,
@@ -2728,16 +2784,26 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             self._today_listen_tick = None
             return GLib.SOURCE_REMOVE
         if player.ended():
-            self._stop_today_listen()
+            self._today_listen_tick = None
+            if self._today_at + 1 < len(self._today_listen):
+                self._today_at += 1
+                self._play_today_chapter()
+            else:
+                self._stop_today_listen()
             return GLib.SOURCE_REMOVE
-        self._today_view.set_listen_progress(player.progress())
+        # The line runs once along the whole reading, not once a chapter.
+        self._today_view.set_listen_progress(
+            (self._today_at + (player.progress() or 0.0))
+            / len(self._today_listen))
         return GLib.SOURCE_CONTINUE
 
     def _stop_today_listen(self):
         # A fetch still in flight would start playing after the page had been
         # dismissed or the reader had asked for silence.
         tasks.cancel(f'today-audio:{id(self)}')
+        tasks.cancel(f'today-next:{id(self)}')
         self._today_fetching = False
+        self._today_at = 0
         if getattr(self, '_today_listen_tick', None) is not None:
             GLib.source_remove(self._today_listen_tick)
         self._today_listen_tick = None
@@ -2747,8 +2813,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         mpris.withdraw(getattr(self, '_today_media', None))
         self._today_media = None
         if self._today_view is not None:
-            if getattr(self, '_today_listen', None):
-                self._today_view.set_listen(self._today_listen[1])
+            self._show_today_listen()
             self._today_view.set_listen_progress(0.0, showing=False)
 
     def _set_church_calendar(self, tradition):
@@ -2858,12 +2923,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _start_todays_plan(self, book=None, chapter=None, verse=0):
         # Navigation dismisses the page. The target is the plan day's first
         # passage, so the day is read as a session from there.
-        plan_id, start_date = reading_plans.get_active()
-        days = reading_plans.get_plan_days(plan_id) if plan_id else []
-        if plan_id and start_date and days:
-            idx, _finished = reading_plans.plan_anchor(
-                plan_id, start_date, len(days))
-            self._start_plan_session(plan_id, idx, 0)
+        running = reading_plans.running()
+        if running:
+            self._start_plan_session(
+                running[0], reading_plans.standing(running[0]).day)
             return
         if book is not None:
             self._go_to(book, chapter, verse or None)
@@ -2889,6 +2952,12 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if target == 'plan':            # the Lord's Day keeps the plan here
             self._start_todays_plan()
             return
+        if target and target[0] == 'day':       # a plan's day, by number
+            self._start_plan_session(*target[1:])
+            return
+        if target and target[0] == 'carry':
+            self._carry_plan_on(target[1])
+            return
         # The panes already restored the saved position at startup. Navigate
         # only if a startup devotional auto-nav moved pane 1 meanwhile: going
         # to the chapter already shown reloaded it and dropped the place —
@@ -2899,6 +2968,22 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     def _on_today_choose_plans(self):
         self._toggle_menu(None)         # opening the menu dismisses the page
+        self._plans.show_plans('menu')
+
+    def _carry_plan_on(self, plan_id):
+        """Make today the first unread day, from the Today page."""
+        saved = reading_plans.progress(plan_id)
+
+        def undo(_t):
+            reading_plans.restore_progress(plan_id, saved)
+            if self._today_view is not None:
+                self._populate_today()
+        t = Adw.Toast.new(carry_message(plan_id))
+        reading_plans.carry_on(plan_id)
+        self._populate_today()
+        t.set_button_label(_('Undo'))
+        t.connect('button-clicked', undo)
+        self._add_toast(t)
 
     # ── Reading-tools bloom (the אΩ cluster) ─────────────────────────────
 
@@ -3570,9 +3655,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # the reader is typing (AnnotationsWindow._on_escape).
         self._attach_esc_close(self._annotations_win, '_annotations_win',
                                esc=False)
-        # The plan's tiles carry a dot for a day that was written about, and
-        # nothing else rebuilds that grid within a session — so an entry
-        # written just now would not show until the plan changed.
+        # The plan's tiles carry a dot for a day that was written about, so an
+        # entry written just now has to reach them.
         self._annotations_win.connect(
             'close-request', lambda _w: self._refresh_plan_dots() or False)
         self._annotations_win.present()
@@ -3662,21 +3746,18 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         passage's carries the verses it reads there.
         """
         anchors, plan = [], None
-        plan_id, start_date = reading_plans.get_active()
-        if plan_id and start_date:
-            days = reading_plans.get_plan_days(plan_id)
-            if days:
-                idx, _finished = reading_plans.plan_anchor(
-                    plan_id, start_date, len(days))
-                for book, c, v, c2, v2 in reading_plans.passages(days[idx]):
-                    for ch in range(c, c2 + 1):
-                        lo = v if ch == c and v else 1
-                        hi = v2 if ch == c2 and v2 else 0
-                        if lo > 1 and not hi:
-                            hi = sword_bridge.verse_count(book, ch)
-                        anchors.append({'book': book, 'chapter': ch,
-                                        'verses': list(range(lo, hi + 1))})
-                plan = {'id': plan_id, 'day': idx}
+        for plan_id in reading_plans.running()[:1]:
+            idx = reading_plans.standing(plan_id).day
+            day = reading_plans.get_plan_days(plan_id)[idx]
+            for book, c, v, c2, v2 in reading_plans.passages(day):
+                for ch in range(c, c2 + 1):
+                    lo = v if ch == c and v else 1
+                    hi = v2 if ch == c2 and v2 else 0
+                    if lo > 1 and not hi:
+                        hi = sword_bridge.verse_count(book, ch)
+                    anchors.append({'book': book, 'chapter': ch,
+                                    'verses': list(range(lo, hi + 1))})
+            plan = {'id': plan_id, 'day': idx}
         collect = None
         tradition = settings.get('church_calendar')
         if tradition:
@@ -4279,25 +4360,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
         panel.append(self._build_menu_header())
 
-        # Body — a vertical Box inside a ScrolledWindow so the panel can
-        # scroll when its content (the expanded appearance card, or a long
-        # reading plan) exceeds the available height. The footer below is a
-        # sibling of the scroller, so it stays pinned to the panel's foot
-        # instead of being pushed off-screen when the body overflows.
-        def _scroller(child):
-            sc = Gtk.ScrolledWindow(vexpand=True)
-            sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            # Reserve a gutter for the scrollbar instead of overlaying it on
-            # the content, so it can't steal clicks from edge controls like
-            # the plan ⋯ menu button.
-            sc.set_overlay_scrolling(False)
-            sc.set_child(child)
-            return sc
-
-        # Two pages, one panel. The menu proper holds places and actions
+        # Several pages, one panel. The menu proper holds places and actions
         # only; Appearance slides in over it rather than opening a dialog,
-        # because what it sets is judged by eye on the page beside it. The
-        # settings you set once and live with are in Preferences (Ctrl+,).
+        # because what it sets is judged by eye on the page beside it, and
+        # the reading plan's pages do too (plan_view.py). The settings you
+        # set once and live with are in Preferences (Ctrl+,).
         self._menu_stack = Gtk.Stack(vexpand=True)
         self._menu_stack.set_transition_type(
             Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
@@ -4305,10 +4372,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         motion.follow_reduced_motion(self._menu_stack)
         _body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         _body.append(self._build_menu_nav_group())
-        self._build_plan_section(_body)
-        self._menu_scroll = _scroller(_body)
+        self._plans = PlanPages(self)
+        _body.append(self._plans.group)
+        self._menu_scroll = self._menu_scroller(_body)
         self._menu_stack.add_named(self._menu_scroll, 'menu')
-        self._appear_scroll = _scroller(self._build_appearance_page())
+        self._appear_scroll = self._menu_scroller(self._build_appearance_page())
         self._menu_stack.add_named(self._appear_scroll, 'appearance')
         # Its own messages: a narrow window is all menu, and one over the
         # reading would sit behind it.
@@ -4318,20 +4386,45 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         panel.append(self._build_menu_footer())
         return panel
 
-    def _show_menu_page(self, name, move_focus=False):
-        """'menu' or 'appearance'. The header follows: a back arrow and the
-        page's name on Appearance, the plain title on the menu.
+    @staticmethod
+    def _menu_scroller(child):
+        """A page of the panel. The footer is a sibling of these, so it
+        stays at the panel's foot when a page overflows."""
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        # Reserve a gutter for the scrollbar instead of overlaying it on
+        # the content, so it can't steal clicks from edge controls like
+        # the plan ⋯ menu button.
+        sc.set_overlay_scrolling(False)
+        sc.set_child(child)
+        return sc
 
-        `move_focus` when the reader went there by the row or the back
-        arrow: focus would otherwise stay on a widget the switch just hid,
-        and a keyboard or screen-reader user lands nowhere. It goes to the
-        back arrow going in, and to the Appearance row coming out."""
+    def _show_menu_page(self, name, move_focus=False):
+        """'menu', 'appearance', or one of the reading plan's. The header
+        follows: a back arrow and the page's name, or the plain title on the
+        menu.
+
+        `move_focus` when the reader went there by a row or the back arrow:
+        focus would otherwise stay on a widget the switch just hid, and a
+        keyboard or screen-reader user lands nowhere. It goes to the back
+        arrow going in, and to the row that led in coming out."""
+        was = self._menu_stack.get_visible_child_name()
         self._menu_stack.set_visible_child_name(name)
-        sub = name != 'menu'
-        self._menu_back.set_visible(sub)
-        self._menu_title.set_label(_('Appearance') if sub else _('Menu'))
+        self._menu_back.set_visible(name != 'menu')
+        self._menu_title.set_label(
+            _('Menu') if name == 'menu' else
+            _('Appearance') if name == 'appearance' else
+            self._plans.title(name))
         if move_focus:
-            (self._menu_back if sub else self._appear_nav_row).grab_focus()
+            (self._menu_back if name != 'menu' else
+             self._plans if self._plans.owns(was) else
+             self._appear_nav_row).grab_focus()
+
+    def _on_menu_back(self, _btn):
+        here = self._menu_stack.get_visible_child_name()
+        to = self._plans.parent(here) if self._plans.owns(here) else 'menu'
+        self._plans.back_to(to)
+        self._show_menu_page(to, move_focus=True)
 
     def _build_menu_header(self):
         # ── Header: title + close only. Global utilities (theme, shortcuts,
@@ -4350,8 +4443,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._menu_back.set_tooltip_text(_('Back'))
         set_accessible_label(self._menu_back, _('Back'))
         self._menu_back.set_visible(False)
-        self._menu_back.connect(
-            'clicked', lambda _b: self._show_menu_page('menu', move_focus=True))
+        self._menu_back.connect('clicked', self._on_menu_back)
         self._menu_title = title = Gtk.Label(label=_('Menu'), hexpand=True)
         title.set_xalign(0)
         title.add_css_class('title-4')
@@ -4435,147 +4527,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         app = self.get_application()
         if app is not None:
             app.quit()
-
-    def _build_plan_section(self, body):
-        """Appended straight to the body: five siblings, not a group."""
-        # ── Reading Plan ──────────────────────────────────────────────────────
-        # Header: title + a quiet ⋯ menu. Reset lives in that menu rather than
-        # as a loud red button, keeping the destructive action off the calm
-        # surface.
-        plan_hdr_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        plan_hdr_box.set_margin_start(8)
-        plan_hdr_box.set_margin_end(8)
-        plan_hdr_box.set_margin_top(18)
-        plan_hdr_box.set_margin_bottom(2)
-        # The title row doubles as a collapse toggle: click it to fold the
-        # whole section down to just this header (state persists).
-        self._plan_collapsed = bool(settings.get('plan_collapsed'))
-        self._plan_collapse_btn = Gtk.Button()
-        self._plan_collapse_btn.add_css_class('flat')
-        self._plan_collapse_btn.add_css_class('plan-section-toggle')
-        self._plan_collapse_btn.set_halign(Gtk.Align.START)
-        self._plan_collapse_btn.set_tooltip_text(_('Show or hide the reading plan'))
-        _hdr_inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        plan_hdr = Gtk.Label(label=_('Reading Plan'), xalign=0)
-        plan_hdr.add_css_class('menu-section-header')
-        _hdr_inner.append(plan_hdr)
-        self._plan_chevron = Gtk.Image.new_from_icon_name('scriptura-pan-down-symbolic')
-        self._plan_chevron.add_css_class('dim-label')
-        _hdr_inner.append(self._plan_chevron)
-        self._plan_collapse_btn.set_child(_hdr_inner)
-        self._plan_collapse_btn.connect('clicked', self._on_plan_toggle_collapse)
-        plan_hdr_box.append(self._plan_collapse_btn)
-        self._plan_menu_btn = Gtk.MenuButton(icon_name='scriptura-view-more-symbolic')
-        self._plan_menu_btn.add_css_class('flat')
-        self._plan_menu_btn.add_css_class('menu-utility-action')
-        self._plan_menu_btn.set_valign(Gtk.Align.CENTER)
-        self._plan_menu_btn.set_hexpand(True)        # float the ⋯ to the right
-        self._plan_menu_btn.set_halign(Gtk.Align.END)
-        self._plan_menu_btn.set_tooltip_text(_('Reading plan options'))
-        set_accessible_label(self._plan_menu_btn, _('Reading plan options'))
-        self._plan_menu_pop = menu_popover()
-        _reset_box = menu_page()
-        # Offered only once the schedule has run out with days unread.
-        self._plan_restart_btn = menu_row(None, _('Begin again from today'))
-        self._plan_restart_btn.connect('clicked', self._on_plan_begin_again)
-        _reset_box.append(self._plan_restart_btn)
-        self._plan_catchup_btn = menu_row(None, _('Catch up to today'))
-        self._plan_catchup_btn.connect('clicked', self._on_plan_catch_up)
-        _reset_box.append(self._plan_catchup_btn)
-        _reset_box.append(menu_separator())
-        self._plan_reset_btn = menu_row(None, _('Reset progress'))
-        self._plan_reset_btn.connect('clicked', self._on_plan_reset)
-        _reset_box.append(self._plan_reset_btn)
-        self._plan_menu_pop.set_child(_reset_box)
-        self._plan_menu_btn.set_popover(self._plan_menu_pop)
-        plan_hdr_box.append(self._plan_menu_btn)
-        body.append(plan_hdr_box)
-
-        # Quiet plan switcher.
-        plans = reading_plans.get_plans()
-        plan_names = [_(p['name']) for p in plans]
-        self._plan_ids = [p['id'] for p in plans]
-        self._plan_drop = Gtk.DropDown(model=Gtk.StringList.new(plan_names))
-        self._plan_drop.set_margin_start(12)
-        self._plan_drop.set_margin_end(12)
-        self._plan_drop.set_margin_top(6)
-        self._plan_drop.set_margin_bottom(8)
-        self._plan_drop_handler = self._plan_drop.connect(
-            'notify::selected', self._on_plan_dropdown_changed)
-        body.append(self._plan_drop)
-
-        # Not-started state: a one-line description + a single Start button.
-        self._plan_desc_lbl = Gtk.Label(wrap=True, xalign=0)
-        self._plan_desc_lbl.set_margin_start(12)
-        self._plan_desc_lbl.set_margin_end(12)
-        self._plan_desc_lbl.set_margin_bottom(10)
-        self._plan_desc_lbl.add_css_class('dim-label')
-        self._plan_desc_lbl.add_css_class('caption')
-        body.append(self._plan_desc_lbl)
-
-        self._plan_start_btn = Gtk.Button(label=_('Start today'))
-        self._plan_start_btn.add_css_class('suggested-action')
-        self._plan_start_btn.set_halign(Gtk.Align.START)
-        self._plan_start_btn.set_margin_start(12)
-        self._plan_start_btn.set_margin_end(12)
-        self._plan_start_btn.set_margin_bottom(8)
-        self._plan_start_btn.connect('clicked', self._on_plan_start)
-        body.append(self._plan_start_btn)
-
-        # Active-plan view: a "Today" hero, a slim progress meter, and a
-        # tappable month dot-grid (done = accent fill, today = ring,
-        # missed = hollow). Built/refreshed by _refresh_plan_ui.
-        self._plan_active_box = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self._plan_active_box.set_margin_start(14)
-        self._plan_active_box.set_margin_end(14)
-
-        self._plan_today_eyebrow = Gtk.Label(xalign=0)
-        self._plan_today_eyebrow.add_css_class('caption')
-        self._plan_today_eyebrow.add_css_class('plan-eyebrow')
-        self._plan_active_box.append(self._plan_today_eyebrow)
-
-        self._plan_today_passage = Gtk.Label(xalign=0, wrap=True)
-        self._plan_today_passage.add_css_class('plan-today-passage')
-        self._plan_today_passage.set_margin_top(1)
-        self._plan_active_box.append(self._plan_today_passage)
-
-        _today_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        _today_actions.set_margin_top(10)
-        self._plan_open_btn = Gtk.Button(label=_('Open'))
-        self._plan_open_btn.add_css_class('suggested-action')
-        self._plan_open_btn.connect('clicked', self._on_plan_open_today)
-        _today_actions.append(self._plan_open_btn)
-        self._plan_today_check = Gtk.CheckButton(label=_('Mark done'))
-        self._plan_today_check.set_valign(Gtk.Align.CENTER)
-        self._plan_today_check_handler = self._plan_today_check.connect(
-            'toggled', self._on_plan_today_check)
-        _today_actions.append(self._plan_today_check)
-        self._plan_active_box.append(_today_actions)
-
-        self._plan_progress_bar = Gtk.ProgressBar()
-        self._plan_progress_bar.add_css_class('plan-progress')
-        self._plan_progress_bar.set_margin_top(16)
-        self._plan_active_box.append(self._plan_progress_bar)
-        self._plan_progress_lbl = Gtk.Label(xalign=0)
-        self._plan_progress_lbl.add_css_class('caption')
-        self._plan_progress_lbl.add_css_class('dim-label')
-        self._plan_progress_lbl.set_margin_top(5)
-        self._plan_active_box.append(self._plan_progress_lbl)
-
-        self._plan_grid = Gtk.Grid()
-        self._plan_grid.add_css_class('plan-grid')
-        self._plan_grid.set_row_spacing(5)
-        self._plan_grid.set_column_spacing(5)
-        self._plan_grid.set_margin_top(14)
-        # Spread the 7 columns across the full panel width rather than
-        # crowding into a left-hand column.
-        self._plan_grid.set_hexpand(True)
-        self._plan_grid.set_halign(Gtk.Align.FILL)
-        self._plan_grid.set_column_homogeneous(True)
-        self._plan_active_box.append(self._plan_grid)
-
-        body.append(self._plan_active_box)
 
     def _build_menu_footer(self):
         # ── Footer: global utilities pinned to the bottom. The scroller above
@@ -4693,332 +4644,29 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             reason.set_visible(not usable)
 
     def _refresh_plan_ui(self):
-        self._updating_plan = True
-        plan_id, start_date = reading_plans.get_active()
-        plans = reading_plans.get_plans()
-
-        if plan_id and plan_id in self._plan_ids:
-            self._plan_drop.set_selected(self._plan_ids.index(plan_id))
-        sel_id = self._plan_ids[self._plan_drop.get_selected()]
-
-        self._plan_chevron.set_from_icon_name(
-            'scriptura-pan-end-symbolic' if self._plan_collapsed else 'scriptura-pan-down-symbolic')
-        if self._plan_collapsed:
-            # Folded: only the header row shows.
-            for w in (self._plan_drop, self._plan_desc_lbl,
-                      self._plan_start_btn, self._plan_menu_btn,
-                      self._plan_active_box):
-                w.set_visible(False)
-            self._updating_plan = False
-            return
-        self._plan_drop.set_visible(True)
-
-        plan_active = bool(start_date and reading_plans.get_active()[0] == sel_id)
-        if plan_active:
-            self._plan_desc_lbl.set_visible(False)
-            self._plan_start_btn.set_visible(False)
-            self._plan_menu_btn.set_visible(True)
-            self._plan_active_box.set_visible(True)
-            self._build_plan_view(sel_id, start_date)
-        else:
-            desc = next((p['description'] for p in plans if p['id'] == sel_id), '')
-            self._plan_desc_lbl.set_text(_(desc) if desc else '')
-            self._plan_desc_lbl.set_visible(bool(desc))
-            self._plan_start_btn.set_visible(True)
-            self._plan_menu_btn.set_visible(False)
-            self._plan_active_box.set_visible(False)
-
-        self._updating_plan = False
-
-    def _build_plan_view(self, plan_id, start_date):
-        """Populate the Today hero, progress meter, and dot grid for an
-        active plan."""
-        days = reading_plans.get_plan_days(plan_id)
-        total = len(days)
-        self._plan_id = plan_id
-        try:
-            self._plan_start_date = datetime.date.fromisoformat(start_date)
-        except (TypeError, ValueError):
-            self._plan_start_date = datetime.date.today()
-        self._plan_days = days
-        self._plan_total = total
-        self._plan_completed = set(reading_plans.get_completed(plan_id))
-        self._plan_today_idx = reading_plans.today_index(start_date)
-        # The hero day and whether the plan is over — the same call the Today
-        # page makes, so the two surfaces can never disagree again. They did:
-        # this panel showed "Plan complete" directly above its own
-        # "2 of 30 days read", because the calendar had run past the plan's
-        # length while 28 of its days were still unread.
-        self._plan_anchor, finished = reading_plans.plan_anchor(
-            plan_id, start_date, total)
-        self._plan_restart_btn.set_visible(
-            reading_plans.lapsed(plan_id, start_date, total))
-        self._plan_today_eyebrow.set_text(
-            _('Plan complete') if finished
-            else _('Day {n} · Today').format(n=self._plan_anchor + 1))
-        self._plan_today_passage.set_text(reading_plans.unbroken(
-            reading_plans.format_passages(days[self._plan_anchor])) if total else '')
-
-        self._plan_today_check.handler_block(self._plan_today_check_handler)
-        self._plan_today_check.set_active(self._plan_anchor in self._plan_completed)
-        self._plan_today_check.handler_unblock(self._plan_today_check_handler)
-
-        self._update_plan_progress()
-        self._build_plan_grid()
-
-    def _update_plan_progress(self):
-        total = self._plan_total
-        done_n = len(self._plan_completed)
-        self._plan_progress_bar.set_fraction(done_n / total if total else 0.0)
-        self._plan_progress_lbl.set_text(ngettext(
-            '{done} of {total} day read · tap a day to read',
-            '{done} of {total} days read · tap a day to read',
-            total).format(done=done_n, total=total))
-
-    def _build_plan_grid(self):
-        clear_children(self._plan_grid)
-        self._plan_cells = {}
-        # The days that were written about. Gathered once for the whole grid
-        # rather than per tile: a year plan draws 365 of them.
-        self._plan_written = {e['date'] for e in journal.all_entries()
-                              if e['date']}
-        cols = 7
-        row = col = 0
-        prev_month = None
-        for idx in range(self._plan_total):
-            date = self._plan_start_date + datetime.timedelta(days=idx)
-            month = (date.year, date.month)
-            if month != prev_month:
-                # Start each calendar month on a fresh row under its header.
-                if col != 0:
-                    row += 1
-                    col = 0
-                header = Gtk.Label(label=self._format_plan_month(date), xalign=0)
-                header.add_css_class('plan-month')
-                self._plan_grid.attach(header, 0, row, cols, 1)
-                row += 1
-                prev_month = month
-            cell = Gtk.Button(label=str(date.day))
-            cell.add_css_class('plan-tile')
-            cell.set_valign(Gtk.Align.CENTER)
-            cell.set_halign(Gtk.Align.FILL)
-            cell.set_hexpand(True)   # share the row width evenly
-            summary = self._plan_day_summary(idx)
-            cell.set_tooltip_text(summary)
-            set_accessible_label(cell, summary)
-            cell.connect('clicked', self._on_plan_dot_clicked, idx)
-            self._style_plan_cell(cell, idx)
-            self._plan_grid.attach(cell, col, row, 1, 1)
-            self._plan_cells[idx] = cell
-            col += 1
-            if col == cols:
-                col = 0
-                row += 1
-
-    def _format_plan_month(self, date):
-        """Localized month header, e.g. 'Jun' — with the year once the plan
-        crosses into a different calendar year than its start."""
-        label = month_abbr(date.month)
-        if date.year != self._plan_start_date.year:
-            label = f'{label} {date.year}'
-        return label
-
-    def _style_plan_cell(self, cell, idx):
-        for c in ('plan-tile-done', 'plan-tile-today',
-                  'plan-tile-overdue', 'plan-tile-ahead',
-                  'plan-tile-written'):
-            cell.remove_css_class(c)
-        # A dot on a day that was written about. This is the one surface in
-        # the app where a dated thing already lives, and the dot is honest:
-        # it records that something happened, not how well. No count, no
-        # chain, no streak — the plan's catch-up design already refused to
-        # score the reader and this refuses the same thing for the same
-        # reason.
-        day = (self._plan_start_date + datetime.timedelta(days=idx)).isoformat()
-        if day in getattr(self, '_plan_written', ()):
-            cell.add_css_class('plan-tile-written')
-        if idx in self._plan_completed:
-            cell.add_css_class('plan-tile-done')
-        elif idx < self._plan_today_idx:
-            cell.add_css_class('plan-tile-overdue')  # a scheduled day went unread
-        else:
-            cell.add_css_class('plan-tile-ahead')
-        if idx == self._plan_anchor:
-            # The ring follows the day the hero is OFFERING, which is the
-            # date's own day while the schedule holds and the earliest unread
-            # one once it has lapsed. Ringing the raw date index left no tile
-            # marked at all on a lapsed plan, while the hero named a day.
-            cell.add_css_class('plan-tile-today')    # ring; composes with the fill
+        self._plans_day = datetime.date.today()
+        self._plans.refresh()
 
     def _refresh_plan_dots(self):
-        """Re-read which days were written about and restyle the tiles.
-
-        Cheaper than `_refresh_plan_ui`, which rebuilds all 365 buttons and
-        their month headers; nothing here changes the grid's shape.
-        """
-        if not getattr(self, '_plan_cells', None):
-            return
-        self._plan_written = {e['date'] for e in journal.all_entries()
-                              if e['date']}
-        for idx, cell in self._plan_cells.items():
-            self._style_plan_cell(cell, idx)
-
-    def _plan_day_summary(self, idx):
-        return _('Day {n} · {passages}').format(
-            n=idx + 1,
-            passages=reading_plans.format_passages(self._plan_days[idx]))
-
-    def _on_plan_dot_clicked(self, cell, idx):
-        pop = menu_popover()
-        pop.set_parent(cell)
-        pop.set_has_arrow(True)
-        free_when_closed(pop)
-        box = menu_page()
-        box.append(menu_title(_('Day {n}').format(n=idx + 1)))
-        # One tappable row per passage — opens it and closes the menu.
-        self._append_plan_passages(box, pop, idx)
-        box.append(menu_separator())
-        done = menu_row(None, _('Mark done'),
-                        checked=idx in self._plan_completed)
-
-        def on_done(_b):
-            now = idx not in self._plan_completed
-            self._set_plan_day_done(idx, now)
-            set_checked(done, now)
-        done.connect('clicked', on_done)
-        box.append(done)
-        pop.set_child(box)
-        pop.popup()
-
-    def _set_plan_day_done(self, idx, done):
-        reading_plans.set_day_done(self._plan_id, idx, done)
-        if done:
-            self._plan_completed.add(idx)
-        else:
-            self._plan_completed.discard(idx)
-        cell = self._plan_cells.get(idx)
-        if cell is not None:
-            self._style_plan_cell(cell, idx)
-        if idx == self._plan_anchor:
-            self._plan_today_check.handler_block(self._plan_today_check_handler)
-            self._plan_today_check.set_active(done)
-            self._plan_today_check.handler_unblock(self._plan_today_check_handler)
-        self._update_plan_progress()
-
-    def _on_plan_today_check(self, btn):
-        if self._updating_plan:
-            return
-        self._set_plan_day_done(self._plan_anchor, btn.get_active())
-
-    def _on_plan_open_today(self, _btn):
-        self._open_plan_day(self._plan_anchor, self._plan_open_btn)
-
-    def _open_plan_day(self, idx, anchor):
-        passages = reading_plans.passages(self._plan_days[idx])
-        if not passages:
-            return
-        if (len(passages) == 1
-                and not reading_plans.day_sections(self._plan_id, idx)):
-            self._menu_split.set_show_sidebar(False)
-            self._start_plan_session(self._plan_id, idx, 0)
-            return
-        # Multi-passage day, or one with a door to the harmony: let the
-        # user pick which to open.
-        pop = menu_popover()
-        pop.set_parent(anchor)
-        pop.set_has_arrow(True)
-        free_when_closed(pop)
-        box = menu_page()
-        self._append_plan_passages(box, pop, idx)
-        pop.set_child(box)
-        pop.popup()
-
-    def _append_plan_passages(self, box, pop, idx):
-        """A plan day's rows: one per passage, then, for a day built from the
-        harmony, one opening its sections on the harmony page beside."""
-        for i, p in enumerate(reading_plans.passages(self._plan_days[idx])):
-            btn = menu_row(None, reading_plans.passage_text(p, book_label(p[0])))
-            btn.connect('clicked', self._on_plan_passage_clicked, pop, idx, i)
-            box.append(btn)
-        sections = reading_plans.day_sections(self._plan_id, idx)
-        if sections:
-            span = (sections[0] if len(sections) == 1
-                    else f'{sections[0]}–{sections[-1]}')
-            btn = menu_row(None, _('The Harmony, § {n}').format(n=span))
-            btn.connect('clicked', self._on_plan_harmony_clicked, pop, sections[0])
-            box.append(btn)
-
-    def _on_plan_dropdown_changed(self, _drop, _param):
-        if self._updating_plan:
-            return
-        sel_id = self._plan_ids[self._plan_drop.get_selected()]
-        reading_plans.set_plan(sel_id)
-        self._refresh_plan_ui()
-
-    def _on_plan_start(self, _btn):
-        sel_id = self._plan_ids[self._plan_drop.get_selected()]
-        today = datetime.date.today().isoformat()
-        reading_plans.set_start_date(sel_id, today)
-        self._refresh_plan_ui()
-
-    def _on_plan_toggle_collapse(self, _btn):
-        self._plan_collapsed = not self._plan_collapsed
-        settings.put('plan_collapsed', self._plan_collapsed)
-        self._refresh_plan_ui()
-
-    def _on_plan_catch_up(self, _btn):
-        """Mark every day up to and including today read, in one action."""
-        self._plan_menu_pop.popdown()
-        last = min(self._plan_today_idx, self._plan_total - 1)
-        if last < 0:
-            return
-        saved = reading_plans.progress(self._plan_id)
-        self._plan_completed = reading_plans.mark_done_through(self._plan_id, last)
-        for idx, cell in self._plan_cells.items():
-            self._style_plan_cell(cell, idx)
-        self._plan_today_check.handler_block(self._plan_today_check_handler)
-        self._plan_today_check.set_active(self._plan_anchor in self._plan_completed)
-        self._plan_today_check.handler_unblock(self._plan_today_check_handler)
-        self._update_plan_progress()
-        if self._plan_completed != set(saved[1]):
-            self._offer_plan_undo(_('Days marked read'),
-                                  self._plan_id, saved)
-
-    def _offer_plan_undo(self, message, plan_id, saved):
-        """Say what one click did to a plan's days, with a way back."""
-        def undo(_t):
-            reading_plans.restore_progress(plan_id, saved)
+        # The panel is built as it is first opened, and the journal may be
+        # closed before that.
+        if self._menu_panel_built:
             self._refresh_plan_ui()
-        t = Adw.Toast.new(message)
-        t.set_button_label(_('Undo'))
-        t.connect('button-clicked', undo)
-        self._menu_toasts.add_toast(t)
-
-    def _on_plan_begin_again(self, _btn):
-        self._plan_menu_pop.popdown()
-        reading_plans.begin_again(self._plan_id, self._plan_total)
-        self._refresh_plan_ui()
-
-    def _on_plan_reset(self, _btn):
-        self._plan_menu_pop.popdown()
-        sel_id = self._plan_ids[self._plan_drop.get_selected()]
-        saved = reading_plans.progress(sel_id)
-        reading_plans.reset_progress(sel_id)
-        self._refresh_plan_ui()
-        self._offer_plan_undo(_('Progress reset'), sel_id, saved)
-
-    def _on_plan_passage_clicked(self, _btn, pop, day, index):
-        pop.popdown()
-        self._menu_split.set_show_sidebar(False)
-        self._start_plan_session(self._plan_id, day, index)
 
     # ── Reading a plan day as one session (plan_session.py) ──────────────
 
-    def _start_plan_session(self, plan_id, day, index):
-        passages = reading_plans.passages(reading_plans.get_plan_days(plan_id)[day])
+    def _start_plan_session(self, plan_id, day, index=None):
+        """Read a plan's day: from the passage asked for, else from where the
+        day was left."""
+        days = reading_plans.get_plan_days(plan_id)
+        passages = reading_plans.passages(days[day]) if day < len(days) else []
         if not passages:
             return
-        self._plan_session = PlanSession(plan_id, day, passages, index)
+        at, chapter, read = reading_plans.day_place(plan_id, day)
+        if index is not None and index != at:
+            at, chapter = index, None
+        self._plan_session = PlanSession(plan_id, day, passages, at, chapter,
+                                         read)
         self._plan_session_go()
 
     def _plan_session_go(self):
@@ -5027,25 +4675,36 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         and lit ahead of the move it would read the old page's end."""
         s = self._plan_session
         book, chapter, verse = s.target()
+        self._show_bible_for(book, chapter, to_read=True)
         self._go_to(book, chapter, verse or None)
         if self._current_loc != (book, chapter):
             # The move was refused (a module without the book says so in a
             # toast); a pill naming a passage nobody is reading would stay.
             self._end_plan_session()
             return
+        self._keep_plan_place()
         self._plan_pill.show_where(s.where())
         self._plan_pill.present()
         self._light_plan_passage()
 
+    def _keep_plan_place(self):
+        """Remember how far into the day the reading has come. A day already
+        read is only being looked at again, and keeps no place."""
+        s = self._plan_session
+        if s.day not in reading_plans.get_completed(s.plan_id):
+            reading_plans.keep_place(s.plan_id, s.day, s.index, s.chapter,
+                                     s.read)
+
     def _plan_reading_pane(self):
-        """The pane the day is read in: pane 1, unless it holds a page and
-        pane 2 holds the Bible (the harmony beside the reading, say). The
-        pill, the end of the passage and the leaving are all that pane's."""
+        """The pane the day is read in: the first in view with a Bible that
+        has the book, pane 1 when neither has. The pill, the end of the
+        passage and the leaving are all that pane's."""
         import content
-        if (not content.is_text_bible(self.pane1.module)
-                and self.pane2.get_visible()
-                and content.is_text_bible(self.pane2.module)):
-            return self.pane2
+        s = self._plan_session
+        for pane in (self.pane1, self.pane2):
+            if (pane.get_visible() and content.is_text_bible(pane.module)
+                    and self._holds(pane.module, s.passage[0], s.chapter)):
+                return pane
         return self.pane1
 
     def _light_plan_passage(self):
@@ -5072,6 +4731,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         s = self._plan_session
         if s is not None and s.holds(book, chapter):
             s.follow(chapter)
+            self._keep_plan_place()
             self._plan_pill.show_where(s.where())
             self._light_plan_passage()
         else:
@@ -5082,10 +4742,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if s is None:
             return
         if s.step() == 'done':
-            if getattr(self, '_plan_cells', None) and self._plan_id == s.plan_id:
-                self._set_plan_day_done(s.day, True)
-            else:
-                reading_plans.set_day_done(s.plan_id, s.day, True)
+            reading_plans.set_day_done(s.plan_id, s.day, True)
+            if self._menu_panel_built:
+                self._refresh_plan_ui()
             announce(self, _('Day {n} marked read').format(n=s.day + 1))
             self._end_plan_session()
             return
@@ -5099,9 +4758,3 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self.pane1.set_lit_passage(None)
         self.pane2.set_lit_passage(None)
         self._plan_pill.dismiss()
-
-    def _on_plan_harmony_clicked(self, _btn, pop, sid):
-        # Beside the reading, not over it: the passages stay in pane 1.
-        pop.popdown()
-        self._menu_split.set_show_sidebar(False)
-        self._on_open_harmony(self.pane1, sid)

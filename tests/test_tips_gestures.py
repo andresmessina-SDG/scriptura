@@ -31,6 +31,9 @@ EXPECTED_GESTURE_SITES = {
     # A key controller: Delete removes the row the keyboard is on, Ctrl+B
     # closes what it opened, and Escape leaves the page for one bookmark.
     'bookmark_view.py': 1,
+    # A key controller on the month of a reading plan: the arrows, Page Up
+    # and Page Down move by day, week and month, as on any calendar.
+    'plan_view.py': 1,
     # Three key controllers. The window's own: Esc goes back from a hymn to
     # the list and then closes, Ctrl+F returns to the search, the keys every
     # window of the app answers; and on a hymn too long for one screen,

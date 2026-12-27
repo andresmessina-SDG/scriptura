@@ -1662,22 +1662,19 @@ progressbar.plan-progress > trough > progress {
     margin-top: 3px;
 }
 
-/* The Reading Plan title doubles as a collapse toggle. Keep it compact (it
-   hugs its label + chevron) with a small even pad so the hover pill has
-   breathing room without ballooning to full width. */
-button.plan-section-toggle {
-    padding: 4px 6px;
-    min-height: 0;
+/* The days of the month the plan does not read, and the weekday heads:
+   quiet, so the tiles lead. */
+.plan-grid > label.plan-no-day,
+.plan-grid > label.plan-weekday {
+    font-size: 0.82em;
+    color: alpha(@window_fg_color, 0.55);
 }
-
-/* Slim month header spanning the grid; quiet so the tiles lead. */
-.plan-grid > label.plan-month {
-    font-size: 0.78em;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: alpha(@window_fg_color, 0.45);
-    margin-top: 6px;
-    margin-bottom: 1px;
+/* Seven abreast in the panel: Adwaita's text padding made them wider than
+   the panel is, and it grew. */
+button.plan-off {
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
 }
 
 /* ── Miscellaneous chrome ────────────────────────────────────────────── */

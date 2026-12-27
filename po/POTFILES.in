@@ -62,6 +62,7 @@ pane_search.py
 passage_export.py
 passage_print.py
 plan_session.py
+plan_view.py
 preferences.py
 present_mode.py
 reading_plans.py

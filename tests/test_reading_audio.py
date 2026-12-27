@@ -540,11 +540,18 @@ class Today:
     _stop_today_listen = BibleWindow._stop_today_listen
     _on_today_listen_tick = BibleWindow._on_today_listen_tick
     _publish_today_media = BibleWindow._publish_today_media
+    _show_today_listen = BibleWindow._show_today_listen
+    _play_today_chapter = BibleWindow._play_today_chapter
+    _fetch_next_today_chapter = BibleWindow._fetch_next_today_chapter
 
     def __init__(self, player=None):
         self._today_view = FakeTodayView()
-        self._today_listen = ('https://example.invalid/today.mp3',
-                              'A Daily Strength')
+        self._today_listen = [('https://example.invalid/PSA_001.mp3',
+                               'Psalms 1'),
+                              ('https://example.invalid/PSA_002.mp3',
+                               'Psalms 2')]
+        self._today_at = 0
+        self._today_series = 'Berean Standard Bible'
         self._today_player = player
         self._today_media = None
         self._today_listen_tick = None
@@ -565,7 +572,7 @@ class Today:
 
 def _today(monkeypatch, cached=None, player=None):
     _runner(monkeypatch)
-    monkeypatch.setattr(devotional_audio, 'cached_episode',
+    monkeypatch.setattr(bible_audio, 'cached_chapter',
                         lambda *_a, **_k: cached)
     return Today(player=player)
 
@@ -584,7 +591,7 @@ def test_today_failure_explains_itself(monkeypatch):
     c._finish_today_fetch(None)
     assert c.toasts == ['Could not fetch the reading']
     assert c.announced[-1] == 'Could not fetch the reading'
-    assert c._today_view.states[-1] == ('rest', 'A Daily Strength')
+    assert c._today_view.states[-1] == ('rest', 'Psalms 1')
     assert not c._today_fetching
 
 
@@ -598,7 +605,7 @@ def test_today_cached_episode_plays_at_once(monkeypatch):
 
 def test_today_second_press_stops_the_fetch(monkeypatch):
     runner = _runner(monkeypatch)
-    monkeypatch.setattr(devotional_audio, 'cached_episode',
+    monkeypatch.setattr(bible_audio, 'cached_chapter',
                         lambda *_a, **_k: None)
     c = Today()
     c._on_today_listen()
@@ -613,7 +620,7 @@ def test_today_dismissal_stops_the_fetch(monkeypatch):
     """_dismiss_today drops the page and calls this; a landing fetch would
     otherwise start playing into an empty screen."""
     runner = _runner(monkeypatch)
-    monkeypatch.setattr(devotional_audio, 'cached_episode',
+    monkeypatch.setattr(bible_audio, 'cached_chapter',
                         lambda *_a, **_k: None)
     c = Today()
     c._on_today_listen()
@@ -626,6 +633,28 @@ def test_today_file_the_pipeline_refuses_explains_itself(monkeypatch):
     c = _today(monkeypatch, player=FakePlayer(playable=False))
     c._finish_today_fetch('/tmp/today.mp3')
     assert c.toasts == ['Could not play the reading']
+
+
+def test_today_reads_on_into_the_next_chapter(monkeypatch):
+    player = FakePlayer()
+    c = _today(monkeypatch, cached='/tmp/today.mp3', player=player)
+    c._on_today_listen()
+    monkeypatch.setattr(player, 'ended', lambda: True)
+    c._on_today_listen_tick()
+    assert c._today_at == 1 and player.playing
+    assert c._today_view.states[-1] == ('playing', 'Psalms 2')
+    c._on_today_listen_tick()               # the last chapter: it stops
+    assert c._today_at == 0 and c._today_player is None
+    assert c._today_view.states[-1] == ('rest', 'Psalms 1')
+
+
+def test_today_fetches_the_next_chapter_while_one_plays(monkeypatch):
+    runner = _runner(monkeypatch)
+    monkeypatch.setattr(bible_audio, 'cached_chapter',
+                        lambda url: None if '002' in url else '/tmp/1.mp3')
+    c = Today(player=FakePlayer())
+    c._on_today_listen()
+    assert runner.apply is not None and not c._today_fetching
 
 
 # ── The headphone entry point ────────────────────────────────────────────────
@@ -1254,8 +1283,8 @@ def test_the_devotional_row_reaches_the_desktop_too(monkeypatch, bus):
 def test_the_today_disc_reaches_the_desktop_too(monkeypatch, bus):
     c = _today(monkeypatch, cached='/tmp/today.mp3', player=FakePlayer())
     c._on_today_listen()
-    assert bus.published[0].title == 'A Daily Strength'
-    assert bus.published[0].artist == devotional_audio.DAILY_STRENGTH_SERIES
+    assert bus.published[0].title == 'Psalms 1'
+    assert bus.published[0].artist == 'Berean Standard Bible'
     c._stop_today_listen()
     assert bus.current is None
 

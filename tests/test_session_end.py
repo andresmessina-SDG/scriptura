@@ -65,7 +65,7 @@ def test_the_collector_follows_pythons_thresholds(monkeypatch):
 def test_the_tick_takes_the_copy_and_stays_armed(monkeypatch):
     took = []
     monkeypatch.setattr(backup, 'daily_copy', lambda: took.append(1))
-    assert main._daily_tick() is GLib.SOURCE_CONTINUE
+    assert main._daily_tick(_app()[0]) is GLib.SOURCE_CONTINUE
     assert took == [1]
 
 

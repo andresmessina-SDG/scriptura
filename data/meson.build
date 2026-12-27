@@ -107,6 +107,10 @@ install_subdir('hymnal', install_dir: pkgdatadir / 'data')
 # open_data.py.
 install_subdir('parallels', install_dir: pkgdatadir / 'data')
 
+# Reading plans: each chapter's length, which the plans are cut by, and
+# M'Cheyne's calendar of 1842. Read by reading_plans.py.
+install_subdir('plans', install_dir: pkgdatadir / 'data')
+
 # Bundled fonts (all OFL) so typography is identical on every machine
 # instead of falling back to whatever the host happens to have. The
 # Flatpak runtime's fontconfig scans /app/share/fonts, and /usr/share/fonts

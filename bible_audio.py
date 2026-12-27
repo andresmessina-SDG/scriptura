@@ -78,6 +78,7 @@ class _Reading(NamedTuple):
     bending into the other's shape.
     """
     translation: str        # what the reading is OF; a proper name, untranslated
+    language: str
     base_url: str
     modules: frozenset      # normalised module keys this reading covers
     books: tuple            # ((canonical name, publisher abbreviation), ...)
@@ -190,6 +191,7 @@ def _kjv_filename(number: int, abbrev: str, chapter: int) -> str:
 READINGS = (
     _Reading(
         translation='Berean Standard Bible',
+        language='en',
         # Souer's is the reading the wider web re-hosts, and the only one of
         # the three whose files carry the plain name with no narrator suffix.
         base_url='https://openbible.com/audio/souer',
@@ -204,6 +206,7 @@ READINGS = (
     ),
     _Reading(
         translation='La Biblia en Español Sencillo',
+        language='es',
         base_url='https://audiotreasure.com/content/BES_AT',
         # One eBible key: the text ships as `spabes`. The publisher's SWORD
         # build of the same text lives in a repository the app does not read.
@@ -216,6 +219,7 @@ READINGS = (
     ),
     _Reading(
         translation='King James Version',
+        language='en',
         base_url='https://audio.deepdivebible.org/kjv',
         # The SWORD KJV and KJVA and eBible's eng-kjv and eng-kjv2006, which
         # content.EDITION_WORKS already counts as one work.
@@ -258,6 +262,13 @@ def _key(module_name: str) -> str:
 def reading_for_module(module_name: str) -> _Reading | None:
     """The reading that is a reading of the module on screen, if any."""
     return _BY_MODULE.get(_key(module_name))
+
+
+def reading_in(module_name: str, language: str) -> _Reading | None:
+    """The reading of this module, else the first in its language: for the
+    Today page, which has no text beside the voice for it to differ from."""
+    return reading_for_module(module_name) or next(
+        (r for r in READINGS if r.language == language), None)
 
 
 def chapter_url(reading: _Reading, book: str, chapter: int) -> str | None:

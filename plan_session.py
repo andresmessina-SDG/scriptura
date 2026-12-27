@@ -21,12 +21,17 @@ class PlanSession:
     """Where a reader is in a plan day: which passage, which chapter of it."""
 
     def __init__(self, plan_id: str, day: int,
-                 passages: list[reading_plans.Passage], index: int = 0):
+                 passages: list[reading_plans.Passage], index: int = 0,
+                 chapter: int | None = None,
+                 read: set[int] | None = None):
         self.plan_id = plan_id
         self.day = day
         self.passages = passages
         self.index = index
-        self.chapter = passages[index][1]
+        self.chapter = chapter or passages[index][1]
+        #: The passages read to their end, so a day begun at its third
+        #: passage still leads to the first two.
+        self.read = set(read or ())
 
     @property
     def passage(self) -> reading_plans.Passage:
@@ -58,14 +63,21 @@ class PlanSession:
         passage's next chapter, the 'next' passage, or 'done'."""
         if self.chapter < self.passage[3]:
             return 'continue'
-        return 'next' if self.index + 1 < len(self.passages) else 'done'
+        return 'next' if self._following() is not None else 'done'
+
+    def _following(self) -> int | None:
+        """The next passage not yet read: after this one, else before it."""
+        n = len(self.passages)
+        return next((i % n for i in range(self.index + 1, self.index + n)
+                     if i % n not in self.read), None)
 
     def advance(self) -> None:
         action = self.step()
         if action == 'continue':
             self.chapter += 1
         elif action == 'next':
-            self.index += 1
+            self.read.add(self.index)
+            self.index = self._following() or 0
             self.chapter = self.passage[1]
 
     def where(self) -> str:
@@ -87,7 +99,7 @@ class PlanSession:
                 passage=f'{book_label(self.passage[0])} {self.chapter + 1}')
         if step == 'next':
             # Named by where it opens, as the step goes there.
-            book, c, v, _c2, _v2 = self.passages[self.index + 1]
+            book, c, v, _c2, _v2 = self.passages[self._following() or 0]
             start = f'{book_label(book)} {c}:{v}' if v else f'{book_label(book)} {c}'
             return _('Next: {passage} →').format(passage=start)
         return _('Mark day {n} read').format(n=self.day + 1)

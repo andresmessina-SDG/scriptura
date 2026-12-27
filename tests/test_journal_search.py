@@ -191,7 +191,7 @@ def test_the_dot_set_is_recomputed_not_cached_for_the_session(isolated):
     # lazily, and closing the journal before ever opening it is normal.
     src = open(window.__file__, encoding='utf-8').read()
     body = src.split('def _refresh_plan_dots')[1].split('def ')[0]
-    assert "getattr(self, '_plan_cells', None)" in body
+    assert "if self._menu_panel_built" in body
 
 
 def test_no_scripture_heading_over_nothing(isolated, display):

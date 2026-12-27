@@ -5,6 +5,7 @@ import datetime
 import pytest
 
 import reading_plans
+from reading_plans import _expand, _spread
 
 
 # ── _expand: (book, n) → flat list of (book, chapter) ────────────────────────
@@ -112,20 +113,20 @@ def test_group_readings_empty():
 # ── format_passages: human-readable rendering ────────────────────────────────
 
 def test_format_passages_single_chapter():
-    assert reading_plans.format_passages([('Genesis', 1)]) == 'Gen 1'
+    assert reading_plans.format_passages([('Genesis', 1)]) == 'Genesis 1'
 
 
 def test_format_passages_contiguous_range_uses_dash():
     result = reading_plans.format_passages([('Genesis', 1), ('Genesis', 2), ('Genesis', 3)])
     # Uses en-dash (–) per the implementation.
-    assert 'Gen 1' in result
+    assert 'Genesis 1' in result
     assert '–3' in result or '-3' in result   # tolerant: en-dash or hyphen
 
 
 def test_format_passages_multi_book_uses_separator():
     result = reading_plans.format_passages([('Genesis', 1), ('Matthew', 1)])
-    assert 'Gen 1' in result
-    assert 'Matt 1' in result
+    assert 'Genesis 1' in result
+    assert 'Matthew 1' in result
     # Multiple groups separated by middle dot · per the implementation.
     assert '·' in result or '|' in result   # tolerant
 
@@ -161,7 +162,7 @@ def test_passage_text(p, text):
 def test_format_passages_names_the_verses_of_a_passage_day():
     assert reading_plans.format_passages(
         [('Matthew', 12, 22, 12, 50), ('Luke', 7, 36, 8, 3)]) == \
-        'Matt 12:22–50 · Luke 7:36–8:3'
+        'Matthew 12:22–50 · Luke 7:36–8:3'
 
 
 def test_a_passage_line_never_breaks_after_a_dash():
@@ -234,14 +235,14 @@ def test_today_index_invalid_format_returns_zero():
 
 # ── Plan catalog ─────────────────────────────────────────────────────────────
 
-def test_get_plans_returns_all_seven():
+def test_get_plans_returns_all_eight(isolated_plans):
     plans = reading_plans.get_plans()
-    assert len(plans) == 7
+    assert len(plans) == 8
     ids = {p['id'] for p in plans}
     assert ids == {
         'bible_1_year', 'blended_1_year', 'ot_1_year',
         'nt_90_days', 'life_of_christ_40_days', 'psalms_30_days',
-        'proverbs_31_days',
+        'proverbs_31_days', 'mcheyne_1_year',
     }
 
 
@@ -254,11 +255,11 @@ def test_each_plan_has_required_fields():
         assert p['total_days'] > 0
 
 
-def test_get_plan_days_returns_correct_length():
+def test_get_plan_days_returns_correct_length(isolated_plans):
     assert len(reading_plans.get_plan_days('bible_1_year')) == 365
     assert len(reading_plans.get_plan_days('nt_90_days')) == 90
     assert len(reading_plans.get_plan_days('psalms_30_days')) == 30
-    assert len(reading_plans.get_plan_days('proverbs_31_days')) == 31
+    assert len(reading_plans.get_plan_days('mcheyne_1_year')) == 365
 
 
 def test_get_plan_days_unknown_id_returns_empty():
@@ -287,10 +288,10 @@ def isolated_plans(tmp_path, monkeypatch):
 
 
 def test_set_and_get_active_plan(isolated_plans):
-    reading_plans.set_plan('nt_90_days')
+    reading_plans.set_start_date('nt_90_days', '2026-01-01')
     plan_id, start = reading_plans.get_active()
     assert plan_id == 'nt_90_days'
-    assert start is None  # not started yet
+    assert start == '2026-01-01'
 
 
 def test_set_start_date(isolated_plans):
@@ -301,7 +302,6 @@ def test_set_start_date(isolated_plans):
 
 
 def test_set_day_done_and_get_completed(isolated_plans):
-    reading_plans.set_plan('nt_90_days')
     reading_plans.set_day_done('nt_90_days', 0, True)
     reading_plans.set_day_done('nt_90_days', 5, True)
     reading_plans.set_day_done('nt_90_days', 12, True)
@@ -309,17 +309,9 @@ def test_set_day_done_and_get_completed(isolated_plans):
 
 
 def test_set_day_done_can_unset(isolated_plans):
-    reading_plans.set_plan('nt_90_days')
     reading_plans.set_day_done('nt_90_days', 0, True)
     reading_plans.set_day_done('nt_90_days', 0, False)
     assert reading_plans.get_completed('nt_90_days') == set()
-
-
-def test_clear_start_date(isolated_plans):
-    reading_plans.set_start_date('nt_90_days', '2026-01-01')
-    reading_plans.clear_start_date('nt_90_days')
-    _, start = reading_plans.get_active()
-    assert start is None
 
 
 def test_get_completed_unknown_plan_returns_empty(isolated_plans):
@@ -406,11 +398,11 @@ def test_an_empty_plan_is_never_finished(isolated_plans):
     assert reading_plans.plan_anchor('psalms_30_days', _days_ago(1), 0) == (0, False)
 
 
-# ── Begin again from today ───────────────────────────────────────────────────
-# His call, 2026-09-29: a lapsed plan restarts from today and keeps what was
-# read. Reset stays the only thing that wipes it.
+# ── Carry on from the first unread day ───────────────────────────────────────
+# A missed or lapsed plan moves its dates and keeps what was read. Reset stays
+# the only thing that wipes it.
 
-def test_only_a_lapsed_plan_offers_to_begin_again(isolated_plans):
+def test_a_plan_lapses_when_its_dates_run_out_unread(isolated_plans):
     assert not reading_plans.lapsed('psalms_30_days', _days_ago(4), 30)
     assert reading_plans.lapsed('psalms_30_days', _days_ago(56), 30)
     for day in range(30):
@@ -418,11 +410,11 @@ def test_only_a_lapsed_plan_offers_to_begin_again(isolated_plans):
     assert not reading_plans.lapsed('psalms_30_days', _days_ago(56), 30)
 
 
-def test_beginning_again_makes_today_the_first_unread_day(isolated_plans):
+def test_carrying_on_makes_today_the_first_unread_day(isolated_plans):
     reading_plans.set_start_date('psalms_30_days', _days_ago(56))
     for day in (0, 1, 5):
         reading_plans.set_day_done('psalms_30_days', day, True)
-    reading_plans.begin_again('psalms_30_days', 30)
+    reading_plans.carry_on('psalms_30_days')
     _plan, start = reading_plans.get_active()
     assert start == _days_ago(2)
     assert reading_plans.get_completed('psalms_30_days') == {0, 1, 5}
@@ -445,4 +437,324 @@ def test_a_plan_comes_back_as_it_was(isolated_plans, act):
     assert reading_plans.progress(pid) != saved
     reading_plans.restore_progress(pid, saved)
     reading_plans._cache = None             # as a next launch reads it
-    assert reading_plans.progress(pid) == (_days_ago(9), [0, 2])
+    assert reading_plans.progress(pid) == saved
+    assert reading_plans.get_completed(pid) == {0, 2}
+
+
+# ── The cut ──────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('pid,least,most', [
+    ('bible_1_year', 7, 14), ('ot_1_year', 5, 12), ('nt_90_days', 7, 13),
+    ('blended_1_year', 7, 14), ('psalms_30_days', 5, 10)])
+def test_the_days_of_a_plan_are_of_a_length(isolated_plans, pid, least, most):
+    """By chapters alone the Bible in a Year ran from 3 minutes to 27."""
+    took = [reading_plans.minutes(d) for d in reading_plans.get_plan_days(pid)]
+    assert least <= min(took) and max(took) <= most
+
+
+@pytest.mark.parametrize('pid,books', [
+    ('bible_1_year', reading_plans._OT + reading_plans._NT),
+    ('ot_1_year', reading_plans._OT), ('nt_90_days', reading_plans._NT)])
+def test_a_cut_plan_reads_every_chapter_once_in_order(
+        isolated_plans, pid, books):
+    assert [c for day in reading_plans.get_plan_days(pid) for c in day] \
+        == _expand(books)
+
+
+_PINNED = {
+    'bible_1_year': 'cd00cb168884',
+    'blended_1_year': '1a82cb0e16e7',
+    'ot_1_year': '1c6ec27e20fa',
+    'nt_90_days': 'e1342993356d',
+    'mcheyne_1_year': 'b7b01964058c',
+    'psalms_30_days': 'fd6a343ef15e',
+    'life_of_christ_40_days': '05c9efe73e7d',
+}
+
+
+def test_the_cuts_stay_where_they_are(isolated_plans):
+    """The days read are stored by number, so moving a cut would put other
+    chapters under them. If this fails the cut has changed: give it a new
+    `_CUT`, and keep this one in `_old_days`."""
+    import hashlib
+    import json
+    got = {pid: hashlib.sha256(json.dumps(
+        reading_plans.get_plan_days(pid)).encode()).hexdigest()[:12]
+        for pid in _PINNED}
+    assert got == _PINNED
+
+
+def test_a_plan_begun_before_the_cut_keeps_its_days(isolated_plans):
+    old = _spread(_expand(reading_plans._NT), 90)
+    reading_plans.set_start_date('nt_90_days', _days_ago(3))
+    assert reading_plans.get_plan_days('nt_90_days') == old
+    reading_plans.set_day_done('nt_90_days', 0, True)
+    reading_plans.keep_place('nt_90_days', 1, 0, 4, ())
+    reading_plans.carry_on('nt_90_days')
+    assert reading_plans.get_plan_days('nt_90_days') == old
+    reading_plans.reset_progress('nt_90_days')
+    assert reading_plans.get_plan_days('nt_90_days') != old
+
+
+def test_mcheyne_reads_the_old_testament_once_and_the_new_twice(
+        isolated_plans):
+    """Verse by verse, as his calendar has it: some days end mid-chapter."""
+    from collections import Counter
+    verses = {(b, c): n[1] for b, chs in reading_plans._lengths().items()
+              for c, n in enumerate(chs, 1)}
+    seen = Counter()
+    for day in reading_plans.get_plan_days('mcheyne_1_year'):
+        for book, c, v, c2, v2 in day:
+            for ch in range(c, c2 + 1):
+                last = verses[book, ch]
+                hi = v2 if ch == c2 and v2 else last
+                assert hi <= last
+                for n in range(v if ch == c and v else 1, hi + 1):
+                    seen[book, ch, n] += 1
+    twice = {b for b, _n in reading_plans._NT} | {'Psalms'}
+    assert len(seen) == sum(verses.values())
+    assert all(n == (2 if ref[0] in twice else 1) for ref, n in seen.items())
+
+
+def test_the_psalms_go_by_the_prayer_books_days(isolated_plans):
+    days = reading_plans.get_plan_days('psalms_30_days')
+    assert all(len(day) == 2 for day in days)
+    assert days[0] == [('Psalms', 1, 0, 5, 0), ('Psalms', 6, 0, 8, 0)]
+    assert reading_plans.format_passages(days[0]) == 'Psalms 1–8'
+    assert reading_plans.portion_name('psalms_30_days', days[0], 1) == 'Evening'
+
+
+@pytest.mark.parametrize('first', ['2026-12-27', '2027-02-10', '2027-04-01'])
+def test_proverbs_follows_the_date(isolated_plans, first):
+    day = datetime.date.fromisoformat(first)
+    days = reading_plans._proverbs_by_date(day)
+    read = []
+    for readings in days:
+        assert readings[0] == ('Proverbs', day.day)
+        read += [c for _b, c in readings]
+        day += datetime.timedelta(days=1)
+    assert sorted(read) == list(range(1, 32))
+
+
+# ── Where a plan stands ──────────────────────────────────────────────────────
+
+def _today():
+    return datetime.date.today()
+
+
+def _begin(pid, days_ago, done=(), **kw):
+    reading_plans.begin(pid, _today() - datetime.timedelta(days=days_ago), **kw)
+    for day in done:
+        reading_plans.set_day_done(pid, day, True)
+
+
+def test_a_day_read_leads_to_the_next(isolated_plans):
+    _begin('nt_90_days', 2, (0, 1, 2, 3))
+    assert reading_plans.standing('nt_90_days') == (2, 'read', 0, 4, 4)
+
+
+def test_missed_days_are_counted_and_not_marked(isolated_plans):
+    _begin('nt_90_days', 5, (0, 2))
+    now = reading_plans.standing('nt_90_days')
+    assert (now.day, now.state, now.missed, now.carry) == (5, 'due', 3, 1)
+    reading_plans.carry_on('nt_90_days')
+    now = reading_plans.standing('nt_90_days')
+    assert (now.day, now.state, now.missed) == (1, 'due', 0)
+    assert reading_plans.get_completed('nt_90_days') == {0, 2}
+
+
+def test_a_plan_can_wait_for_its_first_day(isolated_plans):
+    _begin('nt_90_days', -4)
+    assert reading_plans.standing('nt_90_days').state == 'waiting'
+
+
+def test_proverbs_is_not_moved_off_its_dates(isolated_plans):
+    _begin('proverbs_31_days', 3)
+    assert reading_plans.standing('proverbs_31_days').missed == 3
+    assert not reading_plans.can_carry_on('proverbs_31_days')
+
+
+def test_a_finished_plan_keeps_its_dates(isolated_plans):
+    _begin('psalms_30_days', 29, range(30))
+    assert reading_plans.standing('psalms_30_days').state == 'finished'
+    assert reading_plans.ran('psalms_30_days') == (
+        _today() - datetime.timedelta(days=29), _today())
+    reading_plans.set_day_done('psalms_30_days', 4, False)
+    assert reading_plans.ran('psalms_30_days')[1] is None
+
+
+# ── Two at once ──────────────────────────────────────────────────────────────
+
+def test_two_plans_run_side_by_side(isolated_plans):
+    _begin('nt_90_days', 0)
+    _begin('psalms_30_days', 0)
+    assert reading_plans.running() == ['nt_90_days', 'psalms_30_days']
+    _begin('ot_1_year', 0, instead_of='nt_90_days')
+    assert reading_plans.running() == ['ot_1_year', 'psalms_30_days']
+    reading_plans.put_away('ot_1_year')
+    assert reading_plans.running() == ['psalms_30_days']
+
+
+def test_a_plan_put_away_keeps_its_days(isolated_plans):
+    _begin('nt_90_days', 1, (0,))
+    reading_plans.put_away('nt_90_days')
+    assert reading_plans.running() == []
+    reading_plans.take_up('nt_90_days')
+    assert reading_plans.running() == ['nt_90_days']
+    assert reading_plans.get_completed('nt_90_days') == {0}
+
+
+def test_a_finished_plan_gives_up_the_lead(isolated_plans):
+    _begin('psalms_30_days', 0)
+    _begin('nt_90_days', 0)
+    reading_plans.mark_done_through('psalms_30_days', 29)
+    assert reading_plans.running() == ['nt_90_days', 'psalms_30_days']
+
+
+def test_undo_gives_a_plan_its_place_back(isolated_plans):
+    _begin('nt_90_days', 0)
+    _begin('psalms_30_days', 0)
+    saved = reading_plans.progress('nt_90_days')
+    reading_plans.reset_progress('nt_90_days')
+    assert reading_plans.running() == ['psalms_30_days']
+    reading_plans.restore_progress('nt_90_days', saved)
+    assert reading_plans.running() == ['nt_90_days', 'psalms_30_days']
+
+
+# ── The place in the day ─────────────────────────────────────────────────────
+
+def test_a_day_opens_where_it_was_left(isolated_plans):
+    _begin('mcheyne_1_year', 0)
+    assert reading_plans.day_place('mcheyne_1_year', 0) == (0, None, set())
+    reading_plans.keep_place('mcheyne_1_year', 0, 2, 1, {0, 1})
+    reading_plans._cache = None
+    assert reading_plans.day_place('mcheyne_1_year', 0) == (2, 1, {0, 1})
+    assert reading_plans.day_place('mcheyne_1_year', 1) == (0, None, set())
+    reading_plans.set_day_done('mcheyne_1_year', 0, True)
+    assert reading_plans.day_place('mcheyne_1_year', 0) == (0, None, set())
+
+
+@pytest.mark.parametrize('run', [
+    {'day': 0, 'read': 'x', 'at': [9, 9]}, {'day': 0, 'read': [77], 'at': 3},
+    {'day': 0, 'at': [0, 400]}, 'junk'])
+def test_a_damaged_place_is_no_place(isolated_plans, run):
+    _begin('mcheyne_1_year', 0)
+    reading_plans._load()['runs'] = {'mcheyne_1_year': run}
+    assert reading_plans.day_place('mcheyne_1_year', 0) == (0, None, set())
+
+
+# ── Plans of the reader's own ────────────────────────────────────────────────
+
+def test_an_own_plan_runs_between_its_dates(isolated_plans):
+    first = datetime.date(2027, 1, 4)                   # a Monday
+    days = reading_plans.outline(['Mark', 'Romans'], first,
+                                 datetime.date(2027, 1, 17), {6})
+    assert len(days) == 12
+    assert [c for d in days for c in d] == _expand(
+        [('Mark', 16), ('Romans', 16)])
+    pid = reading_plans.add_own('Two books', ['Romans', 'Mark'], days, {6})
+    assert reading_plans.get_plan_days(pid) == days
+    reading_plans.begin(pid, first)
+    dates = reading_plans.day_dates(pid)
+    assert dates[5:7] == [datetime.date(2027, 1, 9), datetime.date(2027, 1, 11)]
+    assert reading_plans.plan_name(pid) == 'Two books'
+
+
+def test_an_own_plan_has_no_empty_days(isolated_plans):
+    days = reading_plans.outline(['Jude', 'Philemon'], _today(),
+                                 _today() + datetime.timedelta(days=30))
+    assert len(days) == 2
+
+
+def test_a_day_off_asks_for_nothing(isolated_plans):
+    off = {_today().weekday()}
+    first = _today() - datetime.timedelta(days=2)
+    days = reading_plans.outline(['Mark'], first,
+                                 first + datetime.timedelta(days=9), off)
+    pid = reading_plans.add_own('Mark', ['Mark'], days, off)
+    reading_plans.begin(pid, first)
+    reading_plans.set_day_done(pid, 0, True)
+    now = reading_plans.standing(pid)
+    assert (now.state, now.day, now.missed) == ('rest', 2, 1)
+    reading_plans.carry_on(pid)
+    now = reading_plans.standing(pid)
+    assert (now.state, now.day, now.missed) == ('rest', 1, 0)
+
+
+def test_the_index_counts_reading_days_only():
+    for off in ({6}, {0, 3}, {5, 6}):
+        for ago in range(40):
+            first = _today() - datetime.timedelta(days=ago)
+            by_hand = sum((first + datetime.timedelta(days=n)).weekday()
+                          not in off for n in range(ago + 1)) - 1
+            assert reading_plans.today_index(first.isoformat(), off) == by_hand
+
+
+def test_a_deleted_plan_can_come_back(isolated_plans):
+    days = reading_plans.outline(['Mark'], _today(), _today())
+    pid = reading_plans.add_own('Mark', ['Mark'], days)
+    reading_plans.begin(pid, _today())
+    saved = reading_plans.progress(pid)
+    reading_plans.delete_own(pid)
+    assert reading_plans.running() == [] and not reading_plans.is_own(pid)
+    reading_plans.restore_progress(pid, saved)
+    assert reading_plans.running() == [pid]
+
+
+@pytest.mark.parametrize('own', [
+    'x', {'own-1': None}, {'own-1': {'name': 'a', 'books': ['Mark'],
+                                     'sizes': [3], 'off': []}},
+    {'own-1': {'name': 'a', 'books': ['Nowhere'], 'sizes': [], 'off': []}}])
+def test_a_damaged_own_plan_is_left_out(isolated_plans, own):
+    reading_plans._load().update(own=own, plan_id='own-1',
+                                 start_dates={'own-1': '2026-01-01'})
+    assert reading_plans.running() == []
+    assert len(reading_plans.get_plans()) == 8
+
+
+def test_undo_keeps_a_plan_begun_since(isolated_plans):
+    today = datetime.date.today()
+    reading_plans.begin('bible_1_year', today)
+    saved = reading_plans.progress('bible_1_year')
+    reading_plans.put_away('bible_1_year')
+    reading_plans.begin('nt_90_days', today)
+    reading_plans.restore_progress('bible_1_year', saved)
+    assert reading_plans.running() == ['bible_1_year', 'nt_90_days']
+
+
+def test_undo_gives_a_replaced_plan_its_place_back(isolated_plans):
+    today = datetime.date.today()
+    reading_plans.begin('bible_1_year', today)
+    saved = reading_plans.progress('nt_90_days')
+    reading_plans.begin('nt_90_days', today, 'bible_1_year')
+    reading_plans.restore_progress('nt_90_days', saved)
+    assert reading_plans.running() == ['bible_1_year']
+
+
+def test_a_plan_with_days_read_and_no_dates_is_taken_up(isolated_plans):
+    """An older Scriptura kept the days read of a plan whose dates it had
+    cleared."""
+    reading_plans.mark_done_through('nt_90_days', 4)
+    reading_plans.take_up('nt_90_days')
+    assert reading_plans.running() == ['nt_90_days']
+    assert reading_plans.standing('nt_90_days').day == 5
+
+
+def test_a_plan_read_before_its_first_day_goes_on(isolated_plans):
+    reading_plans.begin('nt_90_days',
+                        datetime.date.today() + datetime.timedelta(days=3))
+    reading_plans.set_day_done('nt_90_days', 0, True)
+    now = reading_plans.standing('nt_90_days')
+    assert (now.state, now.day) == ('waiting', 1)
+
+
+@pytest.mark.parametrize('days', [900, 1000, 1150])
+def test_nearly_as_many_days_as_chapters_is_cut_near_the_even_line(days):
+    """The search used to widen to every chapter here, and the page that
+    makes a plan stood still for a second at each change."""
+    sizes = [reading_plans.words([c]) for c in
+             _expand(reading_plans._CHAPTERS)]
+    cut = reading_plans._cut(sizes, days)
+    assert len(cut) == days and min(cut) == 1 and sum(cut) == len(sizes)
+    taken = [sum(sizes[sum(cut[:i]):sum(cut[:i + 1])]) for i in range(days)]
+    assert max(taken) == max(sizes)         # no day beats Psalm 119's

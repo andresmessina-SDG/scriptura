@@ -130,7 +130,9 @@ scriptura/
 +-- bookmark_view.py      # The bookmarks popover: list, search, order, name and move
 +-- settings.py           # User preferences (debounced atomic writes)
 +-- module_positions.py   # Per-module scroll/entry-path memory shared across panes
-+-- reading_plans.py      # Built-in plans + progress
++-- reading_plans.py      # Plans, built in and the reader's own; dates, progress, the place in a day
++-- plan_view.py          # The reading plan's pages in the menu: the plan, its month, the list, make your own
++-- plan_session.py       # A plan's day read as one sitting, and the pill that says where in it you are
 +-- renderings.py         # es/ru line under a Strong's entry: how that language's Bible renders it (data/renderings/)
 +-- search_panel.py       # Search overlay (right-side revealer)
 +-- annotations_window.py # Annotations window (master-detail) + TagManagerWindow
@@ -542,7 +544,8 @@ code or window.py pane sizing.
 - **Menu panel (left overlay)** — burger button opens. Contains: Annotations
   button (the marks, the journal and the sermons), Modules button, Text Appearance toggle (font family, size,
   line spacing, bold, justify, color, **reading column width**),
-  Hotkeys reference, Reading Plan selector + day list with progress.
+  Hotkeys reference, and a row for each reading plan being read. A plan's
+  pages (`plan_view.py`) slide in over the menu, as Appearance does.
 
 ## sword_bridge.py — key internals
 

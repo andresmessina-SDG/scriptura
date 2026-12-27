@@ -28,6 +28,7 @@ Exit 0 = nothing reached the log, 1 = something did (it is printed),
 """
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import shutil
@@ -54,7 +55,7 @@ _JUNK_A = {'font_size': 'big', 'reading_width': [], 'color_scheme': 7,
            'recent_passages': 'John 3', 'church_calendar': 42,
            'show_footnotes': 'true', 'font_family': 3, 'reading_bg_default': 'Paper',
            'text_color_default': 12, 'evening_paper': 'dusk', 'dropcap_color': [],
-           'hints_seen': 'all', 'plan_collapsed': 'x', 'reading_rate': 'fast'}
+           'hints_seen': 'all', 'reading_rate': 'fast'}
 _JUNK_B = {k: [1, 2, 3] for k in _JUNK_A}
 _JUNK_C = {k: 1e18 for k in _JUNK_A} | {'font_size': -1e18, 'reading_width': 0,
                                         'window_width': 1e18}
@@ -1003,7 +1004,6 @@ def driver(scenario: str) -> int:
             pass
 
     def plans(win):
-        import datetime
         ids = [p['id'] for p in reading_plans.get_plans()]
         today_s = datetime.date.today()
         dates = [today_s.isoformat(), (today_s - datetime.timedelta(days=400)).isoformat(),
@@ -1013,23 +1013,52 @@ def driver(scenario: str) -> int:
             for d in dates:
                 @step(60)
                 def plan(win, pid=pid, d=d):
-                    reading_plans.set_plan(pid)
+                    win._ensure_menu_panel()
                     reading_plans.set_start_date(pid, d)
                     win._refresh_plan_ui()
+                    if pid in reading_plans.running():
+                        win._plans.show_plan(pid)
                     if win._today_view is not None:
                         win._populate_today()
 
             @step(80)
             def act(win, pid=pid):
-                win._on_plan_catch_up(None)
-                win._on_plan_today_check(win._plan_today_check)
-                win._on_plan_today_check(win._plan_today_check)
+                pages = win._plans
+                for step_ in (-1, 1, 1, -1):
+                    pages._turn_month(step_)
+                pages._set_done(pages._now.day, True)
+                pages._set_done(pages._now.day, False)
+                if reading_plans.can_carry_on(pid):
+                    pages._on_carry()
+                if pages._now.missed:
+                    pages._on_mark_missed()
                 reading_plans.mark_done_through(pid, 10_000)
                 reading_plans.set_day_done(pid, -1, True)
                 reading_plans.set_day_done(pid, 10_000, True)
                 win._refresh_plan_ui()
-                win._on_plan_reset(None)
+                pages._on_reset()
                 win._refresh_plan_ui()
+
+        @step(400)
+        def own(win):
+            pages = win._plans
+            pages.show_plans('menu')
+            pages.show_own()
+            pages._own['books'] = reading_plans.books()
+            pages._own['off'] = {0, 6}
+            pages._own_changed()
+            pages._own['last'] = today_s - datetime.timedelta(days=9)
+            pages._own_changed()
+            pages._own['last'] = today_s + datetime.timedelta(days=4000)
+            pages._own_changed()
+            pages._show_books()
+            win._on_menu_back(None)
+            pages._start_own(None)
+            check(len(reading_plans.running()) == 1, 'an own plan did not start')
+            pages._on_put_away()
+            pages.show_about('own-1')
+            pages._delete('own-1')
+            check(not reading_plans.is_own('own-1'), 'an own plan stayed')
 
         @step(300)
         def anchors(win):
@@ -1048,9 +1077,10 @@ def driver(scenario: str) -> int:
             import paths
             Path(paths.reading_plans_path()).write_text('[1, 2, 3]')
             reading_plans._load.cache_clear() if hasattr(reading_plans._load, 'cache_clear') else None
-            reading_plans.set_plan(ids[0])
+            reading_plans.set_start_date(ids[0], today_s.isoformat())
             win._refresh_plan_ui()
-            win._on_plan_open_today(None)
+            win._plans.show_plan(ids[0])
+            win._plans._on_begin(None)
 
         @step(600)
         def end(win):
@@ -1135,6 +1165,7 @@ def driver(scenario: str) -> int:
             win._search_panel._entry.set_text('love')
             win._search_panel._on_search()
             win._bookmark_here()
+            win._ensure_menu_panel()
             win._refresh_plan_ui()
             if win._today_view is not None:
                 win._populate_today()
@@ -1160,7 +1191,7 @@ def driver(scenario: str) -> int:
             journal.save(journal.new_id(), title='after junk', body='x')
             sermons.save(sermons.new_id(), title='after junk', body='y', anchors=[])
             win._bookmark_here()
-            reading_plans.set_plan('psalms_30_days')
+            reading_plans.begin('psalms_30_days', datetime.date.today())
             win._refresh_plan_ui()
             win._search_panel._entry.set_text('love')
             win._search_panel._on_search()

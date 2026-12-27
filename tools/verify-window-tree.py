@@ -258,12 +258,10 @@ def dump_config(name: str, width: int, today: bool, dest: Path) -> bool:
         env['BROADWAY_DISPLAY'] = f':{DISPLAY}'
         env['SCRIPTURA_TREE_OUT'] = str(dest)
         env['SCRIPTURA_TREE_WIDTH'] = str(width)
-        # Offline, or this tool cries wolf. The Today page fetches the Daily
-        # Strength feed and offers a Listen control only if it lands in time,
-        # so a run that reached the network differs from one that did not —
-        # tooltip, visibility and _today_listen all move, none of it
-        # construction. A refused proxy fails instantly and the scratch
-        # XDG_CACHE_HOME guarantees no index is cached from an earlier run.
+        # Offline, or this tool cries wolf: what a run could fetch would make
+        # its tree differ from another's, none of it construction. A refused
+        # proxy fails instantly and the scratch XDG_CACHE_HOME guarantees
+        # nothing is cached from an earlier run.
         for var in ('http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY'):
             env[var] = 'http://127.0.0.1:1'
         env['no_proxy'] = env['NO_PROXY'] = ''

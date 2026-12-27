@@ -317,6 +317,41 @@ def month_name(month: int) -> str:
     raise IndexError(month)
 
 
+def month_heading(date: _dt.date) -> str:
+    """A month at the head of a calendar — `December 2026`. The month stands
+    alone here, which Russian writes декабрь and not the декабря of a date."""
+    months = (
+        C_('month, standing alone', 'January'),
+        C_('month, standing alone', 'February'),
+        C_('month, standing alone', 'March'),
+        C_('month, standing alone', 'April'),
+        C_('month, standing alone', 'May'),
+        C_('month, standing alone', 'June'),
+        C_('month, standing alone', 'July'),
+        C_('month, standing alone', 'August'),
+        C_('month, standing alone', 'September'),
+        C_('month, standing alone', 'October'),
+        C_('month, standing alone', 'November'),
+        C_('month, standing alone', 'December'),
+    )
+    return C_('month and year', '{month} {year}').format(
+        month=months[date.month - 1], year=date.year)
+
+
+def weekday_letters(weekday: int) -> str:
+    """The weekday over a calendar's column, Monday = 0."""
+    return (C_('weekday, two letters', 'Mo'), C_('weekday, two letters', 'Tu'),
+            C_('weekday, two letters', 'We'), C_('weekday, two letters', 'Th'),
+            C_('weekday, two letters', 'Fr'), C_('weekday, two letters', 'Sa'),
+            C_('weekday, two letters', 'Su'))[weekday]
+
+
+def first_weekday() -> int:
+    """The day a week begins on, Monday = 0: Sunday in English, Monday in
+    Spanish and Russian. By the app's language, as its dates are."""
+    return 6 if current_language() == 'en' else 0
+
+
 def weekday_name(weekday: int) -> str:
     """The weekday's name, as `date.weekday()` numbers them (Monday = 0)."""
     return _(_WEEKDAYS[weekday])

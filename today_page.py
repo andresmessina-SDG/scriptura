@@ -28,7 +28,8 @@ gi.require_version('Gdk', '4.0')
 gi.require_version('Adw', '1')
 gi.require_version('Graphene', '1.0')
 gi.require_version('Gsk', '4.0')
-from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk, Adw, Pango, PangoCairo
+from gi.repository import (Gdk, GLib, GObject, Graphene, Gsk, Gtk, Adw, Pango,
+                           PangoCairo)
 
 _log = logging.getLogger('scriptura.today')
 
@@ -60,10 +61,12 @@ def _mark_safe_attrs(text: str) -> 'Pango.AttrList | None':
 
 
 import reading_plans
+from reading_plans import passage_parts
 import scribal_field
 from a11y import set_accessible_label
 from gtk_utils import DelayedPulse
-from i18n import (_, C_, N_, book_label, format_date, month_name,
+from menu_rows import short_title
+from i18n import (_, C_, N_, book_label, format_date, month_name, ngettext,
                   weekday_name)
 
 # Longest devotional quote the card sets for a module other than Daily Light
@@ -197,35 +200,6 @@ def _draw_lozenge(cr, cx, cy, r):
     cr.line_to(cx - r, cy)
     cr.close_path()
     cr.fill()
-
-
-def passage_parts(readings: list[reading_plans.Reading]) -> list[str]:
-    """The day's readings with full localized book names, one part a book:
-    the hero line speaks in 'Psalms 111–115', not the menu column's
-    'Ps 111–115', and a book read twice in a row is named once, as a
-    citation is written — 'Luke 1:1–38; 3:23–38', 'Mark 14:18–25, 27–31'.
-    A Life of Christ day lists up to eight passages, and named one by one
-    they stood six lines tall and made the page scroll."""
-    parts: list[str] = []
-    last = ('', 0)          # the book and chapter the part before ended in
-    for p in reading_plans.passages(readings):
-        b, c, v, c2, _v2 = p
-        whole = reading_plans.passage_text(p, book_label(b))
-        if parts and b == last[0]:
-            rest = whole[len(book_label(b)) + 1:]
-            if v and c == last[1]:
-                parts[-1] += ', ' + rest[len(f'{c}:'):]
-            else:
-                parts[-1] += '; ' + rest
-        else:
-            parts.append(whole)
-        last = (b, c2)
-    return parts
-
-
-def passage_display(readings: list[reading_plans.Reading]) -> str:
-    """The hero line: passage_parts joined with the house '·'."""
-    return ' · '.join(passage_parts(readings))
 
 
 def _strip_tags(fragment: str) -> str:
@@ -915,8 +889,18 @@ class TodayView(Gtk.Box):
 
         self._kicker = _line(Gtk.Label())
         self._kicker.add_css_class('today-kicker')
-        self._kicker.set_margin_top(_GAP_BLOCK)
-        v.append(self._kicker)
+        self._tick = Gtk.Image.new_from_icon_name(
+            'scriptura-object-select-symbolic')
+        self._tick.add_css_class('today-kicker')
+        self._tick.set_tooltip_text(C_('a day of a plan', 'Read'))
+        set_accessible_label(self._tick, C_('a day of a plan', 'Read'))
+        self._kicker_row = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        self._kicker_row.append(self._kicker)
+        self._kicker_row.append(self._tick)
+        self._kicker_row.set_margin_top(_GAP_BLOCK)
+        self._kicker.bind_property('visible', self._kicker_row, 'visible',
+                                   GObject.BindingFlags.SYNC_CREATE)
+        v.append(self._kicker_row)
 
         self._passage = _centered(Gtk.Label())
         self._passage.add_css_class('today-passage')
@@ -961,14 +945,14 @@ class TodayView(Gtk.Box):
         self._actions.attach(self._write_btn, 2, 0, 1, 1)
         self._actions_key = (False, True, True)
 
-        self._continue_btn = Gtk.Button()
-        self._continue_btn.add_css_class('flat')
-        self._continue_btn.add_css_class('today-quiet')
-        self._continue_btn.set_halign(Gtk.Align.CENTER)
+        self._continue_btn = self._quiet_line(
+            lambda: self._on_continue(self._continue_target))
         self._continue_btn.set_margin_top(_GAP_CLOSE)
-        self._continue_btn.connect(
-            'clicked', lambda _b: self._on_continue(self._continue_target))
         v.append(self._continue_btn)
+        # The second plan, when two are being read.
+        self._second_btn = self._quiet_line(
+            lambda: self._on_continue(self._second_target))
+        v.append(self._second_btn)
 
         self._card = self._build_card()
         v.append(self._card)
@@ -1214,7 +1198,7 @@ class TodayView(Gtk.Box):
         self._headpiece.set_margin_bottom(0 if self._mode == 'wide' else block)
         self._church.set_margin_top(tight)
         self._week.set_margin_top(close)
-        self._kicker.set_margin_top(block)
+        self._kicker_row.set_margin_top(block)
         self._passage.set_margin_top(close)
         self._verse.set_margin_top(close)
         self._actions.set_margin_top(block)
@@ -1328,6 +1312,24 @@ class TodayView(Gtk.Box):
             self._ink_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         return widget
 
+    @staticmethod
+    def _quiet_line(clicked) -> Gtk.Button:
+        label = Gtk.Label(ellipsize=Pango.EllipsizeMode.END)
+        btn = Gtk.Button(child=label)
+        btn._label = label
+        btn.add_css_class('flat')
+        btn.add_css_class('today-quiet')
+        btn.set_halign(Gtk.Align.CENTER)
+        btn.connect('clicked', lambda _b: clicked())
+        return btn
+
+    @staticmethod
+    def _set_quiet(btn: Gtk.Button, text: str,
+                   spoken: str | None = None) -> None:
+        btn._label.set_label(text)
+        set_accessible_label(btn, spoken or text)
+        btn.set_visible(bool(text))
+
     def _pill(self, icon_name, text, on_clicked):
         """An outlined door: a glyph and a word."""
         box = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
@@ -1343,7 +1345,7 @@ class TodayView(Gtk.Box):
         return self._dress(btn)
 
     def _build_listen(self):
-        """Today's spoken devotional, as the second door.
+        """The day's reading read aloud, as the second door.
 
         Its progress is a hairline along the foot of the pill rather than a
         number: the page counts nothing. Fetching, a short arc travels the
@@ -1574,7 +1576,9 @@ class TodayView(Gtk.Box):
     # ── Content ──────────────────────────────────────────────────────────
 
     def _on_begin_clicked(self, _btn):
-        if self._begin_target is not None:
+        if self._begin_goes is not None:
+            self._on_continue(self._begin_goes)
+        elif self._begin_target is not None:
             self._on_begin(*self._begin_target)
         else:
             self._on_choose_plans()
@@ -1628,66 +1632,37 @@ class TodayView(Gtk.Box):
             (self._on_sermon if lords_day else self._on_write) is not None)
         self._place_actions()
 
-        plan_id, start_date = reading_plans.get_active()
-        days = reading_plans.get_plan_days(plan_id) if plan_id else []
-        total = len(days)
-        has_plan = bool(plan_id and start_date and total)
-        anchor, finished = 0, False
-        if has_plan:
-            assert plan_id is not None and start_date is not None  # has_plan
-            # One definition of which day it is, shared with the plan panel:
-            # a plan is over when its days have been read, not when the
-            # calendar has run past its length (reading_plans.plan_anchor).
-            anchor, finished = reading_plans.plan_anchor(
-                plan_id, start_date, total)
-            name = next((_(p['name']) for p in reading_plans.get_plans()
-                         if p['id'] == plan_id), plan_id)
-            self._kicker.set_text(
-                _('{plan} — day {n}').format(plan=name, n=anchor + 1))
-            self._kicker.set_visible(True)
-            if finished:
-                # The plan's name without a day number: "day 30" over "Plan
-                # complete" counts out a plan that is over, and the count was
-                # clamped to the last day anyway — it would have said day 30
-                # on the hundredth day as well.
-                self._kicker.set_text(name)
-                self._hero_parts = []
-                self._passage.set_text(_('Plan complete'))
-                # A door forward. The page had none: a finished plan left the
-                # reader on a hero that named an ending, under a line that
-                # offered the place they left off and nothing else.
-                self._begin_target = None
-                self._begin_btn.set_label(_('Choose another reading plan'))
-                set_accessible_label(self._begin_btn,
-                                     _('Choose another reading plan'))
-                self._begin_btn.set_visible(True)
-            else:
-                readings = days[anchor]
-                self._hero_parts = passage_parts(readings)
-                self._set_hero(_HERO_PX[self._mode])
-                first = reading_plans.passages(readings)[:1]
-                self._begin_target = first[0][:3] if first else None
-                self._begin_btn.set_label(_('Begin today’s reading'))
-                set_accessible_label(self._begin_btn, _('Begin today’s reading'))
-                self._begin_btn.set_visible(self._begin_target is not None)
-            self._passage.set_visible(True)
+        running = reading_plans.running()
+        now = reading_plans.standing(running[0]) if running else None
+        #: The chapters the page names, for Listen (window.py).
+        self.listen_chapters: list[tuple[str, int]] = []
+        self._begin_goes: tuple | None = None
+        self._continue_target = last_position
+        self._tick.set_visible(False)
+        self._set_quiet(self._continue_btn, '')
+        if now is not None:
+            self._set_plan(running[0], now)
         else:
             # No plan running: one quiet line offering the plans instead.
             self._kicker.set_visible(False)
             self._passage.set_visible(False)
             self._begin_target = None
-            self._begin_btn.set_label(_('Choose a reading plan'))
-            set_accessible_label(self._begin_btn, _('Choose a reading plan'))
-            self._begin_btn.set_visible(True)
+            self._set_begin(_('Choose a reading plan'))
 
-        self._continue_target = last_position
+        keeping = now is not None and now.state in ('due', 'lapsed')
+        day = now.day if now is not None else 0
         if lords_day:
-            self._set_lords_day(has_plan and not finished, anchor)
+            self._set_lords_day(keeping, day)
         elif office is not None:
-            self._set_office(office, has_plan and not finished, anchor)
+            self._set_office(office, keeping, day)
+        elif now is not None and self._plan_offer(running[0], now,
+                                                  last_position):
+            pass
         elif last_position:
             book, chapter = last_position
             ref = f'{book_label(book)} {chapter}'
+            if now is None:
+                self.listen_chapters = [(book, chapter)]
             # The module name is spoken, not shown. On the page it made this
             # the widest line there was — 473px against a 313px hero, so the
             # page's loudest mark was its fallback door — and the reader
@@ -1696,19 +1671,119 @@ class TodayView(Gtk.Box):
             # alternative TO. Keyed to the plan before, which left a finished
             # plan — Begin hidden, nothing above the line — reading "Or
             # continue where you left off" as the page's first offer.
-            self._continue_btn.set_label(
+            self._set_quiet(
+                self._continue_btn,
                 _('Or continue where you left off — {ref}').format(ref=ref)
                 if self._begin_btn.get_visible() else
-                _('Continue where you left off — {ref}').format(ref=ref))
-            set_accessible_label(
-                self._continue_btn,
+                _('Continue where you left off — {ref}').format(ref=ref),
                 _('Continue where you left off — {ref}').format(
                     ref=f'{ref} · {continue_detail}' if continue_detail
                     else ref))
-            self._continue_btn.set_visible(True)
-        else:
-            self._continue_btn.set_visible(False)
+        self._set_second(running[1:])
         self._fit_hero()
+
+    def _set_begin(self, text: str) -> None:
+        self._begin_btn.set_label(text)
+        set_accessible_label(self._begin_btn, text)
+        self._begin_btn.set_visible(True)
+
+    def _set_plan(self, plan_id: str, now: reading_plans.Standing) -> None:
+        """The plan's day as the title, with the door into it."""
+        # A reader's own name for a plan can be a long one, and the tracked
+        # line cannot be left to shorten itself: GTK rounds its width short
+        # and cuts a line that fits.
+        name = reading_plans.plan_name(plan_id)
+        if reading_plans.is_own(plan_id):
+            name = short_title(name)
+        self._kicker.set_visible(True)
+        self._passage.set_visible(True)
+        if now.state == 'finished':
+            # The plan's name without a day number: "day 30" over "Plan
+            # complete" counts out a plan that is over, and the count was
+            # clamped to the last day anyway — it would have said day 30 on
+            # the hundredth day as well.
+            self._kicker.set_text(name)
+            self._hero_parts = []
+            self._passage.set_text(_('Plan complete'))
+            # A door forward: the page had none, and a finished plan left the
+            # reader on a hero that named an ending.
+            self._begin_target = None
+            self._set_begin(_('Choose another reading plan'))
+            return
+        kicker = _('{plan} — day {n}').format(plan=name, n=now.day + 1)
+        if now.state == 'read':
+            self._tick.set_visible(True)
+        elif now.state == 'rest':
+            kicker = _('A day off · next, day {n}').format(n=now.day + 1)
+        elif now.state == 'waiting':
+            kicker = _('Begins {date}').format(
+                date=format_date(reading_plans.day_dates(plan_id)[0]))
+        self._kicker.set_text(kicker)
+        readings = reading_plans.get_plan_days(plan_id)[now.day]
+        self._hero_parts = passage_parts(readings)
+        self._set_hero(_HERO_PX[self._mode])
+        spans = reading_plans.passages(readings)
+        at, chapter, read = reading_plans.day_place(plan_id, now.day)
+        begun = bool(at or chapter or read)
+        self._begin_target = spans[at][:3] if spans else None
+        self.listen_chapters = list(dict.fromkeys(
+            (p[0], c) for i, p in enumerate(spans) if i not in read
+            for c in range(chapter if i == at and chapter else p[1],
+                           p[3] + 1)))
+        self._set_begin(
+            _('Begin day {n}').format(n=now.day + 1)
+            if now.state in ('rest', 'waiting', 'lapsed') else
+            _('Continue today’s reading') if begun
+            else _('Begin today’s reading'))
+        self._begin_btn.set_visible(self._begin_target is not None)
+
+    def _plan_offer(self, plan_id: str, now: reading_plans.Standing,
+                    last_position: tuple[str, int] | None) -> bool:
+        """What a plan puts on the quiet line in place of the last reading:
+        the next day once today's is read, or carrying on from the first day
+        missed. False when it has nothing to say there."""
+        if now.state == 'read':
+            onward = (('day', plan_id, now.ahead)
+                      if now.ahead is not None else None)
+            if last_position:
+                book, chapter = last_position
+                self._begin_goes = last_position
+                self._set_begin(_('Open {ref}').format(
+                    ref=f'{book_label(book)} {chapter}'))
+            else:
+                self._begin_btn.set_visible(False)
+            if onward is not None:
+                self._continue_target = onward
+                self._set_quiet(
+                    self._continue_btn,
+                    _('Or go on to day {n}').format(n=onward[2] + 1))
+            return True
+        if reading_plans.can_carry_on(plan_id):
+            self._continue_target = ('carry', plan_id)
+            self._set_quiet(
+                self._continue_btn,
+                (_('Or make today day {n}') if now.carry == now.day
+                 and datetime.date.today().weekday()
+                 not in reading_plans.days_off(plan_id)
+                 else _('Or carry on from day {n}')).format(n=now.carry + 1),
+                ngettext('{n} day was missed. Carry on from day {day}',
+                         '{n} days were missed. Carry on from day {day}',
+                         now.missed).format(n=now.missed, day=now.carry + 1))
+            return True
+        return False
+
+    def _set_second(self, others: list[str]) -> None:
+        """The second plan, on a quiet line of its own while its day is
+        unread."""
+        self._second_target = None
+        self._set_quiet(self._second_btn, '')
+        for plan_id in others:
+            now = reading_plans.standing(plan_id)
+            if now.state in ('due', 'lapsed'):
+                self._second_target = ('day', plan_id, now.day)
+                self._set_quiet(self._second_btn, _('Also {plan} — day {n}')
+                                .format(plan=reading_plans.plan_name(plan_id),
+                                        n=now.day + 1))
 
     def _set_lords_day(self, plan_running: bool, anchor: int) -> None:
         """The Lord's Day in the plan's place: its title and verse, a door to
@@ -1726,6 +1801,7 @@ class TodayView(Gtk.Box):
                 ref=html.escape(_('Psalm {n}').format(n='118:24'))))
         book, chapter = catechism.SABBATH_PSALM
         self._begin_target = (book, chapter, 0)
+        self.listen_chapters = [(book, chapter)]
         label = _('Prepare for worship · {psalm}').format(
             psalm=_('Psalm {n}').format(n=chapter))
         self._begin_btn.set_label(label)
@@ -1757,6 +1833,9 @@ class TodayView(Gtk.Box):
         self._passage.set_visible(True)
         self._verse._proofs = office['lessons']
         self._verse.set_markup(lessons_markup(office['lessons']))
+        self.listen_chapters = list(dict.fromkeys(
+            [('Psalms', p['psalm']) for p in office['psalms']]
+            + [(x['book'], x['chapter']) for x in office['lessons']]))
         first = office['psalms'][0]
         self._begin_target = ('Psalms', first['psalm'], first.get('from', 0))
         label = (_('Begin Evening Prayer') if evening
@@ -1780,6 +1859,8 @@ class TodayView(Gtk.Box):
         epistles = mass.get('epistles') or ([epistle] if epistle else [])
         also = mass.get('gospels', [])[1:]
         self._verse._proofs = epistles + also
+        self.listen_chapters = list(dict.fromkeys(
+            (x['book'], x['chapter']) for x in [*epistles, gospel, *also]))
         parts = []
         if epistles:
             label = (_('Epistle') if epistles[0]['book']
@@ -1806,12 +1887,9 @@ class TodayView(Gtk.Box):
         """The quiet line when the day has its own title: the plan, kept."""
         if plan_running:
             self._continue_target = 'plan'
-            keep = _('Or keep your plan — day {n}').format(n=anchor + 1)
-            self._continue_btn.set_label(keep)
-            set_accessible_label(self._continue_btn, keep)
-            self._continue_btn.set_visible(True)
-        else:
-            self._continue_btn.set_visible(False)
+            self._set_quiet(
+                self._continue_btn,
+                _('Or keep your plan — day {n}').format(n=anchor + 1))
 
     def set_card(self, card: 'Card') -> None:
         """Set the prayer card. Whole or not at all: the caller clears it
@@ -1887,7 +1965,7 @@ class TodayView(Gtk.Box):
 
     def set_listen(self, title: str, playing: bool = False,
                    fetching: bool = False) -> None:
-        """Offer today's spoken devotional under its own title.
+        """Offer the day's reading aloud; `title` is the chapter it is at.
 
         Three states, and the middle one is the reason this takes a flag
         rather than a boolean: the reading has to be fetched before it can
@@ -1901,13 +1979,12 @@ class TodayView(Gtk.Box):
                            _('Stop fetching the reading'))
         elif playing:
             icon, label = ('scriptura-media-playback-pause-symbolic',
-                           _('Pause the spoken devotional'))
+                           _('Pause {passage}').format(passage=title))
         else:
             icon, label = ('scriptura-media-playback-start-symbolic',
-                           _('Listen to today\'s devotional'))
+                           _('Listen to {passage}').format(passage=title))
         self._listen_btn._icon.set_from_icon_name(icon)
-        self._listen_btn.set_tooltip_text(
-            label if fetching else (title or None))
+        self._listen_btn.set_tooltip_text(label)
         self._listen_shown = True
         self._listen_btn.set_visible(True)
         self._place_actions()

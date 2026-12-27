@@ -58,66 +58,66 @@ def _write_index(tmp_path, feed, episodes, age):
 
 
 def test_miss_on_stale_cache_refetches(monkeypatch, tmp_path):
-    feed = da.DAILY_STRENGTH_FEED_URL
+    feed = da.PSALMS_FEED_URL
     calls = _install_feed(monkeypatch, tmp_path,
-                          _feed_xml('July 21 - Today’s Reading'))
-    # Yesterday's cache: it knows the 20th, not the 21st, and predates the
+                          _feed_xml('Psalm 21 - Today’s Reading'))
+    # Yesterday's cache: it knows psalm 20, not psalm 21, and predates the
     # retry floor.
-    _write_index(tmp_path, feed, {'07-20': ['old', 'Yesterday']},
+    _write_index(tmp_path, feed, {'20': ['old', 'Yesterday']},
                  age=datetime.timedelta(hours=3))
 
     got = da.refresh_index(feed=feed)
 
     assert calls['n'] == 1, 'a stale miss must refetch'
-    assert '07-21' in got
+    assert '21' in got
 
 
 def test_miss_within_floor_is_trusted(monkeypatch, tmp_path):
-    feed = da.DAILY_STRENGTH_FEED_URL
+    feed = da.PSALMS_FEED_URL
     calls = _install_feed(monkeypatch, tmp_path,
-                          _feed_xml('July 21 - Today’s Reading'))
+                          _feed_xml('Psalm 21 - Today’s Reading'))
     # Just refetched: a second miss inside the floor must not hit the network.
-    _write_index(tmp_path, feed, {'07-20': ['old', 'Yesterday']},
+    _write_index(tmp_path, feed, {'20': ['old', 'Yesterday']},
                  age=datetime.timedelta(minutes=5))
 
     got = da.refresh_index(feed=feed)
 
     assert calls['n'] == 0, 'a miss within the retry floor must be trusted'
-    assert '07-21' not in got
+    assert '21' not in got
 
 
 def test_force_refetches_regardless_of_floor(monkeypatch, tmp_path):
-    feed = da.DAILY_STRENGTH_FEED_URL
+    feed = da.PSALMS_FEED_URL
     calls = _install_feed(monkeypatch, tmp_path,
-                          _feed_xml('July 21 - Today’s Reading'))
-    _write_index(tmp_path, feed, {'07-20': ['old', 'Yesterday']},
+                          _feed_xml('Psalm 21 - Today’s Reading'))
+    _write_index(tmp_path, feed, {'20': ['old', 'Yesterday']},
                  age=datetime.timedelta(minutes=5))
 
     got = da.refresh_index(force=True, feed=feed)
 
     assert calls['n'] == 1
-    assert '07-21' in got
+    assert '21' in got
 
 
 def test_failed_fetch_keeps_the_old_answer(monkeypatch, tmp_path):
-    feed = da.DAILY_STRENGTH_FEED_URL
+    feed = da.PSALMS_FEED_URL
     monkeypatch.setattr(da.paths, 'cache_dir', lambda: str(tmp_path))
 
     def boom(req, timeout=0):
         raise OSError('offline')
 
     monkeypatch.setattr(da.urllib.request, 'urlopen', boom)
-    _write_index(tmp_path, feed, {'07-20': ['old', 'Yesterday']},
+    _write_index(tmp_path, feed, {'20': ['old', 'Yesterday']},
                  age=datetime.timedelta(hours=3))
 
     got = da.refresh_index(feed=feed)
 
-    assert got == {'07-20': ['old', 'Yesterday']}
+    assert got == {'20': ['old', 'Yesterday']}
 
 
 # ── duplicate keys: the newest recording wins ────────────────────────────
 # RSS is newest-first, so the first item bearing a key is the most recent
-# reading of it. All three parsers must agree — parse_feed used to assign
+# reading of it. Both parsers must agree — parse_feed used to assign
 # rather than setdefault, and so would have served the older recording once
 # the feed wrapped a full year (Morning & Evening wraps in early 2027).
 
@@ -134,13 +134,6 @@ def test_dated_feed_keeps_the_newest_of_a_repeated_date():
     assert da.parse_feed(xml) == {'07-20:morning': 'https://example.test/2027.mp3'}
 
 
-def test_daily_strength_keeps_the_newest_of_a_repeated_date():
-    xml = _dup_xml(('July 20 - New Title', 'https://example.test/2027.mp3'),
-                   ('July 20 - Old Title', 'https://example.test/2026.mp3'))
-    assert da.parse_dated_feed(xml)['07-20'] == [
-        'https://example.test/2027.mp3', 'New Title']
-
-
 def test_psalms_feed_keeps_the_newest_reading_of_a_psalm():
     xml = _dup_xml(('Psalm 16 - Newer Reading', 'https://example.test/new.mp3'),
                    ('Psalm 16 - Older Reading', 'https://example.test/old.mp3'))
@@ -148,16 +141,13 @@ def test_psalms_feed_keeps_the_newest_reading_of_a_psalm():
         'https://example.test/new.mp3', 'Newer Reading']
 
 
-def test_all_three_parsers_agree_on_precedence():
-    """The bug was that they did not: one assigned while two setdefault'd."""
+def test_both_parsers_agree_on_precedence():
+    """The bug was that they did not: one assigned while the other setdefault'd."""
     dated = da.parse_feed(_dup_xml(
         ('May 3 | Evening', 'first'), ('May 3 | Evening', 'second')))
-    strength = da.parse_dated_feed(_dup_xml(
-        ('May 3 - A', 'first'), ('May 3 - B', 'second')))
     psalms = da.parse_psalms_feed(_dup_xml(
         ('Psalm 3 - A', 'first'), ('Psalm 3 - B', 'second')))
     assert dated['05-03:evening'] == 'first'
-    assert strength['05-03'][0] == 'first'
     assert psalms['3'][0] == 'first'
 
 

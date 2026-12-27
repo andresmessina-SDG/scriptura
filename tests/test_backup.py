@@ -186,6 +186,25 @@ def test_validate_rejects_damaged_plan_inner_shapes(isolated):
             backup.validate(doc)
 
 
+@pytest.mark.parametrize('second', [None, 5, [], [1], {'x': 1}, 'no such'])
+def test_two_plans_come_back_and_a_damaged_second_is_no_plan(isolated, second):
+    today = datetime.date.today()
+    own = reading_plans.add_own('Mark', ['Mark'], reading_plans.outline(
+        ['Mark'], today, today + datetime.timedelta(days=9)))
+    reading_plans.begin(own, today)
+    reading_plans.begin('nt_90_days', today)
+    reading_plans.set_day_done(own, 0, True)
+    doc = json.loads(json.dumps(backup.collect()))
+    reading_plans.replace_all({})
+    assert reading_plans.running() == []
+    assert backup.restore(backup.validate(doc)) == []
+    assert reading_plans.running() == [own, 'nt_90_days']
+    assert reading_plans.get_completed(own) == {0}
+    doc['reading_plans']['second'] = second
+    backup.restore(backup.validate(doc))
+    assert reading_plans.running() == [own]
+
+
 @pytest.mark.parametrize('day', [[], [1], {}, '2', None, True, False, 1.5, -1])
 def test_validate_rejects_malformed_completed_days(isolated, day):
     _populate()

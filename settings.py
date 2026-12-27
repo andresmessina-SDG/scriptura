@@ -106,7 +106,6 @@ _defaults: dict[str, Any] = {
     'pane1_module':       None,
     'pane2_module':       None,
     'split_pane_mode':    True,
-    'plan_collapsed':     False,
     'recent_passages':    [],
     # Per-pane dict: {module_name: last-read TreeKey path}. Keeps the
     # user's place across module switches and app restarts so genbooks
@@ -124,8 +123,8 @@ _defaults: dict[str, Any] = {
     # commentary, not a dashboard in front of them. Opt in from the menu.
     'open_to_today':      False,
     # Appearance ▸ Advanced: offer the spoken readings (Spurgeon's morning &
-    # evening, the psalm read aloud, today's Daily Strength) where a feed has
-    # them. On by default — the controls only ever appear where audio exists;
+    # evening, the psalm read aloud, the day's reading on Today) where there is
+    # a recording. On by default — the controls only ever appear where audio exists;
     # off withdraws them entirely for readers who want none.
     'show_audio':         True,
     # Compare shows the Bibles in the language being read; this adds every
