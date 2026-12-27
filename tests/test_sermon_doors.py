@@ -133,24 +133,25 @@ def _lexicon(display):
 def test_the_lexicon_collects_a_gloss_not_the_article(isolated, display):
     panel = _lexicon(display)
     panel._current_strong = 'G4687'
-    panel._def_buf.set_text(
-        'σπείρω speirō\n'
-        'to sow, scatter seed. Of the word of God, Mk 4:14. '
+    panel._brief_text = (
+        '<b>σπείρω</b>, speirō\n'
+        '<b>to sow, scatter seed</b>. Of the word of God, Mk 4:14. '
         'Metaphorically, of sowing to the Spirit, Gal 6:8.')
     assert panel.collected_gloss() == (
-        'σπείρω speirō (G4687) — to sow, scatter seed')
+        'σπείρω (G4687) — to sow, scatter seed')
 
 
 def test_a_one_line_entry_collects_as_itself(isolated, display):
     panel = _lexicon(display)
     panel._current_strong = 'H3068'
-    panel._def_buf.set_text('יְהֹוָה Yehovah')
-    assert panel.collected_gloss() == 'יְהֹוָה Yehovah (H3068)'
+    panel._brief_text = 'יְהֹוָה Yehovah'
+    # A left-to-right mark first: the line is English, though Hebrew opens it.
+    assert panel.collected_gloss() == '\u200eיְהֹוָה Yehovah (H3068)'
 
 
 def test_an_empty_lexicon_collects_nothing(isolated, display):
     panel = _lexicon(display)
-    panel._def_buf.set_text('')
+    panel._brief_text = ''
     assert panel.collected_gloss() == ''
 
 

@@ -7,6 +7,7 @@ import threading
 from typing import Any
 import zipfile
 
+import lexicon_entries
 import paths
 from i18n import _
 
@@ -296,25 +297,24 @@ def _load_dodson():
             _dodson = {}
             return
         data = {}
-        with open(path, encoding='utf-8') as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                strongs = (row.get("Strong's") or row.get('strongs') or
-                           row.get('Strongs') or '').strip()
-                defn = (row.get('English Definition (longer)') or
-                        row.get('English Definition (brief)') or
-                        row.get('kjv_def') or row.get('definition') or '').strip()
-                if strongs and defn:
-                    data[_norm_strongs(strongs)] = defn
+        with open(path, encoding='utf-8', newline='') as f:
+            # A .csv by name; its columns are parted by tabs, its numbers are
+            # bare ("0026") and its Greek is in beta code.
+            for row in csv.DictReader(f, delimiter='\t'):
+                defn = (row['English Definition (longer)']
+                        or row['English Definition (brief)']).strip()
+                if defn:
+                    data[_norm_strongs('G' + row["Strong's"])] = (
+                        lexicon_entries.greek(row['Greek Word'].strip()), defn)
         _dodson = data
 
 
-def lookup_dodson(strong_num: str) -> str | None:
-    """Dodson definition for a Greek Strong's number, or None."""
+def lookup_dodson(strong_num: str) -> tuple[str, str] | None:
+    """Dodson's (Greek word, definition) for a Strong's number, or None."""
     _load_dodson()
     if not _dodson:
         return None
-    found: str | None = _dodson.get(_norm_strongs(strong_num))
+    found: tuple[str, str] | None = _dodson.get(_norm_strongs(strong_num))
     return found
 
 

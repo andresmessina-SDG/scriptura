@@ -30,6 +30,7 @@ import imagery_bridge
 import archaeology_bridge
 import bible_family
 import interlinear_data
+import hebrew_lexicon
 import lexicon_data
 import content
 import downloads
@@ -652,6 +653,10 @@ class ModuleManagerWindow(Adw.Window):
         self._stack.set_visible_child_name('bibles')
         self._tabs['bibles']['search'].set_text(query)
 
+    def show_interlinears(self):
+        """Open on the Bibles tab, which pins the two interlinears on top."""
+        self.search_bibles('')
+
     # ── One tab = one content kind ────────────────────────────────────────────
 
     def _build_tab(self, spec):
@@ -1035,6 +1040,7 @@ class ModuleManagerWindow(Adw.Window):
             for src in open_data.get_sources():
                 group.add(self._make_db_source_row(src))
             group.add(self._make_lexicon_pack_row())
+            group.add(self._make_hebrew_lexicon_row())
             t['curated'].append(group)
 
     def _update_button(self, tooltip, on_click):
@@ -2495,6 +2501,29 @@ class ModuleManagerWindow(Adw.Window):
 
     def _do_lexicon_remove(self):
         lexicon_data.remove()
+
+    def _make_hebrew_lexicon_row(self):
+        name = _('Scholar’s Hebrew Lexicon')
+        row = Adw.ActionRow(title=name)
+        if hebrew_lexicon.is_installed():
+            row.set_subtitle(
+                _('Brown-Driver-Briggs in outline — Open Scriptures Hebrew '
+                  'Bible Project (CC BY), edited'))
+            btn = self._trash_button(
+                lambda: self._confirm_remove_generic(
+                    name, hebrew_lexicon.remove, 'pack:hebrew-lexicon'))
+        else:
+            row.set_subtitle(
+                _('Brown-Driver-Briggs in outline, one click deeper than '
+                  'Strong’s · ~1 MB download'))
+            btn = Gtk.Button(label=_('Download'))
+            btn.add_css_class('suggested-action')
+            btn.connect('clicked', lambda _b: self._pack_download(
+                'pack:hebrew-lexicon', name,
+                lambda p: hebrew_lexicon.download_and_build(on_progress=p)))
+        btn.set_valign(Gtk.Align.CENTER)
+        self._add_actions(row, 'pack:hebrew-lexicon', btn)
+        return row
 
     def _on_interlinear_download(self, _btn, name):
         label = (_('Interlinear — Hebrew OT')

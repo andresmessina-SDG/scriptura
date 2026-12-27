@@ -11,6 +11,7 @@ from gi.repository import Gtk, Adw, GLib, Gdk, Graphene, Pango
 import audio_pill
 import daily_readings
 import dictionary_lookup
+import lexicon_entries
 import module_labels
 import module_store
 import sword_bridge
@@ -27,6 +28,7 @@ import settings
 import styles
 import tasks
 import module_positions
+import word_morphology
 import pane_content
 from chapter_page import Look
 from genbook_reader import GenbookReader
@@ -70,22 +72,6 @@ _log = logging.getLogger('scriptura.pane')
 # work).
 _HOVER_JITTER_PX = 8
 
-
-def _gloss_from_strong_entry(text):
-    """Boil a raw lexicon entry down to hovercard size. Classic Strong's
-    entries repeat their number (the caption already carries it) and end
-    in a ':--' KJV usage list — reference-material noise at a glance; the
-    definition proper sits before the delimiter. Richer lexicons
-    (Abbott-Smith) lead with the lemma and have neither, so both trims
-    are conditional; a word-boundary cap backstops everything."""
-    plain = sword_bridge.plain_text(text)
-    plain = re.sub(r'^\d+\s+', '', plain)
-    head, sep, _usage = plain.partition(':--')
-    if sep and len(head.strip()) >= 40:
-        plain = head.strip().rstrip(';,') + '.'
-    if len(plain) > 360:
-        plain = plain[:360].rsplit(' ', 1)[0] + '…'
-    return plain
 
 _HIGHLIGHT_RENDER = {
     '#ffff00': 'rgba(226,196,48,0.40)',   # yellow
@@ -289,7 +275,9 @@ def _extract_segments(html):
             pos = m.end()
             continue
         attrs = m.group(1)
-        strong_nums = [s.upper() for s in _STRONGS_ATTR_RE.findall(attrs)]
+        # G0 and H0 mark a word the source language does not have.
+        strong_nums = [s.upper() for s in _STRONGS_ATTR_RE.findall(attrs)
+                       if s[1:].strip('0')]
         mm = _MORPH_ATTR_RE.search(attrs)
         morph = mm.group(1) if mm else None
         segments.append((content, strong_nums, morph))
@@ -688,6 +676,7 @@ class BiblePane(Gtk.Box):
             gesture_close_search_lex.set_button(1)
             gesture_close_search_lex.connect('pressed', self._on_pane_click)
             panel.def_view.add_controller(gesture_close_search_lex)
+            panel.connect('hide', self._on_lex_hidden)
             self._lex_panel_obj = panel
             if hasattr(self, '_lex_paned'):
                 self._lex_paned.set_end_child(panel)
@@ -1239,7 +1228,7 @@ class BiblePane(Gtk.Box):
         # so the two panes read as pages floating under the header band.
         self._lex_paned = ProportionalPaned(
             orientation=Gtk.Orientation.VERTICAL,
-            fraction=0.72, min_fraction=0.2, max_fraction=0.9,
+            fraction=2 / 3, min_fraction=0.2, max_fraction=0.9,
             vexpand=True, hexpand=True)
         self._lex_paned.add_css_class('reading-page')
         # Clip the scroll/lexicon to the page's rounded corners (square child
@@ -4238,8 +4227,9 @@ class BiblePane(Gtk.Box):
                     # _on_view_motion.
                     tag = self._buffer.create_tag(tag_name)
                 self._buffer.apply_tag(tag, s, e)
-                if morph:
-                    morph_tag_name = f"morph:{morph}"
+                code = word_morphology.for_word(strong_nums, morph, strong_num)
+                if code:
+                    morph_tag_name = f"morph:{code}"
                     mtag = self._buffer.get_tag_table().lookup(morph_tag_name)
                     if not mtag:
                         mtag = self._buffer.create_tag(morph_tag_name)
@@ -4457,12 +4447,12 @@ class BiblePane(Gtk.Box):
             return GLib.SOURCE_REMOVE
 
         def apply(text):
-            gloss = _gloss_from_strong_entry(text)
+            head, gloss = lexicon_entries.gloss(text or '', strong)
             cur = self._hover_word
             if (not gloss or cur is None
                     or (cur[0], cur[1]) != (start_off, end_off)):
                 return  # nothing to glance at, or the cursor moved on
-            self._show_hover_gloss(start_off, end_off, strong, gloss)
+            self._show_hover_gloss(start_off, end_off, strong, head, gloss)
 
         # Same key as the click peeks: a click or newer lookup supersedes
         # the gloss fetch. A raised lookup shows nothing — a hovercard
@@ -4472,7 +4462,7 @@ class BiblePane(Gtk.Box):
                      apply, on_error=lambda _exc: None)
         return GLib.SOURCE_REMOVE
 
-    def _show_hover_gloss(self, start_off, end_off, strong, text):
+    def _show_hover_gloss(self, start_off, end_off, strong, head, text):
         """The hovercard: a compact plain-text gloss of the Strong's entry
         in the shared self-healing peek, anchored at the dwelled word — a
         glance, not a study; the full lexicon stays one click away."""
@@ -4490,8 +4480,10 @@ class BiblePane(Gtk.Box):
         rect.height = r1.height
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        cap = Gtk.Label(label=_('Strong’s {num}').format(num=strong),
-                        xalign=0)
+        cap = Gtk.Label(label=' · '.join(filter(None, (
+            _('Strong’s {num}').format(
+                num=strong[:1] + strong[1:].lstrip('0')), head))), xalign=0,
+            wrap=True, max_width_chars=44)
         cap.add_css_class('caption')
         cap.add_css_class('dim-label')
         body = Gtk.Label(label=text, xalign=0, wrap=True)
@@ -4898,16 +4890,14 @@ class BiblePane(Gtk.Box):
             self._lex_panel_obj.hide()
 
     def _init_outer_paned_position(self):
-        """Called by LexiconPanel via the on_first_show callback — sets
-        the vertical Paned's divider so the lex panel gets ~200px tall
-        on first reveal, scaling proportionally on later window resizes."""
-        h = self._lex_paned.get_allocated_height()
-        if h > 200:
-            avail = self._lex_paned._available(h)
-            self._lex_paned.set_fraction(max(0.35, min(0.9, (avail - 200) / avail)))
-        else:
-            self._lex_paned.set_fraction(0.72)
-        return GLib.SOURCE_REMOVE
+        """Called by LexiconPanel each time it is revealed: at the height the
+        reader last dragged it to, a third of the page until then."""
+        self._lex_paned.set_fraction(settings.get('lexicon_split'))
+
+    def _on_lex_hidden(self, _panel):
+        split = round(self._lex_paned.fraction, 3)
+        if split != settings.get('lexicon_split'):
+            settings.put('lexicon_split', split)
 
     def _verses_in_range(self, start, end):
         seen = set()

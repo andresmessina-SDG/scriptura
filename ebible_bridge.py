@@ -17,6 +17,7 @@ import zipfile
 import paths
 import search_query
 import transfer
+import verse_numbering
 from _version import USER_AGENT
 
 _log = logging.getLogger('scriptura.ebible')
@@ -407,7 +408,7 @@ def _verse_max_profile(v11n: str) -> dict[tuple[str, int], int]:
                 vk = Sword.VerseKey()
                 vk.setVersificationSystem(v11n)
                 vk.setText(f'{book} 1:1')
-                if str(vk.getBookName()).lower() != book.lower():
+                if sword_bridge._book_name(vk).lower() != book.lower():
                     continue
                 for ch in range(1, vk.getChapterMax() + 1):
                     vk.setChapter(ch)
@@ -447,6 +448,9 @@ def _detect_v11n(tid: str) -> str | None:
     observed = _chapter_ends(tid)
     if not observed:
         return None
+    if all(observed.get(chapter) == end for chapter, end
+           in verse_numbering.TELLING_ENDS.items()):
+        return verse_numbering.REINA_VALERA
     kjv = _fit(observed, 'KJV')
     if kjv is None or kjv == 1.0:
         return None
@@ -590,6 +594,18 @@ def _stored_chapter(module_name: str, book: str,
     except Exception:
         _log.exception('%s %s failed to load from %s', book, chapter, module_name)
         return []
+
+def stored_text(module_name: str, book: str, chapter: int) -> str:
+    """A chapter's markup as stored, in the translation's own numbering."""
+    try:
+        return ' '.join(markup for (markup,) in _db().execute(
+            'SELECT COALESCE(markup, text) FROM verses '
+            'WHERE translation=? AND book=? AND chapter=? ORDER BY verse',
+            (_tid(module_name), book, chapter)))
+    except Exception:
+        _log.exception('%s %s failed to load from %s', book, chapter, module_name)
+        return ''
+
 
 def chapter_footnotes(module_name: str, book: str,
                       chapter: int) -> dict[int, list[Any]]:

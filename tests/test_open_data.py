@@ -169,3 +169,16 @@ def test_has_cross_refs(isolated_data):
     assert not open_data.has_cross_refs()
     _write_xref_file(isolated_data, [('Gen.1.1', 'John.1.1', 1)])
     assert open_data.has_cross_refs()
+
+
+def test_dodson_is_read_by_its_tabs(isolated_data):
+    """The file is .csv by name and tab-separated in fact, with bare numbers
+    and beta code: read as commas, it never answered once."""
+    (isolated_data / 'dodson.csv').write_text(
+        '"Strong\'s"\t"Goodrick-Kohlenberger"\t"Greek Word"\t'
+        '"English Definition (brief)"\t"English Definition (longer)"\n'
+        '"0026"\t"0027"\t"a)ga/ph, hs, h("\t"love"\t"love, good will"\n',
+        encoding='utf-8')
+    assert open_data.lookup_dodson('G26') == ('ἀγάπη, ης, ἡ', 'love, good will')
+    assert open_data.lookup_dodson('G0026') is not None
+    assert open_data.lookup_dodson('G27') is None

@@ -9,6 +9,8 @@ from collections.abc import Callable, Iterator
 from typing import Any
 import Sword
 
+import verse_numbering
+
 _sword_log = logging.getLogger('scriptura.sword')
 
 #: (book, chapter, verse)
@@ -136,6 +138,9 @@ def mgr() -> Any:
             # heading filters drop preverse titles instead of moving them
             # into the entry attributes _collect_preverse reads back.
             _mgr.setGlobalOption('Headings', 'On')
+            # Off, SWORD strips the parsing from each word. The King James
+            # and MorphGNT carry their own.
+            _mgr.setGlobalOption('Morphological Tags', 'On')
         return _mgr
 
 
@@ -161,6 +166,7 @@ def _reset() -> None:
         _marks_sections.clear()
         _book_maps.clear()
         _line_maps.clear()
+        _reina_valera.clear()
         _module_dc.clear()
         for cache in _session_caches:
             cache.clear()
@@ -321,6 +327,24 @@ def module_info(module_name: str) -> dict[str, str]:
     return info
 
 
+def _set_system(vk: Any, v11n: str) -> None:
+    """Give a key its numbering. Ours has the King James's books, chapters
+    and slots; verse_numbering says where its verses fall."""
+    vk.setVersificationSystem(
+        'KJV' if v11n == verse_numbering.REINA_VALERA else v11n)
+
+
+_NUMBERED_BOOK_RE = re.compile(r'^(I{1,3}) ')
+
+
+def _book_name(vk: Any) -> str:
+    """The app's name for the book a key stands in. SWORD writes 'I Samuel'
+    and 'Revelation of John'; compared as they came, no numbered book was
+    ever mapped from one system to another."""
+    name = _NUMBERED_BOOK_RE.sub(lambda m: f'{len(m[1])} ', str(vk.getBookName()))
+    return 'Revelation' if name == 'Revelation of John' else name
+
+
 def _verse_key(module_name: str | None=None) -> Any:
     """A VerseKey, switched to module_name's versification when given.
     The default (KJV) key is right for window-level navigation, which is
@@ -343,7 +367,7 @@ def _verse_key(module_name: str | None=None) -> Any:
                 if mod is None:
                     v11n = _module_v11n(module_name)
                 if v11n:
-                    vk.setVersificationSystem(v11n)
+                    _set_system(vk, v11n)
             except Exception:
                 _sword_log.exception('versification not set for %s', module_name)
                 pass  # unknown system → fall back to default
@@ -534,26 +558,64 @@ def _module_v11n(module_name: str | None) -> str | None:
         try:
             mod = mgr().getModule(module_name)
             v11n = str(mod.getConfigEntry('Versification') or '') if mod else ''
-            return v11n if v11n not in ('', 'KJV', 'KJVA') else None
+            if v11n not in ('', 'KJV', 'KJVA'):
+                return v11n
+            return (verse_numbering.REINA_VALERA
+                    if mod and _numbered_as_reina_valera(module_name, mod)
+                    else None)
         except Exception:
             _sword_log.exception('no versification for %s', module_name)
             return None
 
 
+#: {module: whether it follows the old Reina-Valera's numbering}
+_reina_valera: dict[str, bool] = {}
+
+
+def _numbered_as_reina_valera(module_name: str | None, mod: Any) -> bool:
+    """CrossWire files the 1909 text in the King James's slots by number, so
+    its .conf says KJV and seven chapters end on empty verses."""
+    name = str(module_name)
+    if name not in _reina_valera:
+        def holds(book: str, chapter: int, verse: int) -> bool:
+            vk = Sword.VerseKey()
+            vk.setText(f'{book} {chapter}:{verse}')
+            mod.setKey(vk)
+            return bool(re.sub(r'<[^>]+>', '', str(mod.getRawEntry())).strip())
+        _reina_valera[name] = (
+            str(mod.getConfigEntry('Lang') or '').startswith('es')
+            and str(mod.getType()) == 'Biblical Texts'
+            and all(holds(b, c, end) and not holds(b, c, end + 1)
+                    for (b, c), end in verse_numbering.TELLING_ENDS.items()))
+    return _reina_valera[name]
+
+
 def _map_ref(book: str, chapter: int, verse: int, to_v11n: str) -> Ref | None:
     """One app-space (KJV) reference → (book, chapter, verse) in
     `to_v11n`, or None. Guards against VerseKey's silent clamping of
-    unparseable input by round-tripping the source key first."""
+    unparseable input by round-tripping the source key first, and against
+    an answer in another book: a system without the verse gives Genesis."""
+    if book == 'Revelation':
+        # Asked for 13:1 in Segond, Calvin or DarbyFr, SWORD reads past the
+        # end of its list of books and ends the whole program. No system
+        # parts from the KJV here by more than that verse.
+        return None
     try:
         src = Sword.VerseKey()
         src.setText(f'{book} {chapter}:{verse}')
-        if (str(src.getBookName()).lower() != book.lower()
+        if (_book_name(src).lower() != book.lower()
                 or src.getChapter() != chapter or src.getVerse() != verse):
             return None
+        own = verse_numbering.from_kjv(to_v11n, (book, chapter, verse))
+        if own:
+            return own
         dst = Sword.VerseKey()
-        dst.setVersificationSystem(to_v11n)
+        _set_system(dst, to_v11n)
         dst.positionFrom(src)
-        return str(dst.getBookName()), dst.getChapter(), dst.getVerse()
+        name = _book_name(dst)
+        if name.lower() != book.lower():
+            return None
+        return name, dst.getChapter(), dst.getVerse()
     except Exception:
         _sword_log.exception('%s %s:%s not mapped to %s', book, chapter, verse, to_v11n)
         return None
@@ -566,7 +628,7 @@ def _compute_book_map(book: str,
     to map or the whole map is the identity (no tables → nothing to do)."""
     src = Sword.VerseKey()
     src.setText(f'{book} 1:1')
-    if str(src.getBookName()).lower() != book.lower():
+    if _book_name(src).lower() != book.lower():
         return None
     out = {}
     identity = True
@@ -577,7 +639,20 @@ def _compute_book_map(book: str,
         out[ch] = first[:2]
         if first[:2] != (book, ch):
             identity = False
-    return None if identity else out
+    return None if identity and not _verses_move(book, v11n) else out
+
+
+def _verses_move(book: str, v11n: str) -> bool:
+    """Whether a verse of the book has another number in this system, though
+    every chapter opens in its own. Asked only of the systems checked verse
+    by verse: SWORD's tables for some others are part empty."""
+    if v11n not in verse_numbering.CHECKED or book == 'Romans':
+        # The Synodal prints the doxology of Romans 16:25-27 at the end of
+        # chapter 14, and it is read there.
+        return False
+    return any(_map_ref(book, ch, v, v11n) != (book, ch, v)
+               for ch in range(1, chapter_count(book) + 1)
+               for v in range(1, verse_count(book, ch) + 1))
 
 
 def _chapter_map(module_name: str,
@@ -624,9 +699,12 @@ _line_maps: dict[ChapterKey, list[Line] | None] = {}
 
 
 def _v11n_verse_max(v11n: str | None, book: str, chapter: int) -> int:
+    end = verse_numbering.chapter_end(v11n, book, chapter)
+    if end:
+        return end
     vk = Sword.VerseKey()
     if v11n:
-        vk.setVersificationSystem(v11n)
+        _set_system(vk, v11n)
     vk.setText(f'{book} {chapter}:1')
     return int(vk.getVerseMax())
 
@@ -641,6 +719,13 @@ def _compute_chapter_lines(v11n: str, book: str, chapter: int,
         ref = _map_ref(book, chapter, v, v11n)
         if ref is not None and ref[0] == m_book:
             chapters.add(ref[1])
+    if v11n in verse_numbering.CHECKED:
+        # The half of a verse that opens the next chapter: Hebrew 1 Samuel
+        # 21:1 ends the King James's 20:42.
+        following = max(chapters) + 1
+        first = verse_numbering.to_kjv(v11n, (m_book, following, 1))
+        if first is not None and first[1] == chapter:
+            chapters.add(following)
     lines: list[Any] = []
     for m_ch in sorted(chapters):
         for m_v in range(1, _v11n_verse_max(v11n, m_book, m_ch) + 1):
@@ -656,7 +741,10 @@ def _compute_chapter_lines(v11n: str, book: str, chapter: int,
             lines.append((key, m_book, m_ch, m_v))
     whole_anchor = [(v, m_book, anchor_ch, v) for v in
                     range(1, _v11n_verse_max(v11n, m_book, anchor_ch) + 1)]
-    return None if lines == whole_anchor or not lines else lines
+    if not lines or (lines == whole_anchor and not
+                     verse_numbering.chapter_end(v11n, m_book, anchor_ch)):
+        return None
+    return lines
 
 
 def chapter_lines(module_name: str, book: str,
@@ -721,17 +809,24 @@ def module_chapter_breaks(module_name: str, book: str,
 def _map_ref_reverse(v11n: str, book: str, chapter: int,
                      verse: int) -> Ref | None:
     """One module-space reference → app-space (KJV), or None. The
-    mirror of _map_ref, with the same clamping guard on the source."""
+    mirror of _map_ref, with the same clamping guard on the source. The
+    additions to Daniel come back as Genesis, which chapter_lines reads as
+    "not in this chapter"."""
+    if book == 'Revelation':
+        return None
     try:
         src = Sword.VerseKey()
-        src.setVersificationSystem(v11n)
+        _set_system(src, v11n)
         src.setText(f'{book} {chapter}:{verse}')
-        if (str(src.getBookName()).lower() != book.lower()
+        if (_book_name(src).lower() != book.lower()
                 or src.getChapter() != chapter or src.getVerse() != verse):
             return None
+        own = verse_numbering.to_kjv(v11n, (book, chapter, verse))
+        if own:
+            return own
         dst = Sword.VerseKey()
         dst.positionFrom(src)
-        return str(dst.getBookName()), dst.getChapter(), dst.getVerse()
+        return _book_name(dst), dst.getChapter(), dst.getVerse()
     except Exception:
         _sword_log.exception('%s %s:%s not mapped from %s', book, chapter, verse, v11n)
         return None
@@ -773,6 +868,25 @@ def module_ref_to_app(module_name: str, book: str, chapter: int,
     if v11n is None:
         return book, chapter, verse
     ref = _map_ref_reverse(v11n, book, chapter, verse)
+    if ref is None or ref[0].lower() != book.lower():
+        return book, chapter, verse
+    return ref
+
+
+def app_refs(module_name: str, book: str, chapter: int,
+             verse: int) -> list[Ref]:
+    """Every app-space verse a module's verse holds: the Reina-Valera's Job
+    39:30 is the King James's 39:27 to 40:5."""
+    ref = (book, chapter, verse)
+    return [module_ref_to_app(module_name, *ref),
+            *verse_numbering.also_within(_module_v11n(module_name), ref)]
+
+
+def module_ref(module_name: str, book: str, chapter: int, verse: int) -> Ref:
+    """An app-space (KJV) reference in the module's own numbering, unchanged
+    when the two agree or the tables cannot place it."""
+    v11n = _module_v11n(module_name)
+    ref = _map_ref(book, chapter, verse, v11n) if v11n else None
     return ref if ref is not None else (book, chapter, verse)
 
 
@@ -844,7 +958,7 @@ def _load_chapter_for_index(module_name: str, book: str,
             v11n = mod.getConfigEntry('Versification')
             if v11n:
                 try:
-                    vk.setVersificationSystem(v11n)
+                    _set_system(vk, v11n)
                 except Exception:
                     _sword_log.exception('unknown versification %r in %s',
                                          v11n, module_name)
@@ -956,7 +1070,7 @@ def load_chapter(module_name: str, book: str, chapter: int) -> Verses:
             v11n = mod.getConfigEntry('Versification')
             if v11n:
                 try:
-                    vk.setVersificationSystem(v11n)
+                    _set_system(vk, v11n)
                 except Exception:
                     _sword_log.exception('unknown versification %r in %s',
                                          v11n, module_name)
@@ -1575,7 +1689,7 @@ def chapter_in_index(module_name: str, book: str, chapter: int) -> bool:
             v11n = mod.getConfigEntry('Versification')
             if v11n:
                 try:
-                    vk.setVersificationSystem(v11n)
+                    _set_system(vk, v11n)
                 except Exception:
                     _sword_log.exception('unknown versification %r in %s',
                                          v11n, module_name)
@@ -1756,7 +1870,7 @@ def _v11n_has_book(v11n: str, book: str) -> bool:
     John 3 read back Genesis 3 under John's name."""
     with _lock:
         app, own = Sword.VerseKey(), Sword.VerseKey()
-        own.setVersificationSystem(v11n)
+        _set_system(own, v11n)
         app.setText(f'{book} 1:1')
         own.setText(f'{book} 1:1')
         return str(own.getOSISBookName()) == str(app.getOSISBookName())
@@ -1769,3 +1883,45 @@ def module_has_book(module_name: str | None, book: str) -> bool:
         v11n = _module_v11n(module_name) if module_name else None
         return v11n is None or _v11n_has_book(v11n, book)
     return book in module_books(module_name)
+
+
+def tagged_chapters(module_name: str, book: str, strong_num: str) -> list[int]:
+    """The app-space chapters of `book` in which the module tags a word with
+    this Strong's number. Reads the stored text without rendering it: half a
+    second for a whole testament, against ten to render one."""
+    if not module_has_book(module_name, book):
+        return []
+    tag = re.compile(rf'{strong_num[0]}0*{strong_num[1:]}(?!\d)', re.IGNORECASE)
+    holds: dict[tuple[str, int], bool] = {}
+    out = []
+    for chapter in range(1, chapter_count_in(module_name, book) + 1):
+        lines = chapter_lines(module_name, book, chapter)
+        places = ({(b, c) for _k, b, c, _v in lines} if lines else
+                  {mapped_chapter(module_name, book, chapter) or (book, chapter)})
+        for place in places:
+            if place not in holds:
+                holds[place] = bool(tag.search(_stored_text(module_name, *place)))
+        if any(holds[place] for place in places):
+            out.append(chapter)
+    return out
+
+
+def _stored_text(module_name: str, book: str, chapter: int) -> str:
+    """A chapter as its source stores it, in the module's own numbering."""
+    import ebible_bridge
+    if ebible_bridge.is_ebible_module(module_name):
+        return ebible_bridge.stored_text(module_name, book, chapter)
+    with _lock:
+        mod = mgr().getModule(module_name)
+        if mod is None:
+            return ''
+        vk = _verse_key(module_name)
+        vk.setText(f'{book} {chapter}:1')
+        if vk.getChapter() != chapter:
+            return ''
+        text = []
+        for verse in range(1, vk.getVerseMax() + 1):
+            vk.setVerse(verse)
+            mod.setKey(vk)
+            text.append(str(mod.getRawEntry()))
+        return ' '.join(text)

@@ -1113,6 +1113,14 @@ image.module-feature-icon {
 /* A dictionary entry's text, in the lexicon and the word peek. It grows with
  * the reading size (styles.reading_size_css). */
 .definition { font-size: 1em; }
+/* The lexicon's entry and its verses are read, so they are set in serif; the
+ * verses take the reader's own face (styles.reading_size_css). */
+.lex-panel .definition,
+.lex-panel .definition text {
+    /* One face for the English and the Greek, which share most lines. */
+    font-family: 'Noto Serif', 'DejaVu Serif', 'Source Serif 4', serif;
+}
+.lex-verse { font-size: 1.1em; }
 
 /* Footnote peek — caption stays UI-sans; the note body reads in the serif
  * voice of the page it annotates. */
@@ -1784,10 +1792,10 @@ box.mini-swatch {
 .ws-panel {
     border-left: 1px solid alpha(@borders, 0.4);
 }
-/* Quiet accent eyebrow over the occurrences list — accent text only, no fill,
-   no rule. Balances the bold headword atop the definition column. */
+.ws-panel.alone { border-left: none; }
+/* The count over the occurrences list, plain: the accent marks what can be
+   pressed. Balances the bold headword atop the definition column. */
 .ws-header {
-    color: var(--accent-color);
     font-weight: 600;
     /* Roomy bottom padding so the first occurrence isn't cramped under the
        eyebrow — matches the breathing room atop the definition column. */
@@ -1828,12 +1836,17 @@ box.mini-swatch {
     box-shadow: none;
     border: none;
     padding: 1px 2px;
-    color: #a9744f;
+    font-size: 0.85em;      /* 13px at the stock text size */
+    /* clay, inked, as small text needs 4.5:1 */
+    color: color-mix(in srgb, #a9744f 72%, @window_fg_color);
 }
 .ws-scope button.ws-freq:hover {
     background: none;
     text-decoration: underline;
 }
+/* Entry | Verses, over the one that shows in a narrow pane. */
+.lex-tabs { margin: 0 12px 4px; }
+.lex-tabs > toggle { padding: 1px 12px; min-height: 24px; font-size: 0.85em; }
 /* Put the whole panel on ONE surface. The definition TextView and the
    occurrences ListBox default to @view_bg_color (white), while the header and
    eyebrow boxes are @window_bg_color (grey) — that mismatch, not any tint, was

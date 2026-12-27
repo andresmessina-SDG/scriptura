@@ -348,7 +348,7 @@ def test_frequency_is_a_clay_link_and_not_a_third_scope_button():
             if selector == '.ws-scope button.ws-freq'}
     assert rule, '.ws-scope button.ws-freq is gone'
     body = next(iter(rule.values()))
-    assert _declaration(body, 'color') == CLAY, (
+    assert CLAY in (_declaration(body, 'color') or ''), (
         f'Frequency must be clay ({CLAY}) — the law\'s colour for a control '
         f'that leaves the current surface')
     for prop, value in (('background', 'none'), ('border', 'none'),

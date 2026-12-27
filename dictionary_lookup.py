@@ -7,21 +7,25 @@ from typing import Any
 
 import Sword
 
+import lexicon_entries
 import sword_bridge
+from i18n import current_language
 
 
 # Strong's lookup cache — same shape, smaller cap. A typical chapter
 # references 30–50 unique Strong's numbers; 500 covers many chapters of
 # recent activity before evicting.
 _STRONGS_CACHE_CAP = 500
-_strongs_cache: OrderedDict[str, str | None] = OrderedDict()
+# Keyed with the interface's language: an entry's two labels are translated.
+_strongs_cache: OrderedDict[tuple[str, str], str | None] = OrderedDict()
 sword_bridge._session_caches.append(_strongs_cache)
 
 
 def _cache_strong(strong_num: str, value: Any) -> None:
     """Insert a Strong's lookup with LRU eviction. Caller holds _lock."""
-    _strongs_cache[strong_num] = value
-    _strongs_cache.move_to_end(strong_num)
+    key = (strong_num, current_language())
+    _strongs_cache[key] = value
+    _strongs_cache.move_to_end(key)
     if len(_strongs_cache) > _STRONGS_CACHE_CAP:
         _strongs_cache.popitem(last=False)
 
@@ -219,27 +223,25 @@ def lookup_strong(strong_num: str) -> str | None:
         return None
 
     with sword_bridge._lock:
-        if strong_num in _strongs_cache:
-            _strongs_cache.move_to_end(strong_num)  # mark as recently used
-            return _strongs_cache[strong_num]
+        key = (strong_num, current_language())
+        if key in _strongs_cache:
+            _strongs_cache.move_to_end(key)  # mark as recently used
+            return _strongs_cache[key]
 
-    # Greek preference order: Abbott-Smith (TBESG pack) when installed —
-    # the scholarly manual lexicon — then Dodson, then Strong's 1890.
-    # Both do their own file I/O; don't hold _lock for them.
-    import open_data
+    # Greek: Abbott-Smith (TBESG pack) when installed, the scholarly manual
+    # lexicon; then Dodson's meaning over Strong's. Both do their own file
+    # I/O; don't hold _lock for them.
     letter = strong_num[0].upper()
+    dodson = None
     if letter == 'G':
         import lexicon_data
+        import open_data
         brief = lexicon_data.lookup_brief(strong_num)
         if brief:
             with sword_bridge._lock:
                 _cache_strong(strong_num, brief)
             return brief
         dodson = open_data.lookup_dodson(strong_num)
-        if dodson:
-            with sword_bridge._lock:
-                _cache_strong(strong_num, dodson)
-            return dodson
 
     installed = sword_bridge.module_names()
     mod_name = None
@@ -248,27 +250,30 @@ def lookup_strong(strong_num: str) -> str | None:
     elif letter == 'H':
         mod_name = next((m for m in installed if 'Strongs' in m and 'Hebrew' in m), None)
 
-    if not mod_name:
-        return None
-
     with sword_bridge._lock:
-        mod = sword_bridge.mgr().getModule(mod_name)
+        mod = sword_bridge.mgr().getModule(mod_name) if mod_name else None
         if mod is None:
-            return None
+            return '\n'.join(dodson) if dodson else None
 
         num_bare = strong_num[1:].lstrip('0') or '0'
         # Try multiple key formats: 03056, 3056, etc.
-        for key in [num_bare.zfill(5), num_bare.zfill(4), num_bare]:
+        for form in [num_bare.zfill(5), num_bare.zfill(4), num_bare]:
             try:
-                mod.setKeyText(key)
+                mod.setKeyText(form)
                 actual = str(mod.getKeyText())
                 text = str(mod.getRawEntry()).strip()
             except Exception:
-                sword_bridge._sword_log.exception('lookup of %r failed', key)
+                sword_bridge._sword_log.exception('lookup of %r failed', form)
                 continue
             if actual.lstrip('0') == num_bare and text:
+                text = lexicon_entries.strongs(text, strong_num, dodson)
                 _cache_strong(strong_num, text)
                 return text
+        if letter + num_bare in lexicon_entries.LEFT_OUT:
+            text = lexicon_entries.strongs(
+                lexicon_entries.LEFT_OUT[letter + num_bare], strong_num, dodson)
+            _cache_strong(strong_num, text)
+            return text
 
         # Deliberately NOT caching misses. Previously this stored
         # None to skip future lookups, but it also blocked retries
@@ -276,4 +281,16 @@ def lookup_strong(strong_num: str) -> str | None:
         # exist when the first click happened. Cost of a re-lookup
         # is a single SWORD module probe (~5 ms) — small enough that
         # always-retrying is the right trade-off.
-        return None
+        return '\n'.join(dodson) if dodson else None
+
+
+def has_strong_lexicon(strong_num: str) -> bool:
+    """Whether anything installed defines words of this language, so that a
+    number with no entry can be told from a missing lexicon."""
+    name = 'Greek' if strong_num[:1].upper() == 'G' else 'Hebrew'
+    if any('Strongs' in m and name in m for m in sword_bridge.module_names()):
+        return True
+    import lexicon_data
+    import open_data
+    return name == 'Greek' and (lexicon_data.is_installed()
+                                or open_data.has_dodson())

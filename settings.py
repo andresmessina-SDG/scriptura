@@ -41,6 +41,8 @@ _defaults: dict[str, Any] = {
     # None = the scheme-aware gold default (illuminated-initial
     # tradition); a hex string is a user-chosen custom colour.
     'dropcap_color':      None,
+    # The page's share of the height above the open lexicon.
+    'lexicon_split':      0.667,
     # Appearance ▸ Advanced: dwell over a Strong's word peeks its gloss
     # (no click).
     'hover_preview':      True,

@@ -68,3 +68,34 @@ def test_a_line_opens_without_a_stray_space_but_keeps_its_indent():
     from lexicon_panel import _html_to_markup
     assert _html_to_markup('<b>head</b> \n [in LXX]\n \u20031. sense', False) \
         == '<b>head</b> \n[in LXX]\n\u20031. sense'
+
+
+def test_a_zero_number_is_no_number():
+    """G0 and H0 mark a word the source language does not have; a click on
+    one opened a lexicon on nothing."""
+    import pane
+    verse = '<w lemma="strong:G0000 strong:G2316">God</w> <w lemma="strong:H0">x</w>'
+    for extract in (_extract_segments, pane._extract_segments):
+        assert [s for _t, s, _m in extract(verse) if s] == [['G2316']]
+
+
+def test_a_verse_keeps_the_divine_name_in_small_capitals(monkeypatch):
+    import settings
+    verse = ('<w lemma="strong:H3068">The <divineName>Lord</divineName></w> '
+             'is my <w lemma="strong:H7462">shepherd</w>')
+    monkeypatch.setattr(settings, 'get', lambda _k: True)
+    out = _make_verse_markup(verse, 'H3068')
+    assert out == ('<b>The <span variant="small-caps">Lord</span></b> '
+                   'is my shepherd')
+    monkeypatch.setattr(settings, 'get', lambda _k: False)
+    assert 'small-caps' not in _make_verse_markup(verse, 'H3068')
+
+
+def test_a_verse_without_a_target_has_no_bold():
+    assert '<b>' not in _make_verse_markup(VERSE)
+
+
+def test_entities_are_read_once():
+    from lexicon_panel import _html_to_markup
+    assert _html_to_markup('a &lt;b&gt; &amp; c', False) == \
+        'a &lt;b&gt; &amp; c'
