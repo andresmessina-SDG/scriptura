@@ -358,7 +358,7 @@ class HarmonyPage:
         """Show the page (called when a pane turns to the harmony)."""
         if not self._built:
             self._build()
-        elif reading_module(self._pane) != self._module:
+        elif reading_module(self._pane, 'Matthew') != self._module:
             self._show()
 
     def invalidate_texts(self):
@@ -531,7 +531,7 @@ class HarmonyPage:
         self._cells = []
         self._grid = None
         self._account_rows = None
-        self._module = reading_module(self._pane)
+        self._module = reading_module(self._pane, 'Matthew')
         if self._sel is None:
             self._content.append(self._opening())
             return
@@ -975,13 +975,23 @@ class HarmonyPage:
             self._cells.append({'head': r['head'], 'cells': cells,
                                 'books': [c.get('slot', c['book'])
                                           for c in r['cells']]})
-        self._note.set_label(
-            _('Underlined: a word whose Greek another passage here also uses.')
-            if tagged else
-            _('{bible} carries no Strong’s numbers, so the words the passages '
-              'share are not underlined.').format(
+        several = any(len(c['cells']) > 1 for c in self._cells)
+        notes = []
+        beside = reading_module(self._pane)
+        if beside != module:
+            notes.append(_('{bible} has no Gospels. These words are from '
+                           '{other}.').format(
+                bible=module_labels.display_name(beside),
+                other=module_labels.display_name(module)))
+        if several and tagged:
+            notes.append(_('Underlined: a word whose Greek another passage '
+                           'here also uses.'))
+        elif several:
+            notes.append(_('{bible} carries no Strong’s numbers, so the words '
+                           'the passages share are not underlined.').format(
                 bible=module_labels.display_name(module)))
-        self._note.set_visible(any(len(c['cells']) > 1 for c in self._cells))
+        self._note.set_label(' '.join(notes))
+        self._note.set_visible(bool(notes))
         self._place_cells()
 
     def _cell(self, cell: dict, verses: list, shared: set) -> Gtk.Widget:

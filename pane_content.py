@@ -20,22 +20,30 @@ view and stay inline in the pane (STRUCTURAL_ANALYSIS.md Step 2, 8c).
 """
 
 import content
+import sword_bridge
 
 
-def reading_module(pane) -> str:
+def reading_module(pane, book=None) -> str:
     """The Bible a page of its own reads its verses in: the one beside the
     page, else the one its pane showed before, else the first Bible there
-    is."""
+    is. A page that needs `book` passes over a Bible without it."""
+    def reads(name):
+        return bool(name) and content.is_text_bible(name) and (
+            book is None or sword_bridge.module_has_book(name, book))
+
     root = pane.get_root() if pane is not None else None
     for other in (getattr(root, 'pane1', None), getattr(root, 'pane2', None)):
         if (other is not None and other is not pane and other.get_visible()
-                and content.is_text_bible(other.module)):
+                and reads(other.module)):
             return str(other.module)
     came = getattr(pane, '_came_from', None)
-    if came and content.is_text_bible(came):
+    if reads(came):
         return str(came)
     first = getattr(root, '_first_bible_module', None)
-    return (first() if first is not None else None) or 'KJV'
+    name = (first() if first is not None else None) or 'KJV'
+    if book is None or reads(name):
+        return name
+    return next(filter(reads, content.readable_module_names()), 'KJV')
 
 
 class PaneContent:

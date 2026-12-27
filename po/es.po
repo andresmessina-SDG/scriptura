@@ -15121,6 +15121,11 @@ msgstr "Subrayado: una palabra cuyo griego también usa otro pasaje de aquí."
 
 #: harmony_view.py
 #, python-brace-format
+msgid "{bible} has no Gospels. These words are from {other}."
+msgstr "{bible} no tiene los Evangelios. Estas palabras son de {other}."
+
+#: harmony_view.py
+#, python-brace-format
 msgid "{bible} carries no Strong’s numbers, so the words the passages share are not underlined."
 msgstr "{bible} no lleva números Strong, así que las palabras que comparten los pasajes no se subrayan."
 

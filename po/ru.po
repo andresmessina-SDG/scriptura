@@ -15100,6 +15100,11 @@ msgstr "Подчёркнуто: слово, чей греческий ориги
 
 #: harmony_view.py
 #, python-brace-format
+msgid "{bible} has no Gospels. These words are from {other}."
+msgstr "В {bible} нет Евангелий. Эти слова взяты из {other}."
+
+#: harmony_view.py
+#, python-brace-format
 msgid "{bible} carries no Strong’s numbers, so the words the passages share are not underlined."
 msgstr "В {bible} нет номеров Стронга, поэтому общие слова отрывков не подчёркнуты."
 
