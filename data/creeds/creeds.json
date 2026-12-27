@@ -4944,7 +4944,7 @@
           ],
           [
            "Sancti",
-           1,
+           0,
            ""
           ],
           [
@@ -4973,7 +4973,7 @@
            ""
           ]
          ],
-         "shared": 2
+         "shared": 1
         },
         {
          "kind": "w",
@@ -6015,7 +6015,7 @@
      "made man"
     ],
     "8e": [
-     "worshipped and glorified"
+     "worshipped"
     ],
     "9a": [
      "Catholick",
@@ -6444,7 +6444,7 @@
          "witness": []
         },
         {
-         "kind": "f",
+         "kind": "t",
          "ref": "Genesis 17:1",
          "book": "Genesis",
          "ch": 17,
@@ -7565,7 +7565,7 @@
          "book": "John",
          "ch": 1,
          "v": 18,
-         "note": "",
+         "note": "The King James follows manuscripts that read “Son”; this Greek reads “God”.",
          "text": "No man hath seen God at any time; the only begotten Son, which is in the bosom of the Father, he hath declared him.",
          "author": "John",
          "nt": true,
@@ -7752,7 +7752,13 @@
          ]
         }
        ],
-       "disputed": false
+       "disputed": false,
+       "old": [
+        [
+         "worlds",
+         "ages, as in the creed’s Greek and Latin"
+        ]
+       ]
       },
       {
        "id": "2d",
@@ -8007,6 +8013,13 @@
          "tp": 0.289211,
          "witness": []
         }
+       ],
+       "note": "The Greek here has no “God of God”; the 1662 English has it.",
+       "old": [
+        [
+         "very",
+         "true; real"
+        ]
        ]
       },
       {
@@ -14209,7 +14222,7 @@
          "book": "John",
          "ch": 1,
          "v": 18,
-         "note": "",
+         "note": "The King James follows manuscripts that read “Son”; this Greek reads “God”.",
          "text": "No man hath seen God at any time; the only begotten Son, which is in the bosom of the Father, he hath declared him.",
          "author": "John",
          "nt": true,
@@ -14966,6 +14979,12 @@
          "cite": "Leo the Great, Tome to Flavian (Letter 28) 4 (449)",
          "text": "To be hungry and thirsty, to be weary, and to sleep, is clearly human: but to satisfy 5,000 men with five loaves … to walk upon the surface of the sea with feet that do not sink, and to quell the risings of the waves by rebuking the winds, is, without any doubt, Divine."
         }
+       ],
+       "old": [
+        [
+         "Subsistence",
+         "real being; existence"
+        ]
        ]
       }
      ],
@@ -15872,7 +15891,7 @@
          "v": 15,
          "note": "",
          "text": "Therefore, brethren, stand fast, and hold the traditions which ye have been taught, whether by word, or our epistle.",
-         "author": "2 Thessalonians",
+         "author": "Paul",
          "nt": true,
          "tp": 0.726357,
          "witness": []
@@ -16087,16 +16106,7 @@
          "witness": []
         }
        ],
-       "quotes": [
-        {
-         "cite": "Philip Schaff, The Creeds of Christendom (1877)",
-         "text": "The Athanasian Creed, in strong contrast with the uncontroversial and peaceful tone of the Apostles' Creed, begins and ends with the solemn declaration that the catholic faith in the Trinity and the Incarnation herein set forth is the indispensable condition of salvation, and that those who reject it will be lost forever."
-        },
-        {
-         "cite": "Philip Schaff, The Creeds of Christendom (1877), quoting Richard Baxter",
-         "text": "…'the best explication [better, statement] of the Trinity,' provided, however, 'that the damnatory sentences be excepted, or modestly expounded.'"
-        }
-       ]
+       "see": "1"
       }
      ],
      "left_out": [
@@ -19812,16 +19822,7 @@
          ]
         }
        ],
-       "quotes": [
-        {
-         "cite": "Philip Schaff, The Creeds of Christendom (1877)",
-         "text": "The Athanasian Creed, in strong contrast with the uncontroversial and peaceful tone of the Apostles' Creed, begins and ends with the solemn declaration that the catholic faith in the Trinity and the Incarnation herein set forth is the indispensable condition of salvation, and that those who reject it will be lost forever."
-        },
-        {
-         "cite": "Philip Schaff, The Creeds of Christendom (1877), quoting Richard Baxter",
-         "text": "…'the best explication [better, statement] of the Trinity,' provided, however, 'that the damnatory sentences be excepted, or modestly expounded.'"
-        }
-       ],
+       "see": "1",
        "coined": [
         [
          "Trinitate",
@@ -20296,6 +20297,12 @@
          "tp": 0.965662,
          "witness": []
         }
+       ],
+       "old": [
+        [
+         "worlds",
+         "ages, as in the creed’s Greek and Latin"
+        ]
        ]
       }
      ],
@@ -22512,16 +22519,7 @@
          ]
         }
        ],
-       "quotes": [
-        {
-         "cite": "Philip Schaff, The Creeds of Christendom (1877)",
-         "text": "The Athanasian Creed, in strong contrast with the uncontroversial and peaceful tone of the Apostles' Creed, begins and ends with the solemn declaration that the catholic faith in the Trinity and the Incarnation herein set forth is the indispensable condition of salvation, and that those who reject it will be lost forever."
-        },
-        {
-         "cite": "Philip Schaff, The Creeds of Christendom (1877), quoting Richard Baxter",
-         "text": "…'the best explication [better, statement] of the Trinity,' provided, however, 'that the damnatory sentences be excepted, or modestly expounded.'"
-        }
-       ],
+       "see": "1",
        "coined": [
         [
          "catholica",
@@ -23213,7 +23211,12 @@
    },
    {
     "cite": "An Orthodox Creed (General Baptists, 1679), Article 38",
-    "text": "The Three Creeds … ought throughly to be received, and believed. For we believe they may be proved by most undoubted Authority of holy Scripture…"
+    "text": "The Three Creeds … ought throughly to be received, and believed. For we believe they may be proved by most undoubted Authority of holy Scripture…",
+    "of": [
+     "apostles",
+     "nicene",
+     "athanasian"
+    ]
    },
    {
     "cite": "Cyril of Jerusalem, Catechetical Lectures 4.17",

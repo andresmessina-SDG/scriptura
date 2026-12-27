@@ -173,10 +173,13 @@ class CreedsPage:
         self._line_h: dict[str, float] = {}
         self._inline: Gtk.Widget | None = None
         self._suppress_tab_detail = False
-        # Set when the chosen line was picked from outside the page or the
-        # lines reflowed; the next layout, with settled positions, scrolls to it.
-        self._bring_into_view = False
+        # The line to scroll to once the lines settle, and the line to keep
+        # where it stands on screen while they do (its id, its y in the view).
+        self._bring: str | None = None
+        self._hold: tuple[str, float] | None = None
         self._in_view_timer = 0
+        self._settle_clock: Gdk.FrameClock | None = None
+        self._settle_handler = 0
         self._built = False
         self._font_pt = 0.0
         self._chips: dict[str, Gtk.Button] = {}
@@ -209,16 +212,24 @@ class CreedsPage:
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 
         # The four creeds in the app's page switcher, and the text switch.
-        self._tabs = Adw.ToggleGroup()
-        self._tabs.add_css_class('round')
-        self._tabs.add_css_class('page-switcher')
-        for cid, label in (('apostles', _('Apostles')),
-                           ('nicene', _('Nicene')),
-                           ('chalcedon', _('Chalcedonian')),
-                           ('athanasian', _('Athanasian'))):
-            self._tabs.add(Adw.Toggle(name=cid, label=label))
+        names = (('apostles', _('Apostles')), ('nicene', _('Nicene')),
+                 ('chalcedon', _('Chalcedonian')),
+                 ('athanasian', _('Athanasian')))
+        self._tabs = _switcher(names)
         self._tabs.set_active_name(self._creed_id)
         self._tabs.connect('notify::active-name', self._on_tab)
+        # The same four in two rows, for a pane too narrow to spell them out
+        # in one. `_tabs` holds the choice; these follow it and set it.
+        self._pairs = (_switcher(names[:2]), _switcher(names[2:]))
+        pairs = _vbox(0, 'creeds-pairs')
+        for group in self._pairs:
+            group.set_halign(Gtk.Align.CENTER)
+            group.connect('notify::active-name', self._on_pair)
+            pairs.append(group)
+        self._sync_pairs()
+        self._switch = Gtk.Stack(hhomogeneous=False, vhomogeneous=False)
+        self._switch.add_named(self._tabs, 'row')
+        self._switch.add_named(pairs, 'pairs')
         self._text_en = Gtk.ToggleButton(label=_('English'))
         self._text_orig = Gtk.ToggleButton(label=_('Latin'))
         self._text_orig.set_group(self._text_en)
@@ -231,10 +242,17 @@ class CreedsPage:
         text_box.set_valign(Gtk.Align.CENTER)
         text_box.append(self._text_en)
         text_box.append(self._text_orig)
+        copy = Gtk.Button(icon_name='scriptura-edit-copy-symbolic',
+                          tooltip_text=_('Copy this creed'))
+        copy.add_css_class('flat')
+        copy.add_css_class('creeds-copy')
+        set_accessible_label(copy, _('Copy this creed'))
+        copy.connect('clicked', self._on_copy)
+        text_box.append(copy)
         bar = Gtk.CenterBox()
         bar.add_css_class('page-head')
         self._head = bar
-        bar.set_center_widget(self._tabs)
+        bar.set_center_widget(self._switch)
         root.append(bar)
 
         body = Gtk.Box()
@@ -253,8 +271,12 @@ class CreedsPage:
         self._origin.add_css_class('creeds-origin')
         self._origin_cite = Gtk.Label(xalign=0, wrap=True)
         self._origin_cite.add_css_class('creeds-cite')
+        self._sources = Gtk.Label(xalign=0, wrap=True)
+        self._sources.add_css_class('creeds-cite')
         self._facts = Gtk.Label(xalign=0, wrap=True)
         self._facts.add_css_class('creeds-facts')
+        for lab in (self._origin, self._origin_cite, self._sources):
+            _selectable(lab)
         # The switch sits beside the title where there is room and under it
         # where there is not: side by side, a long title and a long switch
         # (Russian's) were wider than the column and pushed the page past
@@ -266,6 +288,7 @@ class CreedsPage:
         page.append(head)
         page.append(self._origin)
         page.append(self._origin_cite)
+        page.append(self._sources)
         page.append(self._facts)
         page.append(self._key())
         hint = Gtk.Label(
@@ -284,6 +307,7 @@ class CreedsPage:
         self._hstrip.set_draw_func(self._draw_hstrip)
         self._hstrip.set_visible(False)
         self._hstrip.set_accessible_role(Gtk.AccessibleRole.PRESENTATION)
+        self._hstrip.connect('resize', self._on_area_resize)
         page.append(self._hstrip)
 
         self._lines = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -294,6 +318,21 @@ class CreedsPage:
         keys.connect('key-pressed', self._on_key)
         self._lines.add_controller(keys)
         page.append(self._lines)
+
+        # What the side panel says before a line is picked, for the panes
+        # that have no side panel: folded, after the creed.
+        self._about = _vbox(0, 'creeds-about')
+        self._about_fold = Gtk.Button(halign=Gtk.Align.START)
+        for css in ('flat', 'family-root-toggle', 'family-read-fold'):
+            self._about_fold.add_css_class(css)
+        inner = Gtk.Box(spacing=6)
+        inner.append(Gtk.Image(icon_name='scriptura-pan-end-symbolic'))
+        inner.append(Gtk.Label(label=_('About this page')))
+        self._about_fold.set_child(inner)
+        self._about_fold.connect('clicked', self._on_about)
+        self._about.append(self._about_fold)
+        self._about_body: Gtk.Widget | None = None
+        page.append(self._about)
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_hexpand(True)
@@ -428,10 +467,12 @@ class CreedsPage:
         origin = c.get('origin') or {}
         self._origin.set_label(_quoted(origin.get('text', '')))
         self._origin_cite.set_label(origin.get('cite', ''))
+        self._sources.set_label(creeds.sources(self._creed_id))
         self._text_orig.set_label(_('Greek') if c.get('orig') == 'grc'
                                   else _('Latin'))
         self._set_facts()
         self._render_lines()
+        self._show_about(False)
         if show_detail:
             self._show_detail()
 
@@ -451,7 +492,9 @@ class CreedsPage:
         if disputed:
             parts.append(ngettext('{n} disputed line', '{n} disputed lines',
                                   disputed).format(n=disputed))
-        self._facts.set_label('   '.join(parts))
+        # Each fact keeps to one line; the line breaks between them.
+        self._facts.set_label('   '.join(p.replace(' ', '\u00a0')
+                                         for p in parts))
 
     def _line_markup(self, p: dict) -> tuple[str, bool]:
         """The line's text as markup, with the words the Church chose and the
@@ -527,7 +570,9 @@ class CreedsPage:
             box = Gtk.Box(spacing=4)
             box.append(num)
             box.append(text)
-            btn = Gtk.Button(child=box)
+            # A toggle to a screen reader, which can then say it is chosen.
+            btn = Gtk.Button(child=box,
+                             accessible_role=Gtk.AccessibleRole.TOGGLE_BUTTON)
             btn.add_css_class('flat')
             btn.add_css_class('creeds-line')
             if p['first'] and not every:
@@ -535,11 +580,11 @@ class CreedsPage:
             label = {'verse': _('Verse {n}: {text}'),
                      'line': _('Line {n}: {text}')}.get(
                 unit, _('Article {n}: {text}')).format(
-                n=p['art'], text=p['en'].strip())
+                n=p['art'], text=text.get_text())
             if p.get('disputed'):
                 label += ' ' + _('(disputed)')
             set_accessible_label(btn, label)
-            btn.connect('clicked', lambda _b, pid=p['id']: self.select_line(pid))
+            btn.connect('clicked', self._on_line, p['id'])
             motion_ctl = Gtk.EventControllerMotion()
             motion_ctl.connect('enter', self._on_enter, p['id'])
             motion_ctl.connect('leave', self._on_leave, p['id'])
@@ -548,7 +593,6 @@ class CreedsPage:
             self._rows[p['id']] = btn
             self._texts[p['id']] = text
         self._queue_layout()
-
 
     # ── choosing ─────────────────────────────────────────────────────────
 
@@ -610,6 +654,19 @@ class CreedsPage:
         self._show_detail()
         self._queue_layout()
 
+    def _on_line(self, _btn, pid):
+        # The verses of the line chosen before may close above this one: it
+        # stays under the pointer.
+        self._bring = None
+        self._hold_line(pid)
+        self.select_line(pid)
+
+    def _pick(self, pid: str, ref: str | None = None):
+        """Pick a line from somewhere else on the page, and go to it."""
+        self.select_line(pid, ref, toggle=False)
+        self._hold = None
+        self._want_in_view(pid)
+
     def select_book(self, name: str | None):
         if name is not None and name not in self._books:
             return
@@ -619,6 +676,8 @@ class CreedsPage:
         self._animate()
         self._show_detail()
         self._queue_layout()
+        if self._book and not self._wide:     # its lines open under the first
+            self._want_in_view(self._books[self._book][0][0]['id'])
 
     def show_line(self, creed_id: str, pid: str):
         """Open the page at a line (the reading view's mark asks for this)."""
@@ -630,8 +689,9 @@ class CreedsPage:
                 self._tabs.set_active_name(creed_id)   # → _on_tab loads it
             finally:
                 self._suppress_tab_detail = False
-        self.select_line(pid, toggle=False)
-        self._want_in_view()
+        if pid not in self._byid:
+            return
+        self._pick(pid)
         btn = self._rows.get(pid)
         if btn is not None:
             self._schedule_reveal(btn)
@@ -659,6 +719,7 @@ class CreedsPage:
         if not cid or cid == self._creed_id:
             return
         self._creed_id = cid
+        self._sync_pairs()
         settings.put('creeds_tab', cid)
         self._load(show_detail=not self._suppress_tab_detail)
 
@@ -668,6 +729,54 @@ class CreedsPage:
         self._render_lines()
         if not self._wide and (self._sel or self._book):
             self._show_detail()
+            if self._sel:
+                self._want_in_view(self._sel)
+
+    def _on_copy(self, btn):
+        btn.get_clipboard().set(
+            creeds.plain_text(self._creed_id, original=self._orig))
+        root = self.widget.get_root()
+        if hasattr(root, '_toast'):
+            root._toast(_('Copied'))
+
+    def _on_pair(self, group, _pspec):
+        cid = group.get_active_name()
+        if cid:
+            self._tabs.set_active_name(cid)
+
+    def _sync_pairs(self):
+        for group in self._pairs:
+            here = group.get_toggle_by_name(self._creed_id) is not None
+            if not here:
+                group.set_active(Gtk.INVALID_LIST_POSITION)
+            elif group.get_active_name() != self._creed_id:
+                group.set_active_name(self._creed_id)
+
+    def _fit_tabs(self):
+        """One row of names where they fit whole, else two rows of two."""
+        room = self._head.get_width()
+        if room <= 0:
+            return
+        need = self._tabs.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+        self._switch.set_visible_child_name(
+            'pairs' if self._narrow and need > room else 'row')
+
+    def _on_about(self, _btn):
+        self._show_about(self._about_body is None)
+
+    def _show_about(self, opened: bool):
+        if self._about_body is not None:
+            self._about.remove(self._about_body)
+            self._about_body = None
+        if opened:
+            self._about_body = self._opening()
+            self._about.append(self._about_body)
+            self._about_fold.add_css_class('open')
+        else:
+            self._about_fold.remove_css_class('open')
+        # EXPANDED is boolean-or-undefined, held as an int.
+        self._about_fold.update_state([Gtk.AccessibleState.EXPANDED],
+                                      [int(opened)])
 
     def _on_enter(self, _ctl, _x, _y, pid):
         if self._sel or self._book or self._narrow:
@@ -702,8 +811,14 @@ class CreedsPage:
         i = ids.index(cur) + (1 if keyval == Gdk.KEY_Down else -1)
         if not 0 <= i < len(ids):
             return True
+        if not self._wide:
+            # The next line stands just under or over the last one, once that
+            # one's verses have closed.
+            self._hold_line(cur)
         self.select_line(ids[i], toggle=False)
         self._rows[ids[i]].grab_focus()
+        if not self._wide:
+            self._want_in_view(ids[i])
         return True
 
     def _on_escape(self, _ctl, keyval, _code, state):
@@ -715,6 +830,8 @@ class CreedsPage:
         self.select_line(None) if self._sel else self.select_book(None)
         if pid in self._rows:
             self._rows[pid].grab_focus()
+            if not self._wide:
+                self._want_in_view(pid)
         return True
 
     def _on_breakpoint(self, bin_, _pspec):
@@ -728,38 +845,91 @@ class CreedsPage:
         self._queue_layout()
         # The lines reflowed (a verse just split the window, say): keep the
         # chosen one in view.
-        self._want_in_view()
+        if self._sel:
+            self._want_in_view(self._sel)
 
-    def _want_in_view(self):
-        """Bring the chosen line into view, and again each time the lines'
-        height settles further (a creed just loaded, the page just narrowed)
-        for a second; past that the reader's own scrolling is left alone."""
-        self._bring_into_view = True
+    def _want_in_view(self, pid: str):
+        """Bring a line into view, and again each time the lines' height
+        settles further (a creed just loaded, the page just narrowed) for a
+        second; past that the reader's own scrolling is left alone."""
+        self._bring = pid
+        self._start_settling()
+
+    def _hold_line(self, pid: str):
+        """Keep a line where it stands in the view while what is above it
+        opens or closes. Called before the change."""
+        y = self._line_y(pid)
+        if y is not None:
+            self._hold = (pid, y - self._scroll.get_vadjustment().get_value())
+            self._start_settling()
+
+    def _start_settling(self):
         if self._in_view_timer:
             GLib.source_remove(self._in_view_timer)
         self._in_view_timer = GLib.timeout_add(1000, self._on_in_view_timeout)
+        self._queue_settle()
 
     def _on_in_view_timeout(self):
-        self._bring_into_view = False
         self._in_view_timer = 0
+        self._stop_bringing()
         return GLib.SOURCE_REMOVE
 
     def _stop_bringing(self):
-        self._bring_into_view = False
+        self._bring = self._hold = None
         if self._in_view_timer:
             GLib.source_remove(self._in_view_timer)
             self._in_view_timer = 0
+        self._cancel_settle()
 
     def _on_lines_resized(self, _adj):
         self._lines_dirty = True
-        if self._bring_into_view and self._sel in self._rows:
-            self._keep_in_view(self._rows[self._sel])
+        if self._bring or self._hold:
+            self._queue_settle()
+
+    def _queue_settle(self):
+        """Scroll once the lines have been laid out, in the same frame. The
+        scroller's `changed` comes in the middle of a layout, when the lines
+        still stand at their old places: read there, a line under one whose
+        verses had just closed was scrolled to where it used to be."""
+        clock = self.widget.get_frame_clock() if self.widget.get_mapped() \
+            else None
+        if clock is None or self._settle_handler:
+            return
+        self._settle_clock = clock
+        self._settle_handler = clock.connect_after('layout', self._on_settle)
+        clock.request_phase(Gdk.FrameClockPhase.LAYOUT)
+
+    def _cancel_settle(self):
+        if self._settle_clock is not None and self._settle_handler:
+            self._settle_clock.disconnect(self._settle_handler)
+        self._settle_clock = None
+        self._settle_handler = 0
+
+    def _on_settle(self, _clock):
+        self._cancel_settle()
+        self._settle()
+
+    def _settle(self):
+        if self._hold is not None:
+            pid, at = self._hold
+            y = self._line_y(pid)
+            if y is not None:
+                adj = self._scroll.get_vadjustment()
+                adj.set_value(y - at)
+        if self._bring in self._rows:
+            self._keep_in_view(self._rows[self._bring])
+
+    def _line_y(self, pid: str) -> float | None:
+        """Where a line's top stands on the page, whatever the scroll."""
+        btn = self._rows.get(pid)
+        if btn is None:
+            return None
+        ok, b = btn.compute_bounds(self._content)
+        return b.get_y() if ok else None
 
     def _keep_in_view(self, btn):
-        """Scroll so the chosen line sits a third of the way down, unless it
-        is already well inside the view; focus stays where it is. Called
-        again each time the lines' height settles (see _want_in_view): the
-        first try can come before the page has its full height."""
+        """Scroll so the line sits a third of the way down, unless it is
+        already well inside the view; focus stays where it is."""
         ok, b = btn.compute_bounds(self._content)
         if not ok:
             return
@@ -822,10 +992,6 @@ class CreedsPage:
             self._head.add_css_class('narrow')
         else:
             self._head.remove_css_class('narrow')
-        # The longer names, as in Russian, are still cut in a narrow pane.
-        for i in range(self._tabs.get_n_toggles()):
-            toggle = self._tabs.get_toggle(i)
-            toggle.set_tooltip(toggle.get_label() if self._narrow else '')
         for w in (self._rail, self._rail_room, self._area):
             w.set_visible(not self._narrow)
         field, labels = ((FIELD_W, LABELS_W) if self._wide
@@ -846,6 +1012,7 @@ class CreedsPage:
         self._rail_room.set_size_request(field + STRIP_W + labels + RAIL_END, -1)
         self._side.set_visible(self._wide)
         self._hint.set_visible(not self._wide)
+        self._about.set_visible(not self._wide)
 
     # ── the detail ───────────────────────────────────────────────────────
 
@@ -897,9 +1064,12 @@ class CreedsPage:
             _('Article {n} of {total}'))
         box.append(_label(kicker.format(n=p['art'], total=total),
                           'creeds-kicker'))
-        box.append(_label(p['en'].strip(), 'creeds-phrase'))
-        if p.get('orig'):
-            o = _label(p['orig'], 'creeds-orig')
+        # Under its line, the card leaves out the text the line has just said.
+        said = None if self._wide else 'orig' if self._orig else 'en'
+        if said != 'en':
+            box.append(_text(p['en'].strip(), 'creeds-phrase'))
+        if p.get('orig') and said != 'orig':
+            o = _text(p['orig'], 'creeds-orig')
             if self._creed.get('orig') == 'grc':
                 o.add_css_class('creeds-greek-text')
             box.append(o)
@@ -910,8 +1080,16 @@ class CreedsPage:
             box.append(flag)
         for q in p.get('quotes', []):
             box.append(_quotation(q))
+        if p.get('see'):
+            see = Gtk.Button(halign=Gtk.Align.START, child=_label(
+                _('Schaff on this warning: see verse {n}').format(n=p['see']),
+                'creeds-ui'))
+            see.add_css_class('flat')
+            see.add_css_class('creeds-see')
+            see.connect('clicked', lambda _b, i=p['see']: self._pick(i))
+            box.append(see)
         if p.get('note'):
-            box.append(_label(p['note'], 'creeds-body'))
+            box.append(_text(p['note'], 'creeds-body'))
         if p.get('old'):
             old = _vbox(2, 'creeds-old')
             old.append(_label(_('Old words'), 'creeds-section-head'))
@@ -951,8 +1129,8 @@ class CreedsPage:
                 ref=ref_label({'ref': lo['ref'],
                                'book': lo['ref'].rsplit(' ', 1)[0]})),
                 'creeds-section-head'))
-            left.append(_label(lo['note'], 'creeds-body'))
-            left.append(_label(lo['text'], 'creeds-verse'))
+            left.append(_text(lo['note'], 'creeds-body'))
+            left.append(_text(lo['text'], 'creeds-verse'))
             box.append(left)
         return box
 
@@ -964,7 +1142,8 @@ class CreedsPage:
         box = _vbox(10, 'creeds-detail')
         box.append(_label(_('Proved by Scripture'), 'creeds-kicker'))
         for q in opening.get('why', []):
-            box.append(_quotation(q))
+            if self._creed_id in q.get('of', creeds.CREED_IDS):
+                box.append(_quotation(q))
 
         head = _label(_('Reading the threads'), 'creeds-kicker')
         head.set_margin_top(12)
@@ -991,7 +1170,7 @@ class CreedsPage:
                 ex.add_css_class('creeds-example')
                 ex.set_tooltip_text(_('Show this line'))
                 ex.connect('clicked',
-                           lambda _b, i=pid, r=ref: self.select_line(i, r))
+                           lambda _b, i=pid, r=ref: self._pick(i, r))
                 col.append(ex)
             row.append(col)
             box.append(row)
@@ -1009,8 +1188,10 @@ class CreedsPage:
         for w in _WITNESS_ORDER:
             if w in named:
                 box.append(_label(_WITNESS_FULL[w], 'creeds-witness-line'))
-        box.append(_label(_('Pick a line to begin. Up and Down move between '
-                            'lines; Esc clears the choice.'), 'creeds-hint'))
+        if self._wide:      # elsewhere the hint stands above the lines
+            box.append(_label(_('Pick a line to begin. Up and Down move '
+                                'between lines; Esc clears the choice.'),
+                              'creeds-hint'))
         return box
 
     def _link_card(self, link: dict, chips: dict) -> Gtk.Widget:
@@ -1023,12 +1204,12 @@ class CreedsPage:
         chip.connect('clicked', lambda _b, lk=link: self._open(lk))
         chips[link['ref']] = chip
         top.append(chip)
-        who = _label(link['author'], 'creeds-who')
+        who = _label(creeds.author_name(link['author']), 'creeds-who')
         who.set_hexpand(True)
         who.set_xalign(1)
         top.append(who)
         card.append(top)
-        card.append(_label(link['text'], 'creeds-verse'))
+        card.append(_text(link['text'], 'creeds-verse'))
         if link.get('orig_words'):
             parts = []
             for word, hit, gloss in link['orig_words']:
@@ -1039,9 +1220,9 @@ class CreedsPage:
             o.add_css_class('creeds-orig-verse')
             if self._creed.get('orig') == 'grc':
                 o.add_css_class('creeds-greek-text')
-            card.append(o)
+            card.append(_selectable(o))
         if link.get('note'):
-            card.append(_label(link['note'], 'creeds-link-note'))
+            card.append(_text(link['note'], 'creeds-link-note'))
         if not link['witness']:
             return card
         wits = Adw.WrapBox(child_spacing=6, line_spacing=6)
@@ -1080,7 +1261,7 @@ class CreedsPage:
             line.set_child(lab)
             line.add_css_class('flat')
             line.add_css_class('creeds-book-line-btn')
-            line.connect('clicked', lambda _b, i=pid: self.select_line(i))
+            line.connect('clicked', lambda _b, i=pid: self._pick(i))
             entry.append(line)
             refs = Adw.WrapBox(child_spacing=6, line_spacing=6)
             for link in links:
@@ -1174,6 +1355,9 @@ class CreedsPage:
         active = self._active()
         lit = {p['id'] for p, _l in active}
         for pid, btn in self._rows.items():
+            # PRESSED is a tristate: GTK reads it as an int, not a bool.
+            btn.update_state([Gtk.AccessibleState.PRESSED],
+                             [int(pid == self._sel)])
             if pid == self._sel:
                 btn.add_css_class('chosen')
             elif pid == self._hot:
@@ -1183,8 +1367,9 @@ class CreedsPage:
         self._lines.remove_css_class('creeds-active')
         if active:
             self._lines.add_css_class('creeds-active')
-        if self._bring_into_view and self._sel in self._rows:
-            self._keep_in_view(self._rows[self._sel])
+        if self._bring:
+            self._queue_settle()
+        self._fit_tabs()
         if self._narrow:
             self._geo = None
             self._hstrip.queue_draw()
@@ -1266,7 +1451,7 @@ class CreedsPage:
         self._labels.move(btn, 0, max(0, y - nat / 2))
 
     def _on_port(self, _btn, pid, ref):
-        self.select_line(pid, ref)
+        self._pick(pid, ref)
 
     def _active(self) -> list:
         if self._book:
@@ -1531,8 +1716,8 @@ def _quotation(q: dict) -> Gtk.Widget:
     English as written: content, never translated; tools/creeds/quotes.py
     holds them and the builder checks each against its source."""
     box = _vbox(2, 'creeds-quotation')
-    box.append(_label(_quoted(q['text']), 'creeds-quote'))
-    box.append(_label(q['cite'], 'creeds-cite'))
+    box.append(_text(_quoted(q['text']), 'creeds-quote'))
+    box.append(_text(q['cite'], 'creeds-cite'))
     return box
 
 
@@ -1587,6 +1772,15 @@ def _replace_words(markup: str, word: str, wrap) -> str:
                   markup)
 
 
+def _switcher(names) -> Adw.ToggleGroup:
+    group = Adw.ToggleGroup()
+    group.add_css_class('round')
+    group.add_css_class('page-switcher')
+    for cid, label in names:
+        group.add(Adw.Toggle(name=cid, label=label))
+    return group
+
+
 def _vbox(spacing: int, css: str) -> Gtk.Box:
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=spacing)
     box.add_css_class(css)
@@ -1598,3 +1792,15 @@ def _label(text: str, css: str) -> Gtk.Label:
     lab.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     lab.add_css_class(css)
     return lab
+
+
+def _selectable(lab: Gtk.Label) -> Gtk.Label:
+    """Text to drag over and copy. Not focusable: it is not a field, and Tab
+    keeps to what can be pressed."""
+    lab.set_selectable(True)
+    lab.set_focusable(False)
+    return lab
+
+
+def _text(text: str, css: str) -> Gtk.Label:
+    return _selectable(_label(text, css))

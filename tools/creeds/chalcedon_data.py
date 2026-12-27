@@ -68,7 +68,7 @@ L = [
  (9, "one and the same Christ, Son, Lord, Only-begotten,",
   "ἕνα καὶ τὸν αὐτὸν Χριστόν, υἱόν, κύριον, μονογενῆ,",
   "Χριστός υἱός μονογενής",
-  [("w", "John 3:16"), ("w", "John 1:18"), ("w", "1 John 4:9"), ("t", "Hebrews 13:8")],
+  [("w", "John 3:16"), ("w", "John 1:18", Q.JOHN_1_18), ("w", "1 John 4:9"), ("t", "Hebrews 13:8")],
   {"quotes": Q.ONE_CHRIST}),
  (10, "to be acknowledged in two natures,",
   "ἐκ δύο φύσεων [ἐν δύο φύσεσιν],",

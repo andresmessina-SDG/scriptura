@@ -25,7 +25,7 @@ import logging
 import os
 from typing import cast
 
-from i18n import N_, _, ngettext
+from i18n import C_, N_, _, ngettext
 
 _log = logging.getLogger('scriptura.creeds')
 
@@ -68,6 +68,14 @@ SECTION_NAMES = (N_('God the Father'), N_('God the Son'),
                  N_('Truly God and truly man'), N_('In two natures'),
                  N_('As the prophets declared'))
 
+#: What the page prints: the creed's text, and the verses'.
+_SOURCES = {
+    'chalcedon': N_('English and Greek: Philip Schaff, 1877. Verses: King '
+                    'James Version.'),
+}
+_SOURCE_1662 = N_('English: Book of Common Prayer, 1662. Verses: King James '
+                  'Version.')
+
 KIND_NAMES = {
     'w': N_('Same words'),
     't': N_('Same teaching'),
@@ -92,6 +100,48 @@ def _creeds_by_id() -> dict[str, dict]:
 
 def creed(creed_id: str) -> dict | None:
     return _creeds_by_id().get(creed_id)
+
+
+def sources(creed_id: str) -> str:
+    """Which English, and which Bible, the page shows."""
+    return _(_SOURCES.get(creed_id, _SOURCE_1662))
+
+
+def plain_text(creed_id: str, original: bool = False) -> str:
+    """The whole creed for the clipboard, in English or in its own Greek or
+    Latin: the title, then a line to a line, its parts set apart."""
+    c = creed(creed_id) or {}
+    parts = {n for n, _name in c.get('sections') or []}
+    out = [_(TITLES.get(creed_id, '')).replace("'", '’')]
+    for p in phrases(creed_id):
+        if p['first'] and p['art'] in parts:
+            out.append('')
+        text = p.get('orig', '') if original else p['en'].strip()
+        if text:
+            out.append(text)
+    return '\n'.join(out) + '\n'
+
+
+def author_name(name: str) -> str:
+    """Whom a verse is given to, in the reader's language. The names are the
+    data's; the catalogues hold them apart from the books, and from the people
+    in the genealogies, that share them (David had a son Daniel, whom the
+    Russian Bible calls Далуиа)."""
+    return {
+        'Moses': C_('author', 'Moses'), 'David': C_('author', 'David'),
+        'Solomon': C_('author', 'Solomon'), 'Nathan': C_('author', 'Nathan'),
+        'Job': C_('author', 'Job'), 'Isaiah': C_('author', 'Isaiah'),
+        'Jeremiah': C_('author', 'Jeremiah'),
+        'Ezekiel': C_('author', 'Ezekiel'), 'Daniel': C_('author', 'Daniel'),
+        'Hosea': C_('author', 'Hosea'), 'Joel': C_('author', 'Joel'),
+        'Jonah': C_('author', 'Jonah'), 'Micah': C_('author', 'Micah'),
+        'Matthew': C_('author', 'Matthew'), 'Mark': C_('author', 'Mark'),
+        'Luke': C_('author', 'Luke'), 'John': C_('author', 'John'),
+        'Paul': C_('author', 'Paul'), 'James': C_('author', 'James'),
+        'Peter': C_('author', 'Peter'), 'Jude': C_('author', 'Jude'),
+        'the writer of Hebrews': _('the writer of Hebrews'),
+        'the Psalms': _('the Psalms'),
+    }.get(name, name)
 
 
 @functools.cache
@@ -187,13 +237,16 @@ def _phrase_texts() -> dict[tuple[str, str], str]:
 
 
 def mark_tooltip(book: str, chapter: int, verse: int) -> str:
-    """What the reading view's mark says: which creed, and the line."""
-    found = line_for_verse(book, chapter, verse)
-    if found is None:
-        return ''
-    cid, pid = found
-    line = _phrase_texts().get((cid, pid), '')
-    return _(SAID_IN[cid]).format(line=line)
+    """What the reading view's mark says: each creed that uses the verse's
+    words, and the line, one creed to a line."""
+    lines = _same_words().get((book, chapter), {}).get(verse, [])
+    said = []
+    for cid in CREED_IDS:
+        pid = next((p for c, p in lines if c == cid), None)
+        if pid is not None:
+            said.append(_(SAID_IN[cid]).format(
+                line=_phrase_texts().get((cid, pid), '')))
+    return '\n'.join(said)
 
 
 def line_for_verse(book: str, chapter: int, verse: int,

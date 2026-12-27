@@ -12272,6 +12272,140 @@ msgstr "Параметры (Ctrl+,)"
 msgid "Help"
 msgstr "Справка"
 
+#: creeds.py
+msgctxt "author"
+msgid "Daniel"
+msgstr "Даниил"
+
+#: creeds.py
+msgctxt "author"
+msgid "Moses"
+msgstr "Моисей"
+
+#: creeds.py
+msgctxt "author"
+msgid "David"
+msgstr "Давид"
+
+#: creeds.py
+msgctxt "author"
+msgid "Solomon"
+msgstr "Соломон"
+
+#: creeds.py
+msgctxt "author"
+msgid "Nathan"
+msgstr "Нафан"
+
+#: creeds.py
+msgctxt "author"
+msgid "Job"
+msgstr "Иов"
+
+#: creeds.py
+msgctxt "author"
+msgid "Isaiah"
+msgstr "Исаия"
+
+#: creeds.py
+msgctxt "author"
+msgid "Jeremiah"
+msgstr "Иеремия"
+
+#: creeds.py
+msgctxt "author"
+msgid "Ezekiel"
+msgstr "Иезекииль"
+
+#: creeds.py
+msgctxt "author"
+msgid "Hosea"
+msgstr "Осия"
+
+#: creeds.py
+msgctxt "author"
+msgid "Joel"
+msgstr "Иоиль"
+
+#: creeds.py
+msgctxt "author"
+msgid "Jonah"
+msgstr "Иона"
+
+#: creeds.py
+msgctxt "author"
+msgid "Micah"
+msgstr "Михей"
+
+#: creeds.py
+msgctxt "author"
+msgid "Matthew"
+msgstr "Матфей"
+
+#: creeds.py
+msgctxt "author"
+msgid "Mark"
+msgstr "Марк"
+
+#: creeds.py
+msgctxt "author"
+msgid "Luke"
+msgstr "Лука"
+
+#: creeds.py
+msgctxt "author"
+msgid "John"
+msgstr "Иоанн"
+
+#: creeds.py
+msgctxt "author"
+msgid "Paul"
+msgstr "Павел"
+
+#: creeds.py
+msgctxt "author"
+msgid "James"
+msgstr "Иаков"
+
+#: creeds.py
+msgctxt "author"
+msgid "Peter"
+msgstr "Пётр"
+
+#: creeds.py
+msgctxt "author"
+msgid "Jude"
+msgstr "Иуда"
+
+#: creeds.py
+msgid "the writer of Hebrews"
+msgstr "автор Послания к Евреям"
+
+#: creeds.py
+msgid "the Psalms"
+msgstr "Псалтирь"
+
+#: creeds.py
+msgid "English: Book of Common Prayer, 1662. Verses: King James Version."
+msgstr "Английский текст: Книга общих молитв, 1662. Стихи: Библия короля Якова."
+
+#: creeds.py
+msgid "English and Greek: Philip Schaff, 1877. Verses: King James Version."
+msgstr "Английский и греческий тексты: Филип Шафф, 1877. Стихи: Библия короля Якова."
+
+#: creeds_view.py
+msgid "Copy this creed"
+msgstr "Копировать этот Символ веры"
+
+#: creeds_view.py
+msgid "About this page"
+msgstr "Об этой странице"
+
+#: creeds_view.py
+#, python-brace-format
+msgid "Schaff on this warning: see verse {n}"
+msgstr "Шафф об этом предостережении: см. стих {n}"
+
 #~ msgid "Charts"
 #~ msgstr "Диаграммы"
 

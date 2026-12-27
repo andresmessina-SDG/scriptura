@@ -45,12 +45,21 @@ WHY = [
      "Scriptures."),
 ]
 
+# Which creeds an entry of WHY speaks of, by its place; the rest speak of all.
+# Article 38 names the Nicene, the Athanasian and the Apostles'.
+WHY_OF = {1: ('apostles', 'nicene', 'athanasian')}
+
 # The opening: the words the Church chose.
 WORDS = ('augustine_trinity5', 'Augustine, On the Trinity V.9 (c. 415)',
          "Yet, when the question is asked, What three? human language labors "
          "altogether under great poverty of speech. The answer, however, is given, "
          "three persons, not that it might be [completely] spoken, but that it might "
          "not be left [wholly] unspoken.")
+
+# In the page's own words: beside John 1:18, where the Greek shown is not the
+# Greek the King James translates.
+JOHN_1_18 = ('The King James follows manuscripts that read “Son”; this Greek '
+             'reads “God”.')
 
 PILATE = [('rufinus', "Rufinus, Commentary on the Apostles' Creed 18 (c. 404)",
            "They who have handed down the Creed to us have with much forethought "

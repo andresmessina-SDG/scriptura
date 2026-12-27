@@ -69,7 +69,7 @@ ARTICLES = [
    [("w", "Ephesians 5:27"), ("t", "Matthew 16:18"), ("t", "Ephesians 1:22"), ("t", "Revelation 7:9"), ("t", "Colossians 1:18")],
    {"coined": [("catholicam", "catholic, “universal”")],
     "quotes": Q.CATHOLIC}),
-  ("9b", " The Communion of Saints;", "sanctorum communionem,", "sanct commun",
+  ("9b", " The Communion of Saints;", "sanctorum communionem,", "sanctorum commun",
    [("w", "2 Corinthians 13:14"), ("w", "Acts 2:42"), ("t", "Ephesians 2:19"), ("t", "1 John 1:3"), ("t", "Hebrews 12:23")],
    {"quotes": Q.COMMUNION}),
  ]},
