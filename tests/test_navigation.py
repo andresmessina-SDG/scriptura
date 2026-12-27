@@ -350,7 +350,8 @@ def test_the_header_follows_the_focus_between_two_resources():
     calls = []
     win = types.SimpleNamespace(
         _pane_last_in_view=creeds, _current_loc=('John', 3),
-        _update_ref_label=lambda b, c: calls.append((b, c)))
+        _update_ref_label=lambda b, c: calls.append((b, c)),
+        _sync_bookmark_btn=lambda: None)
     win._pane_in_view = lambda: devotional
     BibleWindow._on_focus_moved(win)
     BibleWindow._on_focus_moved(win)        # same pane: nothing to redo

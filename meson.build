@@ -47,6 +47,7 @@ py_sources = files(
   'bible_family.py',
   'book_notes.py',
   'book_search.py',
+  'bookmark_view.py',
   'bookmarks.py',
   'catena_bridge.py',
   'catena_reader.py',

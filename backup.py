@@ -13,8 +13,9 @@ machine); merging two divergent annotation histories has no right
 answer, so we don't pretend to do it. The window confirms with the
 incoming counts before calling restore().
 
-VERSION 2 added the journal, VERSION 3 the sermons. An older file restores
-with that section empty, which is exactly right — it was written by a
+VERSION 2 added the journal, VERSION 3 the sermons, VERSION 4 bookmarks of
+pages that are not in the Bible. An older file restores with that section
+empty, which is exactly right — it was written by a
 Scriptura that had none. The bump is for the other direction: validate()
 refuses a payload from a newer version, so an older Scriptura declines the
 file rather than silently dropping the writing in it.
@@ -38,7 +39,7 @@ from typing import Any
 import paths
 
 FORMAT = 'scriptura-study-data'
-VERSION = 3
+VERSION = 4
 DAILY_KEEP = 14
 _DAILY_PREFIX = 'scriptura-study-data-'
 
@@ -95,6 +96,9 @@ def validate(payload: Any) -> dict[str, Any]:
                        for days in completed.values())):
         raise ValueError('file is damaged')
     for bm in payload.get('bookmarks', []):
+        if (isinstance(bm, dict) and isinstance(bm.get('module'), str)
+                and isinstance(bm.get('key'), str)):
+            continue            # a page of a book or a dictionary
         if (not isinstance(bm, dict)
                 or not isinstance(bm.get('book'), str)
                 or type(bm.get('chapter')) is not int or bm['chapter'] < 1

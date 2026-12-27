@@ -488,6 +488,10 @@ class DictionaryPage:
         """What the header calls this page: the article showing, or ''."""
         return title(self._key) if self._key else ''
 
+    def key(self) -> str:
+        """The heading of the article showing, or ''."""
+        return self._key
+
     def render(self):
         """Show the pane's dictionary, where it was left."""
         module = self._pane.module

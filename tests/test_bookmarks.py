@@ -188,23 +188,135 @@ def test_restore_clamps_index(isolated):
     assert [b['book'] for b in bookmarks.get_all()] == ['John', 'Genesis']
 
 
-# ── Ctrl+D ──────────────────────────────────────────────────────────────────
+# ── Pages, names, moving ────────────────────────────────────────────────────
 
-def test_the_shortcut_bookmarks_the_chapter_on_screen(isolated):
-    """The header button was the only way in. Ctrl+D saves the same thing
-    the button's Add row does: the chapter the navigation shows."""
+def test_a_page_of_a_book_is_a_place_too(isolated):
+    page = bookmarks.page('Institutes', '/Book 1/Chapter 3', 'Chapter 3')
+    assert bookmarks.add_place(page) is True
+    assert bookmarks.add_place(page) is False
+    assert bookmarks.get_all() == [page]
+    assert bookmarks.holds(page)
+    assert bookmarks.verses_in('John', 3) == []
+
+
+def test_a_chapter_holds_the_bookmarks_of_its_verses(isolated):
+    bookmarks.add('John', 3, 16)
+    assert bookmarks.holds(bookmarks.place('John', 3))
+    assert not bookmarks.holds(bookmarks.place('John', 4))
+    assert bookmarks.find(bookmarks.place('John', 3)) is None
+    assert bookmarks.verses_in('John', 3) == [16]
+
+
+def test_a_name_is_given_and_taken_away(isolated):
+    bookmarks.add('John', 3, 16)
+    assert bookmarks.rename(0, '  Sunday\u2019s  text ')
+    assert bookmarks.get_all()[0]['name'] == 'Sunday\u2019s text'
+    assert bookmarks.rename(0, ' ')
+    assert 'name' not in bookmarks.get_all()[0]
+    assert bookmarks.rename(4, 'x') is False
+
+
+def test_moving_keeps_the_name_and_the_position(isolated):
+    bookmarks.add('Genesis', 1)
+    bookmarks.add('John', 3, 16)
+    bookmarks.rename(1, 'Family worship')
+    assert bookmarks.move(1, bookmarks.place('Genesis', 2))
+    assert [(b['label'], b.get('name')) for b in bookmarks.get_all()] == [
+        ('John 3:16', None), ('Genesis 2', 'Family worship')]
+    assert bookmarks.move(1, bookmarks.place('John', 3, 16)) is False
+
+
+def test_entries_that_cannot_be_opened_are_dropped(isolated):
+    (isolated / 'bookmarks.json').write_text(json.dumps([
+        {'book': 'John', 'chapter': '3', 'verse': None},
+        {'book': 'John', 'chapter': 0},
+        {'module': 'Easton', 'key': ''},
+        {'module': 'Easton', 'key': 'NINEVEH'},
+        {'book': 'John', 'chapter': 3, 'verse': 'x'}]))
+    assert [b['label'] for b in bookmarks.get_all()] == ['NINEVEH', 'John 3']
+
+
+def test_add_and_remove_say_when_the_disk_refused(isolated, monkeypatch):
+    bookmarks.add('John', 3)
+
+    def full(*_a):
+        raise OSError('disk full')
+    monkeypatch.setattr(bookmarks.os, 'replace', full)
+    assert bookmarks.add('Acts', 2) is False
+    assert bookmarks.remove(0) is None
+
+
+# ── The window's side ───────────────────────────────────────────────────────
+
+def _window(places):
     import types
     from window import BibleWindow
+    win = types.SimpleNamespace(toasts=[], places_here=lambda: places,
+                                bookmarks_changed=lambda: None,
+                                _bookmarks_gone=[], _bookmark_toast=None,
+                                _bookmark_btn=None)
+    win._toast = win.toasts.append
+    win._add_toast = lambda t: win.toasts.append(t.get_title())
+    for name in ('_bookmark_here', 'save_bookmark', 'remove_bookmark',
+                 '_on_undo_bookmarks', '_on_bookmark_toast_gone'):
+        setattr(win, name, types.MethodType(getattr(BibleWindow, name), win))
+    return win
 
-    toasts = []
-    fake = types.SimpleNamespace(
-        nav_books=lambda: ['Genesis', 'Exodus'],
-        book_drop=types.SimpleNamespace(get_selected=lambda: 1),
-        chapter_drop=types.SimpleNamespace(get_selected=lambda: 19),
-        _toast=toasts.append,
-        _bible_pane_in_view=lambda: object())
-    fake._save_bookmark = lambda b, c: BibleWindow._save_bookmark(fake, b, c)
-    BibleWindow._bookmark_here(fake)
-    assert [(b['book'], b['chapter']) for b in bookmarks.get_all()] == [
-        ('Exodus', 20)]
-    assert toasts == ['Bookmarked Exodus 20']
+
+def test_the_shortcut_saves_the_nearest_place_and_then_removes_it(isolated):
+    win = _window([bookmarks.place('Romans', 8, 28),
+                   bookmarks.place('Romans', 8)])
+    win._bookmark_here()
+    assert [b['label'] for b in bookmarks.get_all()] == ['Romans 8:28']
+    win._bookmark_here()
+    assert bookmarks.get_all() == []
+    assert win.toasts == ['Bookmarked Romans 8:28', 'Bookmark removed']
+
+
+def test_nothing_to_bookmark_is_said(isolated):
+    win = _window([])
+    win._bookmark_here()
+    assert bookmarks.get_all() == []
+    assert win.toasts == ['There is nothing here to bookmark']
+
+
+def test_a_failed_save_does_not_say_bookmarked(isolated, monkeypatch):
+    win = _window([bookmarks.place('Romans', 8)])
+    monkeypatch.setattr(bookmarks, '_save', lambda _d: False)
+    win._bookmark_here()
+    assert win.toasts == []
+
+
+def test_undo_puts_back_every_removal_where_it_was(isolated):
+    for book in ('Genesis', 'Exodus', 'Ruth', 'John'):
+        bookmarks.add(book, 1)
+    before = bookmarks.get_all()
+    win = _window([])
+    win.remove_bookmark(1)
+    win.remove_bookmark(0)
+    assert win.toasts == ['Bookmark removed', '2 bookmarks removed']
+    win._on_undo_bookmarks(None)
+    assert bookmarks.get_all() == before
+
+
+def test_undo_does_not_double_a_bookmark_saved_again(isolated):
+    here = bookmarks.place('Romans', 8, 28)
+    win = _window([here])
+    win._bookmark_here()
+    win._bookmark_here()
+    win._bookmark_here()
+    assert win._bookmarks_gone == []
+    win._on_undo_bookmarks(None)
+    bookmarks.restore(0, here)
+    assert bookmarks.get_all() == [here]
+
+
+def test_undo_after_a_new_bookmark_keeps_the_order(isolated):
+    for chapter in (1, 2, 3):
+        bookmarks.add('Isaiah', chapter)
+    win = _window([])
+    win.remove_bookmark(1)
+    win.save_bookmark(bookmarks.place('Ruth', 1))
+    win._on_undo_bookmarks(None)
+    assert [b['label'] for b in bookmarks.get_all()] == [
+        'Ruth 1', 'Isaiah 3', 'Isaiah 2', 'Isaiah 1']

@@ -13119,9 +13119,6 @@ msgstr "Exportar el pasaje"
 msgid "Compare translations of this verse"
 msgstr "Comparar traducciones de este versículo"
 
-msgid "Bookmark this chapter"
-msgstr "Añadir este capítulo a marcadores"
-
 msgid "Find and replace (Ctrl+F)"
 msgstr "Buscar y reemplazar (Ctrl+F)"
 
@@ -13979,10 +13976,6 @@ msgstr "Abra una Biblia o un comentario para imprimir un pasaje"
 #: window.py:3616
 msgid "Open a Bible or commentary to export a passage"
 msgstr "Abra una Biblia o un comentario para exportar un pasaje"
-
-#: window.py
-msgid "Open a Bible or commentary to bookmark a chapter"
-msgstr "Abra una Biblia o un comentario para añadir un capítulo a los marcadores"
 
 #: window.py
 msgid "Open a Bible or commentary to write about a chapter"
@@ -16639,3 +16632,83 @@ msgid "{n} more article"
 msgid_plural "{n} more articles"
 msgstr[0] "{n} artículo más"
 msgstr[1] "{n} artículos más"
+
+#: bookmark_view.py
+#, python-brace-format
+msgctxt "day of the year"
+msgid "{month} {day}"
+msgstr "{day} de {month}"
+
+#: bookmark_view.py
+msgid "Press Ctrl+D to bookmark the verse or page you are on."
+msgstr "Pulsa Ctrl+D para marcar el versículo o la página en que estás."
+
+#: bookmark_view.py
+msgid "Find a bookmark"
+msgstr "Buscar un marcador"
+
+#: bookmark_view.py
+msgid "Bible order"
+msgstr "Orden bíblico"
+
+#: bookmark_view.py
+msgid "Newest first"
+msgstr "Recientes primero"
+
+#: bookmark_view.py
+msgid "Change the order"
+msgstr "Cambiar el orden"
+
+#: bookmark_view.py
+msgid "Name or move"
+msgstr "Nombrar o mover"
+
+#: bookmark_view.py
+#, python-brace-format
+msgid "Name or move {ref}"
+msgstr "Nombrar o mover {ref}"
+
+#: bookmark_view.py
+msgid "Back to the bookmarks"
+msgstr "Volver a los marcadores"
+
+#: bookmark_view.py
+#, python-brace-format
+msgid "Move to {ref}"
+msgstr "Mover a {ref}"
+
+#: window.py
+msgid "Bookmarks (Ctrl+B)"
+msgstr "Marcadores (Ctrl+B)"
+
+#: window.py
+msgid "There is nothing here to bookmark"
+msgstr "Aquí no hay nada que marcar"
+
+#: window.py
+#, python-brace-format
+msgid "{name} isn’t installed"
+msgstr "{name} no está instalado"
+
+#: window.py
+msgid "Bookmarks, with one on this page"
+msgstr "Marcadores, con uno en esta página"
+
+#: window.py
+msgid "Bookmark this verse or page, or remove the bookmark"
+msgstr "Marcar este versículo o página, o quitar el marcador"
+
+#: window.py
+msgid "Open the bookmarks"
+msgstr "Abrir los marcadores"
+
+#: window.py
+#, python-brace-format
+msgid "{n} bookmark removed"
+msgid_plural "{n} bookmarks removed"
+msgstr[0] "{n} marcador quitado"
+msgstr[1] "{n} marcadores quitados"
+
+#: pane.py
+msgid "Bookmarked"
+msgstr "Con marcador"

@@ -287,6 +287,7 @@ def _load() -> dict[str, Any]:
             _log.exception('load failed, using defaults')
             _cache = {}
             _load_failed = True
+            paths.unread.add(_FILE)
         except paths.UNPARSEABLE:
             _log.exception('load failed, using defaults')
             _cache = {}
@@ -309,6 +310,7 @@ def _save(d: dict[str, Any]) -> bool:
             json.dump(d, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
+        paths.set_aside_unread(_FILE)
         os.replace(tmp, _FILE)
     except Exception:
         try:

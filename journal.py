@@ -199,6 +199,7 @@ def _load() -> Journal:
         _log.exception('load failed, using defaults')
         _cache = _empty()
         _load_failed = True
+        paths.unread.add(JOURNAL_FILE)
     except paths.UNPARSEABLE:
         _log.exception('load failed, using defaults')
         _cache = _empty()
@@ -231,6 +232,7 @@ def _save(data: Journal) -> bool:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
+        paths.set_aside_unread(JOURNAL_FILE)
         os.replace(tmp, JOURNAL_FILE)
     except Exception:
         try:

@@ -427,6 +427,7 @@ def _load() -> Annotations:
         _log.exception('load failed, using defaults')
         _cache = {}
         _load_failed = True
+        paths.unread.add(ANNOTATIONS_FILE)
     except paths.UNPARSEABLE:
         _log.exception('load failed, using defaults')
         _cache = {}
@@ -465,6 +466,7 @@ def _save(data: Annotations) -> bool:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
+        paths.set_aside_unread(ANNOTATIONS_FILE)
         os.replace(tmp, ANNOTATIONS_FILE)
     except Exception:
         try:

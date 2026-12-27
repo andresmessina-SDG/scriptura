@@ -126,7 +126,8 @@ scriptura/
 +-- open_data.py          # OpenBible refs + Dodson Greek (CC-BY)
 +-- paths.py              # XDG config/data/cache resolution + legacy-file migration
 +-- annotations.py        # Per-verse JSON persistence
-+-- bookmarks.py          # Bookmark list
++-- bookmarks.py          # Bookmarks: a verse, a chapter or a page of a book, with a name if given
++-- bookmark_view.py      # The bookmarks popover: list, search, order, name and move
 +-- settings.py           # User preferences (debounced atomic writes)
 +-- module_positions.py   # Per-module scroll/entry-path memory shared across panes
 +-- reading_plans.py      # Built-in plans + progress
@@ -507,7 +508,8 @@ code or window.py pane sizing.
   - `Alt+↑/↓` — prev/next book
   - `Alt+[` / `Alt+]` and mouse buttons 8/9 — back / forward through
     history. Not `Ctrl+Alt+←/→`: GNOME switches workspaces on those.
-  - `Ctrl+D` — bookmark the chapter on screen
+  - `Ctrl+D` — bookmark the verse, chapter or page in the pane in use, or
+    take its bookmark away; `Ctrl+B` — the bookmarks list
   - `Home` / `End` — first / last verse of current chapter (gated on
     `_focus_is_text_input()` so typing in entries still works)
   - `Ctrl+1` / `Ctrl+2` / `Ctrl+Tab` — focus pane / cycle panes
@@ -562,7 +564,8 @@ The functions below are named without their module.
   of the SWORD `StrongsHebrew` / `StrongsGreek` modules. Uses
   `mod.setKeyText()` + `mod.getRawEntry()` (NOT `setKey/renderText` — see
   SWORD quirks).
-- `lookup_dict_word(word)` — looks up English dictionaries (Easton, Smith).
+- `lookup_dict_entry(module, word)` — one entry of a dictionary, for one whose
+  index `dictionary_articles` cannot read.
   Creates a fresh `Sword.SWMgr()` per call because a failed `setKeyText`
   corrupts subsequent lookups. Calls `getRawEntry()` unconditionally to clear
   the internal error state.

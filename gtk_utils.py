@@ -305,6 +305,28 @@ def links_label(links: list[tuple[str, str]], follow: Callable[[str], object],
     return label
 
 
+def clear_text(view: Gtk.TextView) -> None:
+    """Empty a text view, its anchored buttons first.
+
+    GTK takes an anchored widget down in the middle of deleting the text.
+    With the pointer resting on one, the view is told that the pointer moved,
+    asks the half-deleted text for its selection, and the app crashes.
+    """
+    buf = view.get_buffer()
+    text = buf.get_slice(*buf.get_bounds(), True)
+    at = text.find('\ufffc')
+    while at >= 0:
+        remove_anchored(view, buf.get_iter_at_offset(at).get_child_anchor())
+        at = text.find('\ufffc', at + 1)
+    buf.set_text('')
+
+
+def remove_anchored(view: Gtk.TextView,
+                    anchor: Gtk.TextChildAnchor | None) -> None:
+    for widget in (anchor.get_widgets() if anchor else ()):
+        view.remove(widget)
+
+
 def clear_children(widget: Gtk.Widget) -> None:
     """Remove every child of a Gtk.Box / Gtk.ListBox / Gtk.FlowBox.
 

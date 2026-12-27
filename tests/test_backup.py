@@ -104,6 +104,16 @@ def test_validate_rejects_damaged_sections(isolated):
         backup.validate(doc)
 
 
+def test_a_bookmarked_page_goes_through_a_backup(isolated):
+    page = bookmarks.page('Easton', 'NINEVEH', 'Nineveh')
+    bookmarks.add_place(page)
+    bookmarks.rename(0, 'For Jonah')
+    doc = backup.validate(json.loads(json.dumps(backup.collect())))
+    bookmarks.replace_all([])
+    backup.restore(doc)
+    assert bookmarks.get_all() == [{**page, 'name': 'For Jonah'}]
+
+
 # ── restore ──────────────────────────────────────────────────────────────────
 
 def test_round_trip_restores_everything(isolated):

@@ -13064,9 +13064,6 @@ msgstr "Выгрузить отрывок"
 msgid "Compare translations of this verse"
 msgstr "Сравнить переводы этого стиха"
 
-msgid "Bookmark this chapter"
-msgstr "Добавить главу в закладки"
-
 msgid "Find and replace (Ctrl+F)"
 msgstr "Найти и заменить (Ctrl+F)"
 
@@ -13935,10 +13932,6 @@ msgstr "Откройте Библию или комментарий, чтобы 
 #: window.py:3616
 msgid "Open a Bible or commentary to export a passage"
 msgstr "Откройте Библию или комментарий, чтобы экспортировать отрывок"
-
-#: window.py
-msgid "Open a Bible or commentary to bookmark a chapter"
-msgstr "Откройте Библию или комментарий, чтобы добавить главу в закладки"
 
 #: window.py
 msgid "Open a Bible or commentary to write about a chapter"
@@ -16624,3 +16617,84 @@ msgid_plural "{n} more articles"
 msgstr[0] "Ещё {n} статья"
 msgstr[1] "Ещё {n} статьи"
 msgstr[2] "Ещё {n} статей"
+
+#: bookmark_view.py
+#, python-brace-format
+msgctxt "day of the year"
+msgid "{month} {day}"
+msgstr "{day} {month}"
+
+#: bookmark_view.py
+msgid "Press Ctrl+D to bookmark the verse or page you are on."
+msgstr "Нажмите Ctrl+D, чтобы добавить закладку на текущий стих или страницу."
+
+#: bookmark_view.py
+msgid "Find a bookmark"
+msgstr "Найти закладку"
+
+#: bookmark_view.py
+msgid "Bible order"
+msgstr "В порядке Библии"
+
+#: bookmark_view.py
+msgid "Newest first"
+msgstr "Сначала новые"
+
+#: bookmark_view.py
+msgid "Change the order"
+msgstr "Изменить порядок"
+
+#: bookmark_view.py
+msgid "Name or move"
+msgstr "Назвать или перенести"
+
+#: bookmark_view.py
+#, python-brace-format
+msgid "Name or move {ref}"
+msgstr "Назвать или перенести {ref}"
+
+#: bookmark_view.py
+msgid "Back to the bookmarks"
+msgstr "Назад к закладкам"
+
+#: bookmark_view.py
+#, python-brace-format
+msgid "Move to {ref}"
+msgstr "Перенести на {ref}"
+
+#: window.py
+msgid "Bookmarks (Ctrl+B)"
+msgstr "Закладки (Ctrl+B)"
+
+#: window.py
+msgid "There is nothing here to bookmark"
+msgstr "Здесь нечего добавить в закладки"
+
+#: window.py
+#, python-brace-format
+msgid "{name} isn’t installed"
+msgstr "{name}: не установлено"
+
+#: window.py
+msgid "Bookmarks, with one on this page"
+msgstr "Закладки, есть на этой странице"
+
+#: window.py
+msgid "Bookmark this verse or page, or remove the bookmark"
+msgstr "Добавить стих или страницу в закладки или убрать закладку"
+
+#: window.py
+msgid "Open the bookmarks"
+msgstr "Открыть закладки"
+
+#: window.py
+#, python-brace-format
+msgid "{n} bookmark removed"
+msgid_plural "{n} bookmarks removed"
+msgstr[0] "Убрана {n} закладка"
+msgstr[1] "Убрано {n} закладки"
+msgstr[2] "Убрано {n} закладок"
+
+#: pane.py
+msgid "Bookmarked"
+msgstr "Есть закладка"

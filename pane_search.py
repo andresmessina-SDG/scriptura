@@ -285,6 +285,11 @@ class PaneSearch:
         self._pending_highlight = None
         self._clear_book()
 
+    def shift(self, at, by):
+        """Move the matches past `at` along: a character came or went there."""
+        self._matches = [(s + by * (s >= at), e + by * (e > at))
+                         for s, e in self._matches]
+
     def sync_mode(self, is_book):
         self._book_controls.set_visible(is_book)
         self._btn.set_tooltip_text(_('Find in this book') if is_book

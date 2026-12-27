@@ -103,6 +103,7 @@ def test_the_overflow_menu_says_what_is_on_and_which_pane_shows():
         return types.SimpleNamespace(get_active=lambda: on,
                                      get_sensitive=lambda: True)
     win = types.SimpleNamespace(
+        _show_bookmarks=lambda: None,
         _ultra_narrow=True, _nav_back=[1], _nav_fwd=[], _narrow_pane=2,
         lex_toggle=toggle(False), fnote_toggle=toggle(True),
         xref_toggle=toggle(True), harmony_toggle=toggle(False),

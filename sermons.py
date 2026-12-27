@@ -199,6 +199,7 @@ def _load() -> Store:
         _log.exception('load failed, using defaults')
         _cache = _empty()
         _load_failed = True
+        paths.unread.add(SERMONS_FILE)
     except paths.UNPARSEABLE:
         _log.exception('load failed, using defaults')
         _cache = _empty()
@@ -226,6 +227,7 @@ def _save(data: Store) -> bool:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
+        paths.set_aside_unread(SERMONS_FILE)
         os.replace(tmp, SERMONS_FILE)
     except Exception:
         try:
