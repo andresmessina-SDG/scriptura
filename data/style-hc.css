@@ -114,3 +114,10 @@ button.family-pill:not(:checked),
 .family-card-meta {
     opacity: 0.8;
 }
+
+/* ── The Creeds ──────────────────────────────────────────────────────────── */
+/* With a line chosen the others fade to 3.2:1. The chosen line's box and its
+   threads say which it is without that. */
+.creeds-active button.creeds-line:not(.chosen):not(.hot):not(.lit) .creeds-text {
+    opacity: 1;
+}

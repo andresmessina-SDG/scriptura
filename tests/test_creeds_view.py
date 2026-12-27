@@ -4,6 +4,8 @@ The widgets are built and driven, never presented; a display is still needed
 to build them (see test_genealogy_reader.py for why that is a skip, not a
 failure).
 """
+import time
+
 import pytest
 from gi.repository import Gdk, GLib, Gtk
 
@@ -298,3 +300,169 @@ def test_tab_switch_resets_scroll_to_top(page):
     assert page._layout_idle == 0
     assert page._reveal_idle == 0
     assert page._provider_display is None
+
+
+# ── the chosen line's place, measured in a window ────────────────────────────
+
+def _frames(seconds=0.4):
+    """Let the window draw: lines are laid out only as frames are."""
+    ctx = GLib.MainContext.default()
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        while ctx.pending():
+            ctx.iteration(False)
+        time.sleep(0.004)
+
+
+def _settles(check, seconds=3.0):
+    """Whether `check` comes true and is still true a few frames on. A
+    window without a screen draws when it likes, so this waits for it."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        _frames(0.05)
+        if check():
+            _frames(0.3)
+            if check():
+                return True
+    return False
+
+
+@pytest.fixture
+def beside(page):
+    """The page as it is beside a Bible: a line's verses open under it."""
+    win = Gtk.Window(default_width=640, default_height=600)
+    win.set_child(page.widget)
+    win.present()
+    _frames(0.6)
+    if page._scroll.get_height() < 100 or page._wide:
+        win.destroy()
+        pytest.skip('the window was not laid out')
+    yield page
+    win.destroy()
+    _pump(10)
+
+
+def _y(page, pid):
+    ok, b = page._rows[pid].compute_bounds(page._scroll)
+    assert ok
+    return b.get_y()
+
+
+def _in_view(page, pid):
+    y = _y(page, pid)
+    return -1 <= y and y + page._rows[pid].get_height() <= (
+        page._scroll.get_height() + 1)
+
+
+def test_a_clicked_line_stays_where_it_was(beside):
+    """The verses open above it close, about 2000px of them, and the page
+    kept its scroll: the line clicked ended far above the window."""
+    beside._rows['1a'].emit('clicked')
+    assert _settles(lambda: _y(beside, '3a') > beside._scroll.get_height())
+    adj = beside._scroll.get_vadjustment()
+    adj.set_value(adj.get_value() + _y(beside, '3a') - 200)
+    assert _settles(lambda: abs(_y(beside, '3a') - 200) <= 1)
+    beside._rows['3a'].emit('clicked')
+    assert beside._sel == '3a'
+    assert _settles(lambda: abs(_y(beside, '3a') - 200) <= 2
+                    and beside._inline.get_height() > 0), _y(beside, '3a')
+
+
+def test_a_mark_in_the_bible_lands_on_its_line(beside):
+    for cid, pid in (('athanasian', '38'), ('nicene', '9a'), ('nicene', '2a')):
+        beside.show_line(cid, pid)
+        assert _settles(lambda: _in_view(beside, pid)), (cid, pid)
+
+
+def test_the_arrows_keep_the_line_in_view(beside):
+    beside.show_line('athanasian', '1')
+    assert _settles(lambda: _in_view(beside, '1'))
+    for key in [Gdk.KEY_Down] * 4 + [Gdk.KEY_Up] * 2:
+        beside._on_key(None, key, 0, 0)
+        assert _settles(lambda: _in_view(beside, beside._sel)), beside._sel
+
+
+def test_a_book_picked_from_the_foot_shows_its_first_line(beside):
+    adj = beside._scroll.get_vadjustment()
+    adj.set_value(adj.get_upper())
+    _frames()
+    beside.select_book('John')
+    first = beside._books['John'][0][0]['id']
+    assert _settles(lambda: _in_view(beside, first))
+
+
+# ── what narrower panes are given ────────────────────────────────────────────
+
+def _all(widget):
+    yield widget
+    for child in cv._children(widget):
+        yield from _all(child)
+
+
+def _said(widget):
+    return [w.get_text() for w in _all(widget) if isinstance(w, Gtk.Label)]
+
+
+def test_the_opening_folds_after_the_creed_beside_a_bible(page):
+    page._wide = False
+    page._apply_width()
+    assert page._about.get_visible() and page._about_body is None
+    page._about_fold.emit('clicked')
+    said = _said(page._about_body)
+    assert 'An Orthodox Creed, General Baptists, 1679' in said
+    page._tabs.set_active_name('chalcedon')     # another creed: folded again
+    assert page._about_body is None
+    page._wide = True
+    page._apply_width()
+    assert not page._about.get_visible()
+
+
+def test_the_charter_of_three_creeds_is_not_shown_for_the_fourth(page):
+    page._wide = True
+    assert any('Three Creeds' in s for s in _said(page._detail()))
+    page._tabs.set_active_name('chalcedon')
+    assert not any('Three Creeds' in s for s in _said(page._detail()))
+
+
+def test_the_card_under_a_line_does_not_say_it_again(page):
+    p = next(p for p in creeds.phrases('apostles') if p['id'] == '2a')
+    en, la = p['en'].strip(), p['orig']
+    page._wide = False
+    page.select_line('2a')
+    assert en not in _said(page._inline) and la in _said(page._inline)
+    page._text_orig.set_active(True)
+    assert en in _said(page._inline) and la not in _said(page._inline)
+    page._wide = True
+    page._show_detail()
+    assert {en, la} <= set(_said(page._detail()))
+
+
+def test_verses_and_quotations_can_be_selected(page):
+    page.select_line('5a')
+    chosen = {'creeds-verse', 'creeds-quote', 'creeds-orig-verse'}
+    found = [w for w in _all(page._detail()) if isinstance(w, Gtk.Label)
+             and chosen & set(w.get_css_classes())]
+    assert found
+    # Not focusable: Tab keeps to what can be pressed.
+    assert all(w.get_selectable() and not w.get_focusable() for w in found)
+
+
+def test_the_two_rows_of_names_follow_the_one(page):
+    first, second = page._pairs
+    assert first.get_active_name() == 'apostles'
+    assert not second.get_active_name()
+    second.set_active_name('athanasian')
+    assert page.current_creed() == 'athanasian'
+    assert page._tabs.get_active_name() == 'athanasian'
+    assert not first.get_active_name()
+    page.show_line('nicene', '1a')
+    assert first.get_active_name() == 'nicene'
+    assert not second.get_active_name()
+
+
+def test_a_later_warning_leads_to_the_first(page):
+    page.show_line('athanasian', '42')
+    see = next(w for w in _all(page._detail()) if isinstance(w, Gtk.Button)
+               and w.has_css_class('creeds-see'))
+    see.emit('clicked')
+    assert page._sel == '1'

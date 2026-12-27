@@ -3158,6 +3158,7 @@ button.job-cancel {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
     font-size: 1.1em;
     font-style: italic;
+    line-height: 1.30;   /* ~1.39em on Newsreader */
     margin-top: 4px;
 }
 .creeds-facts,
@@ -3184,7 +3185,9 @@ button.job-cancel {
     margin: 16px 0 6px 30px;
 }
 button.creeds-line {
-    padding: 7px 8px 7px 0;
+    /* The box starts short of the number, which keeps its place. */
+    padding: 7px 8px;
+    margin-left: -8px;
     min-height: 0;
     border-radius: 6px;
     font-weight: normal;
@@ -3345,6 +3348,7 @@ button.creeds-book {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
     font-size: 1.1em;
     font-style: italic;
+    line-height: 1.30;   /* ~1.39em on Newsreader */
 }
 .creeds-cite,
 .creeds-witness-line {
@@ -3364,7 +3368,7 @@ button.creeds-book {
 button.creeds-example {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
     font-weight: normal;
-    min-height: 0;
+    min-height: 24px;   /* the least target */
     padding: 2px 6px;
     margin-left: -6px;
 }
@@ -3376,6 +3380,27 @@ button.creeds-example {
 .creeds-old-word {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
     opacity: 0.85;
+}
+/* The four names in two rows, for a narrow pane. */
+button.creeds-see {      /* translated, so in the sans */
+    font-weight: normal;
+    min-height: 24px;
+    padding: 2px 6px;
+    margin-left: -6px;
+}
+.creeds-pairs > .page-switcher:last-child { margin-top: 0; }
+button.creeds-copy {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px 6px;
+    opacity: 0.75;
+}
+/* The side panel's opening, folded after the creed where there is no panel. */
+.creeds-about {
+    margin-top: 28px;
+}
+.creeds-about > .creeds-detail {
+    padding: 10px 0 0;
 }
 .creeds-left-out {
     border-top: 1px solid alpha(@borders, 0.4);

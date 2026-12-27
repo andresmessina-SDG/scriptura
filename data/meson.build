@@ -78,7 +78,7 @@ install_subdir('author_names', install_dir: pkgdatadir / 'data')
 # the word-for-word ↔ free spectrum. Read by bible_family.py.
 install_subdir('bible_family', install_dir: pkgdatadir / 'data')
 
-# The Creeds: the three creeds, each line tied to its verses. Built and
+# The Creeds: the four creeds, each line tied to its verses. Built and
 # checked by tools/creeds/build_creeds.py; read by creeds.py.
 install_subdir('creeds', install_dir: pkgdatadir / 'data')
 

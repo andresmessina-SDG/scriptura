@@ -12,7 +12,7 @@ ARTICLES = [
   ("1a", "I believe in one God the Father Almighty,",
    "Πιστεύομεν εἰς ἕνα Θεὸν Πατέρα παντοκράτορα,", "εἷς θεός πατήρ παντοκράτωρ",
    [("w", "1 Corinthians 8:6"), ("w", "Ephesians 4:6"), ("w", "Revelation 1:8"),
-    ("t", "Deuteronomy 6:4"), ("t", "Mark 12:29"), ("f", "Genesis 17:1")], {}),
+    ("t", "Deuteronomy 6:4"), ("t", "Mark 12:29"), ("t", "Genesis 17:1")], {}),
   ("1b", " Maker of heaven and earth,",
    "ποιητὴν οὐρανοῦ καὶ γῆς,", "ποιέω οὐρανός γῆ",
    [("w", "Acts 4:24"), ("w", "Acts 14:15"), ("t", "Genesis 1:1"), ("t", "Psalms 33:6")], {}),
@@ -28,7 +28,8 @@ ARTICLES = [
    [("w", "1 Corinthians 8:6"), ("w", "Ephesians 4:5"), ("t", "Philippians 2:11")], {}),
   ("2b", " the only-begotten Son of God,",
    "τὸν Υἱὸν τοῦ Θεοῦ τὸν μονογενῆ,", "υἱός θεός μονογενής",
-   [("w", "John 3:18"), ("w", "John 1:14"), ("w", "John 1:18"), ("t", "John 3:16")], {}),
+   [("w", "John 3:18"), ("w", "John 1:14"),
+    ("w", "John 1:18", Q.JOHN_1_18), ("t", "John 3:16")], {}),
   ("2c", " Begotten of his Father before all worlds,",
    "τὸν ἐκ τοῦ Πατρὸς γεννηθέντα πρὸ πάντων τῶν αἰώνων,", "πατήρ γεννάω πρό πᾶς αἰών",
    [("t", "John 17:5"), ("t", "John 1:1"), ("f", "Psalms 2:7"), ("f", "Micah 5:2"),
@@ -36,7 +37,8 @@ ARTICLES = [
    {"disputed": False}),
   ("2d", " God of God, Light of Light, Very God of very God,",
    "Φῶς ἐκ Φωτός, Θεὸν ἀληθινὸν ἐκ Θεοῦ ἀληθινοῦ,", "φῶς θεός ἀληθινός",
-   [("w", "1 John 5:20"), ("t", "Hebrews 1:3"), ("t", "John 1:9"), ("t", "1 John 1:5"), ("t", "John 8:12")], {}),
+   [("w", "1 John 5:20"), ("t", "Hebrews 1:3"), ("t", "John 1:9"), ("t", "1 John 1:5"), ("t", "John 8:12")],
+   {"note": "The Greek here has no “God of God”; the 1662 English has it."}),
   ("2e", " Begotten, not made,",
    "γεννηθέντα οὐ ποιηθέντα,", "γεννάω ποιέω",
    [("t", "John 1:3"), ("t", "Colossians 1:15")],
@@ -187,7 +189,7 @@ AUTHOR = {
 # The creed's three parts, as Heidelberg Q 24 divides the Apostles': (first article, name).
 SECTIONS = [(1, "God the Father"), (2, "God the Son"), (8, "God the Holy Ghost")]
 
-COINED_EN = {"2f":["one substance"],"3c":["incarnate"],"3d":["made man"],"8e":["worshipped and glorified"],"9a":["Catholick","Apostolick"]}
+COINED_EN = {"2f":["one substance"],"3c":["incarnate"],"3d":["made man"],"8e":["worshipped"],"9a":["Catholick","Apostolick"]}
 
 # Witnesses: Cyril (lectures), Philaret (article), An Orthodox Creed (1679) articles.
 _OC = {1:["2","3","11"],2:["4"],3:["5","6"],4:["17","18"],5:["17"],6:["17"],7:["17","50"],8:["8"],9:["29","30"],10:["27","28"],11:["49"],12:["49","50"]}

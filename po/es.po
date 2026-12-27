@@ -12331,6 +12331,140 @@ msgstr "Preferencias (Ctrl+,)"
 msgid "Help"
 msgstr "Ayuda"
 
+#: creeds.py
+msgctxt "author"
+msgid "Daniel"
+msgstr "Daniel"
+
+#: creeds.py
+msgctxt "author"
+msgid "Moses"
+msgstr "Moisés"
+
+#: creeds.py
+msgctxt "author"
+msgid "David"
+msgstr "David"
+
+#: creeds.py
+msgctxt "author"
+msgid "Solomon"
+msgstr "Salomón"
+
+#: creeds.py
+msgctxt "author"
+msgid "Nathan"
+msgstr "Natán"
+
+#: creeds.py
+msgctxt "author"
+msgid "Job"
+msgstr "Job"
+
+#: creeds.py
+msgctxt "author"
+msgid "Isaiah"
+msgstr "Isaías"
+
+#: creeds.py
+msgctxt "author"
+msgid "Jeremiah"
+msgstr "Jeremías"
+
+#: creeds.py
+msgctxt "author"
+msgid "Ezekiel"
+msgstr "Ezequiel"
+
+#: creeds.py
+msgctxt "author"
+msgid "Hosea"
+msgstr "Oseas"
+
+#: creeds.py
+msgctxt "author"
+msgid "Joel"
+msgstr "Joel"
+
+#: creeds.py
+msgctxt "author"
+msgid "Jonah"
+msgstr "Jonás"
+
+#: creeds.py
+msgctxt "author"
+msgid "Micah"
+msgstr "Miqueas"
+
+#: creeds.py
+msgctxt "author"
+msgid "Matthew"
+msgstr "Mateo"
+
+#: creeds.py
+msgctxt "author"
+msgid "Mark"
+msgstr "Marcos"
+
+#: creeds.py
+msgctxt "author"
+msgid "Luke"
+msgstr "Lucas"
+
+#: creeds.py
+msgctxt "author"
+msgid "John"
+msgstr "Juan"
+
+#: creeds.py
+msgctxt "author"
+msgid "Paul"
+msgstr "Pablo"
+
+#: creeds.py
+msgctxt "author"
+msgid "James"
+msgstr "Santiago"
+
+#: creeds.py
+msgctxt "author"
+msgid "Peter"
+msgstr "Pedro"
+
+#: creeds.py
+msgctxt "author"
+msgid "Jude"
+msgstr "Judas"
+
+#: creeds.py
+msgid "the writer of Hebrews"
+msgstr "el autor de Hebreos"
+
+#: creeds.py
+msgid "the Psalms"
+msgstr "los Salmos"
+
+#: creeds.py
+msgid "English: Book of Common Prayer, 1662. Verses: King James Version."
+msgstr "Inglés: Libro de Oración Común, 1662. Versículos: King James Version."
+
+#: creeds.py
+msgid "English and Greek: Philip Schaff, 1877. Verses: King James Version."
+msgstr "Inglés y griego: Philip Schaff, 1877. Versículos: King James Version."
+
+#: creeds_view.py
+msgid "Copy this creed"
+msgstr "Copiar este credo"
+
+#: creeds_view.py
+msgid "About this page"
+msgstr "Acerca de esta página"
+
+#: creeds_view.py
+#, python-brace-format
+msgid "Schaff on this warning: see verse {n}"
+msgstr "Schaff sobre esta advertencia: véase el versículo {n}"
+
 #~ msgid "Charts"
 #~ msgstr "Diagramas"
 

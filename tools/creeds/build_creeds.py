@@ -36,9 +36,10 @@ BOOKS = [("Genesis",50),("Exodus",40),("Leviticus",27),("Numbers",36),("Deuteron
 OFF = {}; o = 0
 for b, c in BOOKS: OFF[b] = o; o += c
 TOTAL, NT0 = o, OFF["Matthew"]
-AUTHOR = {"Genesis":"Moses","Exodus":"Moses","Deuteronomy":"Moses","Job":"Job","Proverbs":"Solomon","Isaiah":"Isaiah","Jeremiah":"Jeremiah","Daniel":"Daniel","Micah":"Micah","Jonah":"Jonah","Hosea":"Hosea","Joel":"Joel","Ezekiel":"Ezekiel","2 Samuel":"Nathan","1 Kings":"Solomon","Matthew":"Matthew","Mark":"Mark","Luke":"Luke","John":"John","Acts":"Luke","Romans":"Paul","1 Corinthians":"Paul","2 Corinthians":"Paul","Galatians":"Paul","Ephesians":"Paul","Philippians":"Paul","Colossians":"Paul","1 Thessalonians":"Paul","1 Timothy":"Paul","2 Timothy":"Paul","Titus":"Paul","Hebrews":"the writer of Hebrews","James":"James","1 Peter":"Peter","2 Peter":"Peter","1 John":"John","2 John":"John","Jude":"Jude","Revelation":"John"}
+AUTHOR = {"Genesis":"Moses","Exodus":"Moses","Deuteronomy":"Moses","Job":"Job","Proverbs":"Solomon","Isaiah":"Isaiah","Jeremiah":"Jeremiah","Daniel":"Daniel","Micah":"Micah","Jonah":"Jonah","Hosea":"Hosea","Joel":"Joel","Ezekiel":"Ezekiel","2 Samuel":"Nathan","1 Kings":"Solomon","Matthew":"Matthew","Mark":"Mark","Luke":"Luke","John":"John","Acts":"Luke","Romans":"Paul","1 Corinthians":"Paul","2 Corinthians":"Paul","Galatians":"Paul","Ephesians":"Paul","Philippians":"Paul","Colossians":"Paul","1 Thessalonians":"Paul","2 Thessalonians":"Paul","1 Timothy":"Paul","2 Timothy":"Paul","Titus":"Paul","Hebrews":"the writer of Hebrews","James":"James","1 Peter":"Peter","2 Peter":"Peter","1 John":"John","2 John":"John","Jude":"Jude","Revelation":"John"}
 def author(b, c):
     if b == "Psalms": return "David" if c in (2, 16, 22, 68, 110, 139) else "Moses" if c == 90 else "the Psalms"
+    if b not in AUTHOR: errors.append(f"no author for {b}")
     return AUTHOR.get(b, b)
 
 # Reference texts: the 1662 wording each creed's phrases must rebuild exactly.
@@ -57,6 +58,11 @@ OLD_WORDS = [
     ("as touching", r"\bas touching\b", "concerning; with respect to"),
     ("Manhood", r"\bManhood\b", "being human"),
     ("conversion", r"\bconversion\b", "change from one state to another"),
+    ("very", r"\b[Vv]ery God\b", "true; real"),
+    # Not Webster's, which lists no such sense: the creeds' own Greek and Latin
+    # (αἰώνων, secula) say ages. The meaning tells the reader so.
+    ("worlds", r"\bworlds\b", "ages, as in the creed’s Greek and Latin"),
+    ("Subsistence", r"\bSubsistence\b", "real being; existence"),
 ]
 
 REF_EN = {
@@ -203,6 +209,8 @@ for cid, mod in (("apostles", apostles_data), ("nicene", nicene_data), ("chalced
             if old:
                 P["old"] = old
             if not links: errors.append(f"{cid} {pid}: no links")
+            if "see" in extra and not any("quotes" in p[5] and p[0] == extra["see"] for a in mod.ARTICLES for p in a["phrases"]):
+                errors.append(f"{cid} {pid}: line {extra['see']} has no quotations to lead to")
             if extra.get("disputed") and not (extra.get("note") or extra.get("quotes")): errors.append(f"{cid} {pid}: disputed without a note")
             for w in mod.COINED_EN.get(pid, []):
                 if w not in en: errors.append(f"{cid} {pid}: coined English '{w}' not in the line")
@@ -296,6 +304,8 @@ for cid, mod in (("apostles", apostles_data), ("nicene", nicene_data), ("chalced
 
 out["opening"] = {"why": [quoted(q, "opening") for q in Q.WHY],
                   "words": quoted(Q.WORDS, "opening")}
+for i, of in Q.WHY_OF.items():
+    out["opening"]["why"][i]["of"] = list(of)
 
 for w, pat, _m in OLD_WORDS:
     if not any(re.search(pat, p["en"]) for c in out["creeds"] for a in c["articles"] for p in a["phrases"]):

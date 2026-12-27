@@ -9,7 +9,7 @@ import creeds
 import module_labels
 
 
-def test_three_creeds_ship_in_tab_order():
+def test_the_creeds_ship_in_tab_order():
     ids = [c['id'] for c in creeds.data()['creeds']]
     assert ids == list(creeds.CREED_IDS)
 
@@ -123,6 +123,10 @@ def test_old_words_are_glossed_where_they_stand():
     assert 'conversion' in old('athanasian', '35')
     assert 'as touching' in old('athanasian', '33')
     assert 'quick' not in old('apostles', '1a')
+    assert old('nicene', '2d')['very'].startswith('true')
+    # Webster's lists no such sense, so the meaning says where it is from.
+    assert old('nicene', '2c')['worlds'].startswith('ages, as in')
+    assert old('chalcedon', '13')['Subsistence'] == 'real being; existence'
 
 
 def test_giver_of_life_is_not_marked_as_a_word_the_church_chose():
@@ -183,3 +187,78 @@ def test_leo_witnesses_the_lines_he_quoted():
     leo = {link['ref'] for p in by_id.values() for link in p['links']
            if 'Leo' in link['witness']}
     assert {'John 1:1', 'John 1:14', 'John 10:30', '1 Timothy 2:5'} <= leo
+
+
+def test_every_author_has_a_name_to_show():
+    """2 Thessalonians had no author in the builder's table and was given
+    its own title for one."""
+    books = set(creeds.data()['bookspan'])
+    known = {link['author'] for cid in creeds.CREED_IDS
+             for p in creeds.phrases(cid) for link in p['links']}
+    assert not {a for a in known if a[0].isdigit()}
+    link = next(link for p in creeds.phrases('chalcedon') for link in p['links']
+                if link['book'] == '2 Thessalonians')
+    assert link['author'] == 'Paul'
+    # A book named after its writer is the only one that may share the name.
+    assert {a for a in known & books if a.split()[0] != a} == set()
+
+
+def test_author_names_are_authors_not_books(monkeypatch):
+    seen = []
+    monkeypatch.setattr(creeds, 'C_', lambda ctx, s: seen.append(s) or f'<{s}>')
+    for cid in creeds.CREED_IDS:
+        for p in creeds.phrases(cid):
+            for link in p['links']:
+                shown = creeds.author_name(link['author'])
+                assert shown == f"<{link['author']}>" or link['author'] in (
+                    'the Psalms', 'the writer of Hebrews'), link['author']
+
+
+def test_the_notes_where_the_texts_part():
+    """"God of God" is not in the Greek beside it, and John 1:18 reads "Son"
+    in the King James and "God" in the Greek shown under it."""
+    nicene = {p['id']: p for p in creeds.phrases('nicene')}
+    assert 'God of God' in nicene['2d']['note']
+    for cid in ('nicene', 'chalcedon'):
+        shown = [link for p in creeds.phrases(cid) for link in p['links']
+                 if link['ref'] == 'John 1:18' and link['kind'] == 'w']
+        assert shown and all('“God”' in link['note'] for link in shown)
+
+
+def test_the_holy_spirit_is_not_counted_among_the_saints():
+    p = next(p for p in creeds.phrases('apostles') if p['id'] == '9b')
+    link = next(x for x in p['links'] if x['ref'] == '2 Corinthians 13:14')
+    assert [w for w, hit, _g in link['orig_words'] if hit] == ['communicatio']
+
+
+def test_the_charter_of_three_creeds_names_its_three():
+    why = creeds.data()['opening']['why']
+    three = next(q for q in why if 'Three Creeds' in q['text'])
+    assert three['of'] == ['apostles', 'nicene', 'athanasian']
+    assert all('of' not in q for q in why if q is not three)
+
+
+def test_a_line_that_points_to_a_quotation_points_to_one():
+    for cid in creeds.CREED_IDS:
+        by_id = {p['id']: p for p in creeds.phrases(cid)}
+        for p in by_id.values():
+            if 'see' in p:
+                assert by_id[p['see']]['quotes']
+    warned = [p['id'] for p in creeds.phrases('athanasian') if 'see' in p]
+    assert warned == ['2', '28', '42']
+
+
+def test_the_mark_names_every_creed_that_uses_the_verse():
+    said = creeds.mark_tooltip('1 Timothy', 6, 13).split('\n')
+    assert len(said) == 2
+    assert said[0].startswith("In the Apostles' Creed")
+    assert said[1].startswith('In the Nicene Creed')
+
+
+def test_the_creed_copies_whole_in_both_texts():
+    text = creeds.plain_text('apostles')
+    assert text.startswith('The Apostles’ Creed\n\nI believe in God the Father')
+    assert text.endswith('Amen.\n')
+    assert text.count('\n\n') == 3        # the title, then its three parts
+    greek = creeds.plain_text('nicene', original=True)
+    assert 'Πιστεύομεν εἰς ἕνα Θεὸν' in greek and 'I believe' not in greek

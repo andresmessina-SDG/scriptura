@@ -8,6 +8,8 @@ TITLE = "The Athanasian Creed"
 ORIG = "la"
 
 WARN = Q.WARNINGS
+#: The line that shows them; the others that warn the same way lead to it.
+WARN_AT = "1"
 DESCENT = Q.DESCENT
 
 L = [
@@ -18,7 +20,7 @@ L = [
   {"quotes": WARN, "coined": [("catholicam", "catholic, “universal”")]}),
  (2, "Which Faith except every one do keep whole and undefiled: without doubt he shall perish everlastingly.",
   "Quam nisi quisque integram inviolatamque servaverit: absque dubio in æternum peribit.", "serv peri aetern",
-  [("t", "John 3:18"), ("t", "John 3:36"), ("t", "2 Timothy 1:13")], {"quotes": WARN}),
+  [("t", "John 3:18"), ("t", "John 3:36"), ("t", "2 Timothy 1:13")], {"see": WARN_AT}),
  (3, "And the Catholick Faith is this: That we worship one God in Trinity, and Trinity in Unity;",
   "Fides autem catholica hæc est: ut unum Deum in Trinitate, et Trinitatem in Unitate veneremur;", "fide unus unum deus deum",
   [("w", "Deuteronomy 6:4"), ("t", "Matthew 28:19"), ("t", "2 Corinthians 13:14"), ("t", "1 Corinthians 8:4")],
@@ -109,7 +111,7 @@ L = [
  (28, "He therefore that will be saved: must thus think of the Trinity.",
   "Qui vult ergo salvus esse, ita de Trinitate sentiat.", "salv",
   [("t", "John 17:3"), ("t", "1 John 2:23"), ("t", "2 John 1:9")],
-  {"quotes": WARN, "coined": [("Trinitate", "Trinity")]}),
+  {"see": WARN_AT, "coined": [("Trinitate", "Trinity")]}),
  (29, "Furthermore it is necessary to everlasting salvation: that he also believe rightly the Incarnation of our Lord Jesus Christ.",
   "Sed necessarium est ad æternam salutem: ut incarnationem quoque Domini nostri Jesu Christi fideliter credat.", "salut domin iesu christ cred",
   [("t", "1 John 4:2"), ("t", "2 John 1:7"), ("t", "John 20:31")],
@@ -156,7 +158,7 @@ L = [
  (42, "This is the Catholick Faith: which except a man believe faithfully, he cannot be saved.",
   "Hæc est fides catholica: quam nisi quisque fideliter firmiterque crediderit, salvus esse non poterit.", "fide cred salv",
   [("t", "John 3:18"), ("t", "John 3:36"), ("t", "Hebrews 11:6"), ("t", "Acts 4:12")],
-  {"quotes": WARN, "coined": [("catholica", "catholic")]}),
+  {"see": WARN_AT, "coined": [("catholica", "catholic")]}),
 ]
 
 ARTICLES = [{"n": n, "phrases": [(str(n), en, la, stems, links, extra)],
