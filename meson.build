@@ -137,6 +137,7 @@ py_sources = files(
   'passage_print.py',
   'paths.py',
   'plan_session.py',
+  'plan_view.py',
   'preferences.py',
   'present.py',
   'present_align.py',

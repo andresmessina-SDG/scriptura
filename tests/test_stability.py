@@ -320,7 +320,8 @@ def test_reading_plans_survives_null_sections(monkeypatch):
         {'plan_id': 'mcheyne', 'start_dates': None, 'completed': None})
     assert reading_plans.get_active() == ('mcheyne', None)
     assert reading_plans.get_completed('mcheyne') == set()
-    assert reading_plans.progress('mcheyne') == (None, [])
+    assert reading_plans.running() == []
+    assert reading_plans.progress('mcheyne') == {'seats': ('mcheyne', None)}
 
 
 def test_transfer_partial_survives_malformed_meta(tmp_path):

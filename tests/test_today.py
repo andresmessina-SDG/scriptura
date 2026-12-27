@@ -1,4 +1,5 @@
 """Unit tests for the Today page's pure helpers (whisper + epigraph)."""
+import datetime
 import os
 from pathlib import Path
 
@@ -17,35 +18,35 @@ class TestPassageDisplay:
     def test_full_names_and_ranges(self):
         readings = [('Psalms', 111), ('Psalms', 112), ('Psalms', 113),
                     ('Psalms', 114), ('Psalms', 115)]
-        assert today_page.passage_display(readings) == 'Psalms 111–115'
+        assert reading_plans.format_passages(readings) == 'Psalms 111–115'
 
     def test_blended_day_joins_with_middots(self):
         readings = [('1 Kings', 12), ('1 Kings', 13), ('Psalms', 88),
                     ('Romans', 6)]
-        assert (today_page.passage_display(readings)
+        assert (reading_plans.format_passages(readings)
                 == '1 Kings 12–13 · Psalms 88 · Romans 6')
 
     def test_empty(self):
-        assert today_page.passage_display([]) == ''
+        assert reading_plans.format_passages([]) == ''
 
     def test_a_book_read_twice_in_a_row_is_named_once(self):
         # Life of Christ day 1 and day 33: named one by one, eight passages
         # stood six lines tall and the page scrolled.
         day1 = [('Matthew', 1, 1, 1, 17), ('Luke', 1, 1, 1, 38),
                 ('Luke', 3, 23, 3, 38), ('John', 1, 1, 1, 18)]
-        assert (today_page.passage_display(day1)
+        assert (reading_plans.format_passages(day1)
                 == 'Matthew 1:1–17 · Luke 1:1–38; 3:23–38 · John 1:1–18')
         day = [('Mark', 14, 18, 14, 25), ('Mark', 14, 27, 14, 31),
                ('John', 13, 21, 14, 31), ('John', 14, 32, 14, 40)]
-        assert (today_page.passage_parts(day)
+        assert (reading_plans.passage_parts(day)
                 == ['Mark 14:18–25, 27–31', 'John 13:21–14:31, 32–40'])
         # only in a row: a book read again after another is named again
         apart = [('Mark', 1, 1, 1, 8), ('Luke', 3, 1, 3, 6), ('Mark', 1, 9, 1, 11)]
-        assert len(today_page.passage_parts(apart)) == 3
+        assert len(reading_plans.passage_parts(apart)) == 3
 
     def test_a_passage_day_names_its_verses(self):
         readings = [('Matthew', 12, 22, 12, 50), ('Luke', 7, 36, 8, 3)]
-        assert (today_page.passage_display(readings)
+        assert (reading_plans.format_passages(readings)
                 == 'Matthew 12:22–50 · Luke 7:36–8:3')
 
 
@@ -188,6 +189,66 @@ def display():
         pytest.skip('needs a display: TodayView builds real widgets')
 
 
+class TestThePlansDay:
+    """What Today says of a plan: read, missed, off, and a second one."""
+
+    @pytest.fixture
+    def start(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(reading_plans, '_FILE', str(tmp_path / 'p.json'))
+        monkeypatch.setattr(reading_plans, '_cache', None)
+
+        def go(plan_id, days_ago, done=()):
+            reading_plans.begin(plan_id, datetime.date.today()
+                                - datetime.timedelta(days=days_ago))
+            for day in done:
+                reading_plans.set_day_done(plan_id, day, True)
+        return go
+
+    def test_a_day_read_says_so_and_offers_the_next(self, view, start):
+        start('nt_90_days', 2, (0, 1, 2))
+        view.populate(('Romans', 2), 'KJV')
+        assert view._kicker.get_text().endswith('day 3')
+        assert view._tick.get_visible()
+        assert view._begin_btn.get_label() == 'Open Romans 2'
+        assert _words(view._continue_btn) == 'Or go on to day 4'
+        assert view._continue_target == ('day', 'nt_90_days', 3)
+
+    def test_a_missed_day_is_offered_not_given(self, view, start):
+        start('nt_90_days', 5, (0, 1))
+        view.populate(('Romans', 2), 'KJV')
+        assert 'day 6' in view._kicker.get_text()
+        assert _words(view._continue_btn) == 'Or carry on from day 3'
+        assert view._continue_target == ('carry', 'nt_90_days')
+
+    def test_a_second_plan_has_one_quiet_line(self, view, start):
+        start('nt_90_days', 0)
+        start('psalms_30_days', 1, (0,))
+        view.populate(('Romans', 2), 'KJV')
+        assert view._second_btn.get_visible()
+        assert _words(view._second_btn) == 'Also Psalms in 30 Days — day 2'
+        reading_plans.set_day_done('psalms_30_days', 1, True)
+        view.populate(('Romans', 2), 'KJV')
+        assert not view._second_btn.get_visible()
+
+    def test_a_day_part_read_goes_on_where_it_stopped(self, view, start):
+        start('mcheyne_1_year', 0)
+        reading_plans.keep_place('mcheyne_1_year', 0, 2, 1, {0, 1})
+        view.populate(('Romans', 2), 'KJV')
+        assert view._begin_target == ('Ezra', 1, 0)
+        assert 'Continue' in view._begin_btn.get_label()
+        assert view.listen_chapters == [('Ezra', 1), ('Acts', 1)]
+
+    def test_listen_names_every_chapter_of_the_day(self, view, start):
+        start('nt_90_days', 0)
+        view.populate(('Romans', 2), 'KJV')
+        assert view.listen_chapters == [
+            (b, c) for b, c in reading_plans.get_plan_days('nt_90_days')[0]]
+
+    def test_with_no_plan_listen_is_the_chapter_left_open(self, view, start):
+        view.populate(('Romans', 2), 'KJV')
+        assert view.listen_chapters == [('Romans', 2)]
+
+
 def _settle():
     """Run the idles the page defers its widget moves onto (a breakpoint may
     not reparent from inside size-allocate — see TodayView._place_marks)."""
@@ -258,7 +319,9 @@ class TestADayThatTurns:
         win = types.SimpleNamespace(
             is_active=lambda: True, queue_resize=lambda: None,
             _today_view=object(), _today_set_for=set_for,
-            _today_hour=lambda: now, _populate_today=lambda: populated.append(1))
+            _today_hour=lambda: now, _populate_today=lambda: populated.append(1),
+            _menu_panel_built=False)
+        win.turn_day = lambda: window.BibleWindow.turn_day(win)
         vars(win).update(extra)
         window.BibleWindow._on_active_changed(win)
         return bool(populated)
@@ -1014,29 +1077,35 @@ class TestContinue:
         assert s.went == [('Psalms', 119)]
 
 
+def _words(btn):
+    """What a quiet line says."""
+    return btn._label.get_label()
+
+
 class TestTheFinishedPlan:
     """The page must not offer an alternative to nothing."""
 
     @pytest.fixture
     def plan(self, monkeypatch):
         state = {'day': 12, 'total': 30, 'done': set()}
-        monkeypatch.setattr(reading_plans, 'get_active',
-                            lambda: ('p', '2026-01-01'))
+        monkeypatch.setattr(reading_plans, '_cache', {
+            'plan_id': 'p', 'start_dates': {'p': '2026-01-01'}})
         monkeypatch.setattr(reading_plans, 'today_index',
                             lambda _s: state['day'])
         monkeypatch.setattr(reading_plans, 'get_plan_days',
                             lambda _p: [[('Psalms', 111)]] * state['total'])
-        monkeypatch.setattr(reading_plans, 'get_plans',
-                            lambda: [{'id': 'p', 'name': 'Psalms in 30 Days'}])
+        monkeypatch.setattr(reading_plans, 'plan_name',
+                            lambda _p: 'Psalms in 30 Days')
         # Patched too, or the anchor reads the real plan file.
         monkeypatch.setattr(reading_plans, 'get_completed',
                             lambda _p: set(state['done']))
         return state
 
     def test_a_running_plan_makes_continue_the_alternative(self, view, plan):
+        plan['done'] = set(range(12))          # nothing missed
         view.populate(('Romans', 2), 'KJV')
         assert view._begin_btn.get_visible()
-        assert view._continue_btn.get_label().startswith('Or ')
+        assert _words(view._continue_btn).startswith('Or continue')
 
     def test_a_finished_plan_still_offers_a_way_forward(self, view, plan):
         plan['day'] = 30                       # past the last day
@@ -1061,9 +1130,10 @@ class TestTheFinishedPlan:
         # must not stand alone above it.
         monkeypatch.setattr(reading_plans, 'get_plan_days',
                             lambda _p: [[]] * plan['total'])
+        plan['done'] = set(range(12))
         view.populate(('Romans', 2), 'KJV')
         assert not view._begin_btn.get_visible()
-        assert not view._continue_btn.get_label().startswith('Or ')
+        assert not _words(view._continue_btn).startswith('Or ')
 
 class TestALapsedSchedule:
     """A plan whose dates have run out but whose days have not been read.
@@ -1076,15 +1146,15 @@ class TestALapsedSchedule:
     @pytest.fixture
     def lapsed(self, monkeypatch):
         state = {'day': 56, 'total': 30, 'done': {0, 1}}
-        monkeypatch.setattr(reading_plans, 'get_active',
-                            lambda: ('p', '2026-07-19'))
+        monkeypatch.setattr(reading_plans, '_cache', {
+            'plan_id': 'p', 'start_dates': {'p': '2026-07-19'}})
         monkeypatch.setattr(reading_plans, 'today_index',
                             lambda _s: state['day'])
         monkeypatch.setattr(reading_plans, 'get_plan_days',
                             lambda _p: [[('Psalms', 100 + i)]
                                         for i in range(state['total'])])
-        monkeypatch.setattr(reading_plans, 'get_plans',
-                            lambda: [{'id': 'p', 'name': 'Psalms in 30 Days'}])
+        monkeypatch.setattr(reading_plans, 'plan_name',
+                            lambda _p: 'Psalms in 30 Days')
         monkeypatch.setattr(reading_plans, 'get_completed',
                             lambda _p: set(state['done']))
         return state

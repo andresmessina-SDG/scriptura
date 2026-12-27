@@ -1499,7 +1499,6 @@ msgstr "Предлагаемые"
 msgid "{ref} — Chapter Note"
 msgstr "{ref} — заметка к главе"
 
-
 #: archaeology_bridge.py:25 archaeology_strings.py:14
 msgid "Scripture in Stone"
 msgstr "Писание в камне"
@@ -10436,17 +10435,9 @@ msgstr "День {n} отмечен прочитанным"
 msgid "Psalms in 30 Days"
 msgstr "Псалтирь за 30 дней"
 
-#: reading_plans.py:145
-msgid "Five psalms per day for a month."
-msgstr "Пять псалмов в день в течение месяца."
-
 #: reading_plans.py:150
 msgid "Proverbs in 31 Days"
 msgstr "Притчи за 31 день"
-
-#: reading_plans.py:151
-msgid "One chapter of Proverbs each day of the month."
-msgstr "По одной главе Притч каждый день месяца."
 
 #: search_panel.py:78
 msgid "Pentateuch"
@@ -10870,20 +10861,12 @@ msgstr "Выбрать другой план чтения"
 #: today_page.py:460
 #, python-brace-format
 msgid "Or continue where you left off — {ref}"
-msgstr "Или продолжить с того места, где остановились — {ref}"
+msgstr "Или вернуться к чтению — {ref}"
 
 #: today_page.py:462
 #, python-brace-format
 msgid "Continue where you left off — {ref}"
 msgstr "Продолжить с того места, где остановились — {ref}"
-
-#: today_page.py:493
-msgid "Pause the spoken devotional"
-msgstr "Приостановить озвученное размышление"
-
-#: today_page.py:496
-msgid "Listen to today's devotional"
-msgstr "Послушать сегодняшнее размышление"
 
 #: verse_card.py:37 window.py:1395
 msgid "White"
@@ -12157,41 +12140,13 @@ msgstr "Вечерняя бумага (следует за ночной подс
 msgid "Spoken readings"
 msgstr "Озвученные чтения"
 
-#: window.py:3855
-msgid "Show or hide the reading plan"
-msgstr "Показать или скрыть план чтения"
-
-#: window.py:3857
-msgid "Reading Plan"
-msgstr "План чтения"
-
 #: window.py:3872 window.py:3873
 msgid "Reading plan options"
 msgstr "Параметры плана чтения"
 
-#: window.py
-msgid "Begin again from today"
-msgstr "Начать заново с сегодняшнего дня"
-
-#: window.py:3880
-msgid "Catch up to today"
-msgstr "Догнать до сегодня"
-
 #: window.py:3886
 msgid "Reset progress"
 msgstr "Сбросить ход"
-
-#: window.py:3918
-msgid "Start today"
-msgstr "Начать сегодня"
-
-#: window.py:3947
-msgid "Open"
-msgstr "Открыть"
-
-#: window.py:3951 window.py:4254
-msgid "Mark done"
-msgstr "Отметить прочитанным"
 
 #: window.py:3988
 msgid "Back Up…"
@@ -12220,19 +12175,6 @@ msgstr "Советы и жесты"
 #: window.py:4057 window.py:4058
 msgid "About Scriptura"
 msgstr "О программе Scriptura"
-
-#: window.py:4148
-#, python-brace-format
-msgid "Day {n} · Today"
-msgstr "День {n} · сегодня"
-
-#: window.py:4164
-#, python-brace-format
-msgid "{done} of {total} day read · tap a day to read"
-msgid_plural "{done} of {total} days read · tap a day to read"
-msgstr[0] "Прочитан {done} день из {total} · коснитесь дня, чтобы читать"
-msgstr[1] "Прочитано {done} дня из {total} · коснитесь дня, чтобы читать"
-msgstr[2] "Прочитано {done} дней из {total} · коснитесь дня, чтобы читать"
 
 #: window.py:4226
 #, python-brace-format
@@ -12405,6 +12347,432 @@ msgstr "Об этой странице"
 #, python-brace-format
 msgid "Schaff on this warning: see verse {n}"
 msgstr "Шафф об этом предостережении: см. стих {n}"
+
+#: plan_view.py i18n.py
+msgctxt "a day of a plan"
+msgid "Read"
+msgstr "Прочитано"
+
+#: plan_view.py i18n.py
+msgctxt "books"
+msgid "None"
+msgstr "Ни одной"
+
+#: i18n.py
+#, python-brace-format
+msgctxt "month and year"
+msgid "{month} {year}"
+msgstr "{month} {year}"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "January"
+msgstr "Январь"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "February"
+msgstr "Февраль"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "March"
+msgstr "Март"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "April"
+msgstr "Апрель"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "May"
+msgstr "Май"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "June"
+msgstr "Июнь"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "July"
+msgstr "Июль"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "August"
+msgstr "Август"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "September"
+msgstr "Сентябрь"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "October"
+msgstr "Октябрь"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "November"
+msgstr "Ноябрь"
+
+#: plan_view.py i18n.py
+msgctxt "month, standing alone"
+msgid "December"
+msgstr "Декабрь"
+
+#: plan_view.py i18n.py
+msgctxt "weekday, two letters"
+msgid "Mo"
+msgstr "Пн"
+
+#: plan_view.py i18n.py
+msgctxt "weekday, two letters"
+msgid "Tu"
+msgstr "Вт"
+
+#: plan_view.py i18n.py
+msgctxt "weekday, two letters"
+msgid "We"
+msgstr "Ср"
+
+#: plan_view.py i18n.py
+msgctxt "weekday, two letters"
+msgid "Th"
+msgstr "Чт"
+
+#: plan_view.py i18n.py
+msgctxt "weekday, two letters"
+msgid "Fr"
+msgstr "Пт"
+
+#: plan_view.py i18n.py
+msgctxt "weekday, two letters"
+msgid "Sa"
+msgstr "Сб"
+
+#: plan_view.py i18n.py
+msgctxt "weekday, two letters"
+msgid "Su"
+msgstr "Вс"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Day {n} · Read today"
+msgstr "День {n} · сегодня прочитано"
+
+#: plan_view.py
+msgid "Reading plans"
+msgstr "Планы чтения"
+
+#: plan_view.py
+msgid "Reading plan"
+msgstr "План чтения"
+
+#: plan_view.py
+msgid "Choose a plan"
+msgstr "Выбрать план"
+
+#: plan_view.py
+msgid "Make your own plan"
+msgstr "Составить свой план"
+
+#: plan_view.py
+msgid "Make your own plan…"
+msgstr "Составить свой план…"
+
+#: plan_view.py
+msgid "Read it again"
+msgstr "Прочитать снова"
+
+#: plan_view.py
+msgid "Choose another"
+msgstr "Выбрать другой"
+
+#: plan_view.py
+msgid "Today becomes that day, and the days after it follow"
+msgstr "Сегодня станет этим днём, а следующие дни пойдут за ним"
+
+#: plan_view.py
+msgid "Previous month"
+msgstr "Предыдущий месяц"
+
+#: plan_view.py
+msgid "Next month"
+msgstr "Следующий месяц"
+
+#: plan_view.py
+msgid "Other plans"
+msgstr "Другие планы"
+
+#: plan_view.py
+msgid "Mark missed days as read"
+msgstr "Отметить пропущенные дни прочитанными"
+
+#: plan_view.py
+msgid "Put this plan away"
+msgstr "Отложить этот план"
+
+#: plan_view.py
+msgid "Delete this plan"
+msgstr "Удалить этот план"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Go on to day {n}"
+msgstr "Перейти к дню {n}"
+
+#: plan_view.py
+msgid "Continue"
+msgstr "Продолжить"
+
+#: plan_view.py
+msgid "Begin"
+msgstr "Начать"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Carry on from day {n}"
+msgstr "Продолжить с дня {n}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Begun {first}, finished {last}"
+msgstr "Начат {first}, окончен {last}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Finished {last}"
+msgstr "Окончен {last}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Begins {date}."
+msgstr "Начинается {date}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Begins {date}"
+msgstr "Начинается {date}"
+
+#: plan_view.py
+msgid "No reading today. This one is next."
+msgstr "Сегодня чтения нет. Это следующее."
+
+#: plan_view.py
+#, python-brace-format
+msgid "Today is now day {n}"
+msgstr "Сегодня теперь день {n}"
+
+#: plan_view.py
+msgid "Put away. The days you read are kept"
+msgstr "План отложен. Прочитанные дни сохранены"
+
+#: plan_view.py
+msgid "Plan deleted"
+msgstr "План удалён"
+
+#: plan_view.py
+msgid "Not read"
+msgstr "Не прочитано"
+
+#: plan_view.py
+msgid "Written about"
+msgstr "Есть запись"
+
+#: plan_view.py
+msgid "put away"
+msgstr "отложен"
+
+#: plan_view.py
+msgid "Begin again from day 1"
+msgstr "Начать заново с дня 1"
+
+#: plan_view.py
+msgid "First day"
+msgstr "Первый день"
+
+#: plan_view.py
+msgid "Last day"
+msgstr "Последний день"
+
+#: plan_view.py
+msgid "Begun again"
+msgstr "План начат заново"
+
+#: plan_view.py
+msgid "Start"
+msgstr "Начать"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Start in place of {plan}"
+msgstr "Начать вместо «{plan}»"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Start beside {plan}"
+msgstr "Начать вместе с «{plan}»"
+
+#: plan_view.py
+msgid "Days off"
+msgstr "Дни без чтения"
+
+#: plan_view.py
+msgid "None chosen"
+msgstr "Не выбраны"
+
+#: plan_view.py
+msgid "Choose the books to read."
+msgstr "Выберите книги для чтения."
+
+#: plan_view.py
+msgid "The last day comes before the first."
+msgstr "Последний день раньше первого."
+
+#: plan_view.py
+msgid "Every day is a day off."
+msgstr "Все дни отмечены как дни без чтения."
+
+#: plan_view.py
+msgid "M’Cheyne’s Calendar"
+msgstr "Календарь Макчейна"
+
+#: plan_view.py
+msgid "Robert Murray M’Cheyne’s plan of 1842. In a year it reads the Old Testament once, and the New Testament and the Psalms twice."
+msgstr "План Роберта Мюррея Макчейна 1842 года. За год Ветхий Завет читается один раз, а Новый Завет и Псалтирь — дважды."
+
+#: plan_view.py
+msgid "The Prayer Book’s thirty days: a portion for the morning and one for the evening."
+msgstr "Тридцать дней по Книге общих молитв: одна часть утром и одна вечером."
+
+#: plan_view.py
+msgid "The chapter with the day’s own number: chapter 27 on the 27th."
+msgstr "Глава с номером текущего числа: 27-го — глава 27."
+
+#: plan_view.py
+#, python-brace-format
+msgid "A day off · next, day {n}"
+msgstr "День без чтения · далее день {n}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Begin day {n}"
+msgstr "Начать день {n}"
+
+#: plan_view.py
+msgid "Continue today’s reading"
+msgstr "Продолжить сегодняшнее чтение"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Open {ref}"
+msgstr "Открыть {ref}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Or go on to day {n}"
+msgstr "Или перейти к дню {n}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Or make today day {n}"
+msgstr "Или считать сегодня днём {n}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Or carry on from day {n}"
+msgstr "Или продолжить с дня {n}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Also {plan} — day {n}"
+msgstr "Ещё {plan} — день {n}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Pause {passage}"
+msgstr "Пауза: {passage}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "Listen to {passage}"
+msgstr "Слушать: {passage}"
+
+#: plan_view.py
+#, python-brace-format
+msgid "about {n} minute"
+msgid_plural "about {n} minutes"
+msgstr[0] "около {n} минуты"
+msgstr[1] "около {n} минут"
+msgstr[2] "около {n} минут"
+
+#: plan_view.py
+#, python-brace-format
+msgid "{n} day"
+msgid_plural "{n} days"
+msgstr[0] "{n} день"
+msgstr[1] "{n} дня"
+msgstr[2] "{n} дней"
+
+#: plan_view.py
+#, python-brace-format
+msgid "about {n} minute a day"
+msgid_plural "about {n} minutes a day"
+msgstr[0] "около {n} минуты в день"
+msgstr[1] "около {n} минут в день"
+msgstr[2] "около {n} минут в день"
+
+#: plan_view.py
+#, python-brace-format
+msgid "{done} of {total} day read"
+msgid_plural "{done} of {total} days read"
+msgstr[0] "Прочитано {done} из {total} дня"
+msgstr[1] "Прочитано {done} из {total} дней"
+msgstr[2] "Прочитано {done} из {total} дней"
+
+#: plan_view.py
+#, python-brace-format
+msgid "{n} day was missed."
+msgid_plural "{n} days were missed."
+msgstr[0] "Пропущен {n} день."
+msgstr[1] "Пропущено {n} дня."
+msgstr[2] "Пропущено {n} дней."
+
+#: plan_view.py
+#, python-brace-format
+msgid "The plan’s dates have passed, with {n} day unread."
+msgid_plural "The plan’s dates have passed, with {n} days unread."
+msgstr[0] "Сроки плана прошли, не прочитан {n} день."
+msgstr[1] "Сроки плана прошли, не прочитано {n} дня."
+msgstr[2] "Сроки плана прошли, не прочитано {n} дней."
+
+#: plan_view.py
+#, python-brace-format
+msgid "Forgets the {n} day read"
+msgid_plural "Forgets the {n} days read"
+msgstr[0] "Забыть {n} прочитанный день"
+msgstr[1] "Забыть {n} прочитанных дня"
+msgstr[2] "Забыть {n} прочитанных дней"
+
+#: plan_view.py
+#, python-brace-format
+msgid "The longest takes about {n} minute."
+msgid_plural "The longest takes about {n} minutes."
+msgstr[0] "Самый длинный — около {n} минуты."
+msgstr[1] "Самый длинный — около {n} минут."
+msgstr[2] "Самый длинный — около {n} минут."
+
+#: plan_view.py
+#, python-brace-format
+msgid "{n} day was missed. Carry on from day {day}"
+msgid_plural "{n} days were missed. Carry on from day {day}"
+msgstr[0] "Пропущен {n} день. Продолжить с дня {day}"
+msgstr[1] "Пропущено {n} дня. Продолжить с дня {day}"
+msgstr[2] "Пропущено {n} дней. Продолжить с дня {day}"
 
 #~ msgid "Charts"
 #~ msgstr "Диаграммы"
@@ -12893,7 +13261,6 @@ msgstr "Ещё не произнесена"
 
 msgid "Remove {date}"
 msgstr "Убрать {date}"
-
 
 msgid "Written for {day}"
 msgstr "Написана к дню: {day}"
@@ -13713,7 +14080,6 @@ msgstr[2] "Без места · {n} Библий"
 msgid "Eastern Orthodox"
 msgstr "Православная"
 
-
 #: family_line.py
 msgid "Place on the Line"
 msgstr "Место на Линии"
@@ -13725,7 +14091,6 @@ msgstr "Год"
 #: family_line.py
 msgid "Name"
 msgstr "Название"
-
 
 #: family_line.py
 #, python-brace-format
@@ -14040,7 +14405,6 @@ msgstr "{name} ещё не завершено. Если выйти сейчас,
 #: module_manager.py
 msgid "Quit"
 msgstr "Выйти"
-
 
 #: window.py
 msgid "{n} download hasn’t finished. Quit now and it stops; the Module Manager can pick it up again."
@@ -15369,7 +15733,6 @@ msgstr "Сноски — примечания, отмеченные в текс�
 #: pane_search.py pane_peek.py window.py
 msgid "Footnotes — the open resources don’t include any"
 msgstr "Сноски — в открытых материалах нет примечаний"
-
 
 #: module_details.py module_manager.py
 msgid "Version {version}"

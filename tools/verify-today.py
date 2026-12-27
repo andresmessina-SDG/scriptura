@@ -19,9 +19,9 @@ which are baked in here:
 What it asserts (exit 1 if any fail):
 
   1. the Today page builds and allocates a non-zero size;
-  2. the Daily Strength "Listen" control is OFFERED from a seeded, entirely
-     offline episode — proving the audio-index → control wiring without
-     touching the network. Where GStreamer cannot play an MP3 (the Fedora 44
+  2. the "Listen" control is OFFERED for the day's reading, whose chapter
+     is seeded and entirely offline — proving the reading → control wiring
+     without touching the network. Where GStreamer cannot play an MP3 (the Fedora 44
      container) the app must not offer it, and that is what is checked;
   3. pressing play through the app's own handler reaches a playing state,
      the progress advances, and stopping silences it — the real GStreamer
@@ -46,7 +46,6 @@ unusable (no python3-sword, or Broadway wouldn't start). Prints a JSON report.
 from __future__ import annotations
 
 import argparse
-import datetime
 import json
 import os
 import shutil
@@ -58,11 +57,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DISPLAY = 6  # private XDG_RUNTIME_DIR per run, so a fixed number never collides
-EPISODE_URL = 'https://example.invalid/today.mp3'  # never fetched; seeded local
 
 
 # ────────────────────────────────────────────────────────────────────────
-# Orchestrator: scratch env + seeded offline episode + broadwayd + retry
+# Orchestrator: scratch env + seeded offline chapter + broadwayd + retry
 # ────────────────────────────────────────────────────────────────────────
 
 def make_test_mp3(dest: Path) -> bool:
@@ -94,18 +92,19 @@ def run_attempt(timeout: float) -> dict | None:
 
         cfg = Path(env['XDG_CONFIG_HOME'], 'bible-reader')
         cfg.mkdir(parents=True, exist_ok=True)
-        (cfg / 'settings.json').write_text(json.dumps({'open_to_today': True}))
+        (cfg / 'settings.json').write_text(json.dumps({
+            'open_to_today': True, 'last_book': 'Psalms', 'last_chapter': 1}))
 
-        # Seed today's Daily Strength episode entirely offline: the index entry
-        # the sync reads, plus the already-"downloaded" file the player opens.
+        # Seed the reading entirely offline: with no plan running it is the
+        # chapter left open, and its recording is "already downloaded".
         cache = Path(env['XDG_CACHE_HOME'], 'bible-reader')
-        (cache / 'devotional_audio').mkdir(parents=True, exist_ok=True)
-        today = datetime.date.today()
-        (cache / 'daily_strength_audio_index.json').write_text(json.dumps({
-            'feed': 'seeded', 'episodes': {
-                f'{today.month:02d}-{today.day:02d}':
-                    [EPISODE_URL, 'Test Reading']}}))
-        have_audio = make_test_mp3(cache / 'devotional_audio' / 'today.mp3')
+        (cache / 'bible_audio').mkdir(parents=True, exist_ok=True)
+        sys.path.insert(0, str(REPO_ROOT))
+        import bible_audio
+        url = bible_audio.chapter_url(
+            bible_audio.reading_in('', 'en'), 'Psalms', 1)
+        have_audio = make_test_mp3(
+            cache / 'bible_audio' / bible_audio._cache_name(url))
         env['SCRIPTURA_TODAY_HAVE_AUDIO'] = '1' if have_audio else '0'
 
         broadwayd = subprocess.Popen(['gtk4-broadwayd', f':{DISPLAY}'],
@@ -242,7 +241,7 @@ def run_driver() -> int:
                 if can_play is False:
                     add('no listen door where nothing can play', not listen)
                 else:
-                    add('Daily Strength listen offered (offline episode)',
+                    add("the day's reading offered aloud (offline chapter)",
                         listen, today_listen_set=bool(
                             getattr(win, '_today_listen', None)))
                 measure_geometry(tv)

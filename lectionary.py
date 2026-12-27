@@ -85,6 +85,11 @@ def psalms(day: datetime.date, evening: bool) -> tuple[list[dict], bool]:
     return list(data['psalter'][min(day.day, 30) - 1][int(evening)]), False
 
 
+def psalter() -> list[list[list[dict]]]:
+    """The Prayer Book's thirty days of psalms, each [morning, evening]."""
+    return list(_data()['psalter'])
+
+
 def psalter_day(day: datetime.date) -> int:
     """The Psalter's day for `day`: the 31st reads the 30th's psalms."""
     return min(day.day, 30)

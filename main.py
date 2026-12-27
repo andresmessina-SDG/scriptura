@@ -482,8 +482,11 @@ def relaunch_requested():
 _DAILY_TICK_S = 3600
 
 
-def _daily_tick():
+def _daily_tick(app):
     backup.daily_copy()
+    for win in app.get_windows():
+        if hasattr(win, 'turn_day'):
+            win.turn_day()
     return GLib.SOURCE_CONTINUE
 
 
@@ -533,7 +536,7 @@ def _on_startup(app):
     # launch that hands off to it, and before any store is changed.
     backup.daily_copy()
     # An app left open for a week made no copy after its first day.
-    GLib.timeout_add_seconds(_DAILY_TICK_S, _daily_tick)
+    GLib.timeout_add_seconds(_DAILY_TICK_S, _daily_tick, app)
     # Install the urllib User-Agent on idle after first paint: importing
     # urllib.request + http.client + ssl costs ~20-25ms, and nothing touches
     # the network before the window is up.

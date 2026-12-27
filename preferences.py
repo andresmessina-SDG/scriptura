@@ -151,7 +151,7 @@ def _reading_aids_page(win):
 
     listening = _group()
     # Spoken readings span both panes (the devotional strip, the psalm
-    # control) and the Today page (Daily Strength). On by default; off
+    # control) and the Today page (the day's reading). On by default; off
     # withdraws every audio control at once for readers who want none.
     def audio(on):
         for pane in (win.pane1, win.pane2):

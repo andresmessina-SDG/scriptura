@@ -22,7 +22,7 @@ def test_the_end_of_a_passage_offers_the_next_by_where_it_opens():
 
 
 def test_a_passage_over_two_chapters_continues_into_the_second():
-    s = PlanSession('p', 10, DAY, index=1)
+    s = PlanSession('p', 10, DAY, index=1, read={0})
     assert s.step() == 'continue'
     assert s.offer() == 'Continue: Luke 8 →'
     s.advance()
@@ -94,7 +94,10 @@ def _window():
     from types import SimpleNamespace
     import window
     win = SimpleNamespace(pane1=_Pane(), pane2=_Pane(), _plan_pill=_Pill(),
-                          _plan_session=PlanSession('p', 10, DAY, index=1))
+                          _plan_session=PlanSession('p', 10, DAY, index=1),
+                          _keep_plan_place=lambda: None,
+                          _show_bible_for=lambda *_a, **_k: None,
+                          _holds=lambda *_a: True)
     for name in ('_on_plan_left', '_end_plan_session', '_light_plan_passage',
                  '_on_plan_end_seen', '_plan_reading_pane'):
         setattr(win, name, getattr(window.BibleWindow, name).__get__(win))
@@ -139,3 +142,31 @@ def test_the_pane_holding_the_bible_reads_the_day(monkeypatch):
     win._light_plan_passage()
     assert win.pane2.pill is win._plan_pill and win.pane1.pill is None
     assert win.pane2.on_end is not None and win.pane1.on_end is None
+
+
+# ── Where the day was left ──────────────────────────────────────────────────
+
+def test_a_day_taken_up_again_opens_at_its_place():
+    s = PlanSession('p', 10, DAY, 1, chapter=8, read={0})
+    assert s.target() == ('Luke', 8, 0)
+
+
+def test_a_day_begun_in_its_middle_still_leads_to_its_start():
+    s = PlanSession('p', 0, [('Genesis', 1, 0, 1, 0), ('Matthew', 1, 0, 1, 0),
+                             ('Ezra', 1, 0, 1, 0)], 1)
+    order = []
+    while s.step() != 'done':
+        s.advance()
+        order.append(s.passage[0])
+    assert order == ['Ezra', 'Genesis']
+
+
+def test_the_day_is_read_in_the_pane_whose_bible_has_the_book(monkeypatch):
+    """A Hebrew Bible in the first pane has no Luke; the pill and the light
+    went to it all the same, and the day never came to its end."""
+    import content
+    monkeypatch.setattr(content, 'is_text_bible', lambda _m: True)
+    win = _window()
+    win._holds = lambda module, _book, _chapter: module == 'KJV'
+    win.pane1.module = 'WLC'
+    assert win._plan_reading_pane() is win.pane2
