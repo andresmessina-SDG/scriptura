@@ -382,6 +382,18 @@ def test_the_arrows_keep_the_line_in_view(beside):
         assert _settles(lambda: _in_view(beside, beside._sel)), beside._sel
 
 
+def test_a_line_is_brought_into_view_when_the_frame_is_late(beside):
+    """A window held up for more than a second gave up on the scroll."""
+    beside.show_line('athanasian', '1')
+    assert _settles(lambda: _in_view(beside, '1') and not beside._bring)
+    last = list(beside._rows)[-1]
+    beside._want_in_view(last)
+    GLib.source_remove(beside._in_view_timer)
+    beside._on_in_view_timeout()
+    assert _settles(lambda: _in_view(beside, last))
+    assert beside._bring is None and not beside._settle_handler
+
+
 def test_a_book_picked_from_the_foot_shows_its_first_line(beside):
     adj = beside._scroll.get_vadjustment()
     adj.set_value(adj.get_upper())

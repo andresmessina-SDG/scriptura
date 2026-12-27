@@ -820,10 +820,18 @@ def _spot(view, nid):
 
 
 def _settle_layout(window):
+    """Two whole frames: a window without a screen draws about one a second."""
     context = GLib.MainContext.default()
-    for _i in range(60):
+    clock, drawn = window.get_frame_clock(), []
+    handler = clock.connect('after-paint', lambda *_a: drawn.append(1))
+    window.queue_draw()
+    for _i in range(3000):
         context.iteration(False)
+        if len(drawn) >= 2:
+            break
         GLib.usleep(3000)
+    clock.disconnect(handler)
+    assert len(drawn) >= 2
 
 
 def test_the_zoom_goes_in_steps_and_stops_at_its_limits():
