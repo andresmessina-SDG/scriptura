@@ -133,13 +133,16 @@ class NavigationController:
     def _book_module(self, book):
         """A module on screen that can answer for `book`, or None.
 
-        Every module answers for the 66. An appendix book is another
-        matter: ask a 66-book module for Tobit and its VerseKey clamps to
-        the last book it knows — Revelation under KJV — so the reader would
-        get Revelation 1 under a Tobit heading with nothing to say so."""
-        for p in self._open_panes():
+        The 66 can always be gone to: a pane whose Bible lacks one (a Hebrew
+        Bible, asked for John) says so on its page. An appendix book is
+        another matter: it is counted against the module that holds it, so
+        with none open there is nowhere to go."""
+        panes = self._open_panes()
+        for p in panes:
             if sword_bridge.module_has_book(p.module, book):
                 return p.module
+        if book in window.BOOKS and panes:
+            return panes[0].module
         return None
 
     def _step_book(self, book, delta):

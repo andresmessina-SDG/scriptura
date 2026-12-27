@@ -3435,6 +3435,12 @@ button.creeds-book-line-btn {
     opacity: 0.7;
     margin: 16px 0 4px 8px;
 }
+/* Robertson's eight groups in the one long part. */
+.harmony-group {
+    font-size: 0.85em;
+    opacity: 0.7;
+    margin: 12px 0 2px 8px;
+}
 button.harmony-row {
     padding: 6px 8px;
     min-height: 0;
@@ -3499,6 +3505,38 @@ button.harmony-row .harmony-num {
     letter-spacing: 0.08em;
     opacity: 0.7;
     margin-top: 14px;
+}
+/* His sub-headings, over the accounts they divide. */
+.harmony-subhead,
+.harmony-subhead-low {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
+    font-size: 1.2em;
+    font-weight: 600;
+    margin-top: 20px;
+}
+.harmony-subhead-low {
+    font-size: 1.05em;
+    margin-top: 12px;
+}
+button.harmony-copy {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0 4px;
+    opacity: 0.75;
+}
+/* Links that keep to the harmony are ink; the accent goes to the Bible. */
+button.harmony-back,
+button.harmony-see {
+    font-weight: normal;
+    min-height: 24px;
+    padding: 2px 6px;
+}
+button.harmony-back {
+    margin: 0 0 6px -6px;
+}
+button.harmony-back label,
+button.harmony-see label {
+    text-decoration-line: underline;
 }
 .harmony-link {
     padding: 12px 0;

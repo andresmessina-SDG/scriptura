@@ -204,6 +204,32 @@ for sec in sections:
     if not sec['refs']:
         errors.append(f"§{sec['id']}: no references")
 
+# Verses his section lines stop short of. The Revised Version he printed leaves
+# out Matt 17:21 and Mark 11:26; Matt 8:1 stands only in a sub-part of §54.
+for sid, book, last, to in (('54', 'Matt', [7, 29], [8, 1]), ('87', 'Matt', [17, 20], [17, 21]),
+                            ('131', 'Mark', [11, 25], [11, 26])):
+    span = next((r for r in next(s for s in sections if s['id'] == sid)['refs']
+                 if r['book'] == book and r['end'] == last), None)
+    if span is None:
+        errors.append(f'§{sid}: no passage in {book} ends at {last}')
+    else:
+        span['end'] = to
+# §64's introduction and its first parable both hold Matt 13:3; print it once,
+# with the parable it opens.
+intro, sower = (next(sp for s in sections if s['id'] == '64' for sp in s['subparts']
+                     if t in sp['title']) for t in ('Introduction', 'Sower'))
+for r in intro['refs']:
+    if any(r['book'] == q['book'] and r['end'] == q['start'] for q in sower['refs']):
+        r['end'] = [r['end'][0], r['end'][1] - 1]
+# The sub-parts hold what their section does, no more and no less.
+for sec in sections:
+    if sec['subparts']:
+        whole = Counter(v for r in sec['refs'] for v in verses_of(r))
+        split = Counter(v for sp in sec['subparts'] for r in sp['refs'] for v in verses_of(r))
+        if whole != split:
+            errors.append(f"§{sec['id']}: sub-parts differ from the section: "
+                          f'{sorted((whole - split) + (split - whole))}')
+
 # Numbering: 1..184, with 128 split into a and b.
 ids = [s['id'] for s in sections]
 expected = [str(n) for n in range(1, 128)] + ['128a', '128b'] + [str(n) for n in range(129, 185)]
@@ -266,10 +292,21 @@ def norm(t):
     return re.sub(r'[^A-Z0-9]', '', t.upper())
 
 
+def place_line(sec, line):
+    """A setting line without what is not the place or the time: the marks of
+    his italics, a sub-part's title run on, a line that only repeats the
+    references."""
+    line = re.sub(r'^\(_(.*)_\)$', r'\1', line).replace('_', '')
+    for sp in sec['subparts']:
+        line = line.removesuffix(sp['title']).strip()
+    return '' if re.match(r'(Matt|Mark|Luke|John)[a-z.]*,? (chapters? )?\d', line) else line
+
+
 for sec in sections:
-    sec['setting'] = setting.get(sec['id'], [])
-    if sec['id'] in summary:
-        sec['summary'] = summary[sec['id']]
+    sec['setting'] = [x for x in (place_line(sec, x) for x in setting.get(sec['id'], [])) if x]
+    lines_kept = [x for x in (place_line(sec, x) for x in summary.get(sec['id'], [])) if x]
+    if lines_kept:
+        sec['summary'] = lines_kept
     if sec['id'] in compare:
         sec['compare'] = compare[sec['id']]
     if sec['id'] in body_title and norm(body_title[sec['id']]) != norm(sec['title']):
@@ -314,23 +351,20 @@ for raw in lines[ft_start:ft_end]:
 
 all_verses = [(b, c, v) for b in GOSPELS for c in range(1, CHAPTERS[b] + 1)
               for v in range(1, kjv_count(b, c) + 1)]
-# Verses the Revised Version leaves out; Robertson has no section for them.
-RV_OMITS = {('Mark', 11, 26): '131', ('Matt', 17, 21): '87'}
-# Matt 8:1 sits only in a sub-part of §54 (7:13-8:1), not in the section's own line.
-SUBPART_ONLY = {('Matt', 8, 1): '54'}
+# Verses the Revised Version leaves out, as his own note lists them.
+RV_OMITS = [('Mark', 7, 16), ('Mark', 9, 44), ('Mark', 9, 46), ('Mark', 11, 26), ('Mark', 15, 28),
+            ('Matt', 17, 21), ('Matt', 18, 11), ('Matt', 23, 14), ('Luke', 17, 36), ('Luke', 23, 17),
+            ('John', 5, 4)]
+if ('They are Mark 7:16; 9:44, 46; 11:26; 15:28; Matthew 17:21; 18:11; 23:14; Luke 17:36; 23:17; '
+        'John 5:4.') not in re.sub(r'\s+', ' ', '\n'.join(lines)):
+    errors.append('the note on verses omitted in the Revision does not read as listed here')
 for v in all_verses:
-    if v in RV_OMITS or v in SUBPART_ONLY:
-        continue
     if not div_map[v]:
         errors.append(f'{v} is in no Robertson section')
     if div_map[v] != find_map[v] and find_map[v]:
         warnings.append(f'{v}: divisions say {sorted(div_map[v])}, finding table {sorted(find_map[v])}')
     if not find_map[v] and div_map[v]:
         warnings.append(f'{v}: not in the finding table (divisions: {sorted(div_map[v])})')
-for v, sid in {**RV_OMITS, **SUBPART_ONLY}.items():
-    if div_map[v]:
-        errors.append(f'{v} was listed as having no section, but is in {sorted(div_map[v])}')
-
 # ── Robertson: similar incidents and repeated sayings ──────────────────────
 
 sim_at = [i for i, l in enumerate(lines) if l.strip() == 'SIMILAR INCIDENTS AND CHIEF REPEATED SAYINGS'][-1]
@@ -372,7 +406,8 @@ if text:
 
 # Kind of each group. Robertson names the groups but not their kind; each kind
 # below rests on his own words where he gives them (checked against the text
-# below), on Scripture, or on the stated rule.
+# below), on Scripture, or on the stated rule. ABOUT names the one section a
+# group's words speak of: they stand only on that section's links.
 #   incident = an act or event that happened more than once (dashed)
 #   saying   = the same words in another setting: said again, or placed
 #              elsewhere by an evangelist (fine)
@@ -380,7 +415,10 @@ if text:
 #              by different sayings (no stroke)
 R = 'robertson'
 SIMILAR_KIND = {
-    'Calling Disciples': ('incident', R, 'had already become disciples of Jesus at Bethany beyond Jordan'),
+    'Calling Disciples': ('incident', R, 'Three of these two pairs of brothers (Andrew and Peter, John and James) had already become '
+                          'disciples of Jesus at Bethany beyond Jordan (James probably soon afterwards), but now they '
+                          'leave their prosperous fish business and follow Jesus continuously as many business men '
+                          'since have given up a lucrative business for the ministry.'),
     'Cleansing the Temple': ('incident', R, 'there is no inherent difficulty in the repetition of such an act'),
     'Owning Jesus as Messiah': ('theme', 'rule', None),
     'Rejection at Nazareth': ('incident', R, 'There is no sufficient occasion to identify this visit to Nazareth with that described by Luke.'),
@@ -390,9 +428,12 @@ SIMILAR_KIND = {
     'Healings on the Sabbath': ('theme', 'rule', None),
     'The Lists of the Twelve': ('saying', R, 'Matthew postpones giving the names of the Twelve till they are sent out to preach in Galilee'),
     "Courtier's Son and Centurion's Servant": ('incident', 'scripture', 'John 4:46 a nobleman and his son at Cana; Luke 7:2 a centurion and his servant at Capernaum'),
-    'The Model Prayer': ('saying', R, 'JESUS AGAIN GIVES A MODEL OF PRAYER'),
+    'The Model Prayer': ('saying', 'rule', None),
     'The Anointing of Christ': ('incident', R, 'This anointing in Galilee must be distinct from the anointing at Bethany, near Jerusalem, more than a year later.'),
-    'The Blasphemous Accusation': ('incident', R, 'should be repeated a year or so afterward in Judea or Perea, and that Jesus should make substantially the same argument in reply'),
+    'The Blasphemous Accusation': ('incident', R, 'It is perfectly natural that the blasphemous accusation made in Galilee (Sect. 61), '
+                                   'and probably more than once (Sect. 68, Matt. 9:34), should be repeated a year or '
+                                   'so afterward in Judea or Perea, and that Jesus should make substantially the same '
+                                   'argument in reply.'),
     'Groups of Parables': ('theme', 'rule', None),
     'Sending the Twelve and Sending the Seventy': ('incident', 'scripture', 'Luke 10:1 "the Lord appointed other seventy also"'),
     'Feeding the Five Thousand and the Four Thousand': ('incident', R, 'Mark and Matthew likewise report Jesus as referring to both incidents (Mark 8:19-20 = Matt. 16:9-10).'),
@@ -414,6 +455,8 @@ SIMILAR_KIND = {
     'About a Sword': ('theme', 'rule', None),   # three different sayings that share a word
     'The Three Commissions': ('saying', R, "Of our Lord's final commissions to the apostles and others (Luke 24:33), this is the first."),
 }
+ABOUT = {'Calling Disciples': '41', 'The Twelve Contending for Supremacy': '144',
+         'The Three Commissions': '178'}
 flat = re.sub(r'\s+', ' ', '\n'.join(lines))
 # What each kind means, in Robertson's words where he gives them.
 KINDS = {
@@ -438,6 +481,8 @@ for g in similar:
     g.update(kind=kind, basis=basis)
     if words:
         g['quote' if basis == R else 'cite'] = words
+        if g['title'] in ABOUT:
+            g['about'] = ABOUT[g['title']]
     if g['kind'] is None:
         errors.append(f"similar group with no kind: {g['title']!r}")
 if set(SIMILAR_KIND) - {g['title'] for g in similar}:
@@ -593,10 +638,6 @@ def secs_of(span):
     found = set()
     for v in verses_of(span):
         found |= div_map.get(v, set())
-        if v in RV_OMITS:
-            found.add(RV_OMITS[v])
-        if v in SUBPART_ONLY:
-            found.add(SUBPART_ONLY[v])
     return found
 
 
@@ -694,7 +735,7 @@ for b in GOSPELS:
         for _v, h in load_chapter('KJV', SWORD_NAME[b], c):
             for w in re.findall(r"[A-Za-z][a-z']+", plain_text(h)):
                 case[w.lower()] = case.get(w.lower(), True) and w[0].isupper()
-PROPER = {k for k, up in case.items() if up} | {
+PROPER = ({k for k, up in case.items() if up} | {
     'twelve', 'seventy', 'baptist', 'messiah', 'sanhedrin', 'jewish', 'perea', 'perean',
     'antipas', 'galilean', 'judean', 'khersa', 'magadan', 'dalmanutha', 'phoenicia',
     'hermon', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday',
@@ -702,7 +743,8 @@ PROPER = {k for k, up in case.items() if up} | {
     # Spelt otherwise in the KJV (Elias, Cesarea) or not in the Gospels.
     'luke', 'gospels', 'roman', 'elijah', 'elizabeth', 'caesar', 'caesarea',
     'bartimaeus', 'zacchaeus', 'gerasene', 'julias', 'machaerus', 'syro',
-    'phoenician', 'via', 'dolorosa', 'magnificat', 'kedron', 'mount'}
+    'phoenician', 'via', 'dolorosa', 'magnificat', 'kedron', 'mount',
+    'gerasa', 'beatitudes'}) - {'murmur'}   # a KJV sentence begins with "Murmur"
 if not case:
     errors.append('KJV not readable: headings left in capitals')
 
@@ -710,6 +752,8 @@ if not case:
 #: Titles a lower-case word cannot tell apart from common use: "the father"
 #: is God in one heading and John Mark's in another.
 TITLES = (('sermon on the Mount', 'Sermon on the Mount'),
+          ('old testament', 'Old Testament'), ('golden rule', 'Golden Rule'),
+          ('Twelve years', 'twelve years'), ('Twelve apostles', 'twelve apostles'),
           ('as the word (Logos)', 'as the Word (Logos)'),
           ('about the father', 'about the Father'),
           ('son of man', 'Son of man'))
@@ -737,10 +781,41 @@ def sentence(title):
     return out
 
 
+#: Sections whose heading over the text mends a slip of the outline's.
+BODY_TITLES = ('54', '68', '109', '110', '113', '114', '181')
+
+
+def numbered(title):
+    """A sub-part's title, its number apart: '(1) The introduction: …'."""
+    n, t = re.match(r'(\(\w\) |\d[.:] )?(.*)', title).groups()
+    return (n or '').replace(':', '.') + sentence(t)
+
+
+def compared(text):
+    """The sections a '(comp. Sects. 49 to 51 and 110)' sends the reader to."""
+    out = []
+    for m in re.finditer(r'(?:Comp\.|Cf\.|Compare).*?Sects?\. ([\d, ]+(?:(?:to|and) [\d, ]+)*)', text, re.I):
+        for a, b in re.findall(r'(\d+)(?: to (\d+))?', m.group(1)):
+            out += [str(n) for n in range(int(a), int(b or a) + 1)]
+    return out
+
+
 for s in sections:
+    if s['id'] in BODY_TITLES:
+        s['title'] = body_title[s['id']].rstrip('.')
     s['heading'] = sentence(s['title'])
+    see = compared(s['heading']) + compared(s.pop('compare', ''))
+    if see:
+        s['see'] = see
+        if set(see) - set(ids):
+            errors.append(f"§{s['id']}: compares a section that is not there: {see}")
+    for sp in s['subparts']:
+        sp['heading'] = numbered(sp['title'])
     s['setting'] = [sentence(x) if x.isupper() else x for x in s['setting']]
-for p in parts:
+    for x in (s['heading'], *s['setting'], *s.get('summary', [])):
+        if '_' in x:
+            errors.append(f"§{s['id']}: an underscore got through: {x!r}")
+for p in (*parts, *groups):
     p['heading'] = sentence(p['title'])
 
 # ── The opening's quotations, checked word for word ───────────────────────
@@ -792,11 +867,14 @@ data = {
     'parts': parts, 'groups': groups, 'sections': sections, 'similar': similar,
     'eusebius': sorted(eus.values(), key=lambda e: (e['id'].split('.')[0], int(e['id'].split('.')[1]))),
     'links': links, 'only_here': only_here,
-    'no_section': {f'{b} {c}:{v}': {'attach_to': s, 'why': 'not in the Revised Version Robertson printed'}
-                   for (b, c, v), s in RV_OMITS.items()},
+    # Verses not in the Revised Version Robertson printed, by section.
+    'rv_omits': {f'{b} {c}:{v}': min(div_map[(b, c, v)]) for b, c, v in RV_OMITS},
 }
 for e in data['eusebius']:
     e.pop('osis', None)
+if errors:   # the headings, settings and quotations checked since
+    print('\n'.join(f'ERROR: {e}' for e in errors))
+    sys.exit(1)
 with open(OUT, 'w', encoding='utf-8') as f:
     json.dump(data, f, ensure_ascii=False, indent=1)
 print('wrote', os.path.relpath(OUT))

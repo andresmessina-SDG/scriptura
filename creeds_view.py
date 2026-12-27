@@ -871,7 +871,9 @@ class CreedsPage:
 
     def _on_in_view_timeout(self):
         self._in_view_timer = 0
-        self._stop_bringing()
+        # A frame that is late still gets its scroll; it is then the last.
+        if not self._settle_handler:
+            self._stop_bringing()
         return GLib.SOURCE_REMOVE
 
     def _stop_bringing(self):
@@ -908,6 +910,8 @@ class CreedsPage:
     def _on_settle(self, _clock):
         self._cancel_settle()
         self._settle()
+        if not self._in_view_timer:
+            self._stop_bringing()
 
     def _settle(self):
         if self._hold is not None:
@@ -1796,9 +1800,11 @@ def _label(text: str, css: str) -> Gtk.Label:
 
 def _selectable(lab: Gtk.Label) -> Gtk.Label:
     """Text to drag over and copy. Not focusable: it is not a field, and Tab
-    keeps to what can be pressed."""
+    keeps to what can be pressed. Nor may it be asked: a selectable label
+    says it took the focus whether or not it could, and Tab stops there."""
     lab.set_selectable(True)
     lab.set_focusable(False)
+    lab.set_can_focus(False)
     return lab
 
 

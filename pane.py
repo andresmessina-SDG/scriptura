@@ -38,7 +38,7 @@ from menu_rows import menu_page, menu_popover, menu_row
 from module_picker import ModulePicker
 from page_markup import (
     READING_SERIF_STACK, _GREEK_FONT, _HEBREW_FONT, _html_to_markup, _numeral_features,
-    scripture_title_markup)
+    curl_quotes, scripture_title_markup)
 
 
 from audio_surfaces import DevotionalAudio, ReadingAudio
@@ -1586,7 +1586,7 @@ class BiblePane(Gtk.Box):
         if self._is_harmony:
             s = harmony.section(self._harmony.current_section() or '')
             if s:
-                return s.get('heading', '')
+                return curl_quotes(s.get('heading', ''))
         return module_labels.display_name(self._module)
 
     def _place_changed(self):

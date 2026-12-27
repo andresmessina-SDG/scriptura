@@ -15121,6 +15121,46 @@ msgstr "Subrayado: una palabra cuyo griego también usa otro pasaje de aquí."
 
 #: harmony_view.py
 #, python-brace-format
+msgid "{bible} has no Gospels. These words are from {other}."
+msgstr "{bible} no tiene los Evangelios. Estas palabras son de {other}."
+
+#: harmony_view.py
+#, python-brace-format
+msgid "Back to § {n}"
+msgstr "Volver al § {n}"
+
+#: harmony_view.py
+msgid "Compare"
+msgstr "Compárese"
+
+#: harmony_view.py
+msgid "Copy this passage"
+msgstr "Copiar este pasaje"
+
+#: harmony_view.py
+#, python-brace-format
+msgid "Same words in the Greek: {gospels}"
+msgstr "Mismas palabras en el griego: {gospels}"
+
+#: harmony_view.py
+#, python-brace-format
+msgid "Eusebius § {n}"
+msgstr "Eusebio § {n}"
+
+#: harmony.py
+msgid "John 4:46 tells of a nobleman and his son; Luke 7:2, of a centurion and his servant."
+msgstr "Juan 4:46 habla de un noble y su hijo; Lucas 7:2, de un centurión y su siervo."
+
+#: harmony.py
+msgid "In Luke 10:1 the seventy are others, sent after the Twelve."
+msgstr "En Lucas 10:1 los setenta son otros, enviados después de los Doce."
+
+#: harmony.py
+msgid "Luke 22:24 tells of a quarrel at the last supper."
+msgstr "Lucas 22:24 habla de una disputa en la última cena."
+
+#: harmony_view.py
+#, python-brace-format
 msgid "{bible} carries no Strong’s numbers, so the words the passages share are not underlined."
 msgstr "{bible} no lleva números Strong, así que las palabras que comparten los pasajes no se subrayan."
 

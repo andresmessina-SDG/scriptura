@@ -13,6 +13,7 @@ import statistics
 import sys
 import unicodedata
 from collections import Counter, defaultdict
+from itertools import combinations
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 sys.path.insert(0, ROOT)
@@ -280,6 +281,13 @@ if '--annotate' in sys.argv:
             l['greek_pairs'] = {f'{a}-{b}': round(score(tokens(per[a]), tokens(per[b])), 3)
                                 for i, a in enumerate(books) for b in books[i + 1:]}
             l['shares_words'] = all(s > chance for s in l['greek_pairs'].values())
+            # The largest sets of Gospels in which every pair passes: said by
+            # name where not all of them do.
+            passes = {frozenset(p.split('-')) for p, s in l['greek_pairs'].items() if s > chance}
+            sets = [set(c) for n in range(len(books), 1, -1) for c in combinations(books, n)
+                    if all(frozenset(p) in passes for p in combinations(c, 2))]
+            l['share_sets'] = [[b for b in books if b in c] for c in sets
+                               if not any(c < d for d in sets)]
             continue
         if 'passages' in l:
             s = score(*[tokens(verses_of(sp)) for sp in l['passages']])

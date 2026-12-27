@@ -121,3 +121,21 @@ button.family-pill:not(:checked),
 .creeds-active button.creeds-line:not(.chosen):not(.hot):not(.lit) .creeds-text {
     opacity: 1;
 }
+
+/* ── The Harmony of the Gospels, The Creeds ──────────────────────────────────────────── */
+/* Their small labels, to the 90% the rest of the app's quiet text has here;
+   the verse numbers are lifted in code (harmony_view._markup). */
+.harmony-part,
+.harmony-group,
+.harmony-num,
+.harmony-cite,
+.harmony-setting,
+.harmony-band-label,
+.harmony-canon,
+.harmony-quote,
+.harmony-beside-head,
+.creeds-kicker,
+.creeds-hint,
+.creeds-section-head {
+    opacity: 0.9;
+}

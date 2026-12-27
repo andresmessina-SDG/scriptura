@@ -33,6 +33,13 @@ def _pump(seconds=0.3):
         time.sleep(0.005)
 
 
+def _until(ready, seconds=10):
+    end = time.time() + seconds
+    while not ready() and time.time() < end:
+        _pump(0.05)
+    assert ready()
+
+
 def _filled(page, seconds=10):
     """Wait for the accounts' words, read off the main loop."""
     end = time.time() + seconds
@@ -248,7 +255,9 @@ def test_a_similar_event_goes_beside_the_accounts_and_comes_away(page):
     target = next(m['section'] for m in harmony.other_links('55')
                   if m['kind'] == 'look_alike')
     before = page._slots()
+    _filled(page)
     page._set_beside(target)
+    _until(lambda: page._away_btn is not None)
     extra = [f'+{b}' for b in harmony.gospel_spans(target)]
     assert page._slots() == before + extra
     assert any(c.get('beside') == target
@@ -327,8 +336,8 @@ def test_take_it_away_keeps_focus_and_unmap_clears_repaint():
     btn.grab_focus()
     _pump(0.05)
     pg._set_beside(tid)
-    _pump(0.05)
-    assert win.get_focus() is pg._beside_btns[tid]
+    _until(lambda: pg._away_btn is not None)
+    assert win.get_focus() is pg._away_btn
     pg._set_beside(None)
     _pump(0.05)
     assert win.get_focus() is pg._beside_btns[tid]
@@ -340,3 +349,208 @@ def test_take_it_away_keeps_focus_and_unmap_clears_repaint():
     assert pg._content.get_opacity() == 1.0
     win.close()
     win.destroy()
+
+
+@pytest.fixture
+def shown(monkeypatch):
+    """The page in a window as wide as a pane beside a Bible, with words of
+    its own: the runner may have no Bible."""
+    monkeypatch.setattr(harmony, 'passage', lambda _m, span: [
+        (c, v, [(f'verse {v} ' + 'and the word ' * 8, frozenset())])
+        for _b, c, v in harmony.verses_of(span)])
+    settings.put('harmony_section', '')
+    settings.put('harmony_lens', 'robertson')
+    win = Adw.Window()
+    win.set_default_size(680, 720)
+    pg = hv.HarmonyPage(None)
+    win.set_content(pg.widget)
+    pg.render()
+    win.present()
+    yield win, pg
+    win.close()
+    win.destroy()
+
+
+def _drawn(win, frames=2):
+    """Wait for whole frames: the test display draws about one a second."""
+    seen = []
+    clock = win.get_frame_clock()
+    h = clock.connect('after-paint', lambda *_a: seen.append(1))
+    win.queue_draw()
+    _until(lambda: len(seen) >= frames)
+    clock.disconnect(h)
+
+
+def _scroll(pg):
+    return pg._main.get_vadjustment().get_value()
+
+
+def _at_top(pg):
+    """The verse at the top of the first column on screen."""
+    top = _scroll(pg)
+    for lab, starts in pg._verse_spots:
+        y = pg._top_of(lab)
+        if y <= top < y + lab.get_height():
+            _in, i, _t = lab.get_layout().xy_to_index(
+                0, int((top - y + 4) * Pango.SCALE))
+            return [r[1:] for r in starts if r[0] <= i][-1]
+
+
+def test_another_lens_or_bible_keeps_the_verse_being_read(shown, monkeypatch):
+    win, pg = shown
+    pg.select('72')
+    _filled(pg)
+    _drawn(win)
+    pg._main.get_vadjustment().set_value(500)
+    _drawn(win)
+    verse = _at_top(pg)
+    assert verse is not None and verse[0] == 'Matt'
+    pg._lenses.set_active_name('eusebius')
+    _until(lambda: pg._cells and pg._cells[0]['head'])
+    _drawn(win)
+    assert _at_top(pg) == verse
+    old = pg._content.get_first_child()
+    monkeypatch.setattr(hv, 'reading_module', lambda _p, _b=None: 'KJVA')
+    pg._module = 'other'
+    pg._texts.clear()
+    pg.render()
+    # The old words stay up while the new are read.
+    assert pg._content.get_first_child() is old and pg._cells
+    _until(lambda: pg._content.get_first_child() is not old)
+    _drawn(win)
+    assert _at_top(pg) == verse
+
+
+def test_a_similar_event_is_gone_to_and_the_button_come_back_to(shown):
+    win, pg = shown
+    pg.select('72')
+    _filled(pg)
+    _drawn(win)
+    pg._beside_btns['79'].grab_focus()
+    _drawn(win)
+    far = _scroll(pg)
+    pg._set_beside('79')
+    _until(lambda: pg._away_btn is not None)
+    _drawn(win)
+    assert _scroll(pg) < far
+    assert 0 <= pg._top_of(pg._beside_cell) - _scroll(pg) < 40
+    pg._away_btn.emit('clicked')
+    _drawn(win)
+    btn = pg._beside_btns['79']
+    assert win.get_focus() is btn
+    page = pg._main.get_vadjustment().get_page_size()
+    assert 0 <= pg._top_of(btn) - _scroll(pg) < page
+
+
+def test_a_link_leaves_a_way_back_to_where_it_was(shown):
+    win, pg = shown
+    pg.select('72')
+    _filled(pg)
+    _drawn(win)
+    assert pg._back_btn is None
+    pg._go_btns['79'].grab_focus()
+    _drawn(win)
+    was = _scroll(pg)
+    assert was > 0
+    pg._go_btns['79'].emit('clicked')
+    _filled(pg)
+    _drawn(win)
+    assert pg.current_section() == '79' and _scroll(pg) == 0
+    assert win.get_focus() is pg._back_btn
+    pg._back_btn.emit('clicked')
+    _drawn(win)
+    assert pg.current_section() == '72' and pg._back_btn is None
+    assert abs(_scroll(pg) - was) < 2
+    # Any other way to a section starts afresh.
+    pg._follow('79')
+    pg.select('80')
+    assert pg._back_btn is None
+
+
+def test_the_page_is_put_in_its_place_when_the_frame_is_late(shown):
+    win, pg = shown
+    pg.select('72')
+    _filled(pg)
+    _drawn(win)
+    pg._stand(lambda: 300.0)
+    GLib.source_remove(pg._aim_timer)
+    pg._on_aim_timeout()
+    _drawn(win)
+    assert _scroll(pg) == 300
+    assert pg._aim is None and not pg._settle_handler
+
+
+def test_tab_walks_past_the_passages_and_does_not_stick(shown):
+    win, pg = shown
+    pg.select('72')
+    _filled(pg)
+    _drawn(win)
+    pg._next.grab_focus()
+    seen = []
+    for _i in range(12):
+        win.child_focus(Gtk.DirectionType.TAB_FORWARD)
+        seen.append(win.get_focus())
+    assert len(set(map(id, seen))) == 12
+    assert not any(isinstance(w, Gtk.Label) for w in seen)
+
+
+def test_a_click_in_a_passage_takes_focus_and_leaves_the_page_still(shown):
+    win, pg = shown
+    pg.select('72')
+    _filled(pg)
+    _drawn(win)
+    pg._main.get_vadjustment().set_value(900)
+    _drawn(win)
+    text = pg._verse_spots[0][0]
+    text.grab_focus()
+    _drawn(win)
+    assert win.get_focus() is text and _scroll(pg) == 900
+
+
+def test_a_similar_event_goes_next_to_the_account_in_its_gospel():
+    pairs = hv._in_pairs
+    assert pairs(['Matt', 'Mark', 'Luke', 'John', '+Matt', '+Mark']) == [
+        'Matt', '+Matt', 'Mark', '+Mark', 'Luke', 'John']
+    assert pairs(['Matt', 'Luke', '+John']) == ['Matt', '+John', 'Luke']
+    assert pairs(['Luke', '+Matt', '+Mark']) == ['Luke', '+Matt', '+Mark']
+    assert pairs(['Matt', 'Luke']) == ['Matt', 'Luke']
+
+
+def test_a_section_outside_the_gospels_shows_its_passage(page):
+    page.select('182')
+    cells = _filled(page)
+    assert [r['books'] for r in cells] == [['1Cor']]
+
+
+def test_the_sermon_on_the_mount_stands_under_robertsons_headings(page):
+    page.select('54')
+    cells = _filled(page)
+    assert [r['head'] for r in cells][:1] == ['The place and the audience']
+    assert len(cells) == 9
+
+
+def test_a_verse_the_bible_lacks_leaves_no_bare_number():
+    verses = [(17, 20, [('Because', frozenset())]), (17, 21, []),
+              (17, 22, [('And', frozenset())])]
+    m = hv._markup(verses, set())
+    assert '>21<' not in m and '>22<' in m
+    assert [s[3] for s in hv._starts('Matt', verses)] == [20, 22]
+
+
+def test_where_a_verse_begins_is_measured_in_the_text_shown():
+    verses = [(6, 30, [('Иисус', frozenset()), (' & they', frozenset())]),
+              (6, 31, [('rest', frozenset())])]
+    lab = Gtk.Label()
+    lab.set_markup(hv._markup(verses, set()))
+    at = hv._starts('Mark', verses)[1][0]
+    assert lab.get_text().encode()[at:].decode() == '31 rest'
+
+
+def test_a_copied_passage_says_where_it_stands(page):
+    page.select('72')
+    _filled(page)
+    cell = page._account_rows[0]['cells'][0]
+    text = page._copied(cell, [(14, 13, [('When Jesus heard', frozenset())])],
+                        'KJVA')
+    assert text.startswith('When Jesus heard\nMatthew 14:13–21, ')
+    assert text.endswith(' · Robertson § 72')

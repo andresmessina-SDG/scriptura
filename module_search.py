@@ -54,7 +54,9 @@ MAX_SEARCH_RESULTS = 5000  # cap result count so a common word can't flood the U
 # rebuilds.
 # v7: the words four Bibles file in the wrong place (see
 # sword_bridge._verse_text_from_raw and _LOST_TEXT). They alone rebuild.
-_FTS_INDEX_VERSION = 7
+# v8: a Hebrew Bible without the New Testament. Its index held the Old again
+# under those books' names. The Bibles that lack John alone rebuild.
+_FTS_INDEX_VERSION = 8
 _V7_MODULES = ('BSB', 'LBLA', 'NBLA', 'GerMenge')
 
 
@@ -80,8 +82,13 @@ def _index_is_valid(idx_path: str, module_name: str) -> bool:
         return False
     # An older index stays valid wherever what the newer ones index is the
     # same: v4 changed only mapped psalters, v5 only the appendix books, v6
-    # only TFG, v7 only the Bibles named above.
+    # only TFG, v7 only the Bibles named above, v8 only those without a New
+    # Testament.
     if ver == _FTS_INDEX_VERSION:
+        return True
+    if not sword_bridge.module_has_book(module_name, 'John'):
+        return False
+    if ver == 7:
         return True
     if module_name in _V7_MODULES or (module_name == 'TFG' and ver < 6):
         return False

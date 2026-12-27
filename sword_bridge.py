@@ -1565,7 +1565,7 @@ def chapter_in_index(module_name: str, book: str, chapter: int) -> bool:
     """
     with _lock:
         mod = mgr().getModule(module_name)
-        if mod is None:
+        if mod is None or not module_has_book(module_name, book):
             return False
         mapped = mapped_chapter(module_name, book, chapter)
         if mapped:
@@ -1749,10 +1749,23 @@ def chapter_count_in(module_name: str | None, book: str) -> int:
     return chapter_count(book, None if book in _ALL_BOOKS else module_name)
 
 
+@functools.cache
+def _v11n_has_book(v11n: str, book: str) -> bool:
+    """Whether a versification numbers one of the 66 at all. The Hebrew two
+    (Leningrad, MT) stop at the Old Testament, and a key set to them clamps:
+    John 3 read back Genesis 3 under John's name."""
+    with _lock:
+        app, own = Sword.VerseKey(), Sword.VerseKey()
+        own.setVersificationSystem(v11n)
+        app.setText(f'{book} 1:1')
+        own.setText(f'{book} 1:1')
+        return str(own.getOSISBookName()) == str(app.getOSISBookName())
+
+
 def module_has_book(module_name: str | None, book: str) -> bool:
-    """True when `module_name` can answer for `book`. The 66 are assumed
-    present — every Bible module has them, and the reader who finds one
-    missing has a broken module, not a canon question."""
+    """True when `module_name` can answer for `book`: for the 66, whether its
+    versification numbers the book; for the rest, whether it holds text."""
     if book in _ALL_BOOKS:
-        return True
+        v11n = _module_v11n(module_name) if module_name else None
+        return v11n is None or _v11n_has_book(v11n, book)
     return book in module_books(module_name)

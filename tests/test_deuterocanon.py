@@ -92,6 +92,55 @@ def test_a_book_outside_the_versification_is_dropped_even_when_held(monkeypatch)
     assert sword_bridge.module_books('Vulgate') == ('Tobit',)
 
 
+def test_a_hebrew_bible_has_no_new_testament(monkeypatch):
+    """Its key clamps too: John 3 read back Genesis 3 under John's name, on
+    the page, in the harmony and in the search index."""
+    _patch_mgr(monkeypatch, {'OSHB': _FakeBibleMod('Leningrad', ['Gen', 'John']),
+                             'WLC': _FakeBibleMod('MT', ['Gen'])})
+    for name in ('OSHB', 'WLC'):
+        assert sword_bridge.module_has_book(name, 'Genesis')
+        assert sword_bridge.module_has_book(name, 'Malachi')
+        assert not sword_bridge.module_has_book(name, 'Matthew')
+        assert not sword_bridge.module_has_book(name, 'Revelation')
+        assert sword_bridge.load_chapter(name, 'John', 3) == []
+        assert not sword_bridge.chapter_in_index(name, 'John', 3)
+
+
+def test_the_other_numberings_hold_all_66():
+    for v11n in ('Synodal', 'Vulg', 'LXX', 'NRSV', 'Catholic', 'German'):
+        assert all(sword_bridge._v11n_has_book(v11n, b)
+                   for b in sword_bridge._ALL_BOOKS), v11n
+
+
+def test_a_new_testament_book_can_be_gone_to_with_a_hebrew_bible(monkeypatch):
+    """The pane says it has no such passage; the window is not stuck."""
+    import types
+    import navigation
+    pane = types.SimpleNamespace(module='OSHB')
+    nav = navigation.NavigationController(types.SimpleNamespace())
+    monkeypatch.setattr(type(nav), '_open_panes', lambda self: [pane])
+    monkeypatch.setattr(sword_bridge, 'module_has_book',
+                        lambda m, b: b == 'Genesis')
+    assert nav._book_module('John') == 'OSHB'
+    assert nav._book_module('Tobit') is None
+
+
+def test_an_index_of_a_hebrew_bible_is_built_again(monkeypatch, tmp_path):
+    """The old one holds the Old Testament again under the New's names."""
+    import sqlite3
+    import module_search
+    path = tmp_path / 'idx.db'
+    conn = sqlite3.connect(path)
+    conn.execute('CREATE TABLE verses (content)')
+    conn.execute('PRAGMA user_version = 7')
+    conn.commit()
+    conn.close()
+    _patch_mgr(monkeypatch, {'OSHB': _FakeBibleMod('Leningrad'),
+                             'BSB': _FakeBibleMod('NRSV')})
+    assert not module_search._index_is_valid(str(path), 'OSHB')
+    assert module_search._index_is_valid(str(path), 'BSB')
+
+
 def test_module_has_book_grants_the_66_without_asking(monkeypatch):
     _patch_mgr(monkeypatch, {'ESV': _FakeBibleMod('KJV')})
     assert sword_bridge.module_has_book('ESV', 'Genesis')
