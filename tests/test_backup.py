@@ -10,6 +10,7 @@ import annotations
 import backup
 import bookmarks
 import journal
+import orders
 import paths
 import reading_plans
 import sermons
@@ -17,7 +18,7 @@ import sermons
 
 @pytest.fixture
 def isolated(tmp_path, monkeypatch):
-    """Redirect all five stores to temp files and reset module caches."""
+    """Redirect every store to temp files and reset module caches."""
     monkeypatch.setattr(annotations, 'ANNOTATIONS_FILE',
                         str(tmp_path / 'annotations.json'))
     monkeypatch.setattr(annotations, '_cache', None)
@@ -25,6 +26,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(journal, '_cache', None)
     monkeypatch.setattr(sermons, 'SERMONS_FILE', str(tmp_path / 'sermons.json'))
     monkeypatch.setattr(sermons, '_cache', None)
+    monkeypatch.setattr(orders, 'ORDERS_FILE', str(tmp_path / 'orders.json'))
+    monkeypatch.setattr(orders, '_cache', None)
     monkeypatch.setattr(bookmarks, '_FILE', str(tmp_path / 'bookmarks.json'))
     monkeypatch.setattr(reading_plans, '_FILE',
                         str(tmp_path / 'reading_plans.json'))
@@ -56,6 +59,7 @@ def _populate():
     reading_plans.set_start_date('canonical', '2026-01-01')
     reading_plans.set_day_done('canonical', 0, True)
     reading_plans.set_day_done('canonical', 1, True)
+    orders.save('o1', 'Sunday', [{'kind': 'creed', 'creed': 'nicene'}])
 
 
 # ── collect ──────────────────────────────────────────────────────────────────
@@ -173,7 +177,7 @@ def test_counts(isolated):
     c = backup.counts(backup.collect())
     # Gen 1:1 highlight + John 3:16 note + Psalms 23 chapter note
     assert c == {'annotations': 3, 'journal': 1, 'sermons': 1,
-                 'bookmarks': 2, 'plan_days': 2}
+                 'bookmarks': 2, 'plan_days': 2, 'orders': 1}
 
 
 def test_validate_rejects_damaged_plan_inner_shapes(isolated):
@@ -277,6 +281,14 @@ def test_a_v2_file_restores_with_no_sermons(isolated):
     assert backup.counts(doc)['sermons'] == 0
     assert backup.restore(doc) == []
     assert sermons.all_sermons() == []
+
+
+def test_the_orders_of_service_round_trip(isolated):
+    _populate()
+    doc = json.loads(json.dumps(backup.collect()))
+    orders.delete('o1')
+    assert backup.restore(backup.validate(doc)) == []
+    assert orders.get('o1')['items'] == [{'kind': 'creed', 'creed': 'nicene'}]
 
 
 def test_a_v3_file_round_trips_a_sermon(isolated):

@@ -1,0 +1,395 @@
+"""Setting words on slides: nothing is lost, nothing runs off the edge, and
+the leader's + and − always do something."""
+import re
+import zlib
+from dataclasses import replace
+
+import pytest
+
+import content
+import hymnal
+import slide_items
+import slides
+import sword_bridge
+from slides import Style
+
+STYLE = Style()
+
+
+@pytest.fixture
+def bible(monkeypatch):
+    """Two Bibles of our own: `bible['KJVA'] = [(verse, html), …]`."""
+    kept = {'KJVA': [], 'BSB': []}
+    monkeypatch.setattr(content, 'text_bible_names', lambda: list(kept))
+    monkeypatch.setattr(content, 'load_chapter', lambda m, b, c: kept[m])
+    monkeypatch.setattr(content, 'chapter_titles', lambda *a: {})
+    monkeypatch.setattr(sword_bridge, 'mapped_chapter', lambda *a: False)
+    monkeypatch.setattr(sword_bridge, 'map_verse_to_app',
+                        lambda m, b, c, v: v)
+    monkeypatch.setattr(sword_bridge, 'map_target_verse',
+                        lambda m, b, c, v: v)
+    monkeypatch.setattr(sword_bridge, 'rendered_verse_ref',
+                        lambda m, b, c, v: (b, c, v))
+    return kept
+
+
+def _fits(slide):
+    room = 1080
+    for p in slide.placed():
+        w, h = p.layout.get_pixel_size()
+        assert p.x >= 0 and p.x + w <= slide.style.width
+        assert p.y >= 0 and p.y + h <= room
+
+
+def _text(words):
+    return {'kind': 'text', 'title': '', 'words': words}
+
+
+def test_a_blank_line_starts_a_slide_and_one_does_not():
+    made = slide_items.build(_text('one\ntwo\n\n\nthree'), STYLE).slides
+    assert [s.words().split() for s in made] == [['one', 'two'], ['three']]
+
+
+@pytest.mark.parametrize('width', [1440, 1920, 2560])
+def test_long_words_are_divided_and_none_are_lost(width):
+    said = ' '.join(f'word{n} goes here, and on.' for n in range(400))
+    made = slide_items.build(_text(said), replace(STYLE, width=width)).slides
+    assert len(made) > 5
+    assert ' '.join(s.words() for s in made).split() == said.split()
+    for slide in made:
+        _fits(slide)
+
+
+def test_a_long_verse_parts_at_the_end_of_a_sentence():
+    said = 'He spoke to them. ' * 90
+    made = slide_items.build(_text(said.strip()), STYLE).slides
+    assert len(made) > 1
+    for slide in made:
+        assert slide.words().rstrip().endswith('.')
+
+
+def test_markup_is_cut_without_breaking_it():
+    head, tail = slides.cut_markup('ab<b>cd<i>ef</i>gh</b>ij', 5)
+    assert slides.plain(head) + slides.plain(tail) == 'abcdefghij'
+    assert slides.plain(head) == 'abcde'
+    from gi.repository import Pango
+    for part in (head, tail):
+        assert Pango.parse_markup(part, -1, '\0')[0]
+
+
+def test_every_step_changes_the_size():
+    item = _text(' '.join(['And it came to pass in those days'] * 30))
+    sizes = [slide_items.build(item, replace(STYLE, step=n)).slides[0].size
+             for n in range(-4, 5)]
+    assert sizes == sorted(set(sizes))
+
+
+def test_a_hymn_gives_a_verse_to_a_slide_and_can_leave_some_out():
+    hymn = next(h for h in hymnal.hymns()
+                if len(h['stanzas']) >= 4 and not h.get('refrain')
+                and all(len(s) <= 4 for s in h['stanzas']))
+    item = {'kind': 'hymn', 'hymn': hymn['id'], 'stanzas': []}
+    assert len(slide_items.build(item, STYLE).slides) == len(hymn['stanzas'])
+    made = slide_items.build({**item, 'stanzas': [2, 0]}, STYLE).slides
+    first = [s.words().split()[:3] for s in made]
+    assert first == [hymn['stanzas'][n][0].split()[:3] for n in (2, 0)] or \
+        len(made) == 2
+
+
+@pytest.mark.parametrize('item', [
+    *({'kind': 'creed', 'creed': c}
+      for c in ('apostles', 'nicene', 'chalcedon', 'athanasian')),
+    {'kind': 'question', 'n': 1}, {'kind': 'question', 'n': 107},
+])
+def test_creeds_and_questions_stay_on_the_slide(item):
+    for step in (-3, 0, 3):
+        made = slide_items.build(item, replace(STYLE, step=step))
+        assert made.slides and not made.problem
+        for slide in made.slides:
+            _fits(slide)
+
+
+@pytest.mark.parametrize('item', [
+    slide_items.bible_item('NoSuchBible', 'John', 3),
+    {'kind': 'hymn', 'hymn': 'none', 'stanzas': []},
+    {'kind': 'creed', 'creed': 'none'},
+    {'kind': 'question', 'n': 999},
+    {'kind': 'collect', 'key': 'none', 'lang': 'en'},
+    {'kind': 'picture', 'source': 'file', 'image': 'gone.jpg', 'title': '',
+     'caption': '', 'credit': ''},
+])
+def test_what_cannot_be_shown_says_so_and_stops_nothing(item):
+    made = slide_items.build(item, STYLE)
+    assert made.problem and not made.slides
+    assert slide_items.title(item)
+
+
+BOOKS = {'isaiah': 'Isaiah', 'jude': 'Jude', 'john': 'John', 'psalm': 'Psalms', '1 john': 'I John'}
+
+
+@pytest.mark.parametrize('typed,want', [
+    ('John 3:16', ('John', 3, [16])),
+    ('john 3:16-18', ('John', 3, [16, 17, 18])),
+    ('John 3:16–18, 21', ('John', 3, [16, 17, 18, 21])),
+    ('Psalm 23', ('Psalms', 23, [])),
+    ('1 John 4:8', ('I John', 4, [8])),
+    ('Jude 5', ('Jude', 1, [5])), ('Jude 1', ('Jude', 1, [])),
+    ('John 3:18-16', None), ('Nahum 1', None), ('John', None), ('', None),
+])
+def test_a_typed_reference(typed, want):
+    assert slide_items.parse_reference(
+        typed, lambda name: BOOKS.get(name.casefold())) == want
+
+
+def test_what_is_typed_can_always_be_added_as_it_stands():
+    found = slide_items.suggest('Amazing Grace', '', '', lambda _n: None)
+    assert found[0]['kind'] == 'hymn'
+    assert found[-1] == slide_items.text_item('Amazing Grace')
+
+
+def test_a_sermon_gives_its_passages_in_order():
+    got = slide_items.from_sermon(
+        {'title': 'The Shepherd', 'idea': 'He keeps us.',
+         'anchors': [{'book': 'Psalms', 'chapter': 23, 'verses': []}],
+         'body': '# He leads\nSee John 10:11-12 and John 10:11-12.'},
+        {'John': 'John'}, 'KJVA')
+    assert [i['kind'] for i in got] == ['text', 'text', 'bible', 'text',
+                                        'bible']
+    assert got[-1]['verses'] == [11, 12]
+
+
+def test_a_new_order_is_named_for_the_coming_sunday():
+    import datetime
+    from i18n import format_date
+    for day, sunday in ((21, 27), (26, 27), (27, 27)):
+        assert slide_items.next_sunday(datetime.date(2026, 12, day)) == \
+            format_date(datetime.date(2026, 12, sunday))
+
+
+def _passage(verses=(), second=''):
+    return slide_items.bible_item('KJVA', 'John', 3, list(verses), second)
+
+
+def test_a_passage_shows_its_own_verses_and_names_them(bible):
+    bible['KJVA'] = [(n, f'Verse {n} says this.') for n in range(1, 37)]
+    made = slide_items.build(_passage([16, 17, 18]), STYLE).slides
+    said = ' '.join(s.words() for s in made)
+    assert 'Verse 16 says' in said and 'Verse 18 says' in said
+    assert 'Verse 15' not in said and 'Verse 19' not in said
+    assert made[0].foot == ('John 3:16–18 · KJVA',)
+    one = slide_items.build({**_passage([16, 17, 18]), 'one': True}, STYLE)
+    assert [s.label for s in one.slides] == ['verse 16', 'verse 17',
+                                             'verse 18']
+
+
+def test_two_bibles_keep_their_verses_side_by_side(bible):
+    bible['KJVA'] = [(n, f'First {n}.') for n in (16, 17, 18)]
+    bible['BSB'] = [(n, f'Second {n}.') for n in (16, 18)]
+    made = slide_items.build(_passage([16, 17, 18], 'BSB'),
+                             Style(one_verse=True)).slides
+    assert ['Second' in s.words() for s in made] == [True, False, True]
+    assert all('First' in s.words() for s in made)
+    # P: one of them only, without opening anything again.
+    made = slide_items.build(_passage([16], 'BSB'), Style(second=False)).slides
+    assert 'Second' not in made[0].words() and len(made[0].foot) == 1
+
+
+def test_verse_numbers_can_be_left_off_and_never_end_a_line(bible):
+    bible['KJVA'] = [(n, 'He came unto his own.') for n in range(1, 4)]
+    with_, without = (slide_items.build(_passage(), Style(numbers=on)).slides
+                      for on in (True, False))
+    assert '2' in with_[0].words() and '2' not in without[0].words()
+    assert '\u2060' in with_[0].units[1].cols[0][0].markup
+
+
+def test_a_passage_the_bible_does_not_have_says_so(bible):
+    bible['KJVA'] = [(1, 'One.')]
+    assert slide_items.build(_passage([99]), STYLE).problem
+    bible['KJVA'] = []
+    assert slide_items.build(_passage(), STYLE).problem
+
+
+def test_a_passage_over_a_chapter_end_is_an_item_for_each():
+    find = lambda name: BOOKS.get(name.casefold())      # noqa: E731
+    name, parts = slide_items.across('Isaiah 52:13-53:12', 'KJVA', '', find)
+    assert name == 'Isaiah 52:13–53:12'
+    assert [(p['chapter'], p['verses']) for p in parts] == [
+        (52, [13, 14, 15]), (53, [])]
+    for typed in ('Isaiah 53:1-12', 'Isaiah 53:5-52:1', 'Nahum 1:1-2:3', ''):
+        assert slide_items.across(typed, 'KJVA', '', find) == ('', [])
+
+
+def _short(items):
+    return [(p['book'], p['chapter'], p['verses'][:1] + p['verses'][-1:])
+            for p in items]
+
+
+@pytest.mark.parametrize('typed, want', [
+    ('John 3:16; Isaiah 6; Jude 5', [
+        ('John', 3, [16, 16]), ('Isaiah', 6, []), ('Jude', 1, [5, 5])]),
+    ('John 3:16-18\nJude 5\n', [('John', 3, [16, 18]), ('Jude', 1, [5, 5])]),
+    ('John 3:16, 18, Isaiah 6:1; 9:6', [
+        ('John', 3, [16, 18]), ('Isaiah', 6, [1, 1]), ('Isaiah', 9, [6, 6])]),
+    ('Isaiah 52:13-53:12; 55', [
+        ('Isaiah', 52, [13, 15]), ('Isaiah', 53, []), ('Isaiah', 55, [])]),
+    ('John 3:16', []), ('John 3:16; coffee', []), ('John 3:16; Isaiah 6; 99', []),
+    ('Welcome; please sit', []), ('; 3', []), ('', []),
+])
+def test_a_list_of_passages_is_taken_whole_or_not_at_all(typed, want):
+    find = lambda name: BOOKS.get(name.casefold())      # noqa: E731
+    assert _short(slide_items.several(typed, 'KJVA', '', find)) == want
+
+
+@pytest.mark.parametrize('book, ref, want', [
+    ('Acts', '6:8–7:5, 47–60', [('Acts', 6, [8, 15]), ('Acts', 7, [1, 60])]),
+    ('Genesis', '1–2:3', [('Genesis', 1, []), ('Genesis', 2, [1, 3])]),
+    ('2 Chronicles', '26–27', [('2 Chronicles', 26, []),
+                               ('2 Chronicles', 27, [])]),
+    ('Ezra', '1, 3', [('Ezra', 1, []), ('Ezra', 3, [])]),
+    ('Job', '29, 30:1', [('Job', 29, []), ('Job', 30, [1, 1])]),
+    ('Philemon', '1–25', [('Philemon', 1, [])]),
+    ('Luke', '22:39–42, 45–23:1', [('Luke', 22, [39, 71]),
+                                   ('Luke', 23, [1, 1])]),
+    ('Matthew', '26:1–20; John 13:3–17; Matt 26:40–27:2', [
+        ('Matthew', 26, [1, 20]), ('John', 13, [3, 17]),
+        ('Matthew', 26, [40, 75]), ('Matthew', 27, [1, 2])]),
+])
+def test_a_lectionary_reference_becomes_chapters_and_verses(book, ref, want):
+    got = [(b, c, v[:1] + v[-1:]) for b, c, v in
+           slide_items._reading('KJVA', book, ref)]
+    assert got == want
+
+
+@pytest.mark.parametrize('tradition', [
+    'anglican', 'roman', 'orthodox', 'orthodox_old'])
+def test_every_day_of_a_year_can_be_read(tradition):
+    import datetime
+    import lectionary
+    for n in range(366):
+        day = datetime.date(2027, 1, 1) + datetime.timedelta(n)
+        for evening in (False, True) if tradition == 'anglican' else (False,):
+            got = slide_items.readings(day, evening, tradition, 'KJVA')
+            for item in got:
+                if item['kind'] == 'bible' and item['module'] == 'KJVA':
+                    count = slide_items.last_verse(
+                        'KJVA', item['book'], item['chapter'])
+                    assert all(1 <= v <= count for v in item['verses']), item
+            if tradition == 'anglican':
+                assert len(got) >= 3, day
+            elif tradition == 'roman':
+                assert bool(got) == (lectionary.mass(day) is not None), day
+    assert slide_items.readings(day, False, 'baptist', 'KJVA') == []
+
+
+def test_a_lesson_from_beyond_the_66_keeps_its_own_verses(monkeypatch):
+    import datetime
+    import lectionary
+    day = datetime.date(2026, 11, 3)
+    lesson = {'book': 'Wisdom', 'chapter': 6, 'ref': '6:22–7:14',
+              'apocrypha': True}
+    monkeypatch.setattr(lectionary, 'lessons', lambda *_a: [lesson])
+    monkeypatch.setattr(sword_bridge, 'verse_count',
+                        lambda _b, c, m=None: {6: 25, 7: 30}.get(c, 1)
+                        if m else 1)
+    got = slide_items.readings(day, True, 'anglican', 'ESV')[-2:]
+    assert [(i['module'], i['chapter'], i['verses'][:1], i['verses'][-1:])
+            for i in got] == [('KJVA', 6, [22], [25]), ('KJVA', 7, [1], [14])]
+
+
+@pytest.mark.parametrize('book, ref, want', [
+    ('Mark', '9:16–28', ('Mark', 9, 17, 29)),
+    ('Hosea', '14:2–10', ('Hosea', 14, 1, 9)),
+    ('John', '3:16–21', ('John', 3, 16, 21)),
+    ('Daniel', '3:25, 34–45', None),
+])
+def test_the_missals_verses_are_numbered_as_the_vulgate(monkeypatch, book, ref,
+                                                        want):
+    import datetime
+    import lectionary
+    monkeypatch.setattr(lectionary, 'mass', lambda _d: {
+        'epistle': None, 'gospel': {'book': book, 'ref': ref}})
+    got, = slide_items.readings(datetime.date(2027, 1, 1), False, 'roman',
+                                'KJVA')
+    if want is None:
+        assert got['kind'] == 'text' and got['words'] == f'{book} {ref}'
+    else:
+        assert (got['book'], got['chapter'], got['verses'][0],
+                got['verses'][-1]) == want
+
+
+def test_a_picture_is_found_by_its_name_or_painter(monkeypatch):
+    import imagery_bridge
+    import paths
+    row = {'kind': 'painting', 'caption': None, 'year': 1480,
+           'attribution': 'Uffizi', 'source_url': ''}
+    monkeypatch.setattr(imagery_bridge, 'catalog', lambda: [
+        {**row, 'title': t, 'artist': a,
+         'path': paths.imagery_dir() + f'/images/{i}.jpg'}
+        for i, (t, a) in enumerate([
+            ('Mary at the Baptism of Jesus', 'A'), ('The Baptism of Jesus', 'Doré'),
+            ('Jesus after the Baptism', 'B')])])
+    named = lambda t: [p['image'] for p in slide_items.pictures(t)]  # noqa: E731
+    assert named('baptism of jesus') == ['images/1.jpg', 'images/0.jpg']
+    assert named('jesus baptism') == [f'images/{i}.jpg' for i in range(3)]
+    assert named('dore baptism') == ['images/1.jpg']
+    assert named('aptism') == [] and named('  ') == []
+    assert slide_items.pictures('flood tablet')[0]['source'] == 'stone'
+
+
+def test_the_slides_are_saved_as_a_file_of_pages(tmp_path, monkeypatch):
+    import paths
+    from gi.repository import GdkPixbuf
+    monkeypatch.setattr(paths, 'order_pictures_dir', lambda: str(tmp_path))
+    for ending in ('jpeg', 'png'):
+        GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, ending == 'png', 8, 40,
+                             20).savev(str(tmp_path / f'a.{ending}'), ending,
+                                       [], [])
+    made = [s for item in (
+        _text('one\n\ntwo'),
+        *({'kind': 'picture', 'source': 'file', 'image': f'a.{e}',
+           'title': '', 'caption': 'c', 'credit': ''} for e in ('jpeg', 'png'))
+    ) for s in slide_items.build(item, STYLE).slides]
+    data = slides.pdf(made)
+    assert data.startswith(b'%PDF') and len(made) == 4
+    inside = b''
+    for part in re.findall(rb'stream\r?\n(.*?)endstream', data, re.DOTALL):
+        try:
+            inside += zlib.decompress(part)
+        except zlib.error:
+            pass                    # the picture itself
+    assert len(re.findall(rb'/Type /Page\b', data + inside)) == 4
+    assert data.count(b'/DCTDecode') == 1
+
+
+def test_words_with_no_spaces_are_still_divided():
+    said = '起初神创造天地地是空虚混沌渊面黑暗' * 60
+    made = slide_items.build(_text(said), STYLE).slides
+    assert len(made) > 1 and ''.join(s.words() for s in made) == said
+    for slide in made:
+        _fits(slide)
+
+
+def test_a_file_that_is_no_picture_says_so(tmp_path, monkeypatch):
+    import paths
+    monkeypatch.setattr(paths, 'order_pictures_dir', lambda: str(tmp_path))
+    (tmp_path / 'bad.jpg').write_text('nope')
+    made = slide_items.build(
+        {'kind': 'picture', 'source': 'file', 'image': 'bad.jpg',
+         'title': '', 'caption': '', 'credit': ''}, STYLE)
+    assert made.problem and not made.slides
+    assert slides._texture(str(tmp_path / 'bad.jpg')) is None
+
+
+def test_a_paragraph_inside_a_verse_starts_a_line():
+    lines, _on = slide_items._verse_lines(
+        'in Asia:<lb/><lb/>Grace to you', 4, {'open': None, 'at_ls': True},
+        False, False)
+    first, second = (slides.plain(line.markup) for line in lines)
+    assert first.endswith('in Asia:') and second == 'Grace to you'
+
+
+def test_a_verse_presented_from_the_page_opens_its_slide():
+    item = slide_items.bible_item('KJVA', 'John', 3)
+    first = [s.units[0].verse for s in slide_items.build(
+        {**item, 'from': 12}, STYLE).slides]
+    assert 12 in first

@@ -284,11 +284,13 @@ def test_restore_writes_the_pending_edit_before_replacing_the_stores(
             get_visible=lambda: True, _reload=lambda: order.append('reload')),
         pane1=types.SimpleNamespace(_fetch_and_render=lambda: None),
         pane2=types.SimpleNamespace(_fetch_and_render=lambda: None),
+        _present=types.SimpleNamespace(
+            orders_replaced=lambda: order.append('orders')),
         _menu_panel_built=False, _toast=lambda *_a: None)
     monkeypatch.setattr(backup, 'restore',
                         lambda payload: order.append('restore') or [])
     BibleWindow._on_restore_confirm(fake, None, 'replace', {})
-    assert order == ['flush', 'restore', 'reload']
+    assert order == ['flush', 'restore', 'reload', 'orders']
 
 
 def test_closing_the_main_window_flushes_the_annotations_window(monkeypatch):

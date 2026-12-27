@@ -1,455 +1,493 @@
-"""PresentController — the presentation-mode cluster extracted from BibleWindow
-(STRUCTURAL_ANALYSIS.md T2 / Step 4, part 4).
+"""PresentController: presenting, from the reading window's side.
 
-Presentation mode is built on top of reading mode: it hides the window chrome
-(via OverlayManager's _set_reading_mode), goes fullscreen, and projects the
-source pane's passage onto the large-type PresentView surface, with its own
-cross-chapter/jump navigation, an off-thread chapter loader, and a
-pointer-driven control strip. This owns all that plus the strip widgets and the
-presentation location/parallel state; the only present state left on the window
-is the PresentView widget itself (built in _build_ui, used by the key handler).
+It owns the `Show` (what is on the screen), the room's window while there is
+one, and the leader's window. With a second screen the room's window goes
+there and the leader works from their own; with one screen the room's window
+covers it, and F5 presents the passage being read as it always has.
 
-It holds a back-reference to its window and reaches the panes, the PresentView,
-and the reading-mode / fullscreen / toast hooks it drives through the proxy
-properties below, so the method bodies are the inline originals unchanged (only
-the module-level BOOKS constant is qualified as window.BOOKS). The window keeps
-thin same-named delegates plus a forwarding _present_mode property, so every
-action, key-controller, PresentView callback, and OverlayManager hook is
-untouched. Imported lazily in BibleWindow.__init__ for the same BOOKS
-load-order reason as the other controllers.
+The reading window is left alone throughout: none of it shows on the slide,
+because the slide is a window of its own.
 """
+import datetime
 import logging
-import re
+from dataclasses import replace
+from typing import Any
+
 import gi
 gi.require_version('Gtk', '4.0')
-from gi.repository import Adw, Gtk, GLib
-import module_labels
+from gi.repository import Adw, GLib, Gtk
+
+import content
+import orders
+import settings
+import slide_items
+import slides
 import sword_bridge
-import motion
-import tasks
-from a11y import set_accessible_label
 import window
-from i18n import _, book_label
+from i18n import _, ngettext
+from overlays import match_book
+from present_room import RoomWindow
+from present_show import Show, chapter_roll
+from writing_page import WRITING_FONTS
 
 _log = logging.getLogger('scriptura.present')
 
-_TAG_STRIP_RE = re.compile(r'<[^>]+>')
+_LOOK_KEYS = {'look': 'present_look', 'family': 'present_font',
+              'bold': 'present_bold', 'numbers': 'present_numbers',
+              'one_verse': 'present_one_verse', 'step': 'present_size'}
 
 
-def _module_abbreviation(module):
-    """Use the module's short name, or the curated abbreviation for eBible."""
-    import ebible_bridge
-    if ebible_bridge.is_ebible_module(module):
-        import bible_family
-        record = bible_family.node_for_module(module)
-        if record and record.get('abbr'):
-            return record['abbr']
-        return module.removeprefix(ebible_bridge.PREFIX)
-    return module
+def stored_style(width=1920.0):
+    look, family = settings.get('present_look'), settings.get('present_font')
+    step = settings.get('present_size')
+    return slides.Style(
+        look=look if look in slides.LOOKS else 'paper',
+        family=family if family in WRITING_FONTS else 'Newsreader',
+        bold=bool(settings.get('present_bold')),
+        numbers=bool(settings.get('present_numbers')),
+        one_verse=bool(settings.get('present_one_verse')),
+        step=max(-9, min(step, 12)) if type(step) is int else 0, width=width)
+
+
+def screen_name(monitor):
+    """What tells one screen from another, today and next Sunday."""
+    return ' '.join(p for p in (monitor.get_manufacturer(),
+                                monitor.get_model(),
+                                monitor.get_connector()) if p)
 
 
 class PresentController:
     def __init__(self, win):
         self._win = win
-        self._present_mode = False
-        self._present_dark_handler = 0
-
-    # ── Proxy access to window-owned widgets / panes / hooks ─────────────────
-    @property
-    def pane1(self):
-        return self._win.pane1
-
-    @property
-    def pane2(self):
-        return self._win.pane2
-
-    @property
-    def _present_view(self):
-        return self._win._present_view
-
-    @property
-    def _menu_split(self):
-        return self._win._menu_split
+        self.show = Show(stored_style())
+        self._room: Any = None
+        self._leader: Any = None
+        self._cookie = 0
+        self._shape_idle = 0
+        self.began = None           # when, while presenting
+        #: A number being typed, the place it was begun at, and its timer.
+        self.typed, self._typed_at, self._typed_idle = 0, None, 0
+        #: What the leader's window goes back to after a passage shown from
+        #: the reading page: an order, or '' to close.
+        self._after: str | None = None
+        monitors = win.get_display().get_monitors()
+        self._screens_handler = (monitors, monitors.connect(
+            'items-changed', self._on_screens))
 
     @property
-    def _reading_mode(self):
-        return getattr(self._win, '_reading_mode', False)
+    def live(self):
+        return self._room is not None
 
-    @property
-    def _set_reading_mode(self):
-        return self._win._set_reading_mode
+    # ── Screens ──────────────────────────────────────────────────────────
+    def screens(self):
+        found = self._win.get_display().get_monitors()
+        return [found.get_item(i) for i in range(found.get_n_items())]
 
-    @property
-    def _toast(self):
-        return self._win._toast
+    def projector(self):
+        """The screen for the room, or None when there is only the leader's."""
+        choice = settings.get('present_screen')
+        screens = self.screens()
+        if choice == 'this' or len(screens) < 2:
+            return None
+        named = next((m for m in screens if screen_name(m) == choice), None)
+        if named is not None:
+            return named
+        base = self._leader or self._win
+        here = (self._win.get_display().get_monitor_at_surface(
+            base.get_surface()) if base.get_surface() else None)
+        return next((m for m in screens if m is not here), None)
 
-    @property
-    def fullscreen(self):
-        return self._win.fullscreen
+    def screen_shape(self, width, height):
+        """Cut the slides again for a screen of another shape. Not at once:
+        this is asked while a window is being laid out."""
+        if not (width and height) or self._shape_idle:
+            return
+        wide = round(slides.H * max(0.75, min(width / height, 3.6)))
+        if abs(wide - self.show.style.width) <= 12:
+            return
 
-    @property
-    def unfullscreen(self):
-        return self._win.unfullscreen
+        def set_it():
+            self._shape_idle = 0
+            self.show.set_style(replace(self.show.style, width=float(wide)))
+            return GLib.SOURCE_REMOVE
+        self._shape_idle = GLib.idle_add(set_it)
 
-    @property
-    def is_fullscreen(self):
-        return self._win.is_fullscreen
+    def _shape_to(self, monitor):
+        area = monitor.get_geometry()
+        self.show.set_style(replace(self.show.style, width=float(round(
+            slides.H * max(0.75, min(area.width / area.height, 3.6))))))
 
-    @property
-    def get_height(self):
-        return self._win.get_height
+    # ── Beginning and ending ─────────────────────────────────────────────
+    def begin(self):
+        """Put the show on the screen."""
+        if self.live:
+            return
+        if self.show.slide is None:
+            self.show.next()        # past a first item that cannot be shown
+        there = self.projector()
+        base = self._leader if self._leader is not None else self._win
+        monitor = there or (self._win.get_display().get_monitor_at_surface(
+            base.get_surface()) if base.get_surface() else None)
+        if monitor is not None:
+            self._shape_to(monitor)
+        self._room = RoomWindow(self, alone=there is None)
+        self._room.set_application(self._win.get_application())
+        self.show.blank = ''
+        self.began = datetime.datetime.now()
+        if there is not None:
+            self._room.fullscreen_on_monitor(there)
+        else:
+            self._room.fullscreen()
+        self._room.present()
+        app = self._win.get_application()
+        if app is not None:
+            self._cookie = app.inhibit(
+                self._room, Gtk.ApplicationInhibitFlags.IDLE, _('Presenting'))
+        if there is not None and self._leader is not None:
+            self._leader.present()
+            self._leader.rest_keys()
+        self.show.changed()
+        self._say_once()
 
+    def _say_once(self):
+        """How to leave, said the first time only: it covers the slide."""
+        seen = list(settings.get('hints_seen') or [])
+        if 'present-keys' in seen or not self._room._alone:
+            return
+        settings.put('hints_seen', seen + ['present-keys'])
+        self._room.say(_('Esc ends the presentation. B makes the screen '
+                         'black. Buttons are at the bottom edge.'))
+
+    def end(self):
+        if not self.live:
+            return
+        room, self._room = self._room, None
+        self.began = None
+        if self._shape_idle:
+            GLib.source_remove(self._shape_idle)
+            self._shape_idle = 0
+        app = self._win.get_application()
+        if self._cookie and app is not None:
+            app.uninhibit(self._cookie)
+        self._cookie = 0
+        self.show.blank = ''
+        self._drop_timer()
+        self.typed = 0
+        room.shut()
+        # P is for the time being: the next service has both its Bibles.
+        self.show.set_style(replace(self.show.style, second=True))
+        self.show.changed()
+        after, self._after = self._after, None
+        if after is None or self._leader is None or self.show.roll is None:
+            return
+        if after:
+            self._leader.show_order(after)
+        else:
+            self._leader.close()
+
+    def move(self):
+        """Show the same slide on the screen that is right for it now: the
+        projector was chosen, plugged in or pulled out."""
+        began, blank = self.began, self.show.blank
+        after, self._after = self._after, None
+        self.end()
+        self.begin()
+        self._after, self.began, self.show.blank = after, began, blank
+        self.show.changed()
+
+    def _on_screens(self, *_a):
+        if self.live and self._room._alone != (self.projector() is None):
+            self.move()
+
+    def shutdown(self):
+        """The reading window is closing, and presenting goes with it."""
+        monitors, handler = self._screens_handler
+        monitors.disconnect(handler)
+        self.end()
+        if self._leader is not None:
+            self._leader.close()
+
+    # ── From the reading page ────────────────────────────────────────────
     def _toggle_present_mode(self):
-        self._set_present_mode(not getattr(self, '_present_mode', False))
+        self._set_present_mode(not self.live)
 
     def _set_present_mode(self, on):
-        on = bool(on)
-        if on == getattr(self, '_present_mode', False):
+        if bool(on) == self.live:
             return
-        self._present_mode = on
-        if on:
-            self._present_was_reading = getattr(self, '_reading_mode', False)
-            self._present_was_fullscreen = self.is_fullscreen()
-            self._set_reading_mode(True, toast=False)
-            self._show_present()
-            self._present_dark_handler = Adw.StyleManager.get_default().connect(
-                'notify::dark', lambda *_a: self._present_view.set_appearance(
-                    self._present_source_pane().reading_appearance()))
-            self.fullscreen()
-            self._toast(
-                _('Presentation — Esc to exit, controls at the bottom edge'))
-        else:
-            if self._present_dark_handler:
-                Adw.StyleManager.get_default().disconnect(
-                    self._present_dark_handler)
-                self._present_dark_handler = 0
-            tasks.cancel(f'present:{id(self)}')
-            self._present_show_controls(False)
-            self._present_view.set_visible(False)
-            if not getattr(self, '_present_was_fullscreen', False):
-                self.unfullscreen()
-            if not getattr(self, '_present_was_reading', False):
-                self._set_reading_mode(False, toast=False)
+        if not on:
+            self.end()
+            return
+        item = self.item_here(whole=True)
+        if item is None:
+            self._win._toast(_('Open a Bible or a creed to present it'))
+            return
+        verse = self._verse_here() if item['kind'] == 'bible' else 0
+        if self.projector() is not None or self._leader is not None:
+            self._after = (self._leader.order_id or ''
+                           if self._leader is not None else '')
+            self.open_leader()._show_reading(item)
+        self.show_reading(item, verse)
+        self.begin()
 
-    def _present_source_pane(self):
-        """The pane whose passage projects. The primary pane leads; fall back to
-        the secondary if only it has a navigable chapter loaded."""
-        if self.pane1.current_passage() is not None:
-            return self.pane1
-        if self.pane2.get_visible() and self.pane2.current_passage() is not None:
-            return self.pane2
-        return self.pane1
+    def show_reading(self, item, verse=0):
+        """The page being read, by itself: its arrows run on through the
+        Bible, and it is no part of any order."""
+        self.show.item = self.show.page = 0
+        if verse:
+            item = {**item, 'from': verse}
+        self.show.set_items([item])
+        self.show.roll = chapter_roll(self._adjacent_chapter)
+        if verse:
+            self.show.replace_item(0, item, verse)
 
-    def _present_bilingual_source(self):
-        """(primary, secondary) panes when a parallel projection is possible:
-        split view, both showing a navigable Bible chapter, on the same
-        reference, in different modules. Else None. Primary is pane1."""
-        if not self.pane2.get_visible():
-            return None
-        p1 = self.pane1.current_passage()
-        p2 = self.pane2.current_passage()
-        if p1 is None or p2 is None:
-            return None
-        if (p1[0], p1[1]) != (p2[0], p2[1]):        # same book & chapter
-            return None
-        if self.pane1.module == self.pane2.module:  # two views of one text
-            return None
-        return (self.pane1, self.pane2)
+    def _panes(self):
+        pane = self._win._pane_in_view()
+        other = self._win.pane2 if pane is self._win.pane1 else self._win.pane1
+        return [p for p in (pane, other) if p.get_visible()]
 
-    def _show_present(self):
-        bi = self._present_bilingual_source()
-        pane = bi[0] if bi else self._present_source_pane()
-        self._present_module = pane.module
-        self._present_module_b = bi[1].module if bi else None
-        self._present_bilingual = bool(bi)          # user intent, per session
-        # Invalidate any cross/jump load still in flight from a previous present
-        # session so it can't clobber the passage we're about to show.
-        tasks.cancel(f'present:{id(self)}')
-        # Header is already hidden (reading mode), so the window height minus the
-        # surface's own padding is a good pre-allocation viewport estimate — lets
-        # the very first page pre-fit instead of flashing an overflow.
-        self._present_view.set_viewport_hint(self.get_height() - 80)
-        self._present_view.set_appearance(pane.reading_appearance())
-        passage = pane.current_passage()
-        if passage is None:
-            # Nothing navigable to project (e.g. a lexicon/imagery module) —
-            # show the surface with a gentle placeholder rather than a blank.
-            self._present_book = None
-            self._present_view.show_placeholder(
-                _('Open a Bible passage to present it.'))
-        else:
-            book, chapter, translation, verses = passage
-            self._present_book, self._present_chapter = book, chapter
-            secondary = None
-            if bi:
-                _b, _c, trans_b, verses_b = bi[1].current_passage()
-                secondary = (trans_b, verses_b)
-            # Both panes' verses are already fetched — load synchronously (no
-            # worker thread needed) so the first slide is ready instantly.
-            self._present_view.load_chapter(
-                book, chapter, translation, verses,
-                focus_verse=pane.current_verse(), secondary=secondary,
-                abbreviation=_module_abbreviation(self._present_module),
-                secondary_abbreviation=(
-                    _module_abbreviation(self._present_module_b) if bi else None),
-                module=self._present_module, secondary_module=self._present_module_b,
-                parallel=bool(bi))
-        self._present_view.set_visible(True)
-        self._sync_present_controls()
+    def _second_for(self, pane):
+        """The other pane's Bible, if both are open at one chapter."""
+        for other in self._panes():
+            if (other is not pane and other.current_passage() is not None
+                    and other.module != pane.module
+                    and (other.book, other.chapter) == (pane.book,
+                                                        pane.chapter)):
+                return other.module
+        return ''
 
-    # ── Cross-chapter navigation (presentation) ───────────────────────────────
-    # Stepping off either end of a chapter rolls into the adjacent one, so the
-    # arrows are always live. Present mode navigates its own location; the
-    # source pane is left where it was (exit returns you to your study spot).
-    def _adjacent_chapter(self, book, chapter, delta):
-        """(book, chapter) one chapter forward/back from here, crossing book
-        boundaries; None at the very start / end of the canon."""
-        module = self._present_module
-        # Only the books this module can answer for: stepping off Revelation
-        # into an appendix it does not carry would land on a chapter with no
-        # verses and stall the arrow. For a 66-book module this is BOOKS.
-        books = [b for b in window.nav_books([module])
-                 if sword_bridge.module_has_book(module, b)]
-        try:
-            idx = books.index(book)
-        except ValueError:
-            return None
-        if delta > 0:
-            if chapter < sword_bridge.chapter_count(book, module):
-                return (book, chapter + 1)
-            if idx < len(books) - 1:
-                return (books[idx + 1], 1)
-            return None
-        if chapter > 1:
-            return (book, chapter - 1)
-        if idx > 0:
-            prev = books[idx - 1]
-            return (prev, sword_bridge.chapter_count(prev, module))
+    def item_here(self, whole=False):
+        """What the reader is looking at, as an item: the verses picked, or
+        the `whole` chapter; a creed. None on a page with neither."""
+        panes = self._panes()
+        if whole:                   # the left Bible leads, as on the page
+            panes.sort(key=lambda p: p is not self._win.pane1)
+        for pane in panes:
+            if pane.current_passage() is not None:
+                verses = [] if whole else [
+                    sword_bridge.map_verse_to_app(pane.module, pane.book,
+                                                  pane.chapter, v)
+                    for v in pane.current_verses()]
+                return slide_items.bible_item(
+                    pane.module, pane.book, pane.chapter,
+                    [v for v in verses if v], self._second_for(pane))
+            if pane._is_creeds:
+                return {'kind': 'creed', 'creed': pane._creeds.current_creed()}
         return None
 
-    def _load_chapter_verses(self, module, book, chapter):
-        import content
-        return content.load_chapter(module, book, chapter)
+    def _verse_here(self):
+        for pane in self._panes():
+            if pane.current_passage() is not None and pane.current_verse():
+                return sword_bridge.map_verse_to_app(
+                    pane.module, pane.book, pane.chapter,
+                    pane.current_verse())
+        return 0
 
-    def _present_cross(self, delta):
-        """Load the chapter `delta` away into the presentation surface, landing
-        on its first page (forward) or last page (backward). A canon edge or an
-        empty (out-of-coverage) chapter leaves the current slide unchanged."""
-        if not getattr(self, '_present_book', None):
-            return
-        nxt = self._adjacent_chapter(
-            self._present_book, self._present_chapter, delta)
-        if nxt is None:
-            return
-        book, chapter = nxt
-        self._present_load_async(
-            book, chapter, land='first' if delta > 0 else 'last')
+    def _adjacent_chapter(self, book, chapter, delta):
+        """The chapter before or after, over the ends of books, in the Bible
+        on the screen; None at either end of it."""
+        module = self.show.items[self.show.item]['module']
+        books = [b for b in window.nav_books([module])
+                 if sword_bridge.module_has_book(module, b)]
+        if book not in books:
+            return None
+        at = books.index(book)
+        if delta > 0:
+            if chapter < sword_bridge.chapter_count(book, module):
+                return book, chapter + 1
+            return (books[at + 1], 1) if at + 1 < len(books) else None
+        if chapter > 1:
+            return book, chapter - 1
+        if at == 0:
+            return None
+        return books[at - 1], sword_bridge.chapter_count(books[at - 1], module)
 
-    def _present_jump(self, book, chapter, verse):
-        """Jump the presentation to an arbitrary reference (from the Ctrl+L bar)
-        without moving the source pane. Opens on the page holding `verse` when
-        one is given. A book the presenting module doesn't carry leaves the
-        slide unchanged and says so, rather than projecting a blank."""
-        if book not in window.nav_books([self._present_module]):
-            return
-        chapter = max(1, min(chapter,
-                             sword_bridge.chapter_count(book,
-                                                        self._present_module)))
-        self._present_load_async(
-            book, chapter, focus_verse=verse, empty_toast=True)
+    # ── Bibles for a typed reference ─────────────────────────────────────
+    def bibles(self):
+        """(first, second) for what is typed: those of the passage showing,
+        else the reading panes'."""
+        if self.show.items:
+            item = self.show.items[self.show.item]
+            here = content.text_bible_names()
+            if item['kind'] == 'bible' and item['module'] in here:
+                return item['module'], (item['second'] if item['second'] in here
+                                        else '')
+        for pane in self._panes():
+            if pane.current_passage() is not None:
+                return pane.module, self._second_for(pane)
+        return next(iter(content.text_bible_names()), ''), ''
 
-    def _present_load_async(self, book, chapter, *, land='first',
-                            focus_verse=None, empty_toast=False):
-        """Load a chapter for the presentation surface off the UI thread, then
-        show it on the main loop — so a slow module never stalls the projected
-        display mid-roll. The tasks runner drops any load a newer navigation
-        has superseded (and _show_present cancels the key on entry), so rapid
-        arrow-rolls can't paint a stale chapter."""
-        module = self._present_module
-        module_b = (self._present_module_b
-                    if getattr(self, '_present_bilingual', False) else None)
+    def find_book(self, module):
+        books = window.nav_books([module] if module else [])
+        return lambda said: match_book(said.lower().replace(' ', ''), books)
 
-        def work(_task):
-            try:
-                verses = self._load_chapter_verses(module, book, chapter)
-            except Exception:
-                _log.exception('%s %s %s not loaded for the screen',
-                               module, book, chapter)
-                verses = []
-            translation = module_labels.display_name(module)
-            secondary = None
-            if module_b:
-                try:
-                    verses_b = self._load_chapter_verses(module_b, book, chapter)
-                except Exception:
-                    _log.exception('%s %s %s not loaded for the screen',
-                                   module_b, book, chapter)
-                    verses_b = []
-                # Only offer the second column where it actually has this
-                # chapter — otherwise this chapter degrades cleanly to single.
-                if any(_TAG_STRIP_RE.sub('', str(h)).strip()
-                       for _v, h in verses_b):
-                    secondary = (module_labels.display_name(module_b), verses_b)
-            return verses, translation, secondary
+    def jump(self, text):
+        """Show a typed passage at once; False if it names none."""
+        module, second = self.bibles()
+        ref = slide_items.parse_reference(text, self.find_book(module))
+        if ref is None:             # one item at a time here; it runs on
+            _name, parts = slide_items.across(text, module, second,
+                                              self.find_book(module))
+            if not parts:
+                return False
+            ref = parts[0]['book'], parts[0]['chapter'], parts[0]['verses']
+        return self._present_jump(*ref, module=module, second=second)
 
-        tasks.submit(
-            f'present:{id(self)}', work,
-            lambda res: self._present_load_finish(
-                book, chapter, res[0], res[1], res[2], land, focus_verse,
-                empty_toast),
-            on_error=lambda _exc: self._present_load_finish(
-                book, chapter, [], '', None, land, focus_verse, empty_toast))
+    def _present_jump(self, book, chapter, verses=None, module=None,
+                      second=''):
+        if module is None:
+            module, second = self.bibles()
+        if not (sword_bridge.module_has_book(module, book) and 1 <= chapter
+                <= sword_bridge.chapter_count(book, module)):
+            return False
+        item = slide_items.bible_item(module, book, chapter, verses or [],
+                                      second)
+        made = slide_items.build(item, self.show.style)
+        if not made.slides:
+            return False
+        if self._leader is not None and self.show.roll is None:
+            self._leader._add([item], go=True)
+        else:
+            self.show_reading(item)
+        return True
 
-    def _present_load_finish(self, book, chapter, verses, translation,
-                             secondary, land, focus_verse, empty_toast):
-        if not getattr(self, '_present_mode', False):
-            return GLib.SOURCE_REMOVE           # present exited meanwhile
-        if not any(_TAG_STRIP_RE.sub('', str(h)).strip() for _v, h in verses):
-            if empty_toast:
-                self._toast(_('%s isn’t in this translation.') % book_label(book))
-            return GLib.SOURCE_REMOVE           # canon edge / out of coverage
-        self._present_book, self._present_chapter = book, chapter
-        self._present_view.load_chapter(
-            book, chapter, translation, verses,
-            land=land, focus_app_verse=focus_verse,
-            secondary=secondary,
-            abbreviation=_module_abbreviation(self._present_module),
-            secondary_abbreviation=(
-                _module_abbreviation(self._present_module_b) if secondary else None),
-            module=self._present_module, secondary_module=self._present_module_b,
-            parallel=bool(secondary) and getattr(self, '_present_bilingual', False))
-        self._sync_present_controls()
+    # ── A verse or slide by its number ───────────────────────────────────
+    #: How long to wait for another digit, in milliseconds.
+    _ANOTHER = 900
+
+    def digit(self, d):
+        """Go to a number at once, unless one more digit would name another
+        place: 1 waits a moment where there is a 12."""
+        place = self._place()
+        if place != self._typed_at:
+            self.typed = 0
+        self.typed, self._typed_at = self.typed * 10 + d, place
+        self._drop_timer()
+        if self.typed and any(
+                self.show.page_of_number(self.typed * 10 + more) is not None
+                for more in range(10)):
+            self._typed_idle = GLib.timeout_add(self._ANOTHER, self._waited)
+        else:
+            self.go_typed()
+
+    def _place(self):
+        return self.show.item, self.show.page, self.show.blank
+
+    def _drop_timer(self):
+        if self._typed_idle:
+            GLib.source_remove(self._typed_idle)
+            self._typed_idle = 0
+
+    def _waited(self):
+        self._typed_idle = 0
+        self.go_typed()
         return GLib.SOURCE_REMOVE
 
-    # ── Presentation control strip ────────────────────────────────────────────
-    # A floating OSD bar (media-overlay style, theme-neutral over any paper)
-    # with the step + toggle controls. Shown by pointer position (near the
-    # bottom edge) rather than an idle timer, so it never hops on its own;
-    # keyboard-only presenting leaves it hidden for a clean slide.
-    def _build_present_controls(self, overlay):
-        def icon_button(icon, tooltip, handler, toggle=False):
-            btn = (Gtk.ToggleButton() if toggle else Gtk.Button())
-            btn.set_icon_name(icon)
-            btn.add_css_class('flat')
-            btn.set_tooltip_text(tooltip)
-            set_accessible_label(btn, tooltip)
-            btn.connect('toggled' if toggle else 'clicked', handler)
-            return btn
+    def go_typed(self):
+        self._drop_timer()
+        number, self.typed = self.typed, 0
+        page = self.show.page_of_number(number)
+        # Something else moved the slide meanwhile: leave it there.
+        if page is not None and self._typed_at == self._place():
+            self.show.go(self.show.item, page)
 
-        self._present_prev_btn = icon_button(
-            'scriptura-go-previous-symbolic', _('Previous'),
-            lambda _b: self._present_step(self._present_view.step_prev))
-        self._present_next_btn = icon_button(
-            'scriptura-go-next-symbolic', _('Next'),
-            lambda _b: self._present_step(self._present_view.step_next))
-        self._present_numbers_btn = icon_button(
-            'scriptura-view-list-ordered-symbolic', _('Verse numbers'),
-            lambda b: self._present_view.set_show_numbers(b.get_active()),
-            toggle=True)
-        # A stylized "V" (Verse) reads better here than any stock icon — the
-        # paged/fullscreen glyphs looked like copy/fullscreen.
-        self._present_gran_btn = Gtk.ToggleButton()
-        self._present_gran_btn.add_css_class('flat')
-        _vglyph = Gtk.Label(label='V')
-        _vglyph.add_css_class('present-verse-glyph')
-        self._present_gran_btn.set_child(_vglyph)
-        self._present_gran_btn.set_tooltip_text(_('One verse per page'))
-        set_accessible_label(self._present_gran_btn, _('One verse per page'))
-        self._present_gran_btn.connect(
-            'toggled',
-            lambda b: self._present_view.set_verse_at_a_time(b.get_active()))
-        # Parallel (bilingual) toggle — only meaningful, and only shown, when a
-        # second translation is loaded (see _sync_present_controls).
-        self._present_parallel_btn = icon_button(
-            'scriptura-view-dual-symbolic', _('Parallel — both translations'),
-            lambda b: self._present_toggle_parallel(b.get_active()),
-            toggle=True)
-        self._present_zoom_out_btn = icon_button(
-            'scriptura-zoom-out-symbolic', _('Smaller text'),
-            lambda _b: self._present_view.bump_size(-1))
-        self._present_zoom_in_btn = icon_button(
-            'scriptura-zoom-in-symbolic', _('Larger text'),
-            lambda _b: self._present_view.bump_size(1))
-        self._present_exit_btn = icon_button(
-            'scriptura-window-close-symbolic', _('Exit presentation'),
-            lambda _b: self._set_present_mode(False))
+    # ── The look ─────────────────────────────────────────────────────────
+    def set_look(self, **changes):
+        """Change how the slides look, and remember it. `second` is for this
+        time only: the Bibles belong to the item."""
+        for name, value in changes.items():
+            if name in _LOOK_KEYS:
+                settings.put(_LOOK_KEYS[name], value)
+        self.show.set_style(replace(self.show.style, **changes))
 
-        strip = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
-        strip.add_css_class('osd')
-        strip.add_css_class('toolbar')
-        strip.add_css_class('present-controls')
-        strip.append(self._present_prev_btn)
-        strip.append(self._present_next_btn)
-        strip.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
-        strip.append(self._present_numbers_btn)
-        strip.append(self._present_gran_btn)
-        strip.append(self._present_parallel_btn)
-        strip.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
-        strip.append(self._present_zoom_out_btn)
-        strip.append(self._present_zoom_in_btn)
-        strip.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
-        strip.append(self._present_exit_btn)
+    def nudge(self, step):
+        self.set_look(step=max(-9, min(self.show.style.step + step, 12)))
 
-        self._present_controls_revealer = Gtk.Revealer()
-        self._present_controls_revealer.set_transition_type(
-            Gtk.RevealerTransitionType.SLIDE_UP)
-        self._present_controls_revealer.set_transition_duration(motion.DURATION_STANDARD)
-        motion.follow_reduced_motion(self._present_controls_revealer)
-        self._present_controls_revealer.set_halign(Gtk.Align.CENTER)
-        self._present_controls_revealer.set_valign(Gtk.Align.END)
-        self._present_controls_revealer.set_margin_bottom(28)
-        self._present_controls_revealer.set_child(strip)
-        self._present_controls_revealer.set_reveal_child(False)
-        overlay.add_overlay(self._present_controls_revealer)
+    def next_look(self):
+        names = list(slides.LOOKS)
+        self.set_look(look=names[(names.index(self.show.style.look) + 1)
+                                 % len(names)])
 
-        self._present_controls_shown = False
+    # ── The leader's window and its orders ───────────────────────────────
+    def open_leader(self):
+        if self._leader is None:
+            from order_window import OrderWindow
+            self._leader = OrderWindow(self)
+            self._leader.set_application(self._win.get_application())
+        self._leader.present()
+        return self._leader
 
-    def _sync_present_controls(self):
-        """Reflect the view's current toggle state on the strip. The setters the
-        buttons drive are idempotent, so mirroring back here can't loop."""
-        if not hasattr(self, '_present_numbers_btn'):
+    def open_order(self, order_id=None):
+        """The leader's window, on the order last worked on. What the room is
+        looking at is left alone."""
+        there = self._leader is not None
+        leader = self.open_leader()
+        if not self.live and (not there or (
+                order_id is not None and order_id != leader.order_id)):
+            leader.show_order(order_id or settings.get('present_order'))
+        if not leader.items:
+            leader.focus_entry()    # nothing to do here yet but type
+        return leader
+
+    def orders_replaced(self):
+        """A backup was restored: read the open order again."""
+        if self._leader is not None and self._leader.order_id is not None:
+            self._leader.show_order(self._leader.order_id, stay=True)
+
+    def leader_closed(self):
+        self.end()
+        self._leader = None
+
+    def focus_entry(self):
+        if self._leader is not None:
+            self._leader.present()
+            self._leader.focus_entry()
+
+    def today_collect(self):
+        return self._win._today_collect()
+
+    def readings(self, sunday=False):
+        """Today's readings in the reader's church calendar, or the coming
+        `sunday`'s; [] with no calendar, and for a Sunday that is today."""
+        day, evening = self._win._today_hour()
+        if sunday:
+            today, day, evening = day, slide_items.sunday(day), False
+            if day == today:
+                return []
+        return slide_items.readings(
+            day, evening, settings.get('church_calendar') or '',
+            *self.bibles())
+
+    def add_items(self, items, toast=None):
+        """Put items in the open order from anywhere in the app; the order is
+        made if there is none. `toast(message, undo)` tells the reader."""
+        order = orders.get(settings.get('present_order'))
+        if self._leader is not None and self._leader.order_id is not None:
+            order = orders.get(self._leader.order_id) or order
+        if order is None:
+            order = orders.get(orders.create(slide_items.next_sunday()))
+        if order is None or not orders.add(order['id'], items):
             return
-        self._present_numbers_btn.set_active(self._present_view.show_numbers)
-        self._present_gran_btn.set_active(self._present_view.verse_at_a_time)
-        # The parallel toggle only appears when a second translation is loaded.
-        self._present_parallel_btn.set_visible(self._present_view.has_secondary)
-        self._present_parallel_btn.set_active(self._present_view.parallel)
+        settings.put('present_order', order['id'])
+        if self._leader is not None and self._leader.order_id == order['id']:
+            self._leader.show_order(order['id'], stay=True)
+        name = (slide_items.title(items[0]) if len(items) == 1
+                else ngettext('{n} item', '{n} items',
+                                len(items)).format(n=len(items)))
+        said = Adw.Toast(title=_('Added {what} to “{order}”').format(
+            what=name, order=order['title']), use_markup=False, timeout=4,
+            button_label=_('Open'))
+        said.connect('button-clicked',
+                     lambda _t: self.open_order(order['id']))
+        (toast or self._win._add_toast)(said)
 
-    def _present_toggle_parallel(self, on):
-        """Show both translations (on) or collapse to the primary. Records the
-        session intent so cross-chapter rolls keep the presenter's choice."""
-        self._present_bilingual = bool(on)
-        self._present_view.set_parallel(bool(on))
-        self._sync_present_controls()
-
-    def _present_step(self, op):
-        op()
-        self._sync_present_controls()
-
-    # Show the strip while the pointer is within this many px of the bottom
-    # (near the controls), hide it once the pointer moves up to read. Purely
-    # position-driven — no idle timer — so it never hops on its own.
-    _PRESENT_CONTROL_ZONE_PX = 150
-
-    def _present_update_controls(self, y):
-        if not getattr(self, '_present_mode', False):
+    def add_here(self):
+        item = self.item_here()
+        if item is None:
+            self._win._toast(_('Open a Bible or a creed to add it to an '
+                               'order of service'))
             return
-        height = self.get_height()
-        if not height:
-            return
-        self._present_show_controls(y > height - self._PRESENT_CONTROL_ZONE_PX)
-
-    def _present_show_controls(self, show):
-        show = bool(show)
-        if show == self._present_controls_shown:
-            return                              # only act on an actual edge
-        self._present_controls_shown = show
-        if show:
-            self._sync_present_controls()
-        self._present_controls_revealer.set_reveal_child(show)
+        self.add_items([item])
 
     def _on_present_menu_clicked(self, _row):
-        # Menu entry point (F5 is the shortcut). Close the menu first so it
-        # isn't left open behind the fullscreen surface.
-        self._menu_split.set_show_sidebar(False)
-        self._set_present_mode(True)
+        self._win._menu_split.set_show_sidebar(False)
+        self.open_order()

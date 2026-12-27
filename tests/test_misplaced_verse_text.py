@@ -160,3 +160,18 @@ def test_titles_sword_mixes_up_are_told_apart():
     assert late == speaker
     own, late = sb._stray_titles(f'{before} {psalm} Блажен')
     assert sb._titles_from_raw(own) == ['La esposa habla'] and not late
+
+
+class _MarksInTags:
+    """The ESV: every quotation mark is a tag with nothing in it."""
+    def getRawEntry(self):
+        return ''
+
+    def renderText(self):
+        return ('<q marker="“" sID="1"/>Follow me<q eID="1" marker="”"/>, '
+                '<q who="Jesus">he said</q><q sID="2"/>.')
+
+
+def test_a_quotation_mark_that_is_only_a_tag_is_printed():
+    assert sb._verse_html(_MarksInTags(), 'ESV') == (
+        '“Follow me”, <q who="Jesus">he said</q><q sID="2"/>.')

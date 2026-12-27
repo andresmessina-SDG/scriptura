@@ -33,6 +33,7 @@ from gtk_utils import clear_children, fade_in
 from archaeology_layout import PhotoLayout
 import imagery_bridge
 import imagery_browse
+import paths
 from imagery_browse import (TRADITION_LABEL, ColumnsLayout, ContentsPage, Rsvg,
                             reference, tile, tiles)
 from i18n import _, ngettext, book_label
@@ -574,6 +575,24 @@ def zoom_buttons(viewer):
     return buttons
 
 
+def picture_item(item):
+    """A picture of the pack, as an item for an order of service."""
+    view = ImageryReader._view(item)
+    return {'kind': 'picture', 'source': 'art',
+            'image': os.path.relpath(view['path'], paths.imagery_dir()),
+            'title': view['title'], 'caption': view['title'],
+            'credit': view['about']}
+
+
+def order_button(root, item, toast):
+    """Put the picture shown in the order of service."""
+    btn = Gtk.Button(icon_name='scriptura-order-add-symbolic',
+                     tooltip_text=_('Add to the order of service'))
+    set_accessible_label(btn, _('Add to the order of service'))
+    btn.connect('clicked', lambda _b: root.add_to_order([item()], toast))
+    return btn
+
+
 class ImageryReader:
     def __init__(self, pane=None):
         self._pane = pane
@@ -1060,6 +1079,11 @@ class ImageryReader:
         header.pack_end(era)
         for btn in zoom_buttons(viewer):
             header.pack_start(btn)
+        header.pack_start(order_button(root, lambda: {
+            'kind': 'picture', 'source': 'art',
+            'image': os.path.relpath(views[at]['path'], paths.imagery_dir()),
+            'title': views[at]['title'], 'caption': views[at]['title'],
+            'credit': views[at]['about']}, toaster.add_toast))
         view.add_top_bar(header)
 
         about = _words('', 'stone-small')

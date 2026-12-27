@@ -1357,42 +1357,61 @@ button.menu-theme-toggle {
 }
 
 /* ── Presentation mode ───────────────────────────────────────────────── */
-/* Fullscreen single-passage surface. Paper / ink / serif and the passage
-   font-size are set live from the reading pane via present.py's own provider;
-   only structure + the quiet eyebrow live here. */
-.present-view {
-    padding: 40px 32px;
+/* The slide itself is drawn (slides.py). These are the leader's controls over
+   it, and the window they work from. */
+.present-said {
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 13pt;
 }
-.present-eyebrow {
+/* The leader's window: the order at the left, its slides between, and what
+   the room sees at the right. */
+.order-side {
+    padding: 10px 12px 12px;
+}
+.order-middle {
+    padding: 14px 12px 0 18px;
+}
+.order-empty {
+    padding: 12px;
+}
+.order-row-more {
+    opacity: 0.55;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px;
+}
+.order-row-more:hover,
+.order-row-more:focus-visible {
+    opacity: 1;
+}
+.order-live {
+    background-color: alpha(@accent_bg_color, 0.16);
+}
+.order-dialog {
+    padding: 6px 18px 18px;
+}
+.order-look {
+    padding: 12px;
+}
+.order-words {
+    background: none;
     font-size: 12pt;
-    letter-spacing: 3px;
-    opacity: 0.7;
-    margin-bottom: 28px;
 }
-.present-text {
-    line-height: 1.02;   /* ~1.37em on the reading serif, live from the pane */
+.slide-frame {
+    border-radius: 8px;
+    border: 1px solid alpha(currentColor, 0.15);
 }
-/* Parallel presentation: the versions name the outer edges; the reference
-   sits on the centre axis above the continuous divider. */
-.present-parallel-header {
-    padding-bottom: 24px;
+.slide-thumb {
+    padding: 5px;
+    font-weight: normal;
 }
-.present-version {
-    font-family: 'Adwaita Sans', sans-serif;
-    font-size: 12pt;
-    font-weight: 600;
-    letter-spacing: 1px;
-    opacity: 0.65;
+.slide-live .slide-frame {
+    outline: 3px solid @accent_bg_color;
+    outline-offset: 1px;
 }
-.present-reference {
-    font-family: 'Adwaita Sans', sans-serif;
-    font-size: 18pt;
-    font-weight: 500;
-}
-.present-divider {
-    min-width: 1px;
-    background-color: currentColor;
-    opacity: 0.25;
+.slide-live label {
+    font-weight: bold;
 }
 /* Floating control strip: .osd + .toolbar carry the media-overlay pill; add a
    little breathing room and keep the separators quiet. */

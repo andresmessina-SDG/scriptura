@@ -953,6 +953,11 @@ class HymnalWindow(Adw.Window):
         set_accessible_label(copy, _('Copy the words'))
         copy.connect('clicked', lambda _b: self._copy(h))
         bar.pack_end(copy)
+        show = Gtk.Button(icon_name='scriptura-order-add-symbolic')
+        show.set_tooltip_text(_('Add to the order of service'))
+        set_accessible_label(show, _('Add to the order of service'))
+        show.connect('clicked', lambda _b: self._add_to_order(h))
+        bar.pack_end(show)
         self._melody = hymnal.melody(h)
         self._music = False
         # the page shown, named: the words, or the melody with them under it
@@ -1784,6 +1789,12 @@ class HymnalWindow(Adw.Window):
     def _copy(self, h: dict) -> None:
         self.get_clipboard().set(hymnal.plain_text(h))
         self._toasts.add_toast(Adw.Toast(title=_('Copied'), timeout=2))
+
+    def _add_to_order(self, h: dict) -> None:
+        reading = self.get_transient_for()
+        if reading is not None:
+            reading.add_to_order([{'kind': 'hymn', 'hymn': h['id'],
+                                   'stanzas': []}], self._toasts.add_toast)
 
     # ── Paper and keys ───────────────────────────────────────────────────
 

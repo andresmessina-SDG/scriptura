@@ -122,11 +122,9 @@ def _reading_mgr():
         _header=_Vis(), pane1=_Pane(), pane2=_Pane(),
         _menu_split=_Reveal(), _search_split=_Reveal(),
         _jump_revealer=_Reveal(), _crossref_revealer=_Reveal(),
-        _exit_reading_revealer=_Reveal(), _present_mode=False,
+        _exit_reading_revealer=_Reveal(),
         _dismiss_today=lambda animate=True: calls.append('dismiss_today'),
-        _toast=lambda msg: calls.append(('toast', msg)),
-        _present_update_controls=lambda y: calls.append(('present_ctrl', y)),
-        _set_present_mode=lambda on: calls.append(('present_mode', on)))
+        _toast=lambda msg: calls.append(('toast', msg)))
     return overlays.OverlayManager(win), calls
 
 
@@ -165,14 +163,6 @@ def test_reading_motion_arms_timer_in_trigger_zone(monkeypatch):
     monkeypatch.setattr(overlays.GLib, 'timeout_add', lambda ms, fn: 4242)
     m._on_reading_mouse_motion(None, 0, m._READING_TRIGGER_ZONE_PX - 1)
     assert m._reading_hover_timer == 4242
-
-
-def test_reading_motion_routes_to_present_controls_when_presenting():
-    m, calls = _reading_mgr()
-    m._reading_mode = True
-    m._win._present_mode = True
-    m._on_reading_mouse_motion(None, 0, 300)
-    assert ('present_ctrl', 300) in calls
 
 
 def test_parse_jump_takes_the_name_the_reader_is_shown(monkeypatch):

@@ -161,6 +161,10 @@ EXPECTED_GESTURE_SITES = {
     # Card in the main window too: the convention, nothing to teach. And a
     # click on the dimmed list closes the side sheet, as any sheet's scrim.
     'module_manager.py': 2,
+    # A row's drag and its right click, which opens the menu its button
+    # shows; the window's keys; and a dialog's first focus, which is no
+    # gesture. The drag has a Presenting row.
+    'order_window.py': 4,
     'navigation.py': 1,
     # The hover card hands a press on it to the text beneath: the reader
     # clicked the text, so there is nothing new to learn.
@@ -171,6 +175,9 @@ EXPECTED_GESTURE_SITES = {
     # The chapter find bar takes Shift+Enter for the previous match, the same
     # key and tooltip as the manuscript's find bar. A key, not a gesture.
     'pane_search.py': 1,
+    # The slide's click and right click, which have a Presenting row, and the
+    # keys, which the shortcuts dialog lists.
+    'present_room.py': 3,
     # The delivery view's keys: scroll, heading to heading, Esc to leave.
     # Keys, not gestures, and the view's own foot line names them.
     'sermon_delivery.py': 1,

@@ -142,6 +142,14 @@ scriptura/
 +-- sermon_delivery.py   # A sermon full-screen to preach from (F5): large type, cues, a timer
 +-- journal.py           # journal.json — entries (a page, where a note is a margin)
 +-- sermons.py           # sermons.json — manuscripts, series, preaching days
++-- orders.py            # orders.json — orders of service; one saved as a file to carry elsewhere
++-- slides.py            # A slide: words set at the largest size that fits, divided where they do not, drawn
++-- slide_items.py       # What each kind of item puts on slides; reading a typed reference; a sermon's slides
++-- present_show.py      # Where the show stands: item, slide, black screen, the verse after (no GTK)
++-- present_mode.py      # Presenting: which screen, F5, adding from anywhere, keeping the screen awake
++-- present_room.py      # What the room sees, and the leader's keys and strip when there is one screen
++-- order_window.py      # The leader's window: the order, an item's slides, this slide and the next
++-- sermon_slides.py     # "Make slides from this sermon": pick from its title, headings and passages
 +-- journal_markup.py    # the Markdown subset + reference parser (pure, no GTK)
 +-- journal_import.py    # Markdown/text files in as entries
 +-- church_year.py       # liturgical calendar: seasons, collects, designations
@@ -530,7 +538,8 @@ code or window.py pane sizing.
     keyboard with no Menu key, which is most laptops.
   - Mouse wheel over the Book/Chapter title button — cycle chapters
   - `Esc` — dismiss jump bar, search panel, menu panel, or exit reading mode
-  - `F5` — presentation mode; `F11` — reading mode
+  - `F5` — present the passage; `Shift+F5` — the order of service;
+    `Ctrl+Shift+O` — add the passage to it; `F11` — reading mode
   - `Ctrl+?` — the shortcuts dialog (`Adw.ShortcutsDialog`, built from
     `_SHORTCUT_SECTIONS` against `_action_accels`, so the dialog and the
     dispatch cannot drift)
@@ -646,12 +655,32 @@ and `coalesce`), while retaining every original line and its
 `sword_bridge.rendered_verse_ref` for printed numbers and captions. Numbered
 prefaces stay separate; a module line covering several app verses groups those
 verses on both sides. Forward mappings fill gaps in reverse tables, but do not
-override an existing reverse-mapped verse. Ctrl+L supplies `focus_app_verse`;
-initial F5 supplies the source pane's rendered key through `focus_verse`.
-Both enter the same projected rows; no source pane or persisted reference moves.
+override an existing reverse-mapped verse. An item in an order names its verses
+in app space, and no source pane or persisted reference moves when it is shown.
 The known RusSynodal Psalm 114:8/9 data/table disagreement is handled only when
 the module's 9 slot is empty: its 8 line contains both KJV 116:8 and 9. It does
 not infer combined verses from arbitrary missing text in other translations.
+
+A slide is drawn, not built of labels (`slides.snapshot`), in units where the
+slide is 1080 high. The room's screen, the leader's pictures and the tests all
+draw the same `Slide`, so what the leader sees is what the room sees. Nothing
+scrolls: `slides.make` looks for the largest size at which the item breaks into
+no more slides than at its base size, and cuts a verse too long for one slide at
+the end of a sentence. The leader's + and − move from that size a step at a time.
+
+`Show` holds the order, the place in it and the watchers. `PresentController`
+opens `RoomWindow` full-screen on the other monitor, or on this one with a strip
+of buttons at its bottom edge, and holds `Gtk.Application.inhibit(IDLE)` while it
+is open. Messages go to the leader's window, never over the slide, but for one
+line the first time there is only one screen. F5 on a passage sets `Show.roll`,
+which runs on into the next chapter; an order has none and stops at its end.
+
+`slide_items.readings` turns the church calendar's references into items. Two
+numberings have to be minded there. The Roman missal counts verses as the Vulgate
+does (its Mark 9:16 is the app's 9:17), so they are mapped first. Lessons from
+Wisdom, Judith and the like open only in the Bible their lectionary was numbered
+for (`_BEYOND_66`); without it the item says so, and no other verses are shown.
+`slides.pdf` draws the same `Slide`s, a page to each.
 
 ## General books — reading, search and notes
 

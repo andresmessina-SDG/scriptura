@@ -368,6 +368,13 @@ def build_study_menu(pane, verses, x, y, anchor=None):
     printing.connect('clicked', lambda b: passage_print.print_passage(
         pane, verses, popover))
     share_page.append(printing)
+    if anchor is not None and not passage_export.is_commentary(pane.module):
+        # The pane's own menu only: the verse menu takes no more rows.
+        show = menu_row('scriptura-order-add-symbolic',
+                        _('Add to the order of service'))
+        show.connect('clicked', lambda b: (
+            popover.popdown(), pane.get_root()._present.add_here()))
+        share_page.append(show)
     main.append(_opens(stack, 'share')(menu_row(
         'scriptura-send-to-symbolic', _('Share'), submenu=True)))
 
