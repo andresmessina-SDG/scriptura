@@ -423,6 +423,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._update_ref_label(*self._current_loc)
         for pane in (self.pane1, self.pane2):
             pane.on_place_changed = self._on_pane_place_changed
+            pane.on_shown = self._sync_bookmark_btn
+            pane.on_open_bookmarks = self._show_bookmarks
+        self._sync_bookmark_btn()
         # With a resource in each pane the header names the one in use, so
         # it follows the focus from one pane to the other.
         self._pane_last_in_view = self._pane_in_view()
@@ -431,12 +434,14 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _on_pane_place_changed(self):
         self._update_ref_label(*self._current_loc)
         self._update_fnote_sensitivity()
+        self._sync_bookmark_btn()
 
     def _on_focus_moved(self, *_a):
         pane = self._pane_in_view()
         if pane is not self._pane_last_in_view:
             self._pane_last_in_view = pane
             self._update_ref_label(*self._current_loc)
+            self._sync_bookmark_btn()
 
     def _build_header(self, toolbar_view):
         """The header bar: navigation on the left, reading tools on the right."""
@@ -613,10 +618,13 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self.harmony_toggle.connect('toggled', self._on_harmony_toggle)
 
         # ── Right: search + bookmarks + view toggle ────────────────────────────
+        self._bookmark_pop = None
+        self._bookmark_toast = None
+        self._bookmarks_gone: list[Any] = []    # what its Undo puts back
         self._bookmark_btn = Gtk.Button(icon_name='scriptura-user-bookmarks-symbolic')
         self._bookmark_btn.add_css_class('flat')
         self._bookmark_btn.add_css_class('header-action')
-        self._bookmark_btn.set_tooltip_text(_('Bookmarks'))
+        self._bookmark_btn.set_tooltip_text(_('Bookmarks (Ctrl+B)'))
         set_accessible_label(self._bookmark_btn, _('Bookmarks'))
         self._bookmark_btn.connect('clicked', self._on_bookmark_clicked)
         header.pack_end(self._bookmark_btn)
@@ -1277,6 +1285,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             ('export-passage', ['<Ctrl>e'], self._export_passage),
             ('compare-verse', ['<Ctrl><Shift>c'], self._compare_verse),
             ('bookmark', ['<Ctrl>d'], self._bookmark_here),
+            ('bookmarks', ['<Ctrl>b'], self._show_bookmarks),
             ('annotations', ['<Ctrl>j'], self._open_annotations),
             ('write-entry', ['<Ctrl><Shift>j'], self._write_about_here),
             ('write-sermon', ['<Ctrl><Shift>m'], self._sermon_about_here),
@@ -1805,125 +1814,166 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     # ── Bookmarks ─────────────────────────────────────────────────────────────
 
+    def places_here(self):
+        """What a bookmark made now would mark: in the pane in use, else in
+        the other one. Empty over Today, which hides the panes, and on a page
+        with no place of its own."""
+        if self._today_revealer is not None:
+            return []
+        pane = self._pane_in_view()
+        other = self.pane2 if pane is self.pane1 else self.pane1
+        for p in (pane, other):
+            places = p.bookmark_places() if p.get_visible() else []
+            if places:
+                return places
+        return []
+
     def _on_bookmark_clicked(self, _btn):
-        self._show_bookmarks(self._bookmark_btn)
+        self._show_bookmarks()
 
-    def _show_bookmarks(self, anchor):
-        popover = Gtk.Popover()
-        popover.set_parent(anchor)
-        # Popovers using set_parent must be explicitly unparented in GTK4,
-        # otherwise they accumulate as hidden children on each click.
-        free_when_closed(popover)
-        popover.set_child(self._build_bookmark_content(popover))
-        popover.popup()
-
-    def _build_bookmark_content(self, popover):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        box.set_size_request(260, -1)
-
-        # Header — a quiet title so the popover rhymes with the Recent popover
-        # (title + flat list, no separator rule).
-        header = Gtk.Label(label=_('Bookmarks'), xalign=0)
-        header.add_css_class('heading')
-        # 16, and 6 and 2 below: the heading, the Add row's mark and the
-        # places start at one x, which is where a menu's rows start theirs.
-        header.set_margin_start(16)
-        header.set_margin_end(16)
-        header.set_margin_top(8)
-        header.set_margin_bottom(6)
-        box.append(header)
-
-        book    = self.nav_books()[self.book_drop.get_selected()]
-        chapter = self.chapter_drop.get_selected() + 1
-        add_content = Adw.ButtonContent(
-            icon_name='scriptura-bookmark-new-symbolic',
-            label=_('Add {ref}').format(ref=f'{book_label(book)} {chapter}'))
-        add_content.set_halign(Gtk.Align.START)
-        add_btn = Gtk.Button(child=add_content)
-        add_btn.add_css_class('flat')
-        add_btn.add_css_class('bookmark-add')
-        add_btn.set_margin_start(6)
-        add_btn.set_margin_end(6)
-        add_btn.connect('clicked', self._add_bookmark, book, chapter, popover)
-        box.append(add_btn)
-
-        bmarks = bookmarks.get_all()
-        if bmarks:
-            scroll = Gtk.ScrolledWindow(vexpand=True)
-            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            scroll.set_max_content_height(300)
-            scroll.set_propagate_natural_height(True)
-            blist = Gtk.ListBox()
-            blist.set_selection_mode(Gtk.SelectionMode.NONE)
-            blist.add_css_class('navigation-sidebar')
-            for i, bm in enumerate(bmarks):
-                row = Gtk.ListBoxRow()
-                row.add_css_class('bookmark-row')
-                row._bookmark = bm
-                rb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-                # Stored fields stay English; recompute the display so the
-                # book name follows the UI language rather than freezing in
-                # whatever was active when the bookmark was created.
-                disp = book_label(bm['book']) + f" {bm['chapter']}" + (
-                    f":{bm['verse']}" if bm.get('verse') else '')
-                lbl = Gtk.Label(label=disp, xalign=0, hexpand=True)
-                lbl.set_margin_start(2)
-                lbl.set_margin_top(6)
-                lbl.set_margin_bottom(6)
-                rb.append(lbl)
-                del_btn = Gtk.Button(icon_name='scriptura-user-trash-symbolic')
-                del_btn.add_css_class('flat')
-                del_btn.add_css_class('bookmark-del')
-                del_btn.set_valign(Gtk.Align.CENTER)
-                del_btn.set_margin_end(6)
-                del_btn.set_tooltip_text(_('Remove bookmark'))
-                set_accessible_label(del_btn, _('Remove bookmark'))
-                del_btn.connect('clicked', self._remove_bookmark, i, popover)
-                rb.append(del_btn)
-                row.set_child(rb)
-                blist.append(row)
-            blist.connect('row-activated', self._on_bookmark_row_activated, popover)
-            scroll.set_child(blist)
-            box.append(scroll)
-        return box
-
-    def _add_bookmark(self, _btn, book, chapter, popover):
-        popover.popdown()
-        self._save_bookmark(book, chapter)
+    def _show_bookmarks(self):
+        if self._present_mode:
+            return      # not over the page the room is reading
+        pop = self._bookmark_pop
+        if pop is not None and pop.get_visible():
+            pop.popdown()
+            return
+        from bookmark_view import BookmarkList
+        self._bookmark_pop = pop = BookmarkList(self)
+        # Today takes the ribbon out of the header, and a narrow window
+        # folds it into the menu.
+        anchor = next((b for b in (self._bookmark_btn, self._overflow_btn)
+                       if b.get_mapped() and b.get_child_visible()), None)
+        if anchor is None:
+            # Reading mode hides the header itself: the top of the page then.
+            pop.set_has_arrow(False)
+            anchor = self._header
+            if not anchor.get_visible():
+                anchor = self._toast_overlay
+                top = Gdk.Rectangle()
+                top.x, top.width, top.height = anchor.get_width() // 2, 1, 1
+                pop.set_pointing_to(top)
+        pop.open_at(anchor)
 
     def _bookmark_here(self):
-        # The header keeps the last chapter read over a devotional or the
-        # Harmony, so with no Bible in view Ctrl+D bookmarked a chapter
-        # nobody was looking at.
-        if self._bible_pane_in_view() is None:
-            self._toast(_('Open a Bible or commentary to bookmark a chapter'))
+        """Ctrl+D: bookmark this place, or take its bookmark away."""
+        places = self.places_here()
+        if not places:
+            self._toast(_('There is nothing here to bookmark'))
             return
-        self._save_bookmark(self.nav_books()[self.book_drop.get_selected()],
-                            self.chapter_drop.get_selected() + 1)
+        at = bookmarks.find(places[0])
+        if at is None:
+            self.save_bookmark(places[0])
+        else:
+            self.remove_bookmark(at)
 
-    def _save_bookmark(self, book, chapter):
-        bookmarks.add(book, chapter)
-        self._toast(_('Bookmarked {ref}').format(ref=f'{book_label(book)} {chapter}'))
+    def save_bookmark(self, bm):
+        from bookmark_view import label
+        if bookmarks.add_place(bm):
+            # One saved again is not Undo's to bring back, and the rest now
+            # stand one lower.
+            self._bookmarks_gone = [
+                (i + 1, gone) for i, gone in self._bookmarks_gone
+                if bookmarks.where(gone) != bookmarks.where(bm)]
+            if not self._bookmarks_gone and self._bookmark_toast is not None:
+                self._bookmark_toast.dismiss()
+            self._toast(_('Bookmarked {ref}').format(ref=label(bm)))
+            self.bookmarks_changed()
 
-    def _on_bookmark_row_activated(self, _lb, row, popover):
-        bm = getattr(row, '_bookmark', None)
-        if bm is None:
+    def open_bookmark(self, bm):
+        import content
+        if 'module' in bm:
+            self._open_bookmarked_page(bm['module'], bm['key'])
             return
-        popover.popdown()
+        # A page with no verses stays where it is, so the place opens beside
+        # it.
+        if not any(p.get_visible() and p.place_label() is None
+                   for p in (self.pane1, self.pane2)):
+            self._ensure_bible_visible()
+        if self._nav._book_module(bm['book']) is None:
+            pane = self._bible_pane_in_view()
+            tongue = content.language_code(pane.module) if pane else ''
+            bibles = [n for n in content.readable_module_names()
+                      if content.is_text_bible(n)
+                      and sword_bridge.module_has_book(n, bm['book'])]
+            bibles.sort(key=lambda n: content.language_code(n) != tongue)
+            if pane is not None and bibles:
+                pane._apply_module_change(bibles[0])
         self._go_to(bm['book'], bm['chapter'], bm.get('verse'))
 
-    def _remove_bookmark(self, _btn, index, popover):
+    def _open_bookmarked_page(self, module, key):
+        """In the pane already showing that book, else in one showing another
+        page of its kind, else beside the Bible being read."""
+        import content
+        if module not in content.readable_module_names():
+            self._toast(_('{name} isn’t installed').format(
+                name=module_labels.display_name(module)))
+            return
+        pane = self._pane_in_view()
+        other = self.pane2 if pane is self.pane1 else self.pane1
+        shown = [p for p in (pane, other) if p.get_visible()]
+        target = next((p for p in shown if p.module == module),
+                      next((p for p in shown if p.place_label() is not None),
+                           other))
+        self._dismiss_today()
+        if not target.get_visible() and not self._btn_split.get_active():
+            self._btn_split.set_active(True)
+        target.open_page(module, key)
+        if self._panes_narrow:
+            self._select_narrow_pane(2 if target is self.pane2 else 1)
+        target.grab_content_focus()     # the page now read
+
+    def remove_bookmark(self, index):
         removed = bookmarks.remove(index)
-        popover.popdown()
         if removed is None:
             return
+        self.bookmarks_changed()
+        # Removals made while the message is up share it, and its Undo puts
+        # them all back, last first, each where it was.
+        self._bookmarks_gone.append((index, removed))
+        old, self._bookmark_toast = self._bookmark_toast, None
+        if old is not None:
+            old.dismiss()
+        n = len(self._bookmarks_gone)
         # Default (longer) timeout, not _toast's 2s — the user needs time
         # to reach the Undo button.
-        t = Adw.Toast.new(_('Bookmark removed'))
+        self._bookmark_toast = t = Adw.Toast.new(
+            _('Bookmark removed') if n == 1 else
+            ngettext('{n} bookmark removed', '{n} bookmarks removed',
+                     n).format(n=n))
         t.set_button_label(_('Undo'))
-        t.connect('button-clicked',
-                  lambda _t: bookmarks.restore(index, removed))
+        t.connect('button-clicked', self._on_undo_bookmarks)
+        t.set_priority(Adw.ToastPriority.HIGH)
+        t.connect('dismissed', self._on_bookmark_toast_gone)
         self._add_toast(t)
+
+    def _on_undo_bookmarks(self, _toast):
+        while self._bookmarks_gone:
+            bookmarks.restore(*self._bookmarks_gone.pop())
+        self.bookmarks_changed()
+
+    def _on_bookmark_toast_gone(self, toast):
+        if toast is self._bookmark_toast:
+            self._bookmark_toast = None
+            self._bookmarks_gone.clear()
+
+    def bookmarks_changed(self):
+        """The marks a bookmark leaves: a ribbon by its verse, and the
+        header's filled in."""
+        for pane in (self.pane1, self.pane2):
+            pane.sync_ribbons()
+        self._sync_bookmark_btn()
+
+    def _sync_bookmark_btn(self):
+        """Fill the header's ribbon while the page read has a bookmark."""
+        places = self.places_here()
+        on = bool(places) and bookmarks.holds(places[0])
+        self._bookmark_btn.set_icon_name(
+            'scriptura-bookmark-filled-symbolic' if on
+            else 'scriptura-user-bookmarks-symbolic')
+        set_accessible_label(
+            self._bookmark_btn, _('Bookmarks, with one on this page') if on
+            else _('Bookmarks'))
 
     def _add_toast(self, toast):
         """Show a toast over the reading, clear of the pills at its foot: it
@@ -1941,6 +1991,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     def _toast(self, message):
         t = Adw.Toast.new(message)
+        # Plain text: a page called "Bread & Wine" came up as an empty toast.
+        t.set_use_markup(False)
         t.set_timeout(2)
         # A backup or restore started from Preferences reports there; the
         # window's overlay is under the dialog, dimmed.
@@ -2735,6 +2787,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 self._hide_today(self._today_leaving)
             return
         revealer, self._today_revealer = self._today_revealer, None
+        self._sync_bookmark_btn()
         self._today_leaving = revealer
         self._today_view = None
         if self._today_dark_handler is not None:
@@ -3206,7 +3259,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         box.append(menu_separator())
 
         row(icon('scriptura-user-bookmarks-symbolic'),
-            _('Bookmarks'), lambda: self._show_bookmarks(self._overflow_btn))
+            _('Bookmarks'), self._show_bookmarks)
 
         if self._btn_split.get_active():
             row(icon('scriptura-object-flip-horizontal-symbolic'),
@@ -3892,7 +3945,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             (N_('Export the passage'), 'action', 'export-passage'),
             (N_('Compare translations of this verse'), 'action',
              'compare-verse'),
-            (N_('Bookmark this chapter'), 'action', 'bookmark'),
+            (N_('Bookmark this verse or page, or remove the bookmark'),
+             'action', 'bookmark'),
+            (N_('Open the bookmarks'), 'action', 'bookmarks'),
             (N_('Preferences'), 'action', 'preferences'),
             (N_('Keyboard shortcuts'), 'action', 'show-help-overlay'),
         ]),

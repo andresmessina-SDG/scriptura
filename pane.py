@@ -1,6 +1,7 @@
 import html as _html_mod
 import logging
 import re
+from calendar import isleap
 from datetime import date as _date, timedelta
 from typing import Any
 import gi
@@ -17,6 +18,7 @@ import module_store
 import sword_bridge
 import ebible_bridge
 import archaeology_bridge
+import bookmarks
 import genealogy_bridge
 import creeds
 import harmony
@@ -32,7 +34,7 @@ import word_morphology
 import pane_content
 from chapter_page import Look
 from genbook_reader import GenbookReader
-from gtk_utils import ProportionalPaned
+from gtk_utils import ProportionalPaned, clear_text, remove_anchored
 from inks import (
     HIGH_CONTRAST, SMALL_TEXT_CONTRAST, _is_hex, auto_reading_ink,
     dropcap_color_hex, paper_inks, theme_ink, valid_paper)
@@ -732,6 +734,8 @@ class BiblePane(Gtk.Box):
         self._on_toast = on_toast
         # Set by the window: called when what `place_label` names changes.
         self.on_place_changed = None
+        self.on_shown = None            # any page put up, for the header's ribbon
+        self.on_open_bookmarks = None   # a ribbon beside a verse, pressed
         self._on_font_size_request = on_font_size_request
         self._on_cipher_error = on_cipher_error
         self._on_edit_cipher = on_edit_cipher
@@ -1104,6 +1108,7 @@ class BiblePane(Gtk.Box):
         # Embedded 'related artifact' marker icons in the current chapter, kept
         # so they can be resized live when the reading font changes.
         self._artifact_markers = []
+        self._ribbons = {}      # verse → its bookmark's anchor in the text
         self._line_spacing = settings.get('line_spacing')
         self._letter_spacing = settings.get('letter_spacing') or 0.0
         self._font_bold    = settings.get('font_bold')
@@ -1597,6 +1602,62 @@ class BiblePane(Gtk.Box):
     def _place_changed(self):
         if self.on_place_changed:
             self.on_place_changed()
+
+    def bookmark_places(self):
+        """What a bookmark made here would mark, the nearest first: the verse
+        picked and then its chapter, or the page of a book. Empty on a page
+        with no place of its own."""
+        if self.place_label() is not None:
+            key = self._page_key()
+            return ([bookmarks.page(self._module, key, self.place_label())]
+                    if key else [])
+        if not self._book:
+            return []
+        verse = self._selected_verse
+        if self._is_verse_navigable():
+            picked = self.current_verses()
+            verse = picked and sword_bridge.map_verse_to_app(
+                self._module, self._book, self._chapter, picked[0])
+        places = [bookmarks.place(self._book, self._chapter)]
+        if verse:
+            places.insert(0, bookmarks.place(self._book, self._chapter, verse))
+        return places
+
+    def _page_key(self):
+        """What the page showing answers to, for open_page."""
+        if self._is_devotional:
+            return f'{self._devotional_date:%m-%d}'
+        if self._is_genbook:
+            return self._genbook.entry
+        if self._is_creeds:
+            return self._creeds.current_creed()
+        if self._is_harmony:
+            return self._harmony.current_section()
+        if self._is_dictionary:
+            return self._dictionary.key()
+        return None
+
+    def open_page(self, module, key):
+        """The page a bookmark marks, in this pane."""
+        if module != self._module:
+            self._apply_module_change(module)
+        if self._is_devotional:
+            year = _date.today().year
+            while key == '02-29' and not isleap(year):
+                year -= 1
+            try:
+                self._devotional_date = _date.fromisoformat(f'{year}-{key}')
+            except ValueError:
+                return      # a file edited by hand; today's reading stays
+            self._fetch_and_render_devotional()
+        elif self._is_genbook:
+            self._genbook.open_entry(key)
+        elif self._is_creeds:
+            self._creeds.show_line(key, '')
+        elif self._is_harmony:
+            self._harmony.show_section(key)
+        elif self._is_dictionary:
+            self._dictionary.open_in(module, key)
 
     def _is_verse_navigable(self):
         """Verse-based navigation only makes sense for Bibles and commentaries.
@@ -2104,6 +2165,8 @@ class BiblePane(Gtk.Box):
         # Bible); the text-view modes (Bible/commentary core, devotional,
         # generic book, unsupported placeholder) render into 'text'.
         self._content.render()
+        if self.on_shown:
+            self.on_shown()
 
     def _render_bible_chapter(self):
         """Async-load the current verse-keyed chapter (Bible or commentary)
@@ -2152,7 +2215,7 @@ class BiblePane(Gtk.Box):
 
     def _show_status_page(self, icon, title, description, action=None):
         self._cancel_all_flashes()
-        self._buffer.set_text('')
+        clear_text(self._view)
         self._clear_chapter_scoped_tags()
         self._status_page.set_icon_name(icon)
         self._status_page.set_title(title)
@@ -2240,7 +2303,7 @@ class BiblePane(Gtk.Box):
             return GLib.SOURCE_REMOVE
         dark = Adw.StyleManager.get_default().get_dark()
         self._cancel_all_flashes()
-        self._buffer.set_text('')
+        clear_text(self._view)
         self._clear_chapter_scoped_tags()
         if raw:
             import devotional
@@ -2505,6 +2568,7 @@ class BiblePane(Gtk.Box):
         """Empty the buffer and drop what belonged to the chapter in it."""
         self._clear_harmony_signs()
         self._artifact_markers = []  # rebuilt on insertion; old ones died with set_text('')
+        self._ribbons = {}
         self._cancel_all_flashes()
         # Before the buffer empties: hold the position the allocation's clamp
         # is about to take. Only where a restore is coming — a navigation
@@ -2512,7 +2576,7 @@ class BiblePane(Gtk.Box):
         if (self._restore_anchor is not None
                 or self._restore_top_verse is not None):
             self._reading_scroll.hold_scroll()
-        self._buffer.set_text('')
+        clear_text(self._view)
         self._clear_chapter_scoped_tags()
         self._chapter_footnotes = {}
         # Whether this chapter carries headings _HEADING_TAG cannot govern.
@@ -2673,6 +2737,65 @@ class BiblePane(Gtk.Box):
             self._decorate_verse(b)
             b.start_mark = None
             b.text_mark = None
+        self.sync_ribbons()
+
+    def sync_ribbons(self):
+        """A ribbon before the number of each bookmarked verse, put in and
+        taken out where the page stands: a bookmark is made in the middle of
+        reading, and a rebuilt page would drop the selection and stop the
+        voice."""
+        want = set()
+        if self._module_type == 'Biblical Texts' and self._rendered_verses:
+            want = {self._resolve_present_verse(sword_bridge.map_target_verse(
+                        self._module, self._book, self._chapter, v))
+                    for v in bookmarks.verses_in(self._book, self._chapter)}
+        if set(self._ribbons) != want:
+            self._clear_strg_hover()    # kept as offsets
+        for verse in set(self._ribbons) - want:
+            anchor = self._ribbons.pop(verse)
+            if anchor.get_deleted():
+                continue
+            start = self._buffer.get_iter_at_child_anchor(anchor)
+            at = start.get_offset()
+            end = start.copy()
+            end.forward_char()
+            for button in anchor.get_widgets():
+                image = button.get_child()
+                if image in self._artifact_markers:
+                    self._artifact_markers.remove(image)
+            remove_anchored(self._view, anchor)
+            self._buffer.delete(start, end)
+            self._shift_offsets(at, -1)
+        for verse in sorted(want - set(self._ribbons), reverse=True):
+            ranges = self._verse_ranges(verse)
+            if ranges:
+                self._insert_ribbon(verse, ranges[0])
+
+    def _insert_ribbon(self, verse, it):
+        at, starts_line = it.get_offset(), it.starts_line()
+        anchor = self._buffer.create_child_anchor(it)
+        img = Gtk.Image.new_from_icon_name('scriptura-bookmark-filled-symbolic')
+        img.set_pixel_size(self._artifact_icon_px())
+        self._artifact_markers.append(img)
+        btn = Gtk.Button(child=img, valign=Gtk.Align.CENTER)
+        btn.add_css_class('flat')
+        btn.add_css_class('artifact-marker')
+        # A number inside a line brings its own space after the ribbon.
+        btn.set_margin_end(4 if starts_line else 0)
+        btn.set_margin_start(0 if starts_line else 6)
+        btn.set_tooltip_text(_('Bookmarks'))
+        set_accessible_label(btn, _('Bookmarked'))
+        btn.connect('clicked', lambda _b: self.on_open_bookmarks
+                    and self.on_open_bookmarks())
+        self._view.add_child_at_anchor(btn, anchor)
+        self._ribbons[verse] = anchor
+        self._shift_offsets(at, 1)
+
+    def _shift_offsets(self, at, by):
+        """Places kept as offsets, after one character came or went."""
+        self._search.shift(at, by)
+        if self._lit_end_offset is not None and self._lit_end_offset > at:
+            self._lit_end_offset += by
 
     def _land_on_page(self):
         """Go where this render was asked to: a verse, the place held through

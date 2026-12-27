@@ -445,12 +445,14 @@ button.chart-bar { min-height: 0; padding: 3px 4px; }  /* 3px vertical clears th
 /* Bookmarks' Add row: flat, accent-tinted (label + ribbon), not a
    loud suggested-action pill. */
 .bookmark-add { color: var(--accent-color); }
-.bookmark-add label { font-weight: normal; }
-/* Per-row delete hides until the row is hovered or keyboard-focused; it keeps
-   its slot (opacity, not visibility) so revealing it doesn't shift the label. */
+.bookmark-add label,
+.bookmark-act label { font-weight: normal; }
+/* The row's buttons hide until the row is hovered or keyboard-focused; they keep
+   their slot (opacity, not visibility) so revealing them doesn't shift the label. */
 .bookmark-row .bookmark-del { opacity: 0; transition: opacity 100ms; }
 .bookmark-row:hover .bookmark-del,
-.bookmark-row:focus-within .bookmark-del { opacity: 1; }
+.bookmark-row:focus-within .bookmark-del,
+.bookmark-touch .bookmark-del { opacity: 1; }
 
 /* ── Cross-reference bar — soft tray of slim outline chips ───────────────── */
 /* The bar reads as a calm tray attached to the reading page: that page's paper

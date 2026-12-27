@@ -58,6 +58,7 @@ def _load() -> None:
         _state = {}
     except OSError:
         _load_failed = True
+        paths.unread.add(_FILE)
         _state = {}
     except paths.UNPARSEABLE:
         _load_failed = True
@@ -79,6 +80,7 @@ def _write_snapshot(snapshot: dict[str, dict[str, Any]]) -> None:
             json.dump(snapshot, f, ensure_ascii=False, indent=0)
             f.flush()
             os.fsync(f.fileno())
+        paths.set_aside_unread(_FILE)
         os.replace(tmp, _FILE)
     except OSError:
         try:

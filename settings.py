@@ -56,6 +56,8 @@ _defaults: dict[str, Any] = {
     # The small creeds mark beside a verse whose words a creed uses
     # (Preferences ▸ Reading Aids). On by default; it is a quiet cue.
     'show_creed_marks':   True,
+    # The bookmarks list: 'newest' first, or in 'bible' order.
+    'bookmark_order':     'newest',
     # Publisher section headings ("The Baptism of Jesus"). SWORD hands
     # these over as entry attributes rather than in the verse text, so
     # they were silently dropped until DR4. A reading convention, not a
@@ -211,6 +213,7 @@ def _load() -> None:
         _log.exception('load failed, using defaults')
         _cache = {}
         _load_failed = True
+        paths.unread.add(_FILE)
     except paths.UNPARSEABLE:
         _log.exception('load failed, using defaults')
         _cache = {}
@@ -247,6 +250,7 @@ def _save_now() -> None:
                 json.dump(snapshot, f, indent=2, ensure_ascii=False)
                 f.flush()
                 os.fsync(f.fileno())
+            paths.set_aside_unread(_FILE)
             os.replace(tmp, _FILE)
         except Exception:
             try:

@@ -827,10 +827,8 @@ def driver(scenario: str) -> int:
         def bookmarks_(win):
             for i in range(40):
                 win._bookmark_here()
-            pop = Gtk.Popover()
-            pop.set_parent(win.pane1.view)
-            win._build_bookmark_content(pop)
-            pop.unparent()
+            win._show_bookmarks()
+            win._bookmark_pop.popdown()
             while bookmarks.get_all():
                 bookmarks.remove(0)
 

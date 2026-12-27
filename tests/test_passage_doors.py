@@ -17,6 +17,7 @@ import types
 
 import pytest
 
+import bookmarks
 from pane import BiblePane
 
 
@@ -67,6 +68,11 @@ class _Pane:
     def current_verses(self):
         return [16]
 
+    def bookmark_places(self):
+        """A resource with no page open has none to give."""
+        return ([bookmarks.place('John', self.chapter, 16)]
+                if self._is_verse_navigable() else [])
+
 
 def _window(pane1, pane2):
     import window
@@ -77,6 +83,8 @@ def _window(pane1, pane2):
         _export_passage = window.BibleWindow._export_passage
         _bible_pane_in_view = window.BibleWindow._bible_pane_in_view
         _bookmark_here = window.BibleWindow._bookmark_here
+        places_here = window.BibleWindow.places_here
+        _today_revealer = None
         _write_about_here = window.BibleWindow._write_about_here
         _sermon_about_here = window.BibleWindow._sermon_about_here
 
@@ -85,22 +93,8 @@ def _window(pane1, pane2):
             self.toasts = []
             self.calls = []
 
-        def _save_bookmark(self, book, chapter):
-            self.calls.append(('bookmark', book, chapter))
-
-        # Ctrl+D saves the header's chapter, as the bookmark button's Add
-        # row does; the pane it reaches stands in for the header here.
-        def nav_books(self):
-            return ['John']
-
-        @property
-        def book_drop(self):
-            return types.SimpleNamespace(get_selected=lambda: 0)
-
-        @property
-        def chapter_drop(self):
-            pane = self._bible_pane_in_view()
-            return types.SimpleNamespace(get_selected=lambda: pane.chapter - 1)
+        def save_bookmark(self, bm):
+            self.calls.append(('bookmark', bm['book'], bm['chapter']))
 
         def _open_annotations(self, *a, **k):
             self.calls.append(('write', a, k))

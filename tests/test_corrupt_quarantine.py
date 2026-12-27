@@ -13,9 +13,11 @@ import pytest
 
 import annotations
 import bookmarks
+import journal
 import module_positions
 import paths
 import reading_plans
+import sermons
 import settings
 
 CORRUPT = '{"font_size": 18}\n{"trailing": "garbage"}'
@@ -264,3 +266,42 @@ def test_os_error_leaves_the_file_in_place(mod, attr, tmp_path, monkeypatch):
     monkeypatch.undo()
     assert f.read_text() == '{"real": "data"}'
     assert not (tmp_path / 'store.json.corrupt').exists()
+
+
+@pytest.mark.parametrize('mod,attr,save', [
+    (annotations, 'ANNOTATIONS_FILE', lambda: annotations._save({})),
+    (journal, 'JOURNAL_FILE', lambda: journal._save(journal._empty())),
+    (sermons, 'SERMONS_FILE', lambda: sermons._save(sermons._empty())),
+    (bookmarks, '_FILE', lambda: bookmarks.add('John', 3)),
+    (reading_plans, '_FILE', lambda: reading_plans._save({})),
+    (settings, '_FILE', settings._save_now),
+    (module_positions, '_FILE', module_positions._save_now),
+], ids=lambda v: getattr(v, '__name__', ''))
+def test_the_first_save_after_a_failed_read_keeps_the_file(
+        mod, attr, save, tmp_path, monkeypatch):
+    """The store starts empty, so its first save wrote an empty list over
+    the one it had not been able to read."""
+    f = tmp_path / 'store.json'
+    f.write_text('{"real": "data"}')
+    monkeypatch.setattr(paths, 'unread', set())
+
+    # Not chmod: the tests may run as root, which reads anything.
+    def refused(*_a, **_k):
+        raise PermissionError('nope')
+    with monkeypatch.context() as m:
+        m.setattr('builtins.open', refused)
+        _reload(monkeypatch, mod, attr, str(f))
+    save()
+    kept = tmp_path / 'store.json.unread'
+    assert kept.read_text() == '{"real": "data"}'
+    assert f.exists() and paths.unread == set()
+
+
+def test_a_file_that_will_not_move_is_not_written_over(tmp_path, monkeypatch):
+    f = tmp_path / 'store.json'
+    f.write_text('[]')
+    monkeypatch.setattr(paths, 'unread', {str(f)})
+    monkeypatch.setattr(paths, 'quarantine_unreadable', lambda *_a: None)
+    monkeypatch.setattr(bookmarks, '_FILE', str(f))
+    assert bookmarks._save([bookmarks.place('John', 3)]) is False
+    assert f.read_text() == '[]'

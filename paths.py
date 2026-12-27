@@ -73,7 +73,27 @@ def cache_dir() -> str:
 UNPARSEABLE = (ValueError, RecursionError)
 
 
-def quarantine_unreadable(path: str) -> str | None:
+#: Files whose last read failed for an OSError, and so may still hold good
+#: data that nobody here has seen.
+unread: set[str] = set()
+
+
+def set_aside_unread(path: str) -> None:
+    """Called before a store writes: keep a file we could not read.
+
+    A failed read (a permission, a busy disk) leaves the file alone and the
+    store starts empty. The first write would then replace a list the reader
+    still has. Move the file aside first; if it will not move, refuse the
+    write, which the store reports as a failed save.
+    """
+    if path not in unread:
+        return
+    if os.path.exists(path) and quarantine_unreadable(path, '.unread') is None:
+        raise OSError(f'could not set aside unread {path}')
+    unread.discard(path)
+
+
+def quarantine_unreadable(path: str, suffix: str = '.corrupt') -> str | None:
     """Move a file whose contents we couldn't parse out of the way.
 
     Every store here loads into a cache, falls back to an empty one when
@@ -84,12 +104,13 @@ def quarantine_unreadable(path: str) -> str | None:
 
     Only for unparseable *contents*. A read that failed for an OSError
     (permissions, a busy disk) must leave the file alone — the bytes may
-    be perfectly good. Best-effort: returns the new path, or None if
+    be perfectly good — until the store writes; see set_aside_unread.
+    Best-effort: returns the new path, or None if
     nothing moved. A failure here must never stop the app starting.
     """
     if not os.path.exists(path):
         return None
-    dest = path + '.corrupt'
+    dest = path + suffix
     if os.path.exists(dest):  # a second corruption; don't clobber the first
         # The timestamp alone is not enough: it has one-second resolution,
         # so a third corruption in the same second landed on the second

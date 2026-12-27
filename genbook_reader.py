@@ -38,6 +38,7 @@ import sword_bridge
 import tasks
 from book_notes import NOTE_MARKER, prepare_notes
 from a11y import set_accessible_label
+from gtk_utils import clear_text
 from i18n import _, ngettext
 
 if TYPE_CHECKING:
@@ -396,7 +397,7 @@ class GenbookReader:
         self._displayed_entry = self._displayed_module = None
         dark = Adw.StyleManager.get_default().get_dark()
         pane._cancel_all_flashes()
-        pane._buffer.set_text('')
+        clear_text(pane.view)
         pane._clear_chapter_scoped_tags()
         fg = pane._paper_ink(dark)['_ink_muted']
         text = _("Couldn't read {module} — {error}").format(module=module, error=error)
@@ -426,7 +427,7 @@ class GenbookReader:
         dark = Adw.StyleManager.get_default().get_dark()
         inks = theme_ink(dark)
         pane._cancel_all_flashes()
-        pane._buffer.set_text('')
+        clear_text(pane.view)
         pane._clear_chapter_scoped_tags()
 
         self._entry_path = entry_path
