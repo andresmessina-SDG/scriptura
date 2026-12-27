@@ -131,7 +131,7 @@ def test_the_outline_holds_every_bible_once_in_family_order():
 def _page(monkeypatch, view='family', outline=False, notes=True):
     import settings
     store = {'family_tree_view': view, 'family_tree_outline': outline,
-             'family_tree_notes': notes}
+             'family_tree_notes': notes, 'family_tree_zoom': 1.0}
     monkeypatch.setattr(settings, 'get', lambda k: store.get(k))
     monkeypatch.setattr(settings, 'put', lambda k, v: store.__setitem__(k, v))
     pane = types.SimpleNamespace(_names=['KJVA'], _came_from='KJVA',
@@ -146,7 +146,8 @@ def test_the_drawing_waits_until_the_page_is_seen(monkeypatch):
     # a pane opening on a Bible built every family for nothing: 0.18s of
     # a launch, two panes
     import settings
-    monkeypatch.setattr(settings, 'get', lambda k: None)
+    monkeypatch.setattr(settings, 'get',
+                        lambda k: 1.0 if k == 'family_tree_zoom' else None)
     monkeypatch.setattr(settings, 'put', lambda k, v: None)
     page = ft.FamilyTree(types.SimpleNamespace(_names=['KJVA'], _came_from='KJVA',
                                                get_root=lambda: None))
@@ -793,3 +794,119 @@ def test_unknown_ids_and_unbuilt_focus_last_do_not_crash(monkeypatch):
     tree.focus_last()
     tree.turn_to('line')
     assert len(tree.line._rows) > 0
+
+
+def _on_screen(view, w=700, h=500):
+    """The view in a window with its layout done, so it can scroll."""
+    window = Gtk.Window(child=view.widget, default_width=w, default_height=h)
+    window.present()
+    context = GLib.MainContext.default()
+    vadj = view._scroll.get_vadjustment()
+    for _i in range(400):
+        context.iteration(False)
+        if vadj.get_page_size() > 0:
+            break
+        GLib.usleep(5000)
+    assert vadj.get_page_size() > 0
+    return window
+
+
+def _spot(view, nid):
+    """Where a Bible's mark is in the frame."""
+    node = view._nodes[nid]
+    ok, at = node._dot.compute_bounds(view._scroll)
+    assert ok
+    return (at.get_x() + at.get_width() / 2, at.get_y() + at.get_height() / 2)
+
+
+def _settle_layout(window):
+    context = GLib.MainContext.default()
+    for _i in range(60):
+        context.iteration(False)
+        GLib.usleep(3000)
+
+
+def test_the_zoom_goes_in_steps_and_stops_at_its_limits():
+    view, _opened = _view()
+    seen = []
+    view.on_zoom = seen.append
+    for _i in range(12):
+        view.zoom_step(1)
+    assert view.zoom == fv.ZOOM_MAX
+    for _i in range(12):
+        view.zoom_step(-1)
+    assert view.zoom == fv.ZOOM_MIN
+    assert 1.0 in seen[len(seen) // 2:]     # its own size is one of the stops
+    assert len(seen) == len([a for a, b in zip([None] + seen, seen) if a != b])
+    # From between two steps, where a pinch leaves it, to the next one.
+    view.set_zoom(1.037)
+    view.zoom_step(-1)
+    assert view.zoom == 1.0
+
+
+def test_zoom_keeps_what_is_under_the_pointer_and_scrolls_to_a_bible():
+    view, _opened = _view()
+    window = _on_screen(view)
+    view.scroll_to(view._nodes['esv'])
+    _settle_layout(window)
+    before = _spot(view, 'esv')
+    size = view._area.get_size_request()
+    view.set_zoom(1.3, before)
+    _settle_layout(window)
+    after = _spot(view, 'esv')
+    assert after == pytest.approx(before, abs=2)
+    assert view._scroll.get_vadjustment().get_upper() == pytest.approx(
+        size[1] * 1.3, abs=2)
+    # and at any zoom a Bible asked for comes into view
+    view.scroll_to(view._nodes['kjv'])
+    _settle_layout(window)
+    _x, y = _spot(view, 'kjv')
+    assert 0 < y < view._scroll.get_height()
+    window.destroy()
+
+
+def test_the_zoom_is_remembered_and_only_the_drawing_has_it(monkeypatch):
+    page, store = _page(monkeypatch)
+    out, into = page._zoom_btns
+    assert page.can_zoom()
+    into.emit('clicked')
+    assert store['family_tree_zoom'] == 1.1
+    page.family.set_zoom(9)
+    assert store['family_tree_zoom'] == fv.ZOOM_MAX
+    assert not into.get_sensitive() and out.get_sensitive()
+    page._list_btn.set_active(True)
+    assert not page.can_zoom() and not page._zoom_box.get_visible()
+    page._list_btn.set_active(False)
+    page.turn_to('read')
+    assert not page.can_zoom()
+
+
+def test_ctrl_plus_sizes_the_drawing_only_where_the_reader_is_in_it():
+    import window
+    calls = []
+    tree = types.SimpleNamespace(can_zoom=lambda: True,
+                                 zoom_step=lambda s: calls.append(('tree', s)))
+    pane = types.SimpleNamespace(_is_family=True, _family_tree=tree)
+    win = types.SimpleNamespace(
+        _pane_in_view=lambda: pane,
+        _adjust_font_size=lambda d: calls.append(('text', d)))
+    zoom = next(c for c in vars(window).values()
+                if isinstance(c, type) and '_adjust_font_size' in vars(c))._zoom
+    zoom(win, 1)
+    tree.can_zoom = lambda: False
+    zoom(win, -1)
+    pane._is_family = False
+    zoom(win, 1)
+    assert calls == [('tree', 1), ('text', -1.0), ('text', 1.0)]
+
+
+def test_the_poster_is_the_same_at_any_zoom():
+    import cairo
+
+    def poster(zoom):
+        view, _opened = _view()
+        view.set_zoom(zoom)
+        surface = cairo.ImageSurface(cairo.FORMAT_RGB24, 600, 850)
+        fv.paint_plate(view, cairo.Context(surface), 600, 850)
+        return bytes(surface.get_data())
+    assert poster(1.4) == poster(1.0)

@@ -1238,9 +1238,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # (action name, accelerators, handler)
         specs = [
             ('zoom-in',  ['<Ctrl>plus', '<Ctrl>equal', '<Ctrl>KP_Add'],
-             lambda: self._adjust_font_size(1.0)),
+             lambda: self._zoom(1)),
             ('zoom-out', ['<Ctrl>minus', '<Ctrl>KP_Subtract'],
-             lambda: self._adjust_font_size(-1.0)),
+             lambda: self._zoom(-1)),
             ('goto',     ['<Ctrl>l'], self._show_jump),
             ('search',   ['<Ctrl>f'], lambda: self._on_search_clicked(None)),
             ('search-next', ['F3'], lambda: self._step_search_result(prev=False)),
@@ -1613,6 +1613,15 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             on_error=lambda _e: None)
 
     # ── Font size ─────────────────────────────────────────────────────────────
+
+    def _zoom(self, sign):
+        """Ctrl with plus or minus: the Family's drawing where that is what
+        the reader is in, else the reading text."""
+        pane = self._pane_in_view()
+        if pane._is_family and pane._family_tree.can_zoom():
+            pane._family_tree.zoom_step(sign)
+            return
+        self._adjust_font_size(float(sign))
 
     def _adjust_font_size(self, delta):
         new_size = max(8.0, min(26.0, settings.get('font_size') + delta))

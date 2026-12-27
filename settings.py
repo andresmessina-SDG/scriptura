@@ -144,6 +144,8 @@ _defaults: dict[str, Any] = {
     'family_tree_root_open': False,
     # The Family's arrangement: 'family' (lanes) or 'line' (by literalness).
     'family_tree_arrangement': 'family',
+    # How large the Family is drawn, as a multiple of its own size.
+    'family_tree_zoom':   1.0,
     # The Book of Generations: the chart whose page was last shown.
     'genealogy_page': 'whole',
     # Scripture in Stone: the image of the object being read; '' at the front.

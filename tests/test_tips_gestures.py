@@ -130,8 +130,9 @@ EXPECTED_GESTURE_SITES = {
     # moment it happens), and a key controller for the arrow keys that walk
     # from parent to child. The walk cannot be seen, so the view says it in
     # a line under its switch; being in the view, not in Tips, it is where
-    # the reader needs it.
-    'family_view.py': 3,
+    # the reader needs it. The last three zoom the drawing with Ctrl and the
+    # wheel or a pinch, as in a reading pane; its two buttons zoom as well.
+    'family_view.py': 6,
     # Double-clicking a split-pane divider resets it to its default ratio
     # (50/50 for the main split). Standard desktop split convention; Ctrl+\
     # is already listed in Keyboard Shortcuts.
