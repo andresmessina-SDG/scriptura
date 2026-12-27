@@ -21,7 +21,8 @@ import settings
 from a11y import set_accessible_label
 from family_line import FamilyLine
 from family_read import FamilyRead
-from family_view import FamilyKey, FamilyOutline, FamilyView, paint_plate
+from family_view import (ZOOM_MAX, ZOOM_MIN, FamilyKey, FamilyOutline,
+                         FamilyView, paint_plate)
 from i18n import _
 
 _log = logging.getLogger('scriptura.bible_family')
@@ -120,6 +121,23 @@ class FamilyTree:
         self._print_btn.connect('clicked', lambda _b: self.print_poster())
         tools.append(self._print_btn)
 
+        # A little smaller to see more of the drawing, a little larger to
+        # read it; Ctrl and the wheel, Ctrl with plus or minus, and a pinch
+        # do the same. Under the switch, in the row that wraps: beside the
+        # tools they pushed the switch off its centre in half a window.
+        self._zoom_box = Gtk.Box(spacing=2)
+        self._zoom_btns = []
+        for sign, icon, label in (
+                (-1, 'scriptura-zoom-out-symbolic', _('Zoom out')),
+                (1, 'scriptura-zoom-in-symbolic', _('Zoom in'))):
+            btn = Gtk.Button(icon_name=icon, tooltip_text=label)
+            btn.add_css_class('flat')
+            btn.add_css_class('family-pill')
+            set_accessible_label(btn, label)
+            btn.connect('clicked', lambda _b, sign=sign: self.zoom_step(sign))
+            self._zoom_box.append(btn)
+            self._zoom_btns.append(btn)
+
         self._stack = Gtk.Stack()
         # Sized by what is showing: the hidden outline's long names set the
         # whole pane's minimum at 509px, squeezing the Bible beside it.
@@ -144,6 +162,7 @@ class FamilyTree:
         under.set_margin_end(14)
         under.set_margin_top(4)
         under.append(self._arrangements)
+        under.append(self._zoom_box)
         under.append(self._hint)
         under.append(self._key)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -292,6 +311,7 @@ class FamilyTree:
         self._arrangements.set_visible(drawing)
         self._print_btn.set_visible(drawing)
         self._notes_btn.set_visible(drawing)
+        self._zoom_box.set_visible(drawing)
         read = self.view == 'read'
         self._show_under()
         if not family:
@@ -332,6 +352,9 @@ class FamilyTree:
                                   animate=False)
         self.family.on_root = lambda open_: settings.put(
             'family_tree_root_open', open_)
+        self.family.set_zoom(settings.get('family_tree_zoom'))
+        self.family.on_zoom = self._on_zoom
+        self._show_zoom_limits()
         self.family.widget_hadjustment().connect('changed', self._fit_notes)
         self.outline = FamilyOutline(self._open_card)
         self._stack.add_named(self.family.widget, 'family')
@@ -357,6 +380,23 @@ class FamilyTree:
                 return GLib.SOURCE_REMOVE
 
             self._scroll_idle = GLib.idle_add(_do_scroll)
+
+    def can_zoom(self):
+        """Whether the drawing is what shows, so Ctrl with plus or minus
+        sizes it and not the reading text."""
+        return self._zoom_box.get_visible() and self.family is not None
+
+    def zoom_step(self, sign):
+        self.family.zoom_step(sign)
+
+    def _on_zoom(self, zoom):
+        settings.put('family_tree_zoom', zoom)
+        self._show_zoom_limits()
+
+    def _show_zoom_limits(self):
+        out, into = self._zoom_btns
+        out.set_sensitive(self.family.zoom > ZOOM_MIN)
+        into.set_sensitive(self.family.zoom < ZOOM_MAX)
 
     def can_print(self):
         """Whether the poster can be printed now: from the Family drawn,

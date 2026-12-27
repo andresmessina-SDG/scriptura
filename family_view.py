@@ -8,8 +8,8 @@ Down to the eldest child, Left and Right to the nearest Bible either side.
 Hovering or focusing a Bible lights its whole line and dims the rest.
 
 The drawing keeps its size and scrolls inside its frame in a narrow pane,
-rather than shrinking its type (the genealogy lesson). The outline is the
-same family as an indented list, for readers who want it without a drawing.
+rather than shrinking its type (the genealogy lesson); a reader who wants it
+a little smaller or larger can zoom. The outline is the same family as an indented list, for readers who want it without a drawing.
 """
 
 import functools
@@ -22,7 +22,8 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 gi.require_version('Pango', '1.0')
 gi.require_version('PangoCairo', '1.0')
-from gi.repository import Adw, Gdk, GLib, Graphene, Gtk, Pango, PangoCairo
+from gi.repository import (Adw, Gdk, GLib, Graphene, Gsk, Gtk, Pango,
+                           PangoCairo)
 
 import bible_family
 import family_layout as fl
@@ -46,6 +47,9 @@ FOLDED_RULE = 56
 FOLD_SHIFT = ROOT_RULE - FOLDED_RULE
 #: How far below the rule a line out of the folded root comes to full ink.
 STUB_FADE = 44
+#: How far the reader can zoom, and one step of it: a little either way. Any
+#: smaller and the years could not be read.
+ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.8, 1.4, 0.1
 
 
 def _record(node_id: str) -> dict[str, Any]:
@@ -345,7 +349,16 @@ class FamilyView:
         overlay.set_child(self._area)
         overlay.add_overlay(self._fixed)
         self._scroll = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
-        self._scroll.set_child(overlay)
+        # GTK scales what is inside, so the type stays sharp, a click lands
+        # on its Bible, and everything here keeps the drawing's own units:
+        # only the scrolling and the names above it reckon with the zoom.
+        self._zoom = 1.0
+        self.on_zoom = None
+        self._overlay = overlay
+        self._plate = Gtk.Fixed(halign=Gtk.Align.CENTER)
+        self._plate.put(overlay, 0, 0)
+        self._scroll.set_child(self._plate)
+        self._add_zoom_gestures()
         self._scroll.connect('unmap', self._on_unmap)
         self._scroll.connect('unrealize', self._on_unmap)
         # The lanes' or zones' names stay over the drawing as it scrolls:
@@ -354,6 +367,7 @@ class FamilyView:
             accessible_role=Gtk.AccessibleRole.PRESENTATION)
         self._names.set_draw_func(self._draw_names)
         self._names_h = 0
+        self._names_room = 0.0      # the names' height, before the zoom
         redraw_on_contrast(self._names)
         for signal in ('value-changed', 'changed'):
             self._scroll.get_hadjustment().connect(
@@ -484,6 +498,90 @@ class FamilyView:
     def _size_area(self):
         self._area.set_size_request(round(self._width),
                                     int(fl.HEIGHT) - self._shift())
+
+    # ── its zoom ─────────────────────────────────────────────────────────
+
+    @property
+    def zoom(self):
+        return self._zoom
+
+    def set_zoom(self, zoom, at=None):
+        """Show the drawing at `zoom` times its size, within the limits,
+        keeping what is under `at` (x, y in the frame; its middle when None)
+        where it is."""
+        zoom = round(max(ZOOM_MIN, min(ZOOM_MAX, zoom)), 3)
+        if zoom == self._zoom:
+            return
+        old, self._zoom = self._zoom, zoom
+        self._plate.set_child_transform(
+            self._overlay, Gsk.Transform.new().scale(zoom, zoom))
+        self._fit_names()
+        self._names.queue_draw()
+        width, height = self._area.get_size_request()
+        for adj, size, p, centred in (
+                (self._scroll.get_hadjustment(), width, at and at[0], True),
+                (self._scroll.get_vadjustment(), height, at and at[1], False)):
+            page = adj.get_page_size()
+            if page <= 0:
+                continue
+            if p is None:
+                p = page / 2
+
+            def margin(z, size=size, page=page, centred=centred):
+                return max(0.0, (page - size * z) / 2) if centred else 0.0
+            spot = (adj.get_value() + p - margin(old)) / old
+            # The new length now, not at the next layout: the old one would
+            # hold the scroll short of its place.
+            adj.set_upper(max(page, size * zoom))
+            adj.set_value(spot * zoom + margin(zoom) - p)
+        if self.on_zoom is not None:
+            self.on_zoom(zoom)
+
+    def zoom_step(self, sign):
+        """One step in (1) or out (-1), to the next whole step, so the
+        drawing's own size is always one of the stops."""
+        at = self._zoom / ZOOM_STEP
+        step = (math.floor(at + 1e-6) + 1 if sign > 0
+                else math.ceil(at - 1e-6) - 1)
+        self.set_zoom(step * ZOOM_STEP)
+
+    def _add_zoom_gestures(self):
+        """Ctrl and the wheel, and a pinch, zoom at the pointer, as they
+        size the text in a reading pane."""
+        pointer = [0.0, 0.0]
+        moved = Gtk.EventControllerMotion()
+        moved.connect('motion', lambda _c, x, y: pointer.__setitem__(
+            slice(None), (x, y)))
+        self._scroll.add_controller(moved)
+        wheel = Gtk.EventControllerScroll(
+            flags=Gtk.EventControllerScrollFlags.VERTICAL,
+            propagation_phase=Gtk.PropagationPhase.CAPTURE)
+
+        def turned(ctrl, _dx, dy):
+            if not (ctrl.get_current_event_state()
+                    & Gdk.ModifierType.CONTROL_MASK):
+                return False
+            # A wheel counts its clicks; a touchpad, pixels.
+            step = (ZOOM_STEP if ctrl.get_unit() == Gdk.ScrollUnit.WHEEL
+                    else ZOOM_STEP / 40)
+            self.set_zoom(self._zoom - dy * step, pointer)
+            return True
+        wheel.connect('scroll', turned)
+        self._scroll.add_controller(wheel)
+
+        pinch = Gtk.GestureZoom()
+        began = [1.0]
+        pinch.connect('begin', lambda *_a: began.__setitem__(0, self._zoom))
+
+        def pinched(gesture, scale):
+            ok, x, y = gesture.get_bounding_box_center()
+            self.set_zoom(began[0] * scale, (x, y) if ok else None)
+        pinch.connect('scale-changed', pinched)
+        self._scroll.add_controller(pinch)
+
+    def _fit_names(self):
+        self._names_h = 12 + round(self._names_room * self._zoom)
+        self._names.set_content_height(self._names_h)
 
     # ── the root, folded or open ─────────────────────────────────────────
 
@@ -711,9 +809,10 @@ class FamilyView:
 
         def go():
             self._scroll_idle = 0
-            vadj.set_value(max(0.0, node.y + self._dy(node)
+            vadj.set_value(max(0.0, (node.y + self._dy(node)) * self._zoom
                                - vadj.get_page_size() / 3))
-            hadj.set_value(max(0.0, node.x - hadj.get_page_size() / 2))
+            hadj.set_value(max(0.0, node.x * self._zoom
+                               - hadj.get_page_size() / 2))
             if then is not None:
                 then()
             return GLib.SOURCE_REMOVE
@@ -844,7 +943,7 @@ class FamilyView:
     def scroll_to_visible(self, node):
         vadj = self._scroll.get_vadjustment()
         top, page = vadj.get_value(), vadj.get_page_size()
-        y = node.y + self._dy(node)
+        y = (node.y + self._dy(node)) * self._zoom
         if not top + 40 < y < top + page - 40:
             vadj.set_value(max(0.0, y - page / 2))
 
@@ -905,21 +1004,25 @@ class FamilyView:
         size, pitch, names = both[self._arrangement]
         # Room for either arrangement's names, so the drawing does not move
         # as they change.
-        self._names_h = 12 + round(max(
-            p * max(len(lines) for lines, _x in ns)
-            for _s, p, ns in both.values()))
+        self._names_room = max(p * max(len(lines) for lines, _x in ns)
+                               for _s, p, ns in both.values())
+        self._names_h = 12 + round(self._names_room * self._zoom)
         ok, at = self._area.compute_point(area, Graphene.Point())
         ink = area.get_color()
         cr.set_source_rgba(ink.red, ink.green, ink.blue,
                            lift(0.65, high_contrast(), text=True))
         layout.set_font_description(
             _font_desc(False, True, False, int(size * base_size)))
+        cr.save()
+        cr.translate(at.x, h - 6)
+        cr.scale(self._zoom, self._zoom)
         for words, x in names if ok else ():
             for k, line in enumerate(reversed(words)):
                 layout.set_text(line, -1)
                 tw = layout.get_pixel_size()[0]
-                cr.move_to(at.x + x - tw / 2, h - 6 - pitch * (k + 1))
+                cr.move_to(x - tw / 2, -pitch * (k + 1))
                 PangoCairo.show_layout(cr, layout)
+        cr.restore()
         cr.set_source_rgba(ink.red, ink.green, ink.blue, 0.15)
         cr.rectangle(0, h - 1, w, 1)
         cr.fill()
