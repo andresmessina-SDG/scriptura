@@ -265,6 +265,8 @@ def test_a_lectionary_reference_becomes_chapters_and_verses(book, ref, want):
 def test_every_day_of_a_year_can_be_read(tradition):
     import datetime
     import lectionary
+    if 'KJVA' not in content.text_bible_names():
+        pytest.skip('KJVA not installed')
     for n in range(366):
         day = datetime.date(2027, 1, 1) + datetime.timedelta(n)
         for evening in (False, True) if tradition == 'anglican' else (False,):
@@ -388,7 +390,8 @@ def test_a_paragraph_inside_a_verse_starts_a_line():
     assert first.endswith('in Asia:') and second == 'Grace to you'
 
 
-def test_a_verse_presented_from_the_page_opens_its_slide():
+def test_a_verse_presented_from_the_page_opens_its_slide(bible):
+    bible['KJVA'] = [(n, f'Verse {n} says this.') for n in range(1, 37)]
     item = slide_items.bible_item('KJVA', 'John', 3)
     first = [s.units[0].verse for s in slide_items.build(
         {**item, 'from': 12}, STYLE).slides]
