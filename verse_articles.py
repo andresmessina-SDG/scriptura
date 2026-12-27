@@ -121,7 +121,7 @@ def _to_app(v11n, ref):
     if mapped and mapped[2] == 0:
         # A psalm title: the KJV prints it above verse 1.
         mapped = (mapped[0], mapped[1], 1)
-    return mapped or ref
+    return mapped if mapped and mapped[0] == ref[0] else ref
 
 
 #: Versifications SWORD has no mapping tables for, and the one whose tables

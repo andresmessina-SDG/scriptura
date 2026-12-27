@@ -3779,6 +3779,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             _('United Bible Societies — parallel passages (CC BY-SA 4.0), renumbered with STEPBible’s versification table (CC BY)'),
             _('Thompson Chain-Reference topics (CrossWire, public domain) — chain links'),
             _('Dodson Greek Lexicon — public-domain NT Greek definitions'),
+            _('Hebrew words of Strong’s dictionary, and Brown-Driver-Briggs (edited) — Open Scriptures Hebrew Bible Project (CC BY 4.0)'),
             _('Tyndale Open Bible Dictionary and Study Notes — Tyndale House Publishers (CC BY-SA 4.0)'),
             _('eBible.org — modern translation catalog and texts'),
             _('Berean Standard Bible audio — chapters read by Bob Souer (CC0)'),
@@ -3947,6 +3948,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         )
         self._attach_esc_close(self._modules_win, '_modules_win')
         self._modules_win.present()
+
+    def show_interlinear_downloads(self):
+        """The lexicon panel's way to a word's parsing."""
+        self._on_modules_clicked(None)
+        self._modules_win.show_interlinears()
 
     def _on_modules_changed(self):
         self.pane1.refresh_modules()
@@ -4141,6 +4147,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         book    = source_pane.book
         chapter = source_pane.chapter
         verse   = source_pane._selected_verse
+        module  = source_pane.module
         # Snapshot the click's display context on the main thread and thread it
         # through to the async display. Reading the pane's live _current_morph /
         # _current_phrase at display time races a rapid second click — an older
@@ -4157,32 +4164,24 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             text = dictionary_lookup.lookup_strong(strong_num)
             morph = click_morph
             if not morph and verse:
-                if strong_num.startswith('G'):
-                    morph = word_morphology.lookup_morph_for_strong(book, chapter, verse, strong_num)
-                else:
-                    morph = word_morphology.lookup_morph_for_strong_heb(book, chapter, verse, strong_num)
+                # The pane counts verses as its translation does.
+                found = [code for ref in sword_bridge.app_refs(
+                             module, *sword_bridge.rendered_verse_ref(
+                                 module, book, chapter, verse))
+                         for code in (word_morphology.lookup(
+                             *ref, strong_num) or '').split('|') if code]
+                morph = '|'.join(dict.fromkeys(found)) or None
             return text, morph
 
         # Keyed per source pane: rapid word clicks supersede each other's
         # lookups (latest wins), the two panes' lexicons stay independent,
-        # and a raised lookup lands on the install hint instead of
-        # stranding the panel's loading spinner.
+        # and a raised lookup still shows the panel instead of stranding
+        # its loading spinner.
         tasks.submit(
             f'lexicon-open:{id(source_pane)}', fetch,
-            lambda res: self._show_lexicon(source_pane, strong_num,
-                                           res[0], res[1], phrase),
-            on_error=lambda _exc: self._show_lexicon(
-                source_pane, strong_num, '', click_morph, phrase))
-
-    def _show_lexicon(self, source_pane, strong_num, text, morph, phrase):
-        if text:
-            source_pane.show_lexicon(strong_num, text, morph, phrase)
-        else:
-            source_pane.show_lexicon(
-                strong_num,
-                _("Install StrongsGreek or StrongsHebrew from the Module Manager."),
-                morph, phrase)
-        return GLib.SOURCE_REMOVE
+            lambda res: source_pane.show_lexicon(strong_num, *res, phrase),
+            on_error=lambda _exc: source_pane.show_lexicon(
+                strong_num, None, click_morph, phrase))
 
     # ── App menu panel ────────────────────────────────────────────────────────
 

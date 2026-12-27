@@ -17,7 +17,6 @@ the first screenful paints immediately and navigation can never paint a
 stale chapter, and with line-packed layout the streamed-in tail can never
 move what's already on screen.
 """
-import functools
 import re
 from typing import Any
 
@@ -320,11 +319,10 @@ class InterlinearReader:
             # slashes separate morphemes (prefix/stem/suffix).
             code = w.morph[1:] if w.morph.startswith('H') else w.morph
             parse = Gtk.Label(label=code.replace('/', ' · '))
-            decoded = self._decode_heb_morph(w.morph)
         else:
             parse = Gtk.Label(label=w.morph.replace(' ', ' · '))
-            decoded = self._decode_morph(w.morph)
         parse.add_css_class('interlinear-parse')
+        decoded = word_morphology.describe(self._morph_code(w.morph, self._rtl))
         if decoded:
             parse.set_tooltip_text(decoded)
         labels['parse'] = parse
@@ -393,31 +391,12 @@ class InterlinearReader:
         self._cells.append((cell, labels))
 
     @staticmethod
-    @functools.lru_cache(maxsize=2048)
-    def _decode_morph(morph):
-        """'V-AAI-3S' (or compound 'P-1NS CONJ') → readable decode(s)."""
-        parts = []
-        for code in morph.split():
-            d = word_morphology.decode_robinson(f'robinson:{code}')
-            if d:
-                parts.append(d)
-        return '  +  '.join(parts)
-
-    @staticmethod
-    @functools.lru_cache(maxsize=2048)
-    def _decode_heb_morph(morph):
-        """'HR/Ncfsa' → per-morpheme decode. decode_hebrew_morph reads one
-        segment at a time; the language tag H belongs to the first segment
-        only, so re-prefix the rest before decoding each."""
-        segs = morph.split('/')
-        parts = []
-        for i, seg in enumerate(segs):
-            if i > 0 and not seg.startswith('H'):
-                seg = 'H' + seg
-            d = word_morphology.decode_hebrew_morph(f'oshm:{seg}')
-            if d:
-                parts.append(d)
-        return '  +  '.join(parts)
+    def _morph_code(morph, hebrew):
+        """The stored code as a word click passes it on: 'P-1NS CONJ' names
+        its key once for each part."""
+        if hebrew:
+            return f'oshm:{morph}'
+        return ' '.join(f'robinson:{code}' for code in morph.split())
 
     # ── interactions ────────────────────────────────────────────────────────
 
@@ -460,12 +439,8 @@ class InterlinearReader:
         pane = self._pane
         if pane is None or not w.strongs or not pane._on_word_click:
             return
-        if not w.morph:
-            pane._current_morph = None
-        elif self._rtl:
-            pane._current_morph = f'oshm:{w.morph}'
-        else:
-            pane._current_morph = f'robinson:{w.morph.split()[0]}'
+        pane._current_morph = (self._morph_code(w.morph, self._rtl)
+                               if w.morph else None)
         pane._current_phrase = (None, None)
         pane._on_word_click(pane, w.strongs)
 

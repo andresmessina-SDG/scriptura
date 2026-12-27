@@ -280,7 +280,8 @@ def reading_size_css(reading_pt: float, ui_pt: float,
         '.crossref-bar button.xref-chip '
         f'{{ font-size: {chip_pt(pt, ui_pt):.1f}pt; }}',
         '.peek-reading:not(.peek-note), .harmony-text, .stone-verse, '
-        '.creeds-verse, .compare-text, .family-read-verse, .journal-verse '
+        '.creeds-verse, .compare-text, .family-read-verse, .journal-verse, '
+        '.lex-verse '
         f'{{ font-family: {face}; }}',
         '.harmony-text, .stone-verse, .creeds-verse '
         f'{{ font-size: {pt:g}pt; line-height: {leading}; }}',
@@ -303,6 +304,7 @@ def reading_size_css(reading_pt: float, ui_pt: float,
 #: size. Each is also in data/style.css, which this sheet overrides.
 _CONSULTED = (
     ('.definition', 1.0, 'em'),
+    ('.lex-verse', 1.1, 'em'),
     ('.stone-small', 0.93, 'em'),
     ('.harmony-target', 1.05, 'em'),
     ('.harmony-quote', 1.0, 'em'),

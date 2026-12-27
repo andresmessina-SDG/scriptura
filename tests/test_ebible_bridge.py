@@ -902,6 +902,21 @@ def test_a_synodal_psalter_is_detected(db):
     assert eb.module_v11n(eb.PREFIX + 'russynish') == 'Synodal'
 
 
+def test_the_old_reina_valera_is_detected(db):
+    """Seven chapters give their last verse, or more, to the next one."""
+    import verse_numbering
+    _seed_psalter('KJV', 'spaold')
+    conn = eb._db()
+    conn.executemany(
+        'INSERT INTO verses (translation, book, chapter, verse, text) '
+        'VALUES (?,?,?,?,?)',
+        [('spaold', book, ch, v, 'texto')
+         for (book, ch), end in verse_numbering.TELLING_ENDS.items()
+         for v in range(1, end + 1)])
+    conn.commit()
+    assert eb.module_v11n(eb.PREFIX + 'spaold') == verse_numbering.REINA_VALERA
+
+
 def test_a_vulgate_psalter_is_detected(db):
     _seed_psalter('Vulg', 'latvulgish')
     assert eb.module_v11n(eb.PREFIX + 'latvulgish') == 'Vulg'

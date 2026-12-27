@@ -13203,10 +13203,6 @@ msgstr "Частота"
 msgid "Open this word in search, with its count per book"
 msgstr "Открыть это слово в поиске, с числом вхождений по книгам"
 
-#: lexicon_panel.py:838
-msgid "Install the interlinear to search the whole Bible"
-msgstr "Установите подстрочник, чтобы искать по всей Библии"
-
 #: lexicon_panel.py:949
 #, python-brace-format
 msgid "Show {n} more verse"
@@ -13268,10 +13264,6 @@ msgid_plural "{n} occurrences"
 msgstr[0] "{n} вхождение"
 msgstr[1] "{n} вхождения"
 msgstr[2] "{n} вхождений"
-
-#: lexicon_panel.py:984
-msgid "Not in the interlinear — try this book"
-msgstr "Нет в подстрочнике — попробуйте эту книгу"
 
 #: search_panel.py:510
 #, python-brace-format
@@ -16001,3 +15993,580 @@ msgstr "Переходить по Семье от Библии к Библии"
 #: window.py
 msgid "Open a Bible’s card"
 msgstr "Открыть карточку Библии"
+
+#: lexicon_entries.py
+#, python-brace-format
+msgid "Strong’s: {text}"
+msgstr "Стронг: {text}"
+
+#: lexicon_entries.py
+#, python-brace-format
+msgid "King James: {words}"
+msgstr "Библия короля Якова: {words}"
+
+#: lexicon_panel.py
+msgid "Get the parsing"
+msgstr "Получить разбор"
+
+#: lexicon_panel.py
+msgid "Install the interlinear, which parses every word"
+msgstr "Установите подстрочник: в нём разобрано каждое слово"
+
+#: lexicon_panel.py
+msgid "Show sources"
+msgstr "Показать источники"
+
+#: lexicon_panel.py
+msgid "Hide sources"
+msgstr "Скрыть источники"
+
+#: lexicon_panel.py
+msgid "Entry"
+msgstr "Статья"
+
+#: lexicon_panel.py
+msgid "Verses"
+msgstr "Стихи"
+
+#: lexicon_panel.py
+msgid "This word stands in the verse in more than one form."
+msgstr "Это слово стоит в стихе в нескольких формах."
+
+#: lexicon_panel.py
+msgid "Brown-Driver-Briggs"
+msgstr "Brown-Driver-Briggs"
+
+#: lexicon_panel.py
+msgid "Brief entry (Strong’s)"
+msgstr "Краткая статья (Стронг)"
+
+#: module_manager.py
+msgid "Scholar’s Hebrew Lexicon"
+msgstr "Научный еврейский словарь"
+
+#: module_manager.py
+msgid "Brown-Driver-Briggs in outline — Open Scriptures Hebrew Bible Project (CC BY), edited"
+msgstr "Brown-Driver-Briggs в кратком виде — Open Scriptures Hebrew Bible Project (CC BY), с правками"
+
+#: module_manager.py
+msgid "Brown-Driver-Briggs in outline, one click deeper than Strong’s · ~1 MB download"
+msgstr "Brown-Driver-Briggs в кратком виде, в одном щелчке от Стронга · загрузка ~1 МБ"
+
+#: window.py
+msgid "Hebrew words of Strong’s dictionary, and Brown-Driver-Briggs (edited) — Open Scriptures Hebrew Bible Project (CC BY 4.0)"
+msgstr "Еврейские слова словаря Стронга и Brown-Driver-Briggs (с правками) — Open Scriptures Hebrew Bible Project (CC BY 4.0)"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Adjective"
+msgstr "Прилагательное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Conjunction"
+msgstr "Союз"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Consecutive Conjunction"
+msgstr "Последовательный союз"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Adverb"
+msgstr "Наречие"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Noun"
+msgstr "Существительное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Pronoun"
+msgstr "Местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Preposition"
+msgstr "Предлог"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Suffix"
+msgstr "Суффикс"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Particle"
+msgstr "Частица"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Verb"
+msgstr "Глагол"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Perfect"
+msgstr "Перфект"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Sequential Perfect"
+msgstr "Последовательный перфект"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Imperfect"
+msgstr "Имперфект"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Sequential Imperfect"
+msgstr "Последовательный имперфект"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Conjunctive Imperfect"
+msgstr "Имперфект с союзом"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Cohortative"
+msgstr "Когортатив"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Jussive"
+msgstr "Юссив"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Imperative"
+msgstr "Повелительное наклонение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Active Participle"
+msgstr "Действительное причастие"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Passive Participle"
+msgstr "Страдательное причастие"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Infinitive Absolute"
+msgstr "Абсолютный инфинитив"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Infinitive Construct"
+msgstr "Сопряжённый инфинитив"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Masculine"
+msgstr "Мужской род"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Feminine"
+msgstr "Женский род"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Common"
+msgstr "Общий род"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Place"
+msgstr "Место"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Title"
+msgstr "Титул"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Singular"
+msgstr "Единственное число"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Plural"
+msgstr "Множественное число"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Dual"
+msgstr "Двойственное число"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Absolute"
+msgstr "Абсолютное состояние"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Construct"
+msgstr "Сопряжённое состояние"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Determined"
+msgstr "Определённое состояние"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Gentilic"
+msgstr "Название народа"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Proper"
+msgstr "Собственное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Cardinal"
+msgstr "Количественное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Ordinal"
+msgstr "Порядковое"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Demonstrative"
+msgstr "Указательное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Indefinite"
+msgstr "Неопределённое"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Interrogative"
+msgstr "Вопросительное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Personal"
+msgstr "Личное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Relative"
+msgstr "Относительное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Definite Article"
+msgstr "Определённый артикль"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Directional He"
+msgstr "Хе направления"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Paragogic He"
+msgstr "Парагогическая хе"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Paragogic Nun"
+msgstr "Парагогический нун"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Affirmation"
+msgstr "Утверждение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Conditional"
+msgstr "Условное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Exhortation"
+msgstr "Побуждение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Interjection"
+msgstr "Междометие"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Negative"
+msgstr "Отрицание"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Object Marker"
+msgstr "Показатель прямого дополнения"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "1st Person"
+msgstr "1-е лицо"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Person"
+msgstr "2-е лицо"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "3rd Person"
+msgstr "3-е лицо"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Article"
+msgstr "Артикль"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Personal Pronoun"
+msgstr "Личное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Relative Pronoun"
+msgstr "Относительное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Reciprocal Pronoun"
+msgstr "Взаимное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Demonstrative Pronoun"
+msgstr "Указательное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Correlative Pronoun"
+msgstr "Соотносительное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Interrogative Pronoun"
+msgstr "Вопросительное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Indefinite Pronoun"
+msgstr "Неопределённое местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Correlative/Interrogative Pronoun"
+msgstr "Соотносительное или вопросительное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Reflexive Pronoun"
+msgstr "Возвратное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Possessive Pronoun"
+msgstr "Притяжательное местоимение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Hebrew transliteration"
+msgstr "Транслитерация с еврейского"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Aramaic transliteration"
+msgstr "Транслитерация с арамейского"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Present"
+msgstr "Настоящее время"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Future"
+msgstr "Будущее время"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Future"
+msgstr "Второе будущее время"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Aorist"
+msgstr "Аорист"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Aorist"
+msgstr "Второй аорист"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Perfect"
+msgstr "Второй перфект"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Pluperfect"
+msgstr "Плюсквамперфект"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Pluperfect"
+msgstr "Второй плюсквамперфект"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Active"
+msgstr "Действительный залог"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Middle"
+msgstr "Средний залог"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Passive"
+msgstr "Страдательный залог"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Middle Deponent"
+msgstr "Средний отложительный залог"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Passive Deponent"
+msgstr "Страдательный отложительный залог"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Middle/Passive Deponent"
+msgstr "Средний/страдательный отложительный залог"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Middle or Passive"
+msgstr "Средний или страдательный залог"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Indicative"
+msgstr "Изъявительное наклонение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Subjunctive"
+msgstr "Сослагательное наклонение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Optative"
+msgstr "Желательное наклонение"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Infinitive"
+msgstr "Инфинитив"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Participle"
+msgstr "Причастие"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Nominative"
+msgstr "Именительный падеж"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Genitive"
+msgstr "Родительный падеж"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Dative"
+msgstr "Дательный падеж"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Accusative"
+msgstr "Винительный падеж"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Vocative"
+msgstr "Звательный падеж"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Neuter"
+msgstr "Средний род"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Crasis"
+msgstr "Красис"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Comparative"
+msgstr "Сравнительная степень"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Superlative"
+msgstr "Превосходная степень"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Attic form"
+msgstr "Аттическая форма"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Abbreviated"
+msgstr "Сокращённая форма"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Numeral"
+msgstr "Числительное"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Letter"
+msgstr "Буква"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Indeclinable"
+msgstr "Несклоняемое"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Contracted form"
+msgstr "Стяжённая форма"

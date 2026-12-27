@@ -14,10 +14,9 @@ CC BY 4.0) into one local SQLite database:
 
 Entries are stored as shipped; conversion to the lexicon panel's
 HTML dialect (<b>/<i> survive, newlines are literal, everything else
-is stripped by the panel) happens at lookup: <BR/> becomes a newline
-and LSJ's citation tooltips (<a title="…">refs</a>) are inlined as
-dimmed bracketed text — the citations are the scholarly point of LSJ,
-and a hover-only surface would lose them.
+is stripped by the panel) happens at lookup: <BR/> becomes a newline.
+LSJ's citations (<a title="…">refs</a>) are three fifths of its text, so
+the entry leaves them out until the reader asks for the sources.
 
 Fetched from STEPBible's repository at install time (they ask that the
 data not be re-hosted), gzip-negotiated like the interlinear downloads.
@@ -31,7 +30,9 @@ import unicodedata
 import zlib
 from typing import Callable, Optional
 
+import lexicon_entries
 import paths
+import sword_bridge
 
 _log = logging.getLogger('scriptura.lexicon')
 
@@ -177,11 +178,20 @@ def remove() -> None:
 # ── Conversion to the lexicon panel's dialect ─────────────────────────────────
 
 _BR_RE = re.compile(r'<br\s*/?>', re.IGNORECASE)
+# "[<a title="LXX.Jer.2.2, +others">LXX+2nd c.BC+</a>]"
 _CITE_RE = re.compile(r'<a\s[^>]*title="([^"]*)"[^>]*>(.*?)</a>',
                       re.DOTALL)
+_BRACKETED_CITE_RE = re.compile(
+    r',?\s*\[\s*<a\s[^>]*title="[^"]*"[^>]*>.*?</a>\s*\]', re.DOTALL)
+# "a second <b>audit,</b>;" once the works after it are gone.
+_LEFT_COMMA_RE = re.compile(r',(</[bi]>)(?=\s*(?:[;:.,)]|<br|$))', re.IGNORECASE)
+_EMPTY_RE = re.compile(r'\s*(?:\[[\s,;]*\]|\([\s,;]*\))')
+# A sense opens a line in print; a handful of entries lack the break.
+_LEVEL_RE = re.compile(r'(?<!\n)(<Level\d>)')
 
-
-_INDENT_RE = re.compile(r'^((?:\s*<[^>]+>)*\s*)_{2,}', re.MULTILINE)
+_SENSE_MARK_RE = re.compile(r'(<Level\d><b>\s*_+[^<]*?)\.?\s*(</b></Level\d>)')
+_INDENT_RE = re.compile(r'^((?:\s*<[^>]+>|[\s,])*)_{2,}[\s_]*', re.MULTILINE)
+_UNDERSCORES_RE = re.compile(r' *_+ *')
 
 # Hebrew runs inside the English prose (the '[in LXX for …]' lines).
 # Without isolation, a comma between two adjacent RTL words joins their
@@ -191,24 +201,41 @@ _INDENT_RE = re.compile(r'^((?:\s*<[^>]+>)*\s*)_{2,}', re.MULTILINE)
 _HEBREW_RUN_RE = re.compile(r'[\u0590-\u05FF]+')
 
 
-def to_panel_html(entry: str) -> str:
+def to_panel_html(entry: str, sources: bool = True) -> str:
     """Shipped entry HTML → the dialect lexicon_panel._html_to_markup
     speaks: literal newlines, <b>/<i> kept, LSJ citation tooltips inlined
-    as bracketed italic text (the panel strips every other tag, which
-    disposes of <ref>/<re>/<Level…> wrappers while keeping their text).
+    as bracketed italic text, or left out without `sources` (the panel
+    strips every other tag, which disposes of <ref>/<re>/<Level…> wrappers
+    while keeping their text).
     STEPBible's '__' hierarchy markers (line-leading, possibly inside a
     <b>/<Level…> wrapper) become an em-space indent — the print lexicons'
-    own layout for I. / 1. / (a) sense levels."""
-    s = _CITE_RE.sub(lambda m: f'{m.group(2)} <i>[{m.group(1).strip()}]</i>',
-                     entry)
+    own layout for I. / 1. / (a) sense levels. Elsewhere '_sing._' is its
+    mark for italics, and goes."""
+    if not sources:
+        entry = _BRACKETED_CITE_RE.sub('', entry)
+        entry = _LEFT_COMMA_RE.sub(r'\1', entry)
+    s = _CITE_RE.sub(lambda m: (f'{m.group(2)} <i>[{m.group(1).strip()}]</i>'
+                                if m.group(1).strip() else m.group(2)), entry)
+    s = _EMPTY_RE.sub('', s)
+    # "__II" bold before a bold meaning: "I greet with affection" read as
+    # a sentence.
+    s = _SENSE_MARK_RE.sub(r'\1.\2', s)
+    # The source runs a few of these together: "compareinfr. VI".
+    s = re.sub(r'\bcompare(?=(?:infr|supr|l|pp?)\b)', 'compare ', s)
+    s = s.replace('{', '').replace('}', '').replace('<b> ', '<b>')
     s = _BR_RE.sub('\n', s)
-    s = _INDENT_RE.sub('\\1 ', s)
+    s = _LEVEL_RE.sub(r'\n\1', s)
+    s = _INDENT_RE.sub(
+        lambda m: re.sub(r',\s*', '', m.group(1)) + '\u2003', s)
+    s = _UNDERSCORES_RE.sub(' ', s)
     s = _HEBREW_RUN_RE.sub('⁨\\g<0>⁩', s)
     # STEPBible pre-compensated for fused RTL runs by writing the
     # comma between two Hebrew words as ' ,' glued to the SECOND
     # word; with each run isolated, restore the logical ', '.
     s = s.replace('⁩ ,⁨', '⁩, ⁨')
-    return s.strip()
+    s = lexicon_entries.tidy(re.sub(r' {2,}', ' ', s))
+    head, newline, rest = s.strip().partition('\n')
+    return head.rstrip(' ,') + newline + rest
 
 
 # ── Scripture references in rendered entry text ──────────────────────────────
@@ -248,23 +275,76 @@ _REF_BOOKS = {
     'Jud': 'Jude', 'Rev': 'Revelation',
 }
 
-# Book.C:V with the colon directly after the chapter — this deliberately
-# skips the dual-numbered LXX psalm forms ('Psa.81(82):6'), whose target
-# numbering the app can't pick reliably.
-_SCRIPTURE_REF_RE = re.compile(r'\b(\d?[A-Z][a-z]{1,3})\.(\d+):(\d+)')
+# The other spellings he uses, and the Roman numerals.
+_REF_BOOKS |= {
+    'Acts': 'Acts', 'Mk': 'Mark', 'La': 'Lamentations', 'Ju': 'Jude',
+    '1Tim': '1 Timothy', '2Tim': '2 Timothy',
+    '1Pet': '1 Peter', '2Pet': '2 Peter',
+}
+_ROMAN = {'I': '1', 'II': '2', 'III': '3', 'IV': '4'}
+_ONE_CHAPTER = {'Obadiah', 'Philemon', '2 John', '3 John', 'Jude'}
+
+# The colon stands directly after the chapter — this deliberately skips the
+# dual-numbered LXX psalm forms ('Psa.81(82):6'), whose target numbering the
+# app can't pick reliably. A roman numeral belongs to the name: "I Est.4:6"
+# is 1 Esdras, not Esther.
+_REF_BOOK_RE = re.compile(
+    r'(?<!\w)(?:(\d)|(I{1,3}|IV) )?([A-Z][a-z]{1,4})[. ](?=\d)')
+_REF_PLACE_RE = re.compile(r'(\d+):(\d+)')
+_REF_VERSE_RE = re.compile(r'(\d+)(?![\w:.(]*[\w:(])')
+# What stands between two verses of a list: "Jhn.21:15-17, 19 22:3".
+_REF_NEXT_RE = re.compile(r'(?:-\d+)?ff?\.?,? +|(?:-\d+)?[,;]? +')
+# "1Es.4:44 Est.4:57": the second is 1 Esdras again.
+_ESDRAS_RE = re.compile(r'1Es\.[\d:, -]*$')
+_REF_PROSE_RE = re.compile(r' +(?!(?:al|and|cf)\b)[a-z]')
 
 
 def scripture_refs(text: str) -> list[tuple[int, int, str, int, int]]:
     """(start, end, app_book, chapter, verse) for every clickable
-    scripture reference in rendered definition text. Pure — offsets
-    index the text as passed (the panel's buffer contents)."""
+    scripture reference in rendered definition text — offsets index the
+    text as passed (the panel's buffer contents). A list names its book
+    once ("Jhn.21:15, 17") and carries it along; a verse the book does
+    not have is left as plain text."""
     out = []
-    for m in _SCRIPTURE_REF_RE.finditer(text):
-        book = _REF_BOOKS.get(m.group(1))
-        if book:
-            out.append((m.start(), m.end(), book,
-                        int(m.group(2)), int(m.group(3))))
+    for m in _REF_BOOK_RE.finditer(text):
+        book = _REF_BOOKS.get(
+            (m.group(1) or _ROMAN.get(m.group(2) or '', '')) + m.group(3))
+        if not book:
+            continue
+        if book == 'Esther' and _ESDRAS_RE.search(text, 0, m.start()):
+            continue
+        start, pos = m.start(), m.end()
+        chapter = 1 if book in _ONE_CHAPTER else 0
+        last = 0
+        while True:
+            place = _REF_PLACE_RE.match(text, pos)
+            verse_only = None if place else _REF_VERSE_RE.match(text, pos)
+            if place:
+                chapter, verse = int(place.group(1)), int(place.group(2))
+            elif verse_only and chapter:
+                verse = int(verse_only.group(1))
+                # A number that does not climb, or that prose follows
+                # ("8 times"), is not the list's next verse.
+                if verse <= last or (last and _REF_PROSE_RE.match(
+                        text, verse_only.end())):
+                    break
+            else:
+                break
+            found = place or verse_only
+            assert found is not None
+            if _is_verse(book, chapter, verse):
+                out.append((start, found.end(), book, chapter, verse))
+            last = verse
+            sep = _REF_NEXT_RE.match(text, found.end())
+            if not sep:
+                break
+            start = pos = sep.end()
     return out
+
+
+def _is_verse(book: str, chapter: int, verse: int) -> bool:
+    return (1 <= chapter <= sword_bridge.chapter_count(book)
+            and 1 <= verse <= sword_bridge.verse_count(book, chapter))
 
 
 # ── Lookups ───────────────────────────────────────────────────────────────────
@@ -318,29 +398,41 @@ def _norm_key(strongs: str) -> str:
     return m.group(1).upper() + m.group(2)
 
 
-def _lookup(table: str, strongs: str) -> Optional[str]:
+def _fetch(table: str, column: str, strongs: str) -> Optional[str]:
     conn = _db()
     if conn is None:
         return None
     try:
         row = conn.execute(
-            f'SELECT entry FROM {table} WHERE strongs = ?',
+            f'SELECT {column} FROM {table} WHERE strongs = ?',
             (_norm_key(strongs),)).fetchone()
     except sqlite3.Error as exc:
         _log.warning('lexicon %s lookup failed: %s', table, exc)
         _close_thread_conn()
         return None
-    return to_panel_html(row[0]) if row else None
+    return row[0] if row else None
+
+
+def short_gloss(strongs: str) -> Optional[str]:
+    """STEPBible's gloss of one or two words, or None."""
+    return _fetch('tbesg', 'gloss', strongs)
+
+
+def lemma(strongs: str) -> Optional[str]:
+    return _fetch('tbesg', 'lemma', strongs)
 
 
 def lookup_brief(strongs: str) -> Optional[str]:
     """Abbott-Smith entry in panel dialect, or None."""
-    return _lookup('tbesg', strongs)
+    entry = _fetch('tbesg', 'entry', strongs)
+    return to_panel_html(entry) if entry else None
 
 
-def lookup_lsj(strongs: str) -> Optional[str]:
-    """Full LSJ entry in panel dialect, or None."""
-    return _lookup('tflsj', strongs)
+def lookup_lsj(strongs: str, sources: bool = False) -> Optional[str]:
+    """Full LSJ entry in panel dialect, or None. `sources` puts back the
+    works each sense is cited from."""
+    entry = _fetch('tflsj', 'entry', strongs)
+    return to_panel_html(entry, sources) if entry else None
 
 
 def _has(table: str, strongs: str) -> bool:

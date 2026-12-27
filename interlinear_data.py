@@ -660,6 +660,28 @@ def load_chapter(name: str, book: str, chapter: int) -> list[Word]:
     return [Word(*r) for r in rows]
 
 
+def verse_morphs(name: str, book: str, chapter: int, verse: int,
+                 strongs: str) -> list[str]:
+    """The distinct parsing codes of one word in one verse. The words only
+    other editions carry answer when the main text does not have it."""
+    conn = _open_ro(name)
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute(
+            'SELECT morph, in_stream FROM words '
+            'WHERE book=? AND chapter=? AND verse=? AND morph != \'\' '
+            "AND instr(' ' || strongs || ' ' || strongs_all || ' ', ?) > 0 "
+            'ORDER BY pos', (book, chapter, verse, f' {strongs} ')).fetchall()
+    except sqlite3.Error as exc:
+        _log.warning('interlinear %s read failed for %s %s:%s: %s',
+                     name, book, chapter, verse, exc)
+        _close_thread_conn(name)
+        return []
+    main = [m for m, in_stream in rows if in_stream]
+    return list(dict.fromkeys(main or [m for m, _s in rows]))
+
+
 def load_chapter_full(name: str, book: str, chapter: int) -> list[Word]:
     """Every word of one chapter, the ones the reading stream leaves out
     included, each with its apparatus fields — what the interlinear shows

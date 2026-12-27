@@ -118,7 +118,8 @@ def test_scripture_refs():
     refs = ldata.scripture_refs(text)
     assert [(r[2], r[3], r[4]) for r in refs] == [
         ('Matthew', 8, 8), ('Luke', 7, 7),
-        ('1 Corinthians', 14, 9), ('Hebrews', 12, 19)]
+        ('1 Corinthians', 14, 9), ('1 Corinthians', 14, 19),
+        ('Hebrews', 12, 19)]
     start, end = refs[0][0], refs[0][1]
     assert text[start:end] == 'Mat.8:8'      # offsets index the text
 
@@ -130,6 +131,46 @@ def test_scripture_refs_kingdoms_and_skips():
     # Deuterocanon and dual-numbered LXX psalms stay plain.
     assert ldata.scripture_refs('Sir.1:1, Wis.2:12') == []
     assert ldata.scripture_refs('Psa.81(82):6') == []
+
+
+def _places(text):
+    return [(text[s:e], b, c, v) for s, e, b, c, v in ldata.scripture_refs(text)]
+
+
+def test_scripture_refs_carry_the_book_and_chapter():
+    assert _places('Jhn.21:15-17, 19 22:3, al.') == [
+        ('Jhn.21:15', 'John', 21, 15), ('19', 'John', 21, 19)]
+    assert _places('Mat.5:3, 8 times') == [('Mat.5:3', 'Matthew', 5, 3)]
+    assert _places('1Co.9:9 1Jn.2:3')[-1] == ('1Jn.2:3', '1 John', 2, 3)
+
+
+def test_scripture_refs_one_chapter_books_and_numerals():
+    assert _places('3Jo.10, Ju 5; II Tim 4:8, 10') == [
+        ('3Jo.10', '3 John', 1, 10), ('Ju 5', 'Jude', 1, 5),
+        ('II Tim 4:8', '2 Timothy', 4, 8), ('10', '2 Timothy', 4, 10)]
+
+
+def test_first_esdras_is_not_esther():
+    assert _places('I Est.4:6, 1Es.4:4 Est.4:5') == []
+
+
+def test_a_verse_the_book_does_not_have_is_plain():
+    assert _places('Luk.34:17, Mat.1:99') == []
+
+
+def test_lsj_sources_are_left_out_until_asked_for():
+    entry = ldata.parse_entry(TFLSJ_ROW)[5]
+    out = ldata.to_panel_html(entry, sources=False)
+    assert 'LXX' not in out and '[' not in out
+    assert 'love-feast' in out
+    assert '\n<Level2>' in out                # each sense on its own line
+
+
+def test_stray_marks_are_cleaned():
+    out = ldata.to_panel_html(
+        'a _sing._ form []<BR />{ __(b) aor. x<Level2><b>__II</b></Level2> y')
+    assert '_' not in out and '[]' not in out and '{' not in out
+    assert out.count('\n') == 2
 
 
 def test_to_panel_html_restores_hebrew_list_commas():

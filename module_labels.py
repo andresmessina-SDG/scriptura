@@ -6,8 +6,7 @@ itself.
 # Modules used internally by the app for lookups, not as user-facing
 # reading material. Hidden from pane / search / compare dropdowns
 # because they register as Biblical Texts but their primary purpose is
-# morphology lookup via the lexicon panel (see lookup_morph_for_strong
-# and lookup_morph_for_strong_heb).
+# morphology lookup via the lexicon panel (see word_morphology.lookup).
 INTERNAL_USE_MODULES = frozenset({
     'MorphGNT',  # Greek NT morphology
     'OSHB',      # Open Scriptures Hebrew Bible — Hebrew morphology

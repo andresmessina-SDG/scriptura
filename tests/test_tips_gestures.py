@@ -141,7 +141,9 @@ EXPECTED_GESTURE_SITES = {
     # where the pointer is; the header's buttons zoom as well.
     'imagery_reader.py': 5,
     'interlinear_view.py': 1,
-    'lexicon_panel.py': 1,
+    # Tab and Enter reach the entry's links, as in any text with links; the
+    # third is the pointer's shape over one.
+    'lexicon_panel.py': 3,
     # The find bar's field takes Shift+Enter for the previous match. A key,
     # not a gesture, and named in the button's tooltip.
     'manuscript_find.py': 1,

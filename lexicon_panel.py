@@ -4,13 +4,14 @@ Composed by BiblePane. The pane places it as the bottom half of a
 vertical Gtk.Paned below the Bible text view, and shows it on word
 click via show(). The panel is responsible for:
 
-* Rendering the Strong's definition (with clickable cross-numbers in
-  the definition body).
+* Rendering the Strong's definition (with clickable cross-numbers and
+  verses in the definition body).
 * Loading and displaying word-study results — the concordance. Every
   verse containing this Strong's number, with the matched word(s)
   bolded, over the current book or the whole Bible.
 * History navigation back through previously-viewed Strong's entries
-  reached by clicking cross-numbers in the definition body.
+  reached by clicking cross-numbers in the definition body, each as the
+  reader left it.
 
 The panel keeps no reference to BiblePane — the navigation callback
 (`on_word_study_navigate`) is supplied at construction time so the
@@ -18,6 +19,7 @@ panel can route word-study row clicks back to the window without
 knowing about its composer.
 """
 
+import html as _html_mod
 import logging
 import re
 from typing import Any
@@ -30,12 +32,16 @@ from a11y import set_accessible_label
 from gtk_utils import ProportionalPaned, clear_children, fade_in, DelayedSpinner
 
 import content
+import hebrew_lexicon
 import interlinear_data
 import lemma_index
+import lexicon_data
+import lexicon_entries
 import renderings
 import search_query
 import dictionary_lookup
 import module_labels
+import settings
 import sword_bridge
 import word_morphology
 import tasks
@@ -50,12 +56,14 @@ _log = logging.getLogger('scriptura.lexicon')
 # a concordance can reach its last verse.
 _WS_ROW_CAP = 200
 
+# Narrower than this the entry and its verses are two tabs, not two columns.
+_NARROW_SP = 520
+_VERSES_W = 256
+
 
 _NORM_STRONG_RE = re.compile(r'^([GH])0+(?=\d)')
 _SCAN_STRONG_RE = re.compile(r'^([GH])0*(\d+)$', re.IGNORECASE)
-_REF_LANG_RE = re.compile(r'see (?:also\s+)?(HEBREW|GREEK)\s+for\s+(\d+)', re.I)
-_REF_HEUR_RE = re.compile(r'\b(?:from|compare|and|ref|see|also)\s+(\d+)\b', re.I)
-_REF_EXPLICIT_RE = re.compile(r'\b([GH])(\d+)\b', re.I)
+_REF_STRONG_RE = re.compile(r'\b([GH])0*([1-9]\d*)\b')
 
 
 def _norm_strong(strong):
@@ -101,28 +109,45 @@ _MORPH_ATTR_RE = re.compile(r'morph="([^"]+)"')
 _TAG_STRIP_RE = re.compile(r'<[^>]+>')
 _ITALIC_RE = re.compile(r'<i[^>]*>(.*?)</i>', re.DOTALL)
 _BOLD_RE = re.compile(r'<b[^>]*>(.*?)</b>', re.DOTALL)
+# A reference the entry names itself: <a ref="Joel:3:10">Jo 3:10</a>. Two
+# private-use marks carry it into the buffer, where they become its tag.
+_LINK_RE = re.compile(r'<a ref="([^"]*)">(.*?)</a>', re.DOTALL)
+_LINK_OPEN, _LINK_CLOSE = '\ue010', '\ue011'
+_DIVINE_RE = re.compile(r'<divineName[^>]*>(.*?)</divineName>', re.DOTALL)
+_DN_OPEN, _DN_CLOSE = '\ue000', '\ue001'
+# A line whose first letter is Hebrew would be set from the right.
+_HEBREW_LINE_RE = re.compile(
+    r'^(?=(?:\[\[[BI]_[SE]\]\]|[^A-Za-z\n])*[\u0590-\u05ff])', re.MULTILINE)
+_LTR = '\u200e'
 _MULTI_NL_RE = re.compile(r'\n{3,}')
 _LINE_LEAD_RE = re.compile(r'^ +', re.MULTILINE)
 
 
-def _make_verse_markup(html, target_strong):
-    """Return Pango markup for a verse with words matching target_strong
-    in bold. Imported from pane.py's helper; kept here to avoid a
-    cross-module call for the word-study rendering."""
+def _make_verse_markup(html, target_strong=''):
+    """Pango markup for a verse, words matching target_strong in bold and the
+    divine name in small capitals where the reading page sets it so."""
+    from page_markup import _normalize_divine, _smallcap_divine_literals
     raw = str(html)
-    segments = _extract_segments(raw)
-    if not any(s for _, s, _m in segments):
-        plain = _TAG_STRIP_RE.sub('', raw)
-        return GLib.markup_escape_text(plain).strip()
+    smallcaps = settings.get('smallcaps_divine')
+    if smallcaps:
+        raw = _DIVINE_RE.sub(
+            lambda m: _DN_OPEN + _normalize_divine(m.group(1)) + _DN_CLOSE,
+            raw)
     target = _norm_strong(target_strong)
     parts = []
-    for seg_html, seg_strong_nums, _morph in segments:
-        plain = GLib.markup_escape_text(_TAG_STRIP_RE.sub('', seg_html))
-        if seg_strong_nums and target in map(_norm_strong, seg_strong_nums):
+    for seg_html, seg_strong_nums, _morph in _extract_segments(raw):
+        plain = GLib.markup_escape_text(
+            _html_mod.unescape(_TAG_STRIP_RE.sub('', seg_html)))
+        if target in map(_norm_strong, seg_strong_nums):
             parts.append(f'<b>{plain}</b>')
         else:
             parts.append(plain)
-    return ''.join(parts).strip()
+    markup = ''.join(parts).strip()
+    if smallcaps:
+        markup = _smallcap_divine_literals(
+            markup.replace(_DN_OPEN, '<span variant="small-caps">')
+                  .replace(_DN_CLOSE, '</span>'))
+    return markup
 
 
 def _extract_segments(html):
@@ -148,7 +173,9 @@ def _extract_segments(html):
             pos = m.end()
             continue
         attrs = m.group(1)
-        strong_nums = [s.upper() for s in _STRONGS_ATTR_RE.findall(attrs)]
+        # G0 and H0 mark a word the source language does not have.
+        strong_nums = [s.upper() for s in _STRONGS_ATTR_RE.findall(attrs)
+                       if s[1:].strip('0')]
         mm = _MORPH_ATTR_RE.search(attrs)
         morph = mm.group(1) if mm else None
         segments.append((content, strong_nums, morph))
@@ -170,7 +197,10 @@ def _html_to_markup(html, dark):
     # Map italic/bold markers before tag-stripping.
     html = _ITALIC_RE.sub(r'[[I_S]]\1[[I_E]]', html)
     html = _BOLD_RE.sub(r'[[B_S]]\1[[B_E]]', html)
+    html = _LINK_RE.sub(rf'{_LINK_OPEN}\2{_LINK_CLOSE}', html)
     html = _TAG_STRIP_RE.sub('', html)
+    # The entries are HTML: "&lt;" in one is a printed sign.
+    html = _HEBREW_LINE_RE.sub(_LTR, _html_mod.unescape(html))
     html = GLib.markup_escape_text(html)
     html = html.replace('[[I_S]]', '<i>').replace('[[I_E]]', '</i>')
     html = html.replace('[[B_S]]', '<b>').replace('[[B_E]]', '</b>')
@@ -187,8 +217,6 @@ def _preview_bible_module():
     register next to a lexicon entry), else one a pane is already
     reading, else the first available (mirrors the window's
     _first_bible_module — the panel keeps no window reference)."""
-    import content
-    import settings
     names = content.readable_module_names()
     for cand in ('LEB', settings.get('pane1_module'),
                  settings.get('pane2_module')):
@@ -257,6 +285,7 @@ class LexiconPanel(Gtk.Box):
 
         # Navigation state — back button walks this stack.
         self._history = []
+        self._shown_strong = None   # the entry the buffer holds
         self._current_strong = None
         self._current_morph = None
         # Phrase context for the currently-shown Strong's: a tuple of
@@ -264,6 +293,8 @@ class LexiconPanel(Gtk.Box):
         # a Bible-text word click; cleared on within-lexicon navigation
         # since those clicks aren't anchored to a specific phrase.
         self._current_phrase = (None, None)
+        # Whether the word came from a verse, and so has a parsing to miss.
+        self._from_text = False
 
         # Context — the pane's current book/module. Word study uses this
         # to scope its scan. set_context() updates it.
@@ -309,9 +340,20 @@ class LexiconPanel(Gtk.Box):
         self._morph_lbl = Gtk.Label(label='', xalign=0, hexpand=True)
         self._morph_lbl.add_css_class('dim-label')
 
+        # In the parsing's place when nothing installed can give one.
+        self._morph_btn = Gtk.Button(label=_('Get the parsing'),
+                                     valign=Gtk.Align.CENTER)
+        self._morph_btn.add_css_class('flat')
+        self._morph_btn.add_css_class('lex-depth-link')
+        self._morph_btn.set_tooltip_text(
+            _('Install the interlinear, which parses every word'))
+        self._morph_btn.set_visible(False)
+        self._morph_btn.connect('clicked', self._on_get_parsing)
+
         title_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         title_box.append(self._title)
         title_box.append(self._morph_lbl)
+        title_box.append(self._morph_btn)
         title_scroll = Gtk.ScrolledWindow(hexpand=True)
         title_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
         # .lex-title-scroll pins the overlay scrollbar to a hairline at the
@@ -369,7 +411,14 @@ class LexiconPanel(Gtk.Box):
         self._def_view.set_right_margin(16)
         self._def_view.set_top_margin(8)
         self._def_view.set_bottom_margin(8)
+        # Tab goes from link to link and Enter opens one; Ctrl+Tab leaves.
+        self._def_view.set_accepts_tab(False)
         self._def_buf = self._def_view.get_buffer()
+        self._links = []        # (start, end, tag name), in reading order
+        self._link_at = -1      # the one the keyboard is on
+        self._link_focus_tag = self._def_buf.create_tag(
+            'link-focus', underline=Pango.Underline.SINGLE,
+            weight=Pango.Weight.BOLD)
         # Headword (first line of an entry) rendered a tad more prominent.
         self._headword_tag = self._def_buf.create_tag(
             'headword', weight=Pango.Weight.BOLD, scale=1.1)
@@ -379,10 +428,22 @@ class LexiconPanel(Gtk.Box):
         gesture.set_button(1)
         gesture.connect('pressed', self._on_def_click)
         self._def_view.add_controller(gesture)
+        keys = Gtk.EventControllerKey()
+        keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        keys.connect('key-pressed', self._on_def_key)
+        self._def_view.add_controller(keys)
+        motion = Gtk.EventControllerMotion()
+        motion.connect('motion', self._on_def_motion)
+        self._def_view.add_controller(motion)
+        # The links take the accent colour, which follows the desktop's.
+        style = Adw.StyleManager.get_default()
+        for prop in ('dark', 'accent-color'):
+            style.connect_object(f'notify::{prop}',
+                                 LexiconPanel._on_accent_changed, self)
 
-        # Depth bar: when the scholar's lexicon pack is installed and the
-        # entry has a full LSJ article, one quiet link swaps the brief
-        # Abbott-Smith entry for it (and back). Hidden otherwise.
+        # Depth bar: when a scholar's lexicon pack has the word, one quiet
+        # link swaps the brief entry for the full one (and back). A second
+        # shows the works a Liddell-Scott entry cites. Hidden otherwise.
         self._lsj_btn = Gtk.Button(label=_('Full LSJ entry'))
         self._lsj_btn.add_css_class('flat')
         self._lsj_btn.add_css_class('lex-depth-link')
@@ -392,9 +453,18 @@ class LexiconPanel(Gtk.Box):
         self._lsj_btn.set_visible(False)
         set_accessible_label(self._lsj_btn, _('Full LSJ entry'))
         self._lsj_btn.connect('clicked', self._on_lsj_toggle)
+        self._sources_btn = Gtk.Button(label=_('Show sources'))
+        self._sources_btn.add_css_class('flat')
+        self._sources_btn.add_css_class('lex-depth-link')
+        self._sources_btn.set_can_shrink(True)
+        self._sources_btn.set_visible(False)
+        self._sources_btn.connect('clicked', self._on_sources_toggle)
+        depth_bar = Adw.WrapBox()
+        depth_bar.append(self._lsj_btn)
+        depth_bar.append(self._sources_btn)
         self._showing_lsj = False
+        self._showing_sources = False
         self._brief_text = None      # panel-dialect html of the brief entry
-        self._brief_heuristic_refs = True
 
         # Under a Spanish or Russian interface: how that language's Bible
         # renders the word (renderings.py). Below the English entry, which
@@ -403,21 +473,24 @@ class LexiconPanel(Gtk.Box):
         self._native_lbl.add_css_class('dim-label')
         self._native_lbl.set_margin_start(16)
         self._native_lbl.set_margin_end(16)
+        self._native_lbl.set_margin_top(4)
         self._native_lbl.set_margin_bottom(6)
         self._native_lbl.set_visible(False)
 
-        def_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self._def_box = def_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL)
         def_box.set_size_request(110, -1)   # the link whole, at stock size
         def_box.append(def_scroll)
         def_box.append(self._native_lbl)
-        def_box.append(self._lsj_btn)
+        def_box.append(depth_bar)
 
         # ── Word study (right side) ──
-        ws_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self._ws_box = ws_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL, spacing=0)
         ws_box.add_css_class('ws-panel')
         # What the scope row below needs on one line at the stock text size,
-        # in the widest of the three languages (Spanish, 239 and the border).
-        ws_box.set_size_request(240, -1)
+        # in the widest of the three languages (Spanish).
+        ws_box.set_size_request(_VERSES_W, -1)
 
         self._ws_header = Gtk.Label(label='', xalign=0, hexpand=True)
         self._ws_header.add_css_class('ws-header')
@@ -500,7 +573,42 @@ class LexiconPanel(Gtk.Box):
         # No separator rule — the soft .lex-panel top border is the only divider
         # from the reading area; the header below is flat, grouped by whitespace.
         self.append(header)
-        self.append(self._h_paned)
+
+        # Side by side the two need room; in a narrow pane each takes the
+        # whole width in turn, under two tabs.
+        self._tabs = Adw.ToggleGroup(halign=Gtk.Align.START)
+        self._tabs.add_css_class('lex-tabs')
+        for name, label in (('entry', _('Entry')), ('verses', _('Verses'))):
+            self._tabs.add(Adw.Toggle(name=name, label=label))
+        self._tabs.set_active_name('entry')
+        self._tabs.set_visible(False)
+        self._tabs.connect('notify::active-name', self._sync_halves)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        body.append(self._tabs)
+        body.append(self._h_paned)
+        fold = Adw.BreakpointBin(child=body, vexpand=True)
+        # A breakpoint bin does not ask its child: without the height the
+        # tabs, the scope row and a verse need, a low window cuts the last.
+        fold.set_size_request(_VERSES_W, 164)
+        narrow = Adw.Breakpoint.new(
+            Adw.BreakpointCondition.parse(f'max-width: {_NARROW_SP}sp'))
+        narrow.connect('apply', lambda _b: self._set_narrow(True))
+        narrow.connect('unapply', lambda _b: self._set_narrow(False))
+        fold.add_breakpoint(narrow)
+        self.append(fold)
+
+    def _set_narrow(self, narrow):
+        self._tabs.set_visible(narrow)
+        (self._ws_box.add_css_class if narrow else
+         self._ws_box.remove_css_class)('alone')
+        self._sync_halves()
+
+    def _sync_halves(self, *_args):
+        """Both halves, or in a narrow pane the one whose tab is on."""
+        both = not self._tabs.get_visible()
+        shown = self._tabs.get_active_name()
+        self._def_box.set_visible(both or shown == 'entry')
+        self._ws_box.set_visible(both or shown == 'verses')
 
     # ── Public API ───────────────────────────────────────────────────────
 
@@ -526,8 +634,10 @@ class LexiconPanel(Gtk.Box):
         self._current_strong = strong_num
         self._current_morph = morph
         self._current_phrase = (phrase_chain, phrase_text)
+        self._tabs.set_active_name('entry')
         self._set_title_with_phrase(strong_num, phrase_chain, phrase_text)
         self._morph_lbl.set_text('')
+        self._morph_btn.set_visible(False)
         self._def_buf.set_text('')
         self._native_lbl.set_visible(False)
         self._collect_btn.set_visible(False)
@@ -539,6 +649,7 @@ class LexiconPanel(Gtk.Box):
         # The previous entry's depth link would be stale for the word now
         # loading — hide until _show_content decides for the new one.
         self._lsj_btn.set_visible(False)
+        self._sources_btn.set_visible(False)
         self._reveal_if_hidden()
 
     def show(self, strong_num, text, morph='', phrase_chain=None, phrase_text=None):
@@ -551,6 +662,7 @@ class LexiconPanel(Gtk.Box):
         self._current_strong = strong_num
         self._current_morph = morph
         self._current_phrase = (phrase_chain, phrase_text)
+        self._from_text = True
         self._show_content(strong_num, text)
         self._load_word_study(strong_num)
 
@@ -645,48 +757,44 @@ class LexiconPanel(Gtk.Box):
             return GLib.SOURCE_REMOVE
         chain, ptext = self._current_phrase
         self._set_title_with_phrase(strong_num, chain, ptext)
-        decoded = ''
-        if self._current_morph:
-            m = self._current_morph
-            if 'robinson:' in m:
-                decoded = word_morphology.decode_robinson(m) or ''
-            else:
-                decoded = word_morphology.decode_hebrew_morph(m) or ''
+        self._shown_strong = strong_num
+        decoded = word_morphology.describe(self._current_morph)
         self._morph_lbl.set_text(decoded)
-
-        # Scholar's-pack entries (Abbott-Smith / LSJ) are scholarly prose
-        # where "compare 143" cites a section of Herodotus, not Strong's
-        # G143 — the heuristic ref rules only fit Strong's-1890 dictionary
-        # text. Cheap indexed point queries.
-        import lexicon_data
-        from_pack = (bool(text) and strong_num.startswith('G')
-                     and lexicon_data.has_brief(strong_num))
-        self._brief_heuristic_refs = not from_pack
+        self._morph_lbl.set_tooltip_text(
+            _('This word stands in the verse in more than one form.')
+            if '|' in (self._current_morph or '') else None)
+        self._morph_btn.set_visible(
+            self._from_text and not decoded
+            and not word_morphology.has_source(strong_num))
 
         rendered = renderings.line(strong_num)
         self._native_lbl.set_text(rendered or '')
         self._native_lbl.set_visible(bool(rendered))
 
         if not text:
-            self._def_buf.set_text(_('Definition not found.'))
-            a11y.announce(self._title, _('Definition not found.'))
+            missing = (
+                _('Definition not found.')
+                if dictionary_lookup.has_strong_lexicon(strong_num) else
+                _('Install StrongsGreek or StrongsHebrew from the Module '
+                  'Manager.'))
+            self._clear_links()
+            self._def_buf.set_text(missing)
+            a11y.announce(self._title, missing)
         else:
-            self._render_def(text, heuristic_refs=not from_pack)
+            self._render_def(text)
             # The panel fills in without taking focus, so an AT user gets no
             # signal that the lookup landed. Name the entry that arrived.
             a11y.announce(self._title, _('{entry} loaded').format(
                 entry=self._title.get_text()))
 
-        # Depth link: offer the full LSJ article where the scholar's pack
-        # carries one for this word.
+        # Depth link: offer the full article where a scholar's pack carries
+        # one for this word.
         self._brief_text = text
         self._showing_lsj = False
-        lsj_label = _('Full LSJ entry')
-        self._lsj_btn.set_label(lsj_label)
-        set_accessible_label(self._lsj_btn, lsj_label)
-        self._lsj_btn.set_visible(
-            bool(text) and strong_num.startswith('G')
-            and lexicon_data.has_lsj(strong_num))
+        self._sync_depth_bar()
+        self._lsj_btn.set_visible(bool(text) and (
+            lexicon_data.has_lsj(strong_num) if strong_num.startswith('G')
+            else hebrew_lexicon.has_entry(strong_num)))
 
         self._sync_collect_button(bool(text))
         self._reveal_if_hidden()
@@ -711,17 +819,13 @@ class LexiconPanel(Gtk.Box):
         into a sermon is a page of somebody else's prose in the middle of
         their own, and the panel is one click away for the rest of it.
         """
-        text = self._def_buf.get_text(*self._def_buf.get_bounds(), False)
-        lines = [line.strip() for line in text.split('\n') if line.strip()]
-        if not lines:
+        if not self._brief_text:
             return ''
-        headword = lines[0]
-        rest = ' '.join(lines[1:])
-        gloss = rest.split('. ')[0].strip(' .')
-        if len(gloss) > 200:
-            gloss = gloss[:200].rsplit(' ', 1)[0] + '…'
         number = self._current_strong or ''
+        headword, gloss = lexicon_entries.gloss(self._brief_text, number)
         head = f'{headword} ({number})' if number else headword
+        if number.startswith('H'):
+            head = _LTR + head      # an English line, though Hebrew opens it
         return f'{head} — {gloss}' if gloss else head
 
     def _on_collect(self, _btn):
@@ -734,10 +838,14 @@ class LexiconPanel(Gtk.Box):
         if gloss:
             root.collect_into_sermon(self._collect_target, gloss)
 
-    def _render_def(self, text, heuristic_refs=True):
+    def _clear_links(self):
+        self._links = []
+        self._link_at = -1
+
+    def _render_def(self, text):
         """Render a definition (panel-dialect HTML) into the buffer with
         ref tagging and the headword bump — shared by the brief entry and
-        the LSJ depth view."""
+        the depth view."""
         # Any re-render leaves an open verse peek pointing at stale text —
         # close it, and supersede one whose fetch is still in flight.
         tasks.cancel(self._verse_peek_key)
@@ -759,7 +867,7 @@ class LexiconPanel(Gtk.Box):
             plain = _TAG_STRIP_RE.sub('', markup)
             self._def_buf.set_text(plain)
             _log.exception('Markup error')
-        self._tag_refs(heuristic=heuristic_refs)
+        self._tag_refs([m.group(1) for m in _LINK_RE.finditer(text)])
         # Bump the headword (first line) so the lemma stands out from the gloss.
         head_start = self._def_buf.get_start_iter()
         head_end = head_start.copy()
@@ -772,25 +880,46 @@ class LexiconPanel(Gtk.Box):
         fade_in(self._def_view)
 
     def _on_lsj_toggle(self, _btn):
-        """Swap the definition area between the brief (Abbott-Smith) entry
-        and the full LSJ article for the same word."""
-        import lexicon_data
-        if self._showing_lsj:
-            self._render_def(self._brief_text or '',
-                             heuristic_refs=self._brief_heuristic_refs)
-            self._showing_lsj = False
-            label = _('Full LSJ entry')
-            self._lsj_btn.set_label(label)
-            set_accessible_label(self._lsj_btn, label)
-            return
-        lsj = lexicon_data.lookup_lsj(self._current_strong or '')
-        if not lsj:
-            return
-        self._render_def(lsj, heuristic_refs=False)
-        self._showing_lsj = True
-        label = _('Brief entry (Abbott-Smith)')
+        """Swap the definition area between the brief entry and the full
+        article for the same word."""
+        self._show_depth(not self._showing_lsj)
+
+    def _on_sources_toggle(self, _btn):
+        self._showing_sources = not self._showing_sources
+        self._show_depth(True)
+
+    def _show_depth(self, full):
+        number = self._current_strong or ''
+        text = self._brief_text or ''
+        if full:
+            text = (lexicon_data.lookup_lsj(number, self._showing_sources)
+                    if number.startswith('G') else
+                    hebrew_lexicon.lookup(number))
+            if not text:
+                return
+        self._render_def(text)
+        self._showing_lsj = full
+        self._sync_depth_bar()
+
+    def _sync_depth_bar(self):
+        number = self._current_strong or ''
+        greek = number.startswith('G')
+        if not self._showing_lsj:
+            label = _('Full LSJ entry') if greek else _('Brown-Driver-Briggs')
+        elif greek and lexicon_data.has_brief(number):
+            label = _('Brief entry (Abbott-Smith)')
+        else:
+            label = _('Brief entry (Strong’s)')
         self._lsj_btn.set_label(label)
         set_accessible_label(self._lsj_btn, label)
+        self._sources_btn.set_label(
+            _('Hide sources') if self._showing_sources else _('Show sources'))
+        self._sources_btn.set_visible(self._showing_lsj and greek)
+
+    def _on_get_parsing(self, _btn):
+        root = self.get_root()
+        if hasattr(root, 'show_interlinear_downloads'):
+            root.show_interlinear_downloads()
 
     def _reveal_if_hidden(self):
         """Reveal the panel, first nudging the outer vertical paned to the
@@ -811,59 +940,112 @@ class LexiconPanel(Gtk.Box):
         self._position_tries = 0
         self._pos_timer = GLib.timeout_add(16, self.init_inner_position)
 
-    def _tag_refs(self, heuristic=True):
-        """Find and tag cross-reference numbers in the definition body so
-        clicks navigate within the lexicon. Handles SWORD's various
-        formats: 'see HEBREW for 07554', 'from 3004', 'ref 123', plain
-        'G3056' / 'H1234'. The bare-number rules (1–2) fit Strong's-1890
-        dictionary prose only; pass heuristic=False for scholarly entries
-        where 'compare 143' cites a classical text."""
-        start = self._def_buf.get_start_iter()
-        end = self._def_buf.get_end_iter()
-        text = self._def_buf.get_text(start, end, False)
-        lang = self._current_strong[0].upper() if self._current_strong else 'G'
-        table = self._def_buf.get_tag_table()
+    def _link_colour(self):
+        style = Adw.StyleManager.get_default()
+        return style.get_accent_color().to_standalone_rgba(style.get_dark())
 
-        def get_tag(tag_name):
-            tag = table.lookup(tag_name)
+    def _on_accent_changed(self, *_args):
+        for tag in self._dynamic_tags:
+            tag.set_property('foreground-rgba', self._link_colour())
+
+    def _tag_refs(self, named):
+        """Tag the references in the definition body: Strong's numbers with
+        their G or H, which open that entry, and verses, which open a peek.
+        `named` holds the targets of the links the entry marks itself, in
+        order; the marks are taken out here."""
+        buf = self._def_buf
+        table = buf.get_tag_table()
+        text = buf.get_text(*buf.get_bounds(), False)
+        links = []
+        out = 0         # marks taken out so far
+        opened = 0
+        targets = iter(named)
+        for m in re.finditer(f'[{_LINK_OPEN}{_LINK_CLOSE}]', text):
+            at = m.start() - out
+            buf.delete(buf.get_iter_at_offset(at),
+                       buf.get_iter_at_offset(at + 1))
+            out += 1
+            if m.group() == _LINK_OPEN:
+                opened = at
+            else:
+                links.append((opened, at, f'sref:{next(targets)}'))
+        if out:
+            text = buf.get_text(*buf.get_bounds(), False)
+        links += [(m.start(), m.end(), f'strg:{m.group(1)}{m.group(2)}')
+                  for m in _REF_STRONG_RE.finditer(text)]
+        if not named:
+            links += [(start, end, f'sref:{book}:{ch}:{v}') for
+                      start, end, book, ch, v in
+                      lexicon_data.scripture_refs(text)]
+        self._links = sorted(links)
+        self._link_at = -1
+        colour = self._link_colour()
+        for start, end, name in self._links:
+            tag = table.lookup(name)
             if not tag:
                 # Colour-only: at Abbott-Smith's citation density an
                 # underline per ref makes the entry read like a link
                 # index — the link colour alone carries the affordance.
-                tag = self._def_buf.create_tag(
-                    tag_name,
-                    foreground='DodgerBlue',
-                )
+                tag = buf.create_tag(name, foreground_rgba=colour)
                 self._dynamic_tags.append(tag)
-            return tag
+            buf.apply_tag(tag, buf.get_iter_at_offset(start),
+                          buf.get_iter_at_offset(end))
 
-        def apply_tag(m_start, m_end, prefix, raw_num):
-            num = str(int(raw_num))  # strip leading zeros
-            strong = f"{prefix}{num}"
-            s = self._def_buf.get_iter_at_offset(m_start)
-            e = self._def_buf.get_iter_at_offset(m_end)
-            self._def_buf.apply_tag(get_tag(f"strg:{strong}"), s, e)
+    # ── Links from the keyboard and under the pointer ────────────────────
 
-        if heuristic:
-            # 1. Language-switch refs: "see HEBREW for 07554"
-            for m in _REF_LANG_RE.finditer(text):
-                prefix = 'H' if m.group(1).upper() == 'HEBREW' else 'G'
-                apply_tag(m.start(2), m.end(2), prefix, m.group(2))
-            # 2. Same-language refs: "from 7554", "compare 1234", etc.
-            for m in _REF_HEUR_RE.finditer(text):
-                apply_tag(m.start(1), m.end(1), lang, m.group(1))
-        # 3. Explicit G/H-prefixed refs
-        for m in _REF_EXPLICIT_RE.finditer(text):
-            apply_tag(m.start(), m.end(), m.group(1).upper(), m.group(2))
-        # 4. Scripture refs (Abbott-Smith's 'Mat.8:8' style) — clicking
-        # opens a verse peek in place.
-        import lexicon_data
-        for start_off, end_off, book, ch, v in \
-                lexicon_data.scripture_refs(text):
-            tag = get_tag(f'sref:{book}:{ch}:{v}')
-            self._def_buf.apply_tag(
-                tag, self._def_buf.get_iter_at_offset(start_off),
-                self._def_buf.get_iter_at_offset(end_off))
+    def _on_def_key(self, _ctrl, keyval, _code, state):
+        if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
+            return Gdk.EVENT_PROPAGATE
+        if keyval in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
+            back = (keyval == Gdk.KEY_ISO_Left_Tab
+                    or state & Gdk.ModifierType.SHIFT_MASK)
+            return self._move_link(-1 if back else 1)
+        if (keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter)
+                and self._link_at >= 0):
+            start, _end, name = self._links[self._link_at]
+            self._open_link(name, self._def_buf.get_iter_at_offset(start))
+            return Gdk.EVENT_STOP
+        return Gdk.EVENT_PROPAGATE
+
+    def _move_link(self, step):
+        """The next link, or on past the last one and out of the entry."""
+        buf = self._def_buf
+        buf.remove_tag(self._link_focus_tag, *buf.get_bounds())
+        at = self._link_at + step
+        if self._link_at < 0 and step < 0 or not 0 <= at < len(self._links):
+            self._link_at = -1
+            return Gdk.EVENT_PROPAGATE
+        self._link_at = at
+        start, end, _name = self._links[at]
+        first, last = (buf.get_iter_at_offset(o) for o in (start, end))
+        buf.apply_tag(self._link_focus_tag, first, last)
+        self._def_view.scroll_to_iter(first, 0.1, False, 0, 0)
+        a11y.announce(self._def_view, buf.get_text(first, last, False))
+        return Gdk.EVENT_STOP
+
+    def _link_name_at(self, x, y):
+        """(tag name, iter) of the link under a point of the view."""
+        bx, by = self._def_view.window_to_buffer_coords(
+            Gtk.TextWindowType.WIDGET, int(x), int(y))
+        found, it = self._def_view.get_iter_at_location(bx, by)
+        if found:
+            for tag in it.get_tags():
+                name = tag.get_property('name') or ''
+                if name.startswith(('strg:', 'sref:')):
+                    return name, it
+        return None, it
+
+    def _on_def_motion(self, _ctrl, x, y):
+        name, _it = self._link_name_at(x, y)
+        self._def_view.set_cursor_from_name('pointer' if name else 'text')
+
+    def _open_link(self, name, it):
+        kind, _colon, target = name.partition(':')
+        if kind == 'strg':
+            self._navigate_to(target)
+        else:
+            book, ch, v = target.rsplit(':', 2)
+            self._show_verse_peek(book, int(ch), int(v), it)
 
     # ── Word study list ──────────────────────────────────────────────────
 
@@ -913,59 +1095,43 @@ class LexiconPanel(Gtk.Box):
                 f'strong:{lemma_index.normalise_strongs(self._current_strong)}')
 
     def _ws_chapters(self, strong_num, book, module, scope):
-        """Which (book, chapter) pairs the scan has to load, in reading
-        order.
+        """Yields (steps in all, book, [(book, chapter), …]) — what the scan
+        has to load, in reading order: a step per chapter within one book,
+        a step per book across the Bible.
 
-        For one book that is every chapter of it. For the whole Bible it
-        is only the chapters the interlinear places this word in — 90-odd
-        rather than 1,189 — which is the entire reason whole-Bible scope
-        is affordable at all.
+        Across the Bible only the chapters whose stored text carries the
+        number are rendered, 90-odd rather than 1,189; finding them reads
+        the module itself, so both scopes answer to one authority. An
+        interlinear is asked through its index of words.
 
-        The interlinear picks the chapters; the MODULE's own markup still
-        decides which verses match, exactly as it does for one book. Two
-        scopes answering to two authorities would report different counts
-        for the same book. Chapter granularity is deliberate: where the
-        two disagree about a word, the whole chapter is still read, so the
-        module's tagging is what is missed from, not the interlinear's.
+        `scope` is the value captured when the scan started, never
+        self._ws_scope: this runs on a worker thread, and a reader who
+        switches scope mid-scan would otherwise have the running scan
+        change its mind halfway down the Bible.
         """
-        # `scope` is the value captured when the scan started, never
-        # self._ws_scope: this runs on a worker thread, and a reader who
-        # switches scope mid-scan would otherwise have the running scan
-        # change its mind halfway down the Bible.
         if scope == 'book':
             total = sword_bridge.chapter_count_in(module, book)
-            return [(book, ch) for ch in range(1, total + 1)]
-        refs = lemma_index.refs([search_query.Filter(
-            'strong', lemma_index.normalise_strongs(strong_num), False)])
-        seen = []
-        marked = set()
-        for ref_book, chapter, _verse in refs:
-            key = (ref_book, chapter)
-            if key not in marked:
-                marked.add(key)
-                seen.append(key)
-        return seen
+            for ch in range(1, total + 1):
+                yield total, book, [(book, ch)]
+            return
+        number = lemma_index.normalise_strongs(strong_num)
+        books = [*sword_bridge._ALL_BOOKS, *sword_bridge.module_books(module)]
+        held: dict[str, list[int]] | None = None
+        if interlinear_data.is_interlinear_module(module):
+            held = {}
+            for ref_book, ch, _verse in lemma_index.refs(
+                    [search_query.Filter('strong', number, False)]):
+                chapters = held.setdefault(ref_book, [])
+                if ch not in chapters:
+                    chapters.append(ch)
+        for scan_book in books:
+            chapters = (held.get(scan_book, []) if held is not None else
+                        sword_bridge.tagged_chapters(module, scan_book, number))
+            yield len(books), scan_book, [(scan_book, ch) for ch in chapters]
 
     def _load_word_study(self, strong_num):
         # Clear the list immediately so the user sees the new search start.
         self._clear_ws()
-
-        # Whole-Bible scope needs the interlinear to say which chapters to
-        # open; without it the only honest alternative is reading all 1,189,
-        # so the button says what is missing instead of being slow.
-        available = lemma_index.is_available()
-        self._scope_bible_btn.set_sensitive(available)
-        self._scope_bible_btn.set_tooltip_text(
-            None if available else
-            _('Install the interlinear to search the whole Bible'))
-        if not available and self._ws_scope == 'bible':
-            self._ws_scope = 'book'
-            self._scope_settling = True
-            try:
-                self._scope_bible_btn.set_active(False)
-                self._scope_book_btn.set_active(True)
-            finally:
-                self._scope_settling = False
 
         # Capture the search context so a late callback after navigation
         # can be discarded.
@@ -987,28 +1153,22 @@ class LexiconPanel(Gtk.Box):
             # forever. (The runner's on_error backstops the same way.)
             running = 0
             try:
-                chapters = self._ws_chapters(strong_num, book, module,
-                                             scope)
-                if scope == 'bible' and not chapters:
-                    # The interlinear does not carry this number at all —
-                    # a deuterocanonical word, or one only this module's
-                    # tagging uses. None, not 0: "0 verses in the
-                    # whole Bible" for a word plainly on the page in front
-                    # of the reader is worse than saying nothing.
-                    return None
-                total = len(chapters)
-                for i, (scan_book, ch) in enumerate(chapters, start=1):
-                    if not task.is_current():
-                        return running  # superseded — stop scanning
+                for i, (total, scan_book, places) in enumerate(
+                        self._ws_chapters(strong_num, book, module, scope),
+                        start=1):
                     batch = []
-                    # content, never sword_bridge: an eBible translation is
-                    # a Bible the reader may have open, and the SWORD call
-                    # answers [] for it without raising.
-                    for v_num, html in _scan_chapter(
-                            module, scan_book, ch):
-                        if pattern.search(str(html)):
-                            markup = _make_verse_markup(html, strong_num)
-                            batch.append((scan_book, ch, v_num, markup))
+                    for place in places:
+                        if not task.is_current():
+                            return running  # superseded — stop scanning
+                        # content, never sword_bridge: an eBible translation
+                        # is a Bible the reader may have open, and the SWORD
+                        # call answers [] for it without raising.
+                        for v_num, html in _scan_chapter(module, *place):
+                            if pattern.search(str(html)):
+                                markup = _make_verse_markup(html, strong_num)
+                                batch.append((*place, v_num, markup))
+                    if not task.is_current():
+                        return running
                     running += len(batch)
                     task.post(self._ws_chapter_done, strong_num, book,
                               module, scope, batch, scan_book, i, total,
@@ -1112,10 +1272,6 @@ class LexiconPanel(Gtk.Box):
         if self._ws_stale(strong_num, book, module, scope):
             return GLib.SOURCE_REMOVE
         self._ws_progress.reset()
-        if running is None:
-            a11y.status(self._ws_header,
-                        _('Not in the interlinear — try this book'))
-            return GLib.SOURCE_REMOVE
         if scope == 'book':
             summary = ngettext(
                 '{n} verse in {book}', '{n} verses in {book}',
@@ -1143,6 +1299,7 @@ class LexiconPanel(Gtk.Box):
         ref_lbl = Gtk.Label(label=ref_text, xalign=0)
         ref_lbl.add_css_class('dim-label')
         text_lbl = Gtk.Label(xalign=0, wrap=True)
+        text_lbl.add_css_class('lex-verse')
         # Cap the label's *natural* width so the ListBox doesn't request
         # "widest verse" worth of horizontal space when a batch of rows
         # arrives — that's what made the panel pop wider for a frame.
@@ -1242,18 +1399,20 @@ class LexiconPanel(Gtk.Box):
         # flicker. A newer peek (or any dismissing click) supersedes this
         # one on the task key.
         def fetch(_task):
-            import content
             verses = content.load_chapter(module, book, chapter)
             # App-space in, module numbering out — same translation the
             # comparison list and pane_search make (see map_target_verse).
             want = sword_bridge.map_target_verse(module, book, chapter, verse)
             for v_num, html in verses:
                 if v_num == want:
-                    return _TAG_STRIP_RE.sub('', str(html)).strip()
+                    return _make_verse_markup(html)
             return ''
 
-        def show(text):
-            body.set_text(text or _('Verse not found in this Bible.'))
+        def show(markup):
+            if markup:
+                body.set_markup(markup)
+            else:
+                body.set_text(_('Verse not found in this Bible.'))
             self._on_show_peek(self._def_view, rect, box)
 
         tasks.submit(self._verse_peek_key, fetch, show,
@@ -1262,25 +1421,41 @@ class LexiconPanel(Gtk.Box):
     # ── In-panel navigation (clicking a cross-reference) ────────────────
 
     def _navigate_to(self, strong_num):
-        if self._current_strong:
-            self._history.append(self._current_strong)
+        # An entry still loading was never seen: a double click on a link
+        # would file the old text under the new number.
+        if self._current_strong == self._shown_strong:
+            top = self._def_view.get_iter_at_location(
+                0, self._def_view.get_visible_rect().y)[1]
+            self._history.append((
+                self._current_strong, self._current_morph,
+                self._current_phrase, self._from_text, self._brief_text,
+                self._showing_lsj, self._showing_sources, top.get_offset()))
             self._back_btn.set_sensitive(True)
         self._current_strong = strong_num
         self._current_morph = None
         # Within-lexicon navigation isn't anchored to a specific Bible
         # phrase, so clear the phrase suffix from the title.
         self._current_phrase = (None, None)
+        self._from_text = False
         self._fetch_entry(strong_num)
 
     def _on_back(self, _btn):
+        """The entry before, as the reader left it."""
         if not self._history:
             return
-        prev = self._history.pop()
-        self._current_strong = prev
-        self._current_morph = None
-        self._current_phrase = (None, None)
+        tasks.cancel(self._lex_key)
+        self._delayed_spinner.stop()
+        (self._current_strong, self._current_morph, self._current_phrase,
+         self._from_text, text, full, sources, top) = self._history.pop()
         self._back_btn.set_sensitive(bool(self._history))
-        self._fetch_entry(prev)
+        self._show_content(self._current_strong, text)
+        self._showing_sources = sources
+        if full:
+            self._show_depth(True)
+        mark = self._def_buf.create_mark(
+            None, self._def_buf.get_iter_at_offset(top), True)
+        self._def_view.scroll_to_mark(mark, 0, True, 0, 0)
+        self._load_word_study(self._current_strong)
 
     def _fetch_entry(self, strong_num):
         """Look up a Strong's entry off-thread, then render it and kick the
@@ -1308,17 +1483,6 @@ class LexiconPanel(Gtk.Box):
         tasks.cancel(self._verse_peek_key)
         if self._on_dismiss_peek:
             self._on_dismiss_peek()
-        bx, by = self._def_view.window_to_buffer_coords(
-            Gtk.TextWindowType.WIDGET, int(x), int(y))
-        found, it = self._def_view.get_iter_at_location(bx, by)
-        if not found:
-            return
-        for tag in it.get_tags():
-            name = tag.get_property('name')
-            if name and name.startswith('strg:'):
-                self._navigate_to(name[5:])
-                return
-            if name and name.startswith('sref:'):
-                book, ch, v = name[5:].rsplit(':', 2)
-                self._show_verse_peek(book, int(ch), int(v), it)
-                return
+        name, it = self._link_name_at(x, y)
+        if name:
+            self._open_link(name, it)

@@ -12,6 +12,7 @@ from typing import Any
 
 import search_query
 import sword_bridge
+import verse_numbering
 
 
 _search_log = logging.getLogger('scriptura.search')
@@ -56,7 +57,9 @@ MAX_SEARCH_RESULTS = 5000  # cap result count so a common word can't flood the U
 # sword_bridge._verse_text_from_raw and _LOST_TEXT). They alone rebuild.
 # v8: a Hebrew Bible without the New Testament. Its index held the Old again
 # under those books' names. The Bibles that lack John alone rebuild.
-_FTS_INDEX_VERSION = 8
+# v9: the verses verse_numbering.py moves, under the King James's numbers.
+# The Hebrew, Synodal and old Reina-Valera Bibles alone rebuild.
+_FTS_INDEX_VERSION = 9
 _V7_MODULES = ('BSB', 'LBLA', 'NBLA', 'GerMenge')
 
 
@@ -83,8 +86,12 @@ def _index_is_valid(idx_path: str, module_name: str) -> bool:
     # An older index stays valid wherever what the newer ones index is the
     # same: v4 changed only mapped psalters, v5 only the appendix books, v6
     # only TFG, v7 only the Bibles named above, v8 only those without a New
-    # Testament.
+    # Testament, v9 only those verse_numbering.py sets right.
     if ver == _FTS_INDEX_VERSION:
+        return True
+    if sword_bridge._module_v11n(module_name) in verse_numbering.CHECKED:
+        return False
+    if ver == 8:
         return True
     if not sword_bridge.module_has_book(module_name, 'John'):
         return False

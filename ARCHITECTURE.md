@@ -104,11 +104,14 @@ scriptura/
 +-- annotation_dialogs.py # Verse study menu (right-click, Shift+F10, pane ⋮), note editor, chapter note, compare translations
 +-- devotional.py         # Sets a devotional entry into the buffer (commentary_text reads the markup)
 +-- sword_bridge.py       # SWORD library wrapper: the manager and its lock, module facts, versification, chapters
++-- verse_numbering.py    # The verses SWORD's numbering tables leave out or misplace
 +-- module_store.py       # The SWORD catalogue: refresh, install, remove, .zip import, updates, cipher keys
 +-- module_search.py      # FTS5 index per SWORD module, and queries against it
 +-- module_labels.py      # Friendly module names; the modules the app keeps to itself
 +-- genbooks.py           # Generic Books: contents tree and entries
 +-- dictionary_lookup.py  # Bible dictionaries and Strong's lexicons
++-- lexicon_entries.py    # Tidies Strong's entries; the meaning alone for cards
++-- hebrew_lexicon.py     # Brown-Driver-Briggs pack — build + lookup
 +-- daily_readings.py     # A SWORD devotional's entry for a date
 +-- crossref_sources.py   # Cross-references: TSK, Thompson's chains, dictionaries
 +-- word_morphology.py    # MorphGNT / OSHB lookups and their codes in English
@@ -544,19 +547,20 @@ The functions below are named without their module.
 - `get_cross_refs(book, chapter, verse)` — tries `open_data.get_cross_refs()`
   first; falls back to the SWORD TSK module. OpenBible has ~5× more refs
   than TSK.
-- `lookup_strong(strong_num)` — tries `open_data.lookup_dodson()` first for
-  Greek; falls back to SWORD `StrongsHebrew` / `StrongsGreek` modules. Uses
+- `lookup_strong(strong_num)` — Greek: Abbott-Smith (`lexicon_data`) when
+  installed, else Dodson's meaning over Strong's. Hebrew: Strong's, with its
+  Hebrew word from `data/lexicon`. `lexicon_entries.strongs` tidies the text
+  of the SWORD `StrongsHebrew` / `StrongsGreek` modules. Uses
   `mod.setKeyText()` + `mod.getRawEntry()` (NOT `setKey/renderText` — see
   SWORD quirks).
 - `lookup_dict_word(word)` — looks up English dictionaries (Easton, Smith).
   Creates a fresh `Sword.SWMgr()` per call because a failed `setKeyText`
   corrupts subsequent lookups. Calls `getRawEntry()` unconditionally to clear
   the internal error state.
-- `lookup_morph_for_strong(book, ch, v, strong)` — MorphGNT lookup for Greek
-  morphology. Pairs with `decode_robinson(morph)` which converts
-  `robinson:V-2AAI-3S` to readable strings.
-- `lookup_morph_for_strong_heb(...)` + `decode_hebrew_morph(...)` — OSHB
-  morphology for Hebrew.
+- `word_morphology.lookup(book, ch, v, strong)` — the parsing code of a word,
+  from the interlinear, else MorphGNT (Greek) or OSHB (Hebrew). A word that
+  stands in the verse in several forms gives each, joined with `|`.
+  `describe(morph)` spells the codes out in the interface's language.
 - `search_module(module, query)` — FTS5 full-text search via the shared
   `search_query` grammar (phrase / AND / OR / exclude / prefix). Lazy-builds
   a per-module FTS5 index (`~/.sword/fts5_indexes/<module>.db`) on first use
@@ -612,6 +616,11 @@ The functions below are named without their module.
   target; split chapters (KJV Ps 116 = Vulg 114+115) render the anchor
   chapter and lose direct access to the split-off tail — range-rendering
   across module chapters is the known follow-up if that residue matters.
+  `verse_numbering.py` answers before the engine: its own tables for the
+  Hebrew system and the old Reina-Valera (told by its chapter ends, since
+  its conf says KJV), and corrections to the Synodal and the Vulgate.
+  Revelation is never asked of the engine: 13:1 in Segond, Calvin or
+  DarbyFr ends the process.
   Systems without mapping tables read back as identity and keep plain
   module-space behavior. Verse numbers shown are always the module's own
   printed numbering (Vulgate title-verses shift by one). FTS index rows
@@ -787,7 +796,7 @@ artifact (`window._on_open_artifact`), or lists them if there are several.
   cross-chapter / cross-book ranges to the start verse.
 - `get_cross_refs(book, ch, v)` → `[(book, ch, v, label), ...]` or `None` if
   the file isn't downloaded.
-- `lookup_dodson(strong_num)` → readable NT Greek definition.
+- `lookup_dodson(strong_num)` → `(Greek word, definition)`.
 - `download_source(id)` — fetches + extracts OpenBible cross-references ZIP
   or Dodson CSV into `data/`.
 

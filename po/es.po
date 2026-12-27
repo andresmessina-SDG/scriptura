@@ -13256,10 +13256,6 @@ msgstr "Frecuencia"
 msgid "Open this word in search, with its count per book"
 msgstr "Abrir esta palabra en la búsqueda, con su recuento por libro"
 
-#: lexicon_panel.py:838
-msgid "Install the interlinear to search the whole Bible"
-msgstr "Instale el interlineal para buscar en toda la Biblia"
-
 #: lexicon_panel.py:949
 #, python-brace-format
 msgid "Show {n} more verse"
@@ -13317,10 +13313,6 @@ msgid "{n} occurrence"
 msgid_plural "{n} occurrences"
 msgstr[0] "{n} aparición"
 msgstr[1] "{n} apariciones"
-
-#: lexicon_panel.py:984
-msgid "Not in the interlinear — try this book"
-msgstr "No está en el interlineal — pruebe con este libro"
 
 #: search_panel.py:510
 #, python-brace-format
@@ -16017,3 +16009,580 @@ msgstr "Recorrer la Familia de Biblia en Biblia"
 #: window.py
 msgid "Open a Bible’s card"
 msgstr "Abrir la ficha de una Biblia"
+
+#: lexicon_entries.py
+#, python-brace-format
+msgid "Strong’s: {text}"
+msgstr "Strong: {text}"
+
+#: lexicon_entries.py
+#, python-brace-format
+msgid "King James: {words}"
+msgstr "King James: {words}"
+
+#: lexicon_panel.py
+msgid "Get the parsing"
+msgstr "Obtener el análisis"
+
+#: lexicon_panel.py
+msgid "Install the interlinear, which parses every word"
+msgstr "Instale el interlineal, que analiza cada palabra"
+
+#: lexicon_panel.py
+msgid "Show sources"
+msgstr "Mostrar las fuentes"
+
+#: lexicon_panel.py
+msgid "Hide sources"
+msgstr "Ocultar las fuentes"
+
+#: lexicon_panel.py
+msgid "Entry"
+msgstr "Entrada"
+
+#: lexicon_panel.py
+msgid "Verses"
+msgstr "Versículos"
+
+#: lexicon_panel.py
+msgid "This word stands in the verse in more than one form."
+msgstr "Esta palabra aparece en el versículo en más de una forma."
+
+#: lexicon_panel.py
+msgid "Brown-Driver-Briggs"
+msgstr "Brown-Driver-Briggs"
+
+#: lexicon_panel.py
+msgid "Brief entry (Strong’s)"
+msgstr "Entrada breve (Strong)"
+
+#: module_manager.py
+msgid "Scholar’s Hebrew Lexicon"
+msgstr "Léxico hebreo académico"
+
+#: module_manager.py
+msgid "Brown-Driver-Briggs in outline — Open Scriptures Hebrew Bible Project (CC BY), edited"
+msgstr "Brown-Driver-Briggs en esquema — Open Scriptures Hebrew Bible Project (CC BY), editado"
+
+#: module_manager.py
+msgid "Brown-Driver-Briggs in outline, one click deeper than Strong’s · ~1 MB download"
+msgstr "Brown-Driver-Briggs en esquema, a un clic del Strong · descarga de ~1 MB"
+
+#: window.py
+msgid "Hebrew words of Strong’s dictionary, and Brown-Driver-Briggs (edited) — Open Scriptures Hebrew Bible Project (CC BY 4.0)"
+msgstr "Palabras hebreas del diccionario de Strong y Brown-Driver-Briggs (editado) — Open Scriptures Hebrew Bible Project (CC BY 4.0)"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Adjective"
+msgstr "Adjetivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Conjunction"
+msgstr "Conjunción"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Consecutive Conjunction"
+msgstr "Conjunción consecutiva"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Adverb"
+msgstr "Adverbio"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Noun"
+msgstr "Sustantivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Pronoun"
+msgstr "Pronombre"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Preposition"
+msgstr "Preposición"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Suffix"
+msgstr "Sufijo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Particle"
+msgstr "Partícula"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Verb"
+msgstr "Verbo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Perfect"
+msgstr "Perfecto"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Sequential Perfect"
+msgstr "Perfecto consecutivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Imperfect"
+msgstr "Imperfecto"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Sequential Imperfect"
+msgstr "Imperfecto consecutivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Conjunctive Imperfect"
+msgstr "Imperfecto conjuntivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Cohortative"
+msgstr "Cohortativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Jussive"
+msgstr "Yusivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Imperative"
+msgstr "Imperativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Active Participle"
+msgstr "Participio activo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Passive Participle"
+msgstr "Participio pasivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Infinitive Absolute"
+msgstr "Infinitivo absoluto"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Infinitive Construct"
+msgstr "Infinitivo constructo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Masculine"
+msgstr "Masculino"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Feminine"
+msgstr "Femenino"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Common"
+msgstr "Común"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Place"
+msgstr "Lugar"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Title"
+msgstr "Título"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Singular"
+msgstr "Singular"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Plural"
+msgstr "Plural"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Dual"
+msgstr "Dual"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Absolute"
+msgstr "Absoluto"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Construct"
+msgstr "Constructo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Determined"
+msgstr "Determinado"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Gentilic"
+msgstr "Gentilicio"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Proper"
+msgstr "Propio"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Cardinal"
+msgstr "Cardinal"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Ordinal"
+msgstr "Ordinal"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Demonstrative"
+msgstr "Demostrativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Indefinite"
+msgstr "Indefinido"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Interrogative"
+msgstr "Interrogativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Personal"
+msgstr "Personal"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Relative"
+msgstr "Relativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Definite Article"
+msgstr "Artículo definido"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Directional He"
+msgstr "He de dirección"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Paragogic He"
+msgstr "He paragógica"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Paragogic Nun"
+msgstr "Nun paragógica"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Affirmation"
+msgstr "Afirmación"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Conditional"
+msgstr "Condicional"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Exhortation"
+msgstr "Exhortación"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Interjection"
+msgstr "Interjección"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Negative"
+msgstr "Negativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Object Marker"
+msgstr "Marca de objeto directo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "1st Person"
+msgstr "1.ª persona"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Person"
+msgstr "2.ª persona"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "3rd Person"
+msgstr "3.ª persona"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Article"
+msgstr "Artículo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Personal Pronoun"
+msgstr "Pronombre personal"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Relative Pronoun"
+msgstr "Pronombre relativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Reciprocal Pronoun"
+msgstr "Pronombre recíproco"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Demonstrative Pronoun"
+msgstr "Pronombre demostrativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Correlative Pronoun"
+msgstr "Pronombre correlativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Interrogative Pronoun"
+msgstr "Pronombre interrogativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Indefinite Pronoun"
+msgstr "Pronombre indefinido"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Correlative/Interrogative Pronoun"
+msgstr "Pronombre correlativo o interrogativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Reflexive Pronoun"
+msgstr "Pronombre reflexivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Possessive Pronoun"
+msgstr "Pronombre posesivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Hebrew transliteration"
+msgstr "Transliteración del hebreo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Aramaic transliteration"
+msgstr "Transliteración del arameo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Present"
+msgstr "Presente"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Future"
+msgstr "Futuro"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Future"
+msgstr "Futuro segundo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Aorist"
+msgstr "Aoristo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Aorist"
+msgstr "Aoristo segundo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Perfect"
+msgstr "Perfecto segundo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Pluperfect"
+msgstr "Pluscuamperfecto"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "2nd Pluperfect"
+msgstr "Pluscuamperfecto segundo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Active"
+msgstr "Activa"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Middle"
+msgstr "Media"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Passive"
+msgstr "Pasiva"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Middle Deponent"
+msgstr "Media deponente"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Passive Deponent"
+msgstr "Pasiva deponente"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Middle/Passive Deponent"
+msgstr "Media/pasiva deponente"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Middle or Passive"
+msgstr "Media o pasiva"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Indicative"
+msgstr "Indicativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Subjunctive"
+msgstr "Subjuntivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Optative"
+msgstr "Optativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Infinitive"
+msgstr "Infinitivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Participle"
+msgstr "Participio"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Nominative"
+msgstr "Nominativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Genitive"
+msgstr "Genitivo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Dative"
+msgstr "Dativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Accusative"
+msgstr "Acusativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Vocative"
+msgstr "Vocativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Neuter"
+msgstr "Neutro"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Crasis"
+msgstr "Crasis"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Comparative"
+msgstr "Comparativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Superlative"
+msgstr "Superlativo"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Attic form"
+msgstr "Forma ática"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Abbreviated"
+msgstr "Abreviado"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Numeral"
+msgstr "Numeral"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Letter"
+msgstr "Letra"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Indeclinable"
+msgstr "Indeclinable"
+
+#: word_morphology.py
+msgctxt "grammar"
+msgid "Contracted form"
+msgstr "Forma contracta"

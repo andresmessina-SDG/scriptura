@@ -1,0 +1,7 @@
+hebrew_headwords.tsv: the Hebrew word, its spelling in our letters and its
+sound for each number of Strong's Hebrew dictionary. Taken from
+HebrewStrong.xml of the Open Scriptures Hebrew Lexicon, CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/), Open Scriptures Hebrew Bible
+Project, https://github.com/openscriptures/HebrewLexicon. Changed: these three
+fields only, as a table. The text of Strong's dictionary is in the public
+domain. Built by tools/build_hebrew_headwords.py.

@@ -588,6 +588,11 @@ class ProportionalPaned(Gtk.Paned):
         avail = self._available(total)
         self._fraction = min(max(self.get_position() / avail, 0.0), 1.0)
 
+    @property
+    def fraction(self) -> float:
+        """The reader's split, whatever a narrow window clamps it to."""
+        return self._fraction
+
     def nudge_fraction(self, delta: float) -> None:
         """Move the divider by `delta` of the available size, clamped.
 
