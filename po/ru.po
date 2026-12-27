@@ -15105,6 +15105,41 @@ msgstr "В {bible} нет Евангелий. Эти слова взяты из 
 
 #: harmony_view.py
 #, python-brace-format
+msgid "Back to § {n}"
+msgstr "Назад к § {n}"
+
+#: harmony_view.py
+msgid "Compare"
+msgstr "Ср."
+
+#: harmony_view.py
+msgid "Copy this passage"
+msgstr "Копировать этот отрывок"
+
+#: harmony_view.py
+#, python-brace-format
+msgid "Same words in the Greek: {gospels}"
+msgstr "Те же слова в греческом: {gospels}"
+
+#: harmony_view.py
+#, python-brace-format
+msgid "Eusebius § {n}"
+msgstr "Евсевий § {n}"
+
+#: harmony.py
+msgid "John 4:46 tells of a nobleman and his son; Luke 7:2, of a centurion and his servant."
+msgstr "В Ин. 4:46 речь о царедворце и его сыне, в Лк. 7:2 — о сотнике и его слуге."
+
+#: harmony.py
+msgid "In Luke 10:1 the seventy are others, sent after the Twelve."
+msgstr "В Лк. 10:1 семьдесят — это другие ученики, посланные после Двенадцати."
+
+#: harmony.py
+msgid "Luke 22:24 tells of a quarrel at the last supper."
+msgstr "В Лк. 22:24 говорится о споре на Тайной вечере."
+
+#: harmony_view.py
+#, python-brace-format
 msgid "{bible} carries no Strong’s numbers, so the words the passages share are not underlined."
 msgstr "В {bible} нет номеров Стронга, поэтому общие слова отрывков не подчёркнуты."
 

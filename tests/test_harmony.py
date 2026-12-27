@@ -49,7 +49,7 @@ def test_spans_come_in_canonical_order():
 def test_a_verse_finds_its_section():
     assert harmony.section_for_verse('Matthew', 14, 15) == '72'
     assert harmony.section_for_verse('John', 6, 5) == '72'
-    # A verse Robertson's text left out is attached to its neighbour.
+    # A verse Robertson's text left out stands with its neighbours.
     assert harmony.section_for_verse('Mark', 11, 26) == '131'
     assert harmony.section_for_verse('Acts', 1, 9) is None
 
@@ -77,10 +77,90 @@ def test_textual_questions_are_stated_once_each():
     assert ('Eusebius’s tables end at Mark 16:8.', ('Mark', 16, 9)) in \
         harmony.facts(mark_end)
     assert any('7:53' in f for f, _v in harmony.facts('97'))
-    assert any('Matthew 17:21' in f for f, _v in harmony.facts('87'))
+    assert [v for _f, v in harmony.facts('87')] == [('Matthew', 17, 21)]
     assert harmony.facts('72') == []
     # The readings open at a verse the section holds, not at Mark 16:9.
     assert harmony.facts('184')[0][1] == ('Mark', 16, 19)
+
+
+def test_every_verse_the_revision_leaves_out_is_shown_and_said():
+    """Robertson's note lists eleven; two were said and the rest shown with
+    no word of it."""
+    said = {v for s in harmony.section_ids() for f, v in harmony.facts(s)
+            if 'Revised Version' in f}
+    assert len(said) == 11
+    assert ('John', 5, 4) in said and ('Luke', 23, 17) in said
+    shown = {v for s in harmony.section_ids()
+             for rs in harmony.gospel_spans(s).values() for r in rs
+             for v in harmony.verses_of(r)}
+    assert said <= shown
+    assert ('Matthew', 8, 1) in shown
+
+
+def test_only_robertsons_own_words_are_signed_robertson():
+    """Three groups rest on Scripture; our note on them stood in quotation
+    marks over his name."""
+    his = {g['quote'] for g in harmony.data()['similar']
+           if g['basis'] == 'robertson'}
+    links = [(s, m) for s in harmony.section_ids()
+             for m in harmony.other_links(s)]
+    assert {m['quote'] for _s, m in links if m.get('quote')} <= his
+    assert not any(q.isupper() for q in his)
+    assert set(harmony.GROUP_NOTES) == {
+        g['title'] for g in harmony.data()['similar'] if 'cite' in g}
+    # The quarrel at the supper is § 144's: not said of § 90 and § 125.
+    strife = harmony.GROUP_NOTES['The Twelve Contending for Supremacy']
+    assert {frozenset((s, m['section'])) for s, m in links
+            if m.get('note') == strife} == {
+        frozenset(('90', '144')), frozenset(('125', '144'))}
+
+
+def test_passages_outside_the_gospels_are_accounts_too():
+    assert list(harmony.accounts('182')[0]['spans']) == ['1Cor']
+    assert list(harmony.accounts('184')[0]['spans']) == ['Mark', 'Luke', 'Acts']
+
+
+def test_the_sub_headings_divide_the_section_and_repeat_nothing():
+    for sid, n in (('54', 9), ('64', 13)):
+        rows = harmony.accounts(sid)
+        assert len(rows) == n and all(r['title'] for r in rows)
+        parts = [v for r in rows for rs in r['spans'].values() for p in rs
+                 for v in harmony.verses_of(p)]
+        whole = [v for rs in harmony.gospel_spans(sid).values() for p in rs
+                 for v in harmony.verses_of(p)]
+        assert sorted(parts) == sorted(whole)
+
+
+def test_no_print_mark_or_stray_reference_is_left_in_the_settings():
+    for sid in harmony.section_ids():
+        s = harmony.section(sid)
+        for line in (s['heading'], *s['setting'], *s.get('summary', [])):
+            assert '_' not in line
+            assert not line.startswith(('Matt', 'Mark ', 'Luke '))
+
+
+def test_comparisons_lead_to_sections_that_are_there():
+    assert harmony.see('110') == ['49', '50', '51', '114']
+    assert harmony.see('102') == ['70']
+    assert harmony.see('72') == []
+    assert all(harmony.section(n) for s in harmony.section_ids()
+               for n in harmony.see(s))
+
+
+def test_joined_canon_rows_lose_no_pairing():
+    """§ 2 printed both genealogies three times, once for each place in John
+    they are paired with."""
+    rows = harmony.eusebius_rows('2')
+    assert sum('Matt' in r['cells'] and r['cells']['Matt'][0]['id'] == '1.1'
+               for r in rows) == 1
+    eus = harmony._eusebius()
+    for sid in harmony.section_ids():
+        shown = set()
+        for r in harmony.eusebius_rows(sid):
+            ids = [x['id'] for c in r['cells'].values() for x in c]
+            shown |= {(a, b) for a in ids for b in ids}
+        assert all((e, a) in shown for e in harmony.eusebian_sections(sid)
+                   for a in eus[e]['assoc']), sid
 
 
 def test_the_one_odd_canon_is_read_as_canon_one_and_said():

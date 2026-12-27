@@ -24,6 +24,7 @@ follows the two-accent law: references are accent (they go to the Bible).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import gi
@@ -42,6 +43,7 @@ from creeds_view import (THREAD_MS, _MARK, _THREAD, _bezier_length, _label,
 from family_card import high_contrast, lift
 from gtk_utils import clear_children
 from i18n import _, book_label, ngettext, N_
+from page_markup import curl_quotes
 from pane_content import reading_module
 
 #: Below this width the outline moves into a popover; below the second the
@@ -168,6 +170,20 @@ class HarmonyPage:
         self._band_area: Gtk.DrawingArea | None = None
         # A similar event set beside the accounts (sketch E): its section.
         self._beside: str | None = None
+        self._beside_cell: Gtk.Widget | None = None
+        self._away_btn: Gtk.Button | None = None
+        # Sections left by a link, with how far down each was: the way back.
+        self._trail: list[tuple[str, float]] = []
+        self._back_btn: Gtk.Button | None = None
+        self._go_btns: dict[str, Gtk.Button] = {}
+        # Where the page is to stand once a change to it is laid out.
+        self._aim: Callable[[], float | None] | None = None
+        self._aim_timer = 0
+        self._settle_clock: Gdk.FrameClock | None = None
+        self._settle_handler = 0
+        self._fit_idle = 0
+        self._verse_spots: list[tuple[Gtk.Label, list]] = []
+        self._reading: list[dict] | None = None
         self._accounts_box: Gtk.Widget | None = None
         self._links_box: Gtk.Widget | None = None
         self._beside_btns: dict[str, Gtk.ToggleButton] = {}
@@ -232,6 +248,11 @@ class HarmonyPage:
         bar.set_center_widget(self._lenses)
         bar.set_end_widget(steps)
         root.append(bar)
+        # The lens's own row, where the bar would cut its names short.
+        self._lens_row = Gtk.Box(halign=Gtk.Align.CENTER)
+        self._lens_row.add_css_class('page-head')
+        self._lens_row.set_visible(False)
+        root.append(self._lens_row)
 
         self._body = Gtk.Box()
         self._body.set_vexpand(True)
@@ -266,10 +287,12 @@ class HarmonyPage:
         self._page.append(self._content)
         clamp = Adw.Clamp(maximum_size=1100, tightening_threshold=900)
         clamp.set_child(self._page)
+        self._sheet = clamp
         self._main = Gtk.ScrolledWindow()
         self._main.set_hexpand(True)
         self._main.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self._main.set_child(clamp)
+        self._main.get_vadjustment().connect('changed', self._on_page_height)
         self._body.append(self._main)
 
         esc = Gtk.EventControllerKey()
@@ -290,16 +313,19 @@ class HarmonyPage:
             area.queue_draw()
         if self._band_area is not None:
             self._band_area.queue_draw()
+        if self._cells and self._account_rows is not None:
+            self._fill(self._account_rows, self._module or 'KJV')
 
     def _on_realize(self, *_a):
         self._connect_contrast()
 
     def _on_unmap(self, *_a):
         self._stop_repaint_whole()
+        self._stop_aiming()
         if self._band_anim is not None:
             self._band_anim.skip()
             self._band_anim = None
-        for attr in ('_keep_idle', '_reveal_idle', '_read_idle'):
+        for attr in ('_keep_idle', '_reveal_idle', '_read_idle', '_fit_idle'):
             sid = getattr(self, attr)
             if sid:
                 GLib.source_remove(sid)
@@ -316,8 +342,15 @@ class HarmonyPage:
         for part in harmony.data().get('parts', []):
             head = _label(f"{part['n']}  {part['heading']}", 'harmony-part')
             self._outline.append(head)
+            group = None
             for sid in part['sections']:
                 s = harmony.section(sid) or {}
+                if harmony.group_of(sid) != group:
+                    group = harmony.group_of(sid)
+                    if group is not None:
+                        self._outline.append(_label(
+                            harmony.data()['groups'][group]['heading'],
+                            'harmony-group'))
                 num = Gtk.Label(label=sid, xalign=0, yalign=0)
                 num.add_css_class('harmony-num')
                 num.set_size_request(30, -1)
@@ -325,8 +358,8 @@ class HarmonyPage:
                 self._sign_areas.append(sign)
                 sign.set_valign(Gtk.Align.START)
                 sign.set_margin_top(6)
-                title = Gtk.Label(label=s.get('heading', ''), xalign=0,
-                                  wrap=True)
+                title = Gtk.Label(label=curl_quotes(s.get('heading', '')),
+                                  xalign=0, wrap=True)
                 title.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
                 title.set_max_width_chars(34)
                 # A floor for its least width, so GTK measures it at twelve
@@ -359,7 +392,7 @@ class HarmonyPage:
         if not self._built:
             self._build()
         elif reading_module(self._pane, 'Matthew') != self._module:
-            self._show()
+            self._change()
 
     def invalidate_texts(self):
         """Drop cached Bible passages (called when modules are installed,
@@ -370,6 +403,31 @@ class HarmonyPage:
     def select(self, sid: str | None):
         if sid is not None and harmony.section(sid) is None:
             return
+        self._trail = []
+        self._choose(sid)
+
+    def _follow(self, sid: str):
+        """Go where a link on the page leads, with a way back to here."""
+        if self._sel is not None:
+            self._trail.append((self._sel,
+                                self._main.get_vadjustment().get_value()))
+        self._choose(sid)
+        if self._back_btn is not None:
+            self._back_btn.grab_focus()
+            self._stand(lambda: 0.0)
+
+    def _go_back(self, *_a):
+        """Back to the section the link was on, where the page stood then."""
+        left = self._sel
+        sid, top = self._trail.pop()
+        self._choose(sid)
+        btn = self._go_btns.get(left or '')
+        if btn is not None:
+            btn.grab_focus()
+        self._stand(lambda: top)
+
+    def _choose(self, sid: str | None):
+        self._stop_aiming()
         self._sel = sid
         self._beside = None
         settings.put('harmony_section', sid or '')
@@ -446,7 +504,7 @@ class HarmonyPage:
         self._lens = lens
         self._beside = None
         settings.put('harmony_lens', lens)
-        self._show()
+        self._change()
 
     def _on_key(self, _ctl, keyval, _code, _state):
         if keyval not in (Gdk.KEY_Up, Gdk.KEY_Down):
@@ -503,8 +561,32 @@ class HarmonyPage:
             self._outline_pop.set_child(self._outline_scroll)
         self._outline_btn.set_visible(not self._wide)
         self._steps.set_visible(not self._wide)
+        self._queue_fit()
+
+    def _queue_fit(self):
+        if not self._fit_idle:
+            self._fit_idle = GLib.idle_add(self._fit_head)
+
+    def _fit_head(self):
+        """The lens on the bar, or under it where its names would be cut
+        short: on a narrow page with large text they read “Robert…”."""
+        self._fit_idle = 0
+        need = sum(w.measure(Gtk.Orientation.HORIZONTAL, -1)[1] for w in
+                   (self._outline_btn, self._lenses, self._steps)
+                   if w.get_visible())
+        under = 0 < self._head.get_width() < need + 16
+        if under != self._lens_row.get_visible():
+            if under:
+                self._head.set_center_widget(None)
+                self._lens_row.append(self._lenses)
+            else:
+                self._lens_row.remove(self._lenses)
+                self._head.set_center_widget(self._lenses)
+            self._lens_row.set_visible(under)
+        return GLib.SOURCE_REMOVE
 
     def _on_width(self, _area, width, _height):
+        self._queue_fit()
         if self._per_line(width) != self._per_line(self._width):
             self._width = width
             self._place_cells()
@@ -512,31 +594,39 @@ class HarmonyPage:
 
     def _per_line(self, width: int) -> int:
         """How many columns go on a line at this width: as many as fit,
-        evened out, so four that fit three to a line go two and two."""
+        evened out, so four that fit three to a line go two and two. With a
+        similar event beside them they go in pairs."""
         n = len(self._slots()) or 1
-        lines = -(-n // max(1, min(n, width // COL_MIN)))
-        return -(-n // lines)
+        fit = max(1, min(n, width // COL_MIN))
+        if self._beside and 1 < fit < n:
+            return fit - fit % 2
+        return -(-n // -(-n // fit))
 
     # ── the page ─────────────────────────────────────────────────────────
 
     def _show(self):
         for sid, btn in self._rows.items():
-            if sid == self._sel:
-                btn.add_css_class('chosen')
-            else:
-                btn.remove_css_class('chosen')
+            on = sid == self._sel
+            if on != btn.has_css_class('chosen'):
+                (btn.add_css_class if on else btn.remove_css_class)('chosen')
+                # PRESSED is a tristate: GTK reads it as an int, not a bool.
+                btn.update_state([Gtk.AccessibleState.PRESSED], [int(on)])
         self._prev.set_sensitive(self._sel not in (None, harmony.section_ids()[0]))
         self._next.set_sensitive(self._sel != harmony.section_ids()[-1])
         clear_children(self._content)
         self._cells = []
         self._grid = None
-        self._account_rows = None
+        self._account_rows = self._reading = None
+        self._back_btn = None
+        self._go_btns = {}
         self._module = reading_module(self._pane, 'Matthew')
         if self._sel is None:
             self._content.append(self._opening())
             return
         self._repaint_whole()
         links = harmony.other_links(self._sel)
+        if self._trail:
+            self._content.append(self._back(self._trail[-1][0]))
         self._content.append(self._header(self._sel))
         self._content.append(self._band(self._sel, links))
         self._content.append(self._accounts(self._sel))
@@ -549,6 +639,136 @@ class HarmonyPage:
         # Facts about the text come after it, not before (his call).
         for fact, verse in harmony.facts(self._sel):
             self._content.append(self._fact(fact, verse))
+
+    def _change(self):
+        """Show the section again in another lens or another Bible, with the
+        verse being read kept where it stands. The words there stay up until
+        the new ones are read, so the page never empties under the reader."""
+        if self._sel is None:
+            self._show()
+            return
+        self._module = reading_module(self._pane, 'Matthew')
+        keep = self._place()
+
+        def show():
+            # Focus on a thing the change takes away goes to the next one, and
+            # the page scrolls after it.
+            root = self.widget.get_root()
+            focus = root.get_focus() if root is not None else None
+            if focus is not None and focus.is_ancestor(self._content):
+                root.set_focus(None)
+            self._show()
+            if keep is not None:
+                self._stand(keep)
+        self._read(self._account_rows_for(self._sel), self._module, show)
+
+    # ── the reader's place ───────────────────────────────────────────────
+
+    def _top_of(self, w: Gtk.Widget | None) -> float | None:
+        """Where a widget's top stands on the page, whatever the scroll."""
+        if w is None or w.get_root() is None:
+            return None
+        ok, b = w.compute_bounds(self._sheet)
+        return float(b.get_y()) if ok else None
+
+    def _verse_top(self, book: str, c: int, v: int) -> float | None:
+        """Where the first line that prints a verse stands on the page."""
+        for lab, starts in self._verse_spots:
+            at = next((i for i, *ref in starts if ref == [book, c, v]), None)
+            y = self._top_of(lab) if at is not None else None
+            if y is not None:
+                down = lab.get_layout().index_to_pos(at).y / Pango.SCALE
+                return float(y + lab.get_layout_offsets()[1] + down)
+        return None
+
+    def _place(self) -> Callable[[], float | None] | None:
+        """What stands at the top of the window now, as a way to find how far
+        to scroll for it once the page has changed: a verse, or the links
+        below the accounts. None at the head of the page."""
+        top = self._main.get_vadjustment().get_value()
+        if top <= 0:
+            return None
+        end = self._top_of(self._links_box)
+        if end is not None and end <= top:
+            return lambda: (None if (y := self._top_of(self._links_box)) is None
+                            else y + top - end)
+        # The verse at the top of each column; a lens may not print them all.
+        seen: list[tuple] = []
+        foot = top + self._main.get_vadjustment().get_page_size()
+        for lab, starts in self._verse_spots:
+            y = self._top_of(lab)
+            if y is None or not starts or y + lab.get_height() <= top or y > foot:
+                continue
+            down = max(top - y, 0) + 4 - lab.get_layout_offsets()[1]
+            _in, i, _t = lab.get_layout().xy_to_index(0, int(down * Pango.SCALE))
+            ref = [r for r in starts if r[0] <= i][-1:] or starts[:1]
+            at = self._verse_top(*ref[0][1:])
+            if at is not None:
+                seen.append((max(y, top), len(seen), ref[0][1:], at - top))
+        if not seen:
+            return None
+        seen.sort()
+
+        def find():
+            for _y, _n, ref, off in seen:
+                y = self._verse_top(*ref)
+                if y is not None:
+                    return y - off
+            return None
+        return find
+
+    def _stand(self, aim: Callable[[], float | None]):
+        """Scroll to where `aim` says once the page is laid out, and again
+        each time its height settles further for a second; past that the
+        reader's own scrolling is left alone."""
+        self._stop_aiming()
+        self._aim = aim
+        self._aim_timer = GLib.timeout_add(1000, self._on_aim_timeout)
+        self._queue_settle()
+
+    def _on_aim_timeout(self):
+        self._aim_timer = 0
+        # A frame that is late still gets its scroll; it is then the last.
+        if not self._settle_handler:
+            self._stop_aiming()
+        return GLib.SOURCE_REMOVE
+
+    def _stop_aiming(self):
+        self._aim = None
+        if self._aim_timer:
+            GLib.source_remove(self._aim_timer)
+            self._aim_timer = 0
+        self._cancel_settle()
+
+    def _on_page_height(self, _adj):
+        if self._aim is not None:
+            self._queue_settle()
+
+    def _queue_settle(self):
+        """Scroll after the layout, in the same frame, as The Creeds does:
+        the scroller's `changed` comes in the middle of one, when what is on
+        the page still stands at its old place."""
+        clock = (self.widget.get_frame_clock() if self.widget.get_mapped()
+                 else None)
+        if clock is None or self._settle_handler:
+            return
+        self._settle_clock = clock
+        self._settle_handler = clock.connect_after('layout', self._on_settle)
+        clock.request_phase(Gdk.FrameClockPhase.LAYOUT)
+
+    def _cancel_settle(self):
+        if self._settle_clock is not None and self._settle_handler:
+            self._settle_clock.disconnect(self._settle_handler)
+        self._settle_clock = None
+        self._settle_handler = 0
+
+    def _on_settle(self, _clock):
+        self._cancel_settle()
+        y = self._aim() if self._aim is not None else None
+        if y is not None:
+            self._main.get_vadjustment().set_value(y)
+        if not self._aim_timer:
+            self._stop_aiming()
 
     #: Frames the section is repainted whole after a change: one per
     #: buffer GTK may keep in turn, and one over.
@@ -599,6 +819,15 @@ class HarmonyPage:
             c.request_phase(Gdk.FrameClockPhase.PAINT)
         self._whole_handler = clock.connect('after-paint', after)
 
+    def _back(self, sid: str) -> Gtk.Widget:
+        btn = Gtk.Button(label=_('Back to § {n}').format(n=sid))
+        btn.add_css_class('flat')
+        btn.add_css_class('harmony-back')
+        btn.set_halign(Gtk.Align.START)
+        btn.connect('clicked', self._go_back)
+        self._back_btn = btn
+        return btn
+
     def _header(self, sid: str) -> Gtk.Widget:
         s = harmony.section(sid) or {}
         part = harmony.part_of(sid) or {}
@@ -611,21 +840,35 @@ class HarmonyPage:
         if tables:
             cite.append(_('Eusebius {canons}').format(canons=', '.join(tables)))
         spans = [r for rs in harmony.gospel_spans(sid).values() for r in rs]
-        spans += harmony.other_spans(sid)
+        spans += [r for rs in harmony.other_spans(sid).values() for r in rs]
         cite.append('; '.join(harmony.ref_text(r) for r in spans))
         box.append(_label('  ·  '.join(cite), 'harmony-cite'))
         for line in s.get('setting', []):
             box.append(_label(line, 'harmony-setting'))
         for line in s.get('summary') or []:
             box.append(_label(line, 'harmony-setting'))
-        if s.get('compare'):
-            box.append(_label(s['compare'], 'harmony-setting'))
+        see = harmony.see(sid)
+        if see:
+            row = Adw.WrapBox(child_spacing=2, line_spacing=2)
+            row.append(_label(_('Compare'), 'creeds-ui'))
+            for n in see:
+                btn = Gtk.Button(label=_('§ {n}').format(n=n))
+                btn.add_css_class('flat')
+                btn.add_css_class('harmony-see')
+                title = curl_quotes((harmony.section(n) or {}).get('heading', ''))
+                btn.set_tooltip_text(title)
+                set_accessible_label(btn, _('§ {n}  {title}').format(
+                    n=n, title=title))
+                btn.connect('clicked', lambda _b, n=n: self._follow(n))
+                self._go_btns[n] = btn
+                row.append(btn)
+            box.append(row)
         return box
 
     def _kind_line(self, sid: str) -> Gtk.Widget:
         """What joins the accounts: the stroke, its name, its witnesses."""
         row = Adw.WrapBox(child_spacing=8, line_spacing=6)
-        gospels = (harmony.section(sid) or {}).get('gospels', [])
+        gospels = [*harmony.gospel_spans(sid), *harmony.other_spans(sid)]
         if self._lens == 'eusebius':
             row.append(_label(_('The rows of Eusebius’s tables that touch '
                                 'this section, each passage beside those he '
@@ -634,8 +877,7 @@ class HarmonyPage:
         if len(gospels) < 2:
             row.append(_swatch(_hollow))
             row.append(_label(_('Only in {gospel}').format(
-                gospel=gospel_name(gospels[0])) if gospels else
-                _(harmony.KIND_NAMES['only_here']), 'creeds-ui'))
+                gospel=gospel_name(gospels[0])), 'creeds-ui'))
             row.append(self._witness('robertson'))
             return row
         link = harmony.same_event(sid) or {}
@@ -646,6 +888,11 @@ class HarmonyPage:
                 row.append(self._witness(w))
         if link.get('shares_words'):
             row.append(self._measured(True))
+        elif link.get('share_sets'):
+            # Not every pair passes: name the Gospels that do.
+            row.append(self._measured(True, '; '.join(
+                ', '.join(gospel_name(b) for b in some)
+                for some in link['share_sets'])))
         return row
 
     def _witness(self, w: str) -> Gtk.Widget:
@@ -658,10 +905,12 @@ class HarmonyPage:
         t.set_tooltip_text(full)
         return t
 
-    def _measured(self, words: bool) -> Gtk.Widget:
-        t = _label(_('Same words in the Greek') if words
-                   else _('Same teaching'), 'creeds-witness')
-        t.set_wrap(False)
+    def _measured(self, words: bool, gospels: str = '') -> Gtk.Widget:
+        t = _label(_('Same words in the Greek: {gospels}').format(
+            gospels=gospels) if gospels else
+            _('Same words in the Greek') if words
+            else _('Same teaching'), 'creeds-witness')
+        t.set_wrap(bool(gospels))
         t.add_css_class('creeds-witness-measured')
         t.set_tooltip_text(
             _('Measured from the Greek words: these passages share more of '
@@ -840,8 +1089,29 @@ class HarmonyPage:
             found = {b for r in harmony.eusebius_rows(self._sel)
                      for b in r['cells']}
             return [b for b in harmony.GOSPELS if b in found]
-        return list(harmony.gospel_spans(self._sel)) + [
-            f'+{b}' for b in harmony.gospel_spans(self._beside or '')]
+        return [*harmony.gospel_spans(self._sel),
+                *harmony.other_spans(self._sel),
+                *(f'+{b}' for b in harmony.gospel_spans(self._beside or ''))]
+
+    def _account_rows_for(self, sid: str) -> list[dict]:
+        """What the page prints: the accounts, under Robertson's sub-headings
+        where he gives them, or Eusebius's rows."""
+        if self._lens == 'eusebius':
+            return [{'head': _canon_head(r), 'cells': [
+                {'book': b, 'spans': [e['span'] for e in entries],
+                 'eus': [e['id'] for e in entries]}
+                for b, entries in r['cells'].items()]}
+                for r in harmony.eusebius_rows(sid)]
+        rows = [{'head': r['title'], 'sub': r['title'] is not None,
+                 'depth': r['depth'], 'cells': [
+                     {'book': b, 'spans': spans, 'eus': []}
+                     for b, spans in r['spans'].items()]}
+                for r in harmony.accounts(sid)]
+        rows[0]['cells'] += [
+            {'book': b, 'spans': spans, 'eus': [], 'slot': f'+{b}',
+             'beside': self._beside}
+            for b, spans in harmony.gospel_spans(self._beside or '').items()]
+        return rows
 
     def _accounts(self, sid: str) -> Gtk.Widget:
         box = _vbox(10, 'harmony-accounts')
@@ -849,26 +1119,14 @@ class HarmonyPage:
         self._note = _label('', 'creeds-hint')
         self._note.set_visible(False)
         box.append(self._note)
-        rows: list[dict]
-        if self._lens == 'eusebius':
-            rows = [{'head': _canon_head(r), 'cells': [
-                {'book': b, 'spans': [e['span'] for e in r['cells'][b]],
-                 'eus': [e['id'] for e in r['cells'][b]]}
-                for b in self._slots() if b in r['cells']]}
-                for r in harmony.eusebius_rows(sid)]
-        else:
-            rows = [{'head': None, 'cells': [
-                {'book': b, 'spans': spans, 'eus': []}
-                for b, spans in harmony.gospel_spans(sid).items()] + [
-                {'book': b, 'spans': spans, 'eus': [], 'slot': f'+{b}',
-                 'beside': self._beside}
-                for b, spans in harmony.gospel_spans(self._beside or '').items()]}]
+        rows = self._account_rows_for(sid)
+        module = self._module or 'KJV'
         self._account_rows = rows
         self._grid = Gtk.Grid(column_spacing=22, row_spacing=10)
         self._grid.set_column_homogeneous(True)
         box.append(self._grid)
         self._accounts_box = box
-        self._read(rows)
+        self._read(rows, module, lambda: self._fill(rows, module))
         return box
 
     def _canon_x(self, sid: str) -> Gtk.Widget | None:
@@ -887,36 +1145,44 @@ class HarmonyPage:
         return box
 
     def _set_beside(self, target: str | None):
-        """Set a similar event's passages beside the accounts, or take them
-        away. Only the accounts and the links are rebuilt: the band above
-        does not move, and its threads do not draw in again."""
-        if target == self._beside or self._sel is None:
+        """Set a similar event's passages beside the accounts and go to them,
+        or take them away and come back to the button. Only the accounts and
+        the links are rebuilt: the band above does not move, and its threads
+        do not draw in again."""
+        sid = self._sel
+        if target == self._beside or sid is None:
             return
         prev = self._beside
-        had_focus = any(b.is_focus() for b in self._beside_btns.values())
-        old_h = (self._accounts_box.get_height()
-                 if self._accounts_box is not None else 0)
         self._beside = target
-        self._cells = []
-        for old, make in ((self._accounts_box, lambda: self._accounts(self._sel)),
-                          (self._links_box, lambda: self._links(
-                              harmony.other_links(self._sel)))):
-            if old is None:
-                continue
-            new = make()
-            if new is self._accounts_box and old_h > 0 and not self._cells:
-                # Hold the accounts box's height while uncached passages load
-                # off the main loop so the page does not jump.
-                new.set_size_request(-1, old_h)
-            self._content.insert_child_after(new, old)
-            self._content.remove(old)
-        btn = self._beside_btns.get(target or prev or '')
-        if had_focus and btn is not None:
-            btn.grab_focus()
 
-    def _read(self, rows: list[dict]):
-        """Fetch the accounts' words off the main loop, then lay them out."""
-        module = self._module or 'KJV'
+        def swap():
+            self._cells = []
+            self._go_btns = {n: b for n, b in self._go_btns.items()
+                             if n in harmony.see(sid)}
+            for old, make in ((self._accounts_box, lambda: self._accounts(sid)),
+                              (self._links_box, lambda: self._links(
+                                  harmony.other_links(sid)))):
+                if old is not None:
+                    self._content.insert_child_after(make(), old)
+                    self._content.remove(old)
+            btn = (self._away_btn if target
+                   else self._beside_btns.get(prev or ''))
+            if btn is None:
+                return
+            btn.grab_focus()
+            if target:
+                self._stand(lambda: None if (y := self._top_of(
+                    self._beside_cell)) is None else y - 12)
+            else:
+                page = self._main.get_vadjustment().get_page_size()
+                self._stand(lambda: None if (y := self._top_of(btn)) is None
+                            else y - page / 2)
+        self._read(self._account_rows_for(sid), self._module or 'KJV', swap)
+
+    def _read(self, rows: list[dict], module: str, then: Callable[[], None]):
+        """Fetch the rows' words off the main loop, then go on; at once where
+        they are here already. A later call makes this one stale."""
+        self._reading = rows
         want = [(module, _span_key(sp)) for r in rows for c in r['cells']
                 for sp in c['spans']]
         spans = {_span_key(sp): sp for r in rows for c in r['cells']
@@ -935,12 +1201,12 @@ class HarmonyPage:
 
         def done(found):
             self._texts.update(found)
-            if self._account_rows is rows:
-                self._fill(rows, module)
+            if self._reading is rows:
+                then()
 
         def start():
             self._read_idle = 0
-            if self._account_rows is rows:
+            if self._reading is rows:
                 tasks.submit(f'harmony:{id(self)}', work, done,
                              lambda _exc: done({}))
             return GLib.SOURCE_REMOVE
@@ -952,12 +1218,12 @@ class HarmonyPage:
                 GLib.source_remove(self._read_idle)
             self._read_idle = GLib.idle_add(start)
         else:
-            self._fill(rows, module)
+            then()
 
     def _fill(self, rows: list[dict], module: str):
-        if self._accounts_box is not None:
-            self._accounts_box.set_size_request(-1, -1)
         self._cells = []
+        self._verse_spots = []
+        self._beside_cell = self._away_btn = None
         tagged = False
         for r in rows:
             words = [[v for sp in c['spans'] for v in self._texts.get(
@@ -972,7 +1238,7 @@ class HarmonyPage:
                           for _t, nums in ws)
             cells = [self._cell(c, w, s) for c, w, s in
                      zip(r['cells'], words, shared)]
-            self._cells.append({'head': r['head'], 'cells': cells,
+            self._cells.append({**r, 'cells': cells,
                                 'books': [c.get('slot', c['book'])
                                           for c in r['cells']]})
         several = any(len(c['cells']) > 1 for c in self._cells)
@@ -1001,6 +1267,14 @@ class HarmonyPage:
         name = _label(gospel_name(cell['book']), 'creeds-kicker')
         name.set_wrap(False)
         head.append(name)
+        copy = Gtk.Button(icon_name='scriptura-edit-copy-symbolic',
+                          tooltip_text=_('Copy this passage'))
+        copy.add_css_class('flat')
+        copy.add_css_class('harmony-copy')
+        set_accessible_label(copy, _('Copy this passage'))
+        copy.connect('clicked', self._on_copy,
+                     self._copied(cell, verses, self._module or 'KJV'))
+        head.append(copy)
         refs = Adw.WrapBox(child_spacing=4, line_spacing=2)
         refs.set_hexpand(True)
         refs.set_halign(Gtk.Align.END)
@@ -1028,17 +1302,52 @@ class HarmonyPage:
             kind.append(_label(_('Similar event, not the same · § {n}').format(
                 n=cell['beside']), 'harmony-beside-head'))
             box.append(kind)
+            if self._beside_cell is None:
+                self._beside_cell = box
+                away = Gtk.Button(label=_('Take it away'))
+                away.add_css_class('flat')
+                away.add_css_class('harmony-beside')
+                away.set_halign(Gtk.Align.START)
+                away.connect('clicked', lambda _b: self._set_beside(None))
+                self._away_btn = away
+                box.append(away)
         text = _PassageText(xalign=0, yalign=0, wrap=True, use_markup=True)
         text.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         text.set_markup(_markup(verses, shared))
         text.add_css_class('harmony-text')
         text.set_selectable(True)
         box.append(text)
+        # Where each verse begins in the text, to find the reader's place by.
+        # A passage set beside is not the section's own.
+        if not cell.get('beside'):
+            self._verse_spots.append((text, _starts(cell['book'], verses)))
         return box
+
+    def _copied(self, cell: dict, verses: list, module: str) -> str:
+        """An account for the clipboard: its words, then where they stand and
+        whose harmony sets them here."""
+        words = ' '.join(filter(None, (
+            ''.join(t for t, _n in ws).strip() for _c, _v, ws in verses)))
+        if cell['eus']:
+            whose = _('Eusebius § {n}').format(n=', '.join(
+                e.split('.')[1] for e in cell['eus']))
+        else:
+            whose = _('Robertson § {n}').format(
+                n=cell.get('beside') or self._sel)
+        return (f"{words}\n{'; '.join(map(harmony.ref_text, cell['spans']))}, "
+                f'{module_labels.display_name(module)} · {whose}')
+
+    def _on_copy(self, btn, text: str):
+        btn.get_clipboard().set(text)
+        root = self.widget.get_root()
+        if hasattr(root, '_toast'):
+            root._toast(_('Copied'))
 
     def _place_cells(self):
         """Lay the cells out, as many to a line as fit; in Eusebius's lens
-        each row under its canon, each Gospel keeping its column."""
+        each row under its canon, each Gospel keeping its column. Where a
+        similar event does not fit beside them all, each of its passages goes
+        next to the account in the same Gospel, else to the first."""
         grid = self._grid
         if grid is None:
             return
@@ -1051,11 +1360,14 @@ class HarmonyPage:
         y = 0
         for r in self._cells:
             if r['head'] is not None:
-                head = _label(r['head'], 'harmony-canon')
+                head = _label(r['head'], 'harmony-canon' if not r.get('sub')
+                              else 'harmony-subhead' if not r['depth']
+                              else 'harmony-subhead-low')
                 grid.attach(head, 0, y, max(1, per), 1)
                 y += 1
-            for i, (book, cell) in enumerate(zip(r['books'], r['cells'])):
-                k = slots.index(book) if aligned else i
+            order = _in_pairs(r['books'])
+            for book, cell in zip(r['books'], r['cells']):
+                k = slots.index(book) if aligned else order.index(book)
                 grid.attach(cell, k % per, y + k // per, 1, 1)
             used = len(slots) if aligned else len(r['cells'])
             y += (used + per - 1) // per
@@ -1096,7 +1408,8 @@ class HarmonyPage:
             go.add_css_class('flat')
             go.add_css_class('harmony-target-btn')
             go.set_tooltip_text(_('Show this section'))
-            go.connect('clicked', lambda _b, i=target['id']: self.select(i))
+            go.connect('clicked', lambda _b, i=target['id']: self._follow(i))
+            self._go_btns.setdefault(target['id'], go)
             col.append(go)
         refs = Adw.WrapBox(child_spacing=6, line_spacing=6)
         for sp in m['spans']:
@@ -1116,6 +1429,8 @@ class HarmonyPage:
             q = _label(f"“{m['quote']}”", 'harmony-quote')
             col.append(q)
             col.append(_label(_('Robertson'), 'creeds-cite'))
+        if m.get('note'):
+            col.append(_label(_(m['note']), 'creeds-ui'))
         if (m['kind'] == 'look_alike' and target is not None
                 and self._lens == 'robertson'):
             on = self._beside == target['id']
@@ -1242,6 +1557,21 @@ class _PassageText(Gtk.Label):
             return 0, 0, -1, -1
         return Gtk.Label.do_measure(self, orientation, for_size)
 
+    def do_focus(self, _direction):
+        """Tab passes over it: there is nothing here to press."""
+        return False
+
+    def do_grab_focus(self):
+        """A click takes the focus, for Ctrl+C, and the page stays: it would
+        scroll to the head of a passage longer than the window."""
+        view = self.get_ancestor(Gtk.Viewport)
+        if view is not None:
+            view.set_scroll_to_focus(False)
+        took = Gtk.Label.do_grab_focus(self)
+        if view is not None:
+            view.set_scroll_to_focus(True)
+        return took
+
 
 def _span_key(span: dict) -> tuple:
     return (span['book'], *span['start'], *span['end'])
@@ -1256,14 +1586,46 @@ def _canon_head(row: dict) -> str:
         n=row['table'], gospels=', '.join(gospel_name(b) for b in gospels))
 
 
+def _in_pairs(books: list[str]) -> list[str]:
+    """The columns' order where a similar event's ('+Matt') do not all fit
+    beside the accounts: each next to the account in the same Gospel; one
+    with none, next to the first account."""
+    own = [b for b in books if not b.startswith('+')]
+    twins = [x for b in own if f'+{b}' in books for x in (b, f'+{b}')]
+    rest = [b for b in own if b not in twins]
+    loose = [b for b in books if b.startswith('+') and b not in twins]
+    return twins + ([] if twins else rest[:1]) + loose + (
+        rest if twins else rest[1:])
+
+
+def _printed(verses: list):
+    """(number, chapter, verse, words) for each verse the Bible has: the
+    chapter leads its first. One it leaves out leaves no bare number."""
+    chapter = None
+    for c, v, words in verses:
+        if any(t.strip() for t, _n in words):
+            yield (f'{c}:{v}' if c != chapter else str(v)), c, v, words
+            chapter = c
+
+
+def _starts(book: str, verses: list) -> list[tuple[int, str, int, int]]:
+    """[(byte, book, chapter, verse)]: where each verse begins in the text
+    `_markup` makes."""
+    out, at = [], 0
+    for n, c, v, words in _printed(verses):
+        out.append((at, book, c, v))
+        at += len(f"{n} {''.join(t for t, _n in words)} ".encode())
+    return out
+
+
 def _markup(verses: list, shared: set) -> str:
     """The passage as markup: small verse numbers (the chapter where it
     changes), the shared words underlined in the marks' grey."""
-    out, chapter = [], None
-    for c, v, words in verses:
-        n = f'{c}:{v}' if c != chapter else str(v)
-        chapter = c
-        out.append(f'<span size="70%" rise="3pt" fgalpha="55%">{n}</span> ')
+    out = []
+    # 4.8:1 on the page, as the other small labels; more in high contrast.
+    grey = '90%' if high_contrast() else '70%'
+    for n, _c, _v, words in _printed(verses):
+        out.append(f'<span size="70%" rise="3pt" fgalpha="{grey}">{n}</span> ')
         for text, nums in words:
             t = GLib.markup_escape_text(text)
             if nums & shared:

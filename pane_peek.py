@@ -30,7 +30,7 @@ import word_links
 from a11y import set_accessible_label
 from gtk_utils import clear_children
 from i18n import _, ngettext
-from page_markup import scale_scripts
+from page_markup import curl_quotes, scale_scripts
 
 _log = logging.getLogger('scriptura.pane')
 
@@ -622,7 +622,8 @@ class PeekController:
             if len(captions) > 1:
                 cap.set_margin_top(10)      # a second section, set apart
             body.append(cap)
-            title = Gtk.Label(label=section['heading'], xalign=0, wrap=True)
+            title = Gtk.Label(label=curl_quotes(section['heading']), xalign=0,
+                              wrap=True)
             title.set_max_width_chars(40)
             title.add_css_class('peek-harmony-title')
             body.append(title)

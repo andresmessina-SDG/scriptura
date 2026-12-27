@@ -133,10 +133,39 @@ def gospel_spans(sid: str) -> dict[str, list[dict]]:
     return out
 
 
-def other_spans(sid: str) -> list[dict]:
-    """Passages outside the Gospels Robertson sets beside it (1 Cor 15, Acts 1)."""
-    return [r for r in (section(sid) or {}).get('refs', [])
-            if r['book'] not in GOSPELS]
+def other_spans(sid: str) -> dict[str, list[dict]]:
+    """Passages outside the Gospels Robertson sets beside it (1 Cor 15,
+    Acts 1), per book."""
+    out: dict[str, list[dict]] = {}
+    for r in (section(sid) or {}).get('refs', []):
+        if r['book'] not in GOSPELS:
+            out.setdefault(r['book'], []).append(r)
+    return out
+
+
+def accounts(sid: str) -> list[dict]:
+    """The section's accounts in the rows the page prints: one, or one under
+    each of Robertson's sub-headings where he gives them (§§ 54, 64). Each is
+    {title, depth, spans: book → passages}; a heading over others has none."""
+    subs = (section(sid) or {}).get('subparts') or []
+    if not subs:
+        return [{'title': None, 'depth': 0,
+                 'spans': {**gospel_spans(sid), **other_spans(sid)}}]
+    return [{'title': p['heading'], 'depth': p['depth'],
+             'spans': {b: rs for b in GOSPELS
+                       if (rs := [r for r in p['refs'] if r['book'] == b])}}
+            for p in subs]
+
+
+def group_of(sid: str) -> int | None:
+    """Which of Robertson's eight groups in Part VII holds the section."""
+    return (section(sid) or {}).get('group')
+
+
+def see(sid: str) -> list[str]:
+    """The sections his title or note sends the reader to compare."""
+    see: list[str] = (section(sid) or {}).get('see', [])
+    return see
 
 
 def _key(span: dict, end: bool = False) -> tuple[int, int]:
@@ -167,16 +196,9 @@ def _sections_by_book() -> dict[str, tuple[tuple[str, tuple[tuple[int, int, int,
     return {b: tuple(items) for b, items in by_book.items()}
 
 
-#: Verses that sit only inside a sub-part of a Robertson section (not in the
-#: section's own header line), so they resolve to that section without
-#: claiming the Revised Version omitted them.
-_SUBPART_ONLY = {'Matt 8:1': '54'}
-
-
 def section_for_verse(book: str, chapter: int, verse: int) -> str | None:
     """The section a Gospel verse (app book name) falls in: the first in
-    Robertson's order whose passages hold it, or the one a verse he left
-    out is attached to."""
+    Robertson's order whose passages hold it."""
     code = next((c for c, name in BOOK.items() if name == book), None)
     if code not in GOSPELS:
         return None
@@ -185,11 +207,7 @@ def section_for_verse(book: str, chapter: int, verse: int) -> str | None:
         for sc, sv, ec, ev in spans:
             if (sc, sv) <= pt <= (ec, ev):
                 return sid
-    key = f'{code} {chapter}:{verse}'
-    if key in _SUBPART_ONLY:
-        return _SUBPART_ONLY[key]
-    loose = data().get('no_section', {}).get(key)
-    return loose['attach_to'] if loose else None
+    return None
 
 
 @functools.cache
@@ -338,9 +356,12 @@ def canons(sid: str) -> list[str]:
 def eusebius_rows(sid: str) -> tuple[dict, ...]:
     """The canon rows that touch this section, for the Eusebius lens: each
     row a Eusebian section with those it is paired with, by Gospel. Rows
-    outside the section come in too: that is the lens. Cached, as the page
+    outside the section come in too: that is the lens. Rows that differ in
+    one Gospel only, or repeat another, are one row: he pairs the genealogies with three places
+    in John, which would print them three times over. Cached, as the page
     asks on every resize: callers read the rows, never change them."""
-    rows, seen = [], set()
+    rows: list[dict] = []
+    seen = set()
     for eid in eusebian_sections(sid):
         e = _eusebius()[eid]
         ids = frozenset([eid, *e['assoc']])
@@ -351,10 +372,36 @@ def eusebius_rows(sid: str) -> tuple[dict, ...]:
         for i in sorted(ids, key=_eus_order):
             x = _eusebius()[i]
             cells.setdefault(x['gospel'], []).append(x)
-        rows.append({'table': canon(e['table']), 'raw_table': e['table'],
-                     'ids': sorted(ids, key=_eus_order),
+        rows.append({'table': canon(e['table']),
                      'cells': {b: cells[b] for b in GOSPELS if b in cells}})
+    i = 0
+    while i < len(rows):
+        for j in range(i + 1, len(rows)):
+            if _join(rows[i], rows[j]):
+                del rows[j]
+                i = -1          # the longer row may now match another
+                break
+        i += 1
     return tuple(rows)
+
+
+def _join(row: dict, other: dict) -> bool:
+    """Take `other` into `row` where nothing is lost by it: one holds all the
+    other does, or only one Gospel's passages differ, so every passage of the
+    one is paired with every passage of the rest, as in the two apart."""
+    a, b = row['cells'], other['cells']
+    if row['table'] != other['table'] or len(a) < 2 or a.keys() != b.keys():
+        return False
+    mine = {g: {x['id']: x for x in a[g]} for g in a}
+    theirs = {g: {x['id']: x for x in b[g]} for g in b}
+    if not (all(mine[g].keys() >= theirs[g].keys() for g in a)
+            or all(mine[g].keys() <= theirs[g].keys() for g in a)
+            or sum(mine[g].keys() != theirs[g].keys() for g in a) == 1):
+        return False
+    for g in a:
+        both = mine[g] | theirs[g]
+        a[g] = [both[i] for i in sorted(both, key=_eus_order)]
+    return True
 
 
 # ── links ────────────────────────────────────────────────────────────────
@@ -372,6 +419,19 @@ def same_event(sid: str) -> dict | None:
 @functools.cache
 def _similar() -> dict[str, dict]:
     return {g['title']: g for g in data().get('similar', [])}
+
+
+#: Three of his groups rest on Scripture, not on a remark of his: what it
+#: says, in our words.
+GROUP_NOTES = {
+    "Courtier's Son and Centurion's Servant":
+        N_('John 4:46 tells of a nobleman and his son; Luke 7:2, of a '
+           'centurion and his servant.'),
+    'Sending the Twelve and Sending the Seventy':
+        N_('In Luke 10:1 the seventy are others, sent after the Twelve.'),
+    'The Twelve Contending for Supremacy':
+        N_('Luke 22:24 tells of a quarrel at the last supper.'),
+}
 
 
 @functools.cache
@@ -403,7 +463,10 @@ def _other_links_cached(sid: str) -> tuple[dict, ...]:
                 m = merged.setdefault((kind, other), _entry(kind, other))
                 m['group'] = link['robertson_group']
                 m['basis'] = g.get('basis')
-                m['quote'] = g.get('quote') or g.get('cite')
+                # Words about one section of the group stand on its links.
+                if g.get('about', sid) in (sid, other):
+                    m['quote'] = g.get('quote')
+                    m['note'] = GROUP_NOTES.get(link['robertson_group'])
                 if not m['spans']:
                     m['spans'] = [r for rs in gospel_spans(other).values()
                                   for r in rs]
@@ -457,14 +520,15 @@ def facts(sid: str) -> list[tuple[str, tuple[str, int, int] | None]]:
             # The first verse in question that this section holds.
             c, v = max(a, min(_key(r) for r in mine))
             out.append((_(fact), (BOOK[book], c, v)))
-    for ref, loose in sorted(data().get('no_section', {}).items()):
-        if loose['attach_to'] == sid:
-            code, cv = ref.split()
-            c, v = (int(x) for x in cv.split(':'))
-            out.append((_('{ref} is not in the Revised Version Robertson '
-                          'printed.').format(
-                ref=ref_text({'book': code, 'start': [c, v], 'end': [c, v]})),
-                (BOOK[code], c, v)))
+    omitted = [(GOSPELS.index(code), *map(int, cv.split(':')))
+               for ref, at in data().get('rv_omits', {}).items() if at == sid
+               for code, cv in [ref.split()]]
+    for g, c, v in sorted(omitted):
+        code = GOSPELS[g]
+        out.append((_('{ref} is not in the Revised Version Robertson '
+                      'printed.').format(
+            ref=ref_text({'book': code, 'start': [c, v], 'end': [c, v]})),
+            (BOOK[code], c, v)))
     if any(_eusebius()[e]['table'] == 'I.IV' for e in eusebian_sections(sid)):
         out.append((_('The INTF tables give one section here the canon '
                       '“I.IV”, which is not one of Eusebius’s ten; its '

@@ -375,7 +375,8 @@
    "range": [
     37,
     43
-   ]
+   ],
+   "heading": "The rejection at Nazareth and the new home in Capernaum"
   },
   {
    "part": "VII",
@@ -383,7 +384,8 @@
    "range": [
     44,
     48
-   ]
+   ],
+   "heading": "The first tour of Galilee with the four fishermen and the call of Matthew (Levi) on the return with the growing fame of Jesus"
   },
   {
    "part": "VII",
@@ -391,7 +393,8 @@
    "range": [
     49,
     51
-   ]
+   ],
+   "heading": "The Sabbath controversy in Jerusalem and in Galilee"
   },
   {
    "part": "VII",
@@ -399,7 +402,8 @@
    "range": [
     52,
     54
-   ]
+   ],
+   "heading": "The choice of the Twelve and the Sermon on the Mount"
   },
   {
    "part": "VII",
@@ -407,7 +411,8 @@
    "range": [
     55,
     59
-   ]
+   ],
+   "heading": "The spread of Christ's influence and the inquiry from John in prison"
   },
   {
    "part": "VII",
@@ -415,7 +420,8 @@
    "range": [
     60,
     63
-   ]
+   ],
+   "heading": "The second tour of Galilee (now with the Twelve) and the intense hostility of the Pharisees"
   },
   {
    "part": "VII",
@@ -423,7 +429,8 @@
    "range": [
     64,
     69
-   ]
+   ],
+   "heading": "The first great group of parables with the visit to Gerasa (Khersa) and to Nazareth (final one)"
   },
   {
    "part": "VII",
@@ -431,7 +438,8 @@
    "range": [
     70,
     71
-   ]
+   ],
+   "heading": "The third tour of Galilee (following the Twelve) and the effect on Herod Antipas"
   }
  ],
  "sections": [
@@ -919,7 +927,7 @@
    "setting": [
     "Probably A.D. 7 or 8"
    ],
-   "heading": "The visit of the boy Jesus to Jerusalem when Twelve years old"
+   "heading": "The visit of the boy Jesus to Jerusalem when twelve years old"
   },
   {
    "id": "19",
@@ -2251,11 +2259,11 @@
     "Luke"
    ],
    "setting": [],
-   "heading": "After a night of prayer Jesus selects Twelve apostles"
+   "heading": "After a night of prayer Jesus selects twelve apostles"
   },
   {
    "id": "54",
-   "title": "THE SERMON ON THE MOUNT. PRIVILEGES AND REQUIREMENTS OF THE MESSIANIC REIGN, CHRIST'S STANDARD OF RIGHTEOUSNESS",
+   "title": "THE SERMON ON THE MOUNT. PRIVILEGES AND REQUIREMENTS OF THE MESSIANIC REIGN. CHRIST'S STANDARD OF RIGHTEOUSNESS",
    "part": "VII",
    "subparts": [
     {
@@ -2284,7 +2292,8 @@
         19
        ]
       }
-     ]
+     ],
+     "heading": "The place and the audience"
     },
     {
      "title": "(1) The Introduction: The Beatitudes and the Woes. Privileges of the Messiah's Subjects",
@@ -2312,7 +2321,8 @@
         26
        ]
       }
-     ]
+     ],
+     "heading": "(1) The introduction: the Beatitudes and the woes. Privileges of the Messiah's subjects"
     },
     {
      "title": "(2) The Theme of the Sermon: Christ's Standard of Righteousness in Contrast with that of the Scribes and Pharisees",
@@ -2329,7 +2339,8 @@
         20
        ]
       }
-     ]
+     ],
+     "heading": "(2) The theme of the sermon: Christ's standard of righteousness in contrast with that of the scribes and Pharisees"
     },
     {
      "title": "(3) Christ's Ethical Teaching Superior to that of the Scribes (both the Old Testament and the Oral Law) in Six Items or Illustrations (Murder, Adultery, Divorce, Oaths, Retaliations, Love of Enemies)",
@@ -2368,7 +2379,8 @@
         36
        ]
       }
-     ]
+     ],
+     "heading": "(3) Christ's ethical teaching superior to that of the scribes (both the Old Testament and the oral law) in six items or illustrations (murder, adultery, divorce, oaths, retaliations, love of enemies)"
     },
     {
      "title": "(4) The Practice of Real Righteousness unlike the Ostentatious Hypocrisy of the Pharisees as in Almsgiving, Prayer, Fasting",
@@ -2385,7 +2397,8 @@
         18
        ]
       }
-     ]
+     ],
+     "heading": "(4) The practice of real righteousness unlike the ostentatious hypocrisy of the Pharisees as in almsgiving, prayer, fasting"
     },
     {
      "title": "(5) Single-hearted Devotion to God as Opposed to Worldly Aims and Anxieties",
@@ -2402,7 +2415,8 @@
         34
        ]
       }
-     ]
+     ],
+     "heading": "(5) Single-hearted devotion to God as opposed to worldly aims and anxieties"
     },
     {
      "title": "(6) Captious Criticism, or Judging Others",
@@ -2430,7 +2444,8 @@
         42
        ]
       }
-     ]
+     ],
+     "heading": "(6) Captious criticism, or judging others"
     },
     {
      "title": "(7) Prayer and the Golden Rule",
@@ -2458,7 +2473,8 @@
         31
        ]
       }
-     ]
+     ],
+     "heading": "(7) Prayer and the Golden Rule"
     },
     {
      "title": "(8) The Conclusion of the Sermon. The Lesson of Personal Righteousness Driven Home by Powerful Parables",
@@ -2486,7 +2502,8 @@
         49
        ]
       }
-     ]
+     ],
+     "heading": "(8) The conclusion of the sermon. The lesson of personal righteousness driven home by powerful parables"
     }
    ],
    "group": 3,
@@ -2498,8 +2515,8 @@
       1
      ],
      "end": [
-      7,
-      29
+      8,
+      1
      ]
     },
     {
@@ -2521,10 +2538,7 @@
    "setting": [
     "A level place on a mountain, not far from Capernaum"
    ],
-   "summary": [
-    "Matthew, chapters 5-7. Luke 6:17-49."
-   ],
-   "heading": "The Sermon on the Mount. Privileges and requirements of the messianic reign, Christ's standard of righteousness"
+   "heading": "The Sermon on the Mount. Privileges and requirements of the messianic reign. Christ's standard of righteousness"
   },
   {
    "id": "55",
@@ -2851,7 +2865,7 @@
        ],
        "end": [
         13,
-        3
+        2
        ]
       },
       {
@@ -2865,12 +2879,14 @@
         4
        ]
       }
-     ]
+     ],
+     "heading": "Introduction to the group"
     },
     {
      "title": "1: To the Crowds by the Sea",
      "depth": 0,
-     "refs": []
+     "refs": [],
+     "heading": "1. To the crowds by the sea"
     },
     {
      "title": "(a) Parable of the Sower",
@@ -2909,7 +2925,8 @@
         18
        ]
       }
-     ]
+     ],
+     "heading": "(a) Parable of the sower"
     },
     {
      "title": "(b) Parable of the Seed Growing of Itself",
@@ -2926,7 +2943,8 @@
         29
        ]
       }
-     ]
+     ],
+     "heading": "(b) Parable of the seed growing of itself"
     },
     {
      "title": "(c) Parable of the Tares",
@@ -2943,7 +2961,8 @@
         30
        ]
       }
-     ]
+     ],
+     "heading": "(c) Parable of the tares"
     },
     {
      "title": "(d) Parable of the Mustard Seed",
@@ -2971,7 +2990,8 @@
         32
        ]
       }
-     ]
+     ],
+     "heading": "(d) Parable of the mustard seed"
     },
     {
      "title": "(e) Parable of the Leaven and Many Such Parables",
@@ -2999,12 +3019,14 @@
         35
        ]
       }
-     ]
+     ],
+     "heading": "(e) Parable of the leaven and many such parables"
     },
     {
      "title": "2. To the Disciples in the House",
      "depth": 0,
-     "refs": []
+     "refs": [],
+     "heading": "2. To the disciples in the house"
     },
     {
      "title": "(a) Explanation of the Parable of the Tares",
@@ -3021,7 +3043,8 @@
         43
        ]
       }
-     ]
+     ],
+     "heading": "(a) Explanation of the parable of the tares"
     },
     {
      "title": "(b) The Parable of the Hid Treasure",
@@ -3038,7 +3061,8 @@
         44
        ]
       }
-     ]
+     ],
+     "heading": "(b) The parable of the hid treasure"
     },
     {
      "title": "(c) The Parable of the Pearl of Great Price",
@@ -3055,7 +3079,8 @@
         46
        ]
       }
-     ]
+     ],
+     "heading": "(c) The parable of the pearl of great price"
     },
     {
      "title": "(d) The Parable of the Net",
@@ -3072,7 +3097,8 @@
         50
        ]
       }
-     ]
+     ],
+     "heading": "(d) The parable of the net"
     },
     {
      "title": "(e) The Parable of the Householder",
@@ -3089,7 +3115,8 @@
         53
        ]
       }
-     ]
+     ],
+     "heading": "(e) The parable of the householder"
     }
    ],
    "group": 6,
@@ -3134,7 +3161,7 @@
     "Luke"
    ],
    "setting": [
-    "Same day. Beside the Sea of Galilee. Introduction to the Group"
+    "Same day. Beside the Sea of Galilee."
    ],
    "heading": "The first great group of parables"
   },
@@ -3304,7 +3331,7 @@
   },
   {
    "id": "68",
-   "title": "HE HEALS TWO BLIND MEN AND A DUMB DEMONIAC, A BLASPHEMOUS ACCUSATION",
+   "title": "HE HEALS TWO BLIND MEN, AND A DUMB DEMONIAC. A BLASPHEMOUS ACCUSATION",
    "part": "VII",
    "subparts": [],
    "group": 6,
@@ -3325,7 +3352,7 @@
     "Matt"
    ],
    "setting": [],
-   "heading": "He heals two blind men and a dumb demoniac, a blasphemous accusation"
+   "heading": "He heals two blind men, and a dumb demoniac. A blasphemous accusation"
   },
   {
    "id": "69",
@@ -4140,7 +4167,7 @@
      ],
      "end": [
       17,
-      20
+      21
      ]
     },
     {
@@ -4636,8 +4663,10 @@
    "setting": [
     "Probably in Judea"
    ],
-   "compare": "Compare Mission of the Twelve in Sect. 70.",
-   "heading": "The mission of the Seventy. Christ's joy in their work on their return"
+   "heading": "The mission of the Seventy. Christ's joy in their work on their return",
+   "see": [
+    "70"
+   ]
   },
   {
    "id": "103",
@@ -4715,7 +4744,10 @@
    "setting": [
     "Probably in Judea"
    ],
-   "heading": "Jesus again gives a model of prayer (comp. Sect. 54) and encourages his disciples to pray. Parable of the importunate friend"
+   "heading": "Jesus again gives a model of prayer (comp. Sect. 54) and encourages his disciples to pray. Parable of the importunate friend",
+   "see": [
+    "54"
+   ]
   },
   {
    "id": "106",
@@ -4741,8 +4773,10 @@
    "setting": [
     "Probably in Judea"
    ],
-   "compare": "Compare Sect. 61",
-   "heading": "Blasphemous accusation of league with Beelzebub"
+   "heading": "Blasphemous accusation of league with Beelzebub",
+   "see": [
+    "61"
+   ]
   },
   {
    "id": "107",
@@ -4798,7 +4832,7 @@
   },
   {
    "id": "109",
-   "title": "ALL MUST REPENT OR PERISH. (TWO CURRENT TRAGEDIES); PARABLE OF THE BARREN FIG TREE",
+   "title": "ALL MUST REPENT OR PERISH (TWO CURRENT TRAGEDIES); PARABLE OF THE BARREN FIG TREE",
    "part": "IX",
    "subparts": [],
    "refs": [
@@ -4820,11 +4854,11 @@
    "setting": [
     "Probably in Judea"
    ],
-   "heading": "All must repent or perish. (Two current tragedies); parable of the barren fig tree"
+   "heading": "All must repent or perish (two current tragedies); parable of the barren fig tree"
   },
   {
    "id": "110",
-   "title": "JESUS HEALS A CRIPPLED WOMAN ON THE SABBATH AND DEFENDS HIMSELF AGAINST THE RULER OF THE SYNAGOGUE. (CF. SECTS. 49-51 AND 114.) REPETITION OF THE PARABLES OF THE MUSTARD SEED AND OF THE LEAVEN",
+   "title": "JESUS HEALS A CRIPPLED WOMAN ON THE SABBATH AND DEFENDS HIMSELF AGAINST THE RULER OF THE SYNAGOGUE (COMP. SECTS. 49 TO 51 AND 114). REPETITION OF THE PARABLES OF THE MUSTARD SEED AND OF THE LEAVEN",
    "part": "IX",
    "subparts": [],
    "refs": [
@@ -4844,7 +4878,13 @@
     "Luke"
    ],
    "setting": [],
-   "heading": "Jesus heals a crippled woman on the Sabbath and defends himself against the ruler of the synagogue. (Cf. Sects. 49-51 and 114.) repetition of the parables of the mustard seed and of the leaven"
+   "heading": "Jesus heals a crippled woman on the Sabbath and defends himself against the ruler of the synagogue (comp. Sects. 49 to 51 and 114). Repetition of the parables of the mustard seed and of the leaven",
+   "see": [
+    "49",
+    "50",
+    "51",
+    "114"
+   ]
   },
   {
    "id": "111",
@@ -4900,7 +4940,7 @@
   },
   {
    "id": "113",
-   "title": "TEACHING IN PEREA, ON A JOURNEY TOWARD JERUSALEM, WARNED AGAINST HEROD ANTIPAS",
+   "title": "TEACHING IN PEREA, ON A JOURNEY TOWARD JERUSALEM. WARNED AGAINST HEROD ANTIPAS",
    "part": "X",
    "subparts": [],
    "refs": [
@@ -4920,11 +4960,11 @@
     "Luke"
    ],
    "setting": [],
-   "heading": "Teaching in Perea, on a journey toward Jerusalem, warned against Herod Antipas"
+   "heading": "Teaching in Perea, on a journey toward Jerusalem. Warned against Herod Antipas"
   },
   {
    "id": "114",
-   "title": "WHILE DINING (BREAKFASTING) WITH A CHIEF PHARISEE, HE AGAIN HEALS ON THE SABBATH AND DEFENDS HIMSELF (COMP. SECTS. 49 TO 51 AND 110) THREE PARABLES SUGGESTED BY THE OCCASION",
+   "title": "WHILE DINING (BREAKFASTING) WITH A CHIEF PHARISEE, HE AGAIN HEALS ON THE SABBATH, AND DEFENDS HIMSELF (COMP. SECTS. 49 TO 51 AND 110). THREE PARABLES SUGGESTED BY THE OCCASION",
    "part": "X",
    "subparts": [],
    "refs": [
@@ -4946,7 +4986,13 @@
    "setting": [
     "Probably in Perea"
    ],
-   "heading": "While dining (breakfasting) with a chief Pharisee, he again heals on the Sabbath and defends himself (comp. Sects. 49 to 51 and 110) three parables suggested by the occasion"
+   "heading": "While dining (breakfasting) with a chief Pharisee, he again heals on the Sabbath, and defends himself (comp. Sects. 49 to 51 and 110). Three parables suggested by the occasion",
+   "see": [
+    "49",
+    "50",
+    "51",
+    "110"
+   ]
   },
   {
    "id": "115",
@@ -4972,7 +5018,11 @@
    "setting": [
     "Probably in Perea"
    ],
-   "heading": "Great crowds follow him, and he warns them to count the cost of discipleship to him (comp. Sects. 70 and 83)"
+   "heading": "Great crowds follow him, and he warns them to count the cost of discipleship to him (comp. Sects. 70 and 83)",
+   "see": [
+    "70",
+    "83"
+   ]
   },
   {
    "id": "116",
@@ -4998,7 +5048,7 @@
    "setting": [
     "Probably in Perea"
    ],
-   "heading": "The Pharisees and the scribes Murmur against Jesus for receiving sinners. He defends himself by three great parables (the lost sheep, the lost coin, the lost son)"
+   "heading": "The Pharisees and the scribes murmur against Jesus for receiving sinners. He defends himself by three great parables (the lost sheep, the lost coin, the lost son)"
   },
   {
    "id": "117",
@@ -5317,7 +5367,13 @@
    "setting": [
     "Probably in Perea"
    ],
-   "heading": "Jesus again foretells to the disciples his death and resurrection (comp. Sects. 83, 85, 86, 88), and rebukes the selfish ambition of James and John"
+   "heading": "Jesus again foretells to the disciples his death and resurrection (comp. Sects. 83, 85, 86, 88), and rebukes the selfish ambition of James and John",
+   "see": [
+    "83",
+    "85",
+    "86",
+    "88"
+   ]
   },
   {
    "id": "126",
@@ -5501,7 +5557,7 @@
     "John"
    ],
    "setting": [
-    "From Bethany to Jerusalem and back (_Sunday_). A Day of Messianic Demonstration"
+    "From Bethany to Jerusalem and back (Sunday). A Day of Messianic Demonstration"
    ],
    "heading": "His triumphal entry into Jerusalem as the Messiah"
   },
@@ -5562,9 +5618,12 @@
     "Luke"
    ],
    "setting": [
-    "Bethany and Jerusalem (_Monday_). A Day of Messianic Power"
+    "Bethany and Jerusalem (Monday). A Day of Messianic Power"
    ],
-   "heading": "The barren fig tree cursed, and the second cleansing of the temple (comp. Sect. 31)"
+   "heading": "The barren fig tree cursed, and the second cleansing of the temple (comp. Sect. 31)",
+   "see": [
+    "31"
+   ]
   },
   {
    "id": "130",
@@ -5588,7 +5647,7 @@
     "John"
    ],
    "setting": [
-    "Jerusalem (_Monday_)"
+    "Jerusalem (Monday)"
    ],
    "heading": "The desire of some Greeks to see Jesus puzzles the disciples and leads Jesus in agitation of soul to interpret life and death as sacrifice and to show how by being \"lifted up\" he will draw all men to him"
   },
@@ -5606,7 +5665,7 @@
      ],
      "end": [
       11,
-      25
+      26
      ]
     },
     {
@@ -5638,7 +5697,7 @@
     "Luke"
    ],
    "setting": [
-    "On the way from Bethany to Jerusalem. (_Tuesday_)"
+    "On the way from Bethany to Jerusalem. (Tuesday)"
    ],
    "heading": "The barren fig tree found to have withered"
   },
@@ -5688,7 +5747,7 @@
     "Luke"
    ],
    "setting": [
-    "In the court of the Temple. (_Tuesday_) A Day of Controversy"
+    "In the court of the Temple. (Tuesday) A Day of Controversy"
    ],
    "summary": [
     "Jesus bases His human authority on John the Baptist, His Forerunner who baptized him, and demands the Sanhedrin's opinion of the Baptism of John. This pertinent counter-question paralyzes the Jewish leaders and Jesus drives His argument home by three parables. (a) Parable of the Two Sons. (b) Parable of the Wicked Husbandmen. (c) Parable of the Marriage Feast of the King's Son."
@@ -5789,7 +5848,7 @@
     "Luke"
    ],
    "setting": [
-    "In the Court of the Temple. (_Tuesday_)"
+    "In the Court of the Temple. (Tuesday)"
    ],
    "heading": "The Sadducees ask him a puzzling question about the resurrection"
   },
@@ -5827,7 +5886,7 @@
     "Mark"
    ],
    "setting": [
-    "In the Court of the Temple. (_Tuesday_)"
+    "In the Court of the Temple. (Tuesday)"
    ],
    "heading": "The Pharisees rejoice over the rout of the Sadducees and a pharisaic lawyer asks Jesus a legal question"
   },
@@ -5877,7 +5936,7 @@
     "Luke"
    ],
    "setting": [
-    "In the Court of the Temple. (_Tuesday_)"
+    "In the Court of the Temple. (Tuesday)"
    ],
    "heading": "Jesus, to the joy of the multitude, silences his enemies by the pertinent question of the Messiah's descent from David and lordship over David"
   },
@@ -5927,9 +5986,12 @@
     "Luke"
    ],
    "setting": [
-    "In the Court of the Temple. (_Tuesday_)"
+    "In the Court of the Temple. (Tuesday)"
    ],
-   "heading": "In his last public discourse, Jesus solemnly denounces the scribes and Pharisees (comp. Sect. 107)"
+   "heading": "In his last public discourse, Jesus solemnly denounces the scribes and Pharisees (comp. Sect. 107)",
+   "see": [
+    "107"
+   ]
   },
   {
    "id": "138",
@@ -5965,7 +6027,7 @@
     "Luke"
    ],
    "setting": [
-    "(_Tuesday_)"
+    "Tuesday"
    ],
    "heading": "Jesus closely observes the contributions in the temple, and commends the poor widow's gift"
   },
@@ -6026,7 +6088,7 @@
     "Luke"
    ],
    "setting": [
-    "(_Tuesday Afternoon_)"
+    "Tuesday Afternoon"
    ],
    "heading": "Sitting on the Mount of Olives, Jesus speaks to his disciples about the destruction of Jerusalem, and his own second coming in apocalyptic language. The great eschatological discourse"
   },
@@ -6289,7 +6351,7 @@
    "setting": [
     "Jerusalem, Thursday evening after sunset (beginning of Jewish Friday)"
    ],
-   "heading": "Jesus partakes of the Paschal meal with the Twelve apostles and rebukes their jealousy"
+   "heading": "Jesus partakes of the Paschal meal with the twelve apostles and rebukes their jealousy"
   },
   {
    "id": "145",
@@ -7870,9 +7932,7 @@
    "gospels": [
     "Matt"
    ],
-   "setting": [
-    "Matt 28:11-15"
-   ],
+   "setting": [],
    "heading": "Some of the guard report to the Jewish rulers"
   },
   {
@@ -8063,7 +8123,7 @@
   },
   {
    "id": "181",
-   "title": "THE APPEARANCE TO ABOUT FIVE HUNDRED ON AN APPOINTED MOUNTAIN IN GALILEE, AND A COMMISSION GIVEN",
+   "title": "THE APPEARANCE TO ABOVE FIVE HUNDRED ON AN APPOINTED MOUNTAIN IN GALILEE, AND A COMMISSION GIVEN",
    "part": "XIV",
    "subparts": [],
    "refs": [
@@ -8106,7 +8166,7 @@
     "Mark"
    ],
    "setting": [],
-   "heading": "The appearance to about five hundred on an appointed mountain in Galilee, and a commission given"
+   "heading": "The appearance to above five hundred on an appointed mountain in Galilee, and a commission given"
   },
   {
    "id": "182",
@@ -8227,7 +8287,8 @@
    ],
    "kind": "incident",
    "basis": "robertson",
-   "quote": "had already become disciples of Jesus at Bethany beyond Jordan"
+   "quote": "Three of these two pairs of brothers (Andrew and Peter, John and James) had already become disciples of Jesus at Bethany beyond Jordan (James probably soon afterwards), but now they leave their prosperous fish business and follow Jesus continuously as many business men since have given up a lucrative business for the ministry.",
+   "about": "41"
   },
   {
    "title": "Cleansing the Temple",
@@ -8332,8 +8393,7 @@
     "105"
    ],
    "kind": "saying",
-   "basis": "robertson",
-   "quote": "JESUS AGAIN GIVES A MODEL OF PRAYER"
+   "basis": "rule"
   },
   {
    "title": "The Anointing of Christ",
@@ -8354,7 +8414,7 @@
    ],
    "kind": "incident",
    "basis": "robertson",
-   "quote": "should be repeated a year or so afterward in Judea or Perea, and that Jesus should make substantially the same argument in reply"
+   "quote": "It is perfectly natural that the blasphemous accusation made in Galilee (Sect. 61), and probably more than once (Sect. 68, Matt. 9:34), should be repeated a year or so afterward in Judea or Perea, and that Jesus should make substantially the same argument in reply."
   },
   {
    "title": "Groups of Parables",
@@ -8441,7 +8501,8 @@
    ],
    "kind": "incident",
    "basis": "scripture",
-   "cite": "Luke 22:24 \"And there was also a strife among them\""
+   "cite": "Luke 22:24 \"And there was also a strife among them\"",
+   "about": "144"
   },
   {
    "title": "Attacking Jesus in Jerusalem",
@@ -8615,7 +8676,8 @@
    ],
    "kind": "saying",
    "basis": "robertson",
-   "quote": "Of our Lord's final commissions to the apostles and others (Luke 24:33), this is the first."
+   "quote": "Of our Lord's final commissions to the apostles and others (Luke 24:33), this is the first.",
+   "about": "178"
   }
  ],
  "eusebius": [
@@ -31605,7 +31667,8 @@
    "greek_pairs": {
     "Matt-Luke": 0.214
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": []
   },
   {
    "kind": "same_event",
@@ -31640,7 +31703,13 @@
    "greek_pairs": {
     "Matt-Luke": 0.511
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -31675,7 +31744,13 @@
    "greek_pairs": {
     "Mark-Luke": 0.257
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -31724,7 +31799,14 @@
     "Matt-Luke": 0.397,
     "Mark-Luke": 0.493
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -31760,7 +31842,13 @@
    "greek_pairs": {
     "Matt-Luke": 0.858
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -31809,7 +31897,14 @@
     "Matt-Luke": 0.848,
     "Mark-Luke": 0.814
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -31858,7 +31953,14 @@
     "Matt-Luke": 0.429,
     "Mark-Luke": 0.504
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -31907,7 +32009,14 @@
     "Matt-Luke": 0.613,
     "Mark-Luke": 0.464
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -31981,7 +32090,19 @@
     "Mark-John": 0.379,
     "Luke-John": 0.164
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ],
+    [
+     "Matt",
+     "Mark",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32030,7 +32151,13 @@
     "Matt-Luke": 0.062,
     "Mark-Luke": 0.12
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32079,7 +32206,14 @@
     "Matt-Luke": 0.385,
     "Mark-Luke": 0.446
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32115,7 +32249,13 @@
    "greek_pairs": {
     "Mark-Luke": 0.587
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32164,7 +32304,14 @@
     "Matt-Luke": 0.348,
     "Mark-Luke": 0.474
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32213,7 +32360,17 @@
     "Matt-Luke": 0.251,
     "Mark-Luke": 0.283
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Luke"
+    ],
+    [
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32262,7 +32419,14 @@
     "Matt-Luke": 0.725,
     "Mark-Luke": 0.535
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32311,7 +32475,14 @@
     "Matt-Luke": 0.52,
     "Mark-Luke": 0.426
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32360,7 +32531,14 @@
     "Matt-Luke": 0.516,
     "Mark-Luke": 0.661
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32409,7 +32587,14 @@
     "Matt-Luke": 0.705,
     "Mark-Luke": 0.643
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32458,7 +32643,14 @@
     "Matt-Luke": 0.814,
     "Mark-Luke": 0.755
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32507,7 +32699,14 @@
     "Matt-Luke": 0.425,
     "Mark-Luke": 0.575
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32542,7 +32741,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.24
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32578,7 +32783,13 @@
    "greek_pairs": {
     "Mark-Luke": 0.565
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32591,8 +32802,8 @@
       1
      ],
      "end": [
-      7,
-      29
+      8,
+      1
      ]
     },
     {
@@ -32614,7 +32825,13 @@
    "greek_pairs": {
     "Matt-Luke": 0.526
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32650,7 +32867,13 @@
    "greek_pairs": {
     "Matt-Luke": 0.435
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32686,7 +32909,13 @@
    "greek_pairs": {
     "Matt-Luke": 0.748
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32722,7 +32951,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.493
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32771,7 +33006,14 @@
     "Matt-Luke": 0.519,
     "Mark-Luke": 0.465
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32820,7 +33062,14 @@
     "Matt-Luke": 0.507,
     "Mark-Luke": 0.59
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32880,7 +33129,14 @@
     "Matt-Luke": 0.366,
     "Mark-Luke": 0.413
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32929,7 +33185,14 @@
     "Matt-Luke": 0.468,
     "Mark-Luke": 0.514
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -32978,7 +33241,14 @@
     "Matt-Luke": 0.537,
     "Mark-Luke": 0.574
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33014,7 +33284,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.861
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33063,7 +33339,14 @@
     "Matt-Luke": 0.634,
     "Mark-Luke": 0.563
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33112,7 +33395,14 @@
     "Matt-Luke": 0.551,
     "Mark-Luke": 0.628
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33175,7 +33465,15 @@
     "Mark-John": 0.354,
     "Luke-John": 0.278
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33224,7 +33522,13 @@
     "Matt-John": 0.118,
     "Mark-John": 0.071
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33273,7 +33577,14 @@
     "Matt-John": 0.441,
     "Mark-John": 0.356
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33309,7 +33620,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.655
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33358,7 +33675,13 @@
     "Matt-John": 0.059,
     "Mark-John": 0.219
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33394,7 +33717,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.438
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33430,7 +33759,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.582
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33466,7 +33801,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.431
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33502,7 +33843,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.578
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33551,7 +33898,14 @@
     "Matt-Luke": 0.535,
     "Mark-Luke": 0.594
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33600,7 +33954,14 @@
     "Matt-Luke": 0.818,
     "Mark-Luke": 0.833
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33649,7 +34010,14 @@
     "Matt-Luke": 0.513,
     "Mark-Luke": 0.839
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33698,7 +34066,14 @@
     "Matt-Luke": 0.502,
     "Mark-Luke": 0.542
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33747,7 +34122,13 @@
     "Matt-Luke": 0.051,
     "Mark-Luke": 0.0
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33772,7 +34153,7 @@
      ],
      "end": [
       17,
-      20
+      21
      ]
     },
     {
@@ -33792,11 +34173,18 @@
     "eusebius"
    ],
    "greek_pairs": {
-    "Matt-Mark": 0.411,
-    "Matt-Luke": 0.342,
+    "Matt-Mark": 0.416,
+    "Matt-Luke": 0.316,
     "Mark-Luke": 0.396
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33845,7 +34233,14 @@
     "Matt-Luke": 0.343,
     "Mark-Luke": 0.387
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33894,7 +34289,14 @@
     "Matt-Luke": 0.456,
     "Mark-Luke": 0.529
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33943,7 +34345,17 @@
     "Matt-Luke": 0.0,
     "Mark-Luke": 0.761
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ],
+    [
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -33979,7 +34391,13 @@
    "greek_pairs": {
     "Matt-Luke": 0.843
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34014,7 +34432,8 @@
    "greek_pairs": {
     "Luke-John": 0.0
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": []
   },
   {
    "kind": "same_event",
@@ -34050,7 +34469,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.702
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34099,7 +34524,14 @@
     "Matt-Luke": 0.506,
     "Mark-Luke": 0.838
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34148,7 +34580,14 @@
     "Matt-Luke": 0.702,
     "Mark-Luke": 0.711
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34197,7 +34636,14 @@
     "Matt-Luke": 0.462,
     "Mark-Luke": 0.566
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34246,7 +34692,14 @@
     "Matt-Luke": 0.531,
     "Mark-Luke": 0.488
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34320,7 +34773,18 @@
     "Mark-John": 0.233,
     "Luke-John": 0.221
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ],
+    [
+     "Matt",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34380,7 +34844,14 @@
     "Matt-Luke": 0.508,
     "Mark-Luke": 0.747
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34394,7 +34865,7 @@
      ],
      "end": [
       11,
-      25
+      26
      ]
     },
     {
@@ -34429,7 +34900,13 @@
     "Matt-Luke": 0.103,
     "Mark-Luke": 0.103
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34478,7 +34955,14 @@
     "Matt-Luke": 0.683,
     "Mark-Luke": 0.624
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34527,7 +35011,14 @@
     "Matt-Luke": 0.45,
     "Mark-Luke": 0.52
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34576,7 +35067,14 @@
     "Matt-Luke": 0.688,
     "Mark-Luke": 0.698
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34612,7 +35110,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.543
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34661,7 +35165,14 @@
     "Matt-Luke": 0.743,
     "Mark-Luke": 0.721
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34710,7 +35221,14 @@
     "Matt-Luke": 0.822,
     "Mark-Luke": 0.903
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34746,7 +35264,13 @@
    "greek_pairs": {
     "Mark-Luke": 0.656
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34806,7 +35330,14 @@
     "Matt-Luke": 0.485,
     "Mark-Luke": 0.452
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34855,7 +35386,14 @@
     "Matt-Luke": 0.408,
     "Mark-Luke": 0.706
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34904,7 +35442,14 @@
     "Matt-John": 0.333,
     "Mark-John": 0.388
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -34953,7 +35498,14 @@
     "Matt-Luke": 0.602,
     "Mark-Luke": 0.716
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35002,7 +35554,14 @@
     "Matt-Luke": 0.558,
     "Mark-Luke": 0.79
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35062,7 +35621,14 @@
     "Matt-Luke": 0.689,
     "Mark-Luke": 0.456
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35125,7 +35691,19 @@
     "Mark-John": 0.239,
     "Luke-John": 0.058
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ],
+    [
+     "Matt",
+     "Mark",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35188,7 +35766,19 @@
     "Mark-John": 0.26,
     "Luke-John": 0.163
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ],
+    [
+     "Matt",
+     "Mark",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35237,7 +35827,14 @@
     "Matt-Luke": 0.595,
     "Mark-Luke": 0.7
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35322,7 +35919,19 @@
     "Mark-John": 0.216,
     "Luke-John": 0.386
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ],
+    [
+     "Matt",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35385,7 +35994,15 @@
     "Mark-John": 0.258,
     "Luke-John": 0.291
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35481,7 +36098,18 @@
     "Mark-John": 0.152,
     "Luke-John": 0.152
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ],
+    [
+     "Matt",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35577,7 +36205,15 @@
     "Mark-John": 0.397,
     "Luke-John": 0.318
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35626,7 +36262,17 @@
     "Matt-Luke": 0.288,
     "Mark-Luke": 0.218
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ],
+    [
+     "Matt",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35700,7 +36346,15 @@
     "Mark-John": 0.466,
     "Luke-John": 0.349
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35763,7 +36417,15 @@
     "Mark-John": 0.512,
     "Luke-John": 0.296
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35799,7 +36461,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.523
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35862,7 +36530,15 @@
     "Mark-John": 0.462,
     "Luke-John": 0.468
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35925,7 +36601,15 @@
     "Mark-John": 0.35,
     "Luke-John": 0.248
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -35988,7 +36672,18 @@
     "Mark-John": 0.206,
     "Luke-John": 0.101
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ],
+    [
+     "Matt",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -36048,7 +36743,14 @@
     "Matt-Luke": 0.338,
     "Mark-Luke": 0.291
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -36111,7 +36813,15 @@
     "Mark-John": 0.268,
     "Luke-John": 0.259
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -36160,7 +36870,13 @@
     "Matt-Luke": 0.0,
     "Mark-Luke": 0.114
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -36195,7 +36911,13 @@
    "greek_pairs": {
     "Matt-Mark": 0.379
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -36258,7 +36980,19 @@
     "Mark-John": 0.514,
     "Luke-John": 0.401
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": [
+    [
+     "Matt",
+     "Mark",
+     "Luke"
+    ],
+    [
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -36293,7 +37027,13 @@
    "greek_pairs": {
     "Luke-John": 0.324
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Luke",
+     "John"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -36328,7 +37068,8 @@
    "greek_pairs": {
     "Mark-John": 0.213
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": []
   },
   {
    "kind": "same_event",
@@ -36363,7 +37104,13 @@
    "greek_pairs": {
     "Mark-Luke": 0.382
    },
-   "shares_words": true
+   "shares_words": true,
+   "share_sets": [
+    [
+     "Mark",
+     "Luke"
+    ]
+   ]
   },
   {
    "kind": "same_event",
@@ -36412,7 +37159,8 @@
     "Mark-John": 0.057,
     "Luke-John": 0.223
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": []
   },
   {
    "kind": "same_event",
@@ -36447,7 +37195,8 @@
    "greek_pairs": {
     "Matt-Mark": 0.11
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": []
   },
   {
    "kind": "same_event",
@@ -36482,7 +37231,8 @@
    "greek_pairs": {
     "Mark-Luke": 0.066
    },
-   "shares_words": false
+   "shares_words": false,
+   "share_sets": []
   },
   {
    "passages": [
@@ -56278,7 +57028,7 @@
    "witnesses": [
     "robertson"
    ],
-   "greek": 0.357,
+   "greek": 0.362,
    "shares_words": true
   },
   {
@@ -56753,15 +57503,18 @@
    "4.232"
   ]
  },
- "no_section": {
-  "Mark 11:26": {
-   "attach_to": "131",
-   "why": "not in the Revised Version Robertson printed"
-  },
-  "Matt 17:21": {
-   "attach_to": "87",
-   "why": "not in the Revised Version Robertson printed"
-  }
+ "rv_omits": {
+  "Mark 7:16": "77",
+  "Mark 9:44": "91",
+  "Mark 9:46": "91",
+  "Mark 11:26": "131",
+  "Mark 15:28": "164",
+  "Matt 17:21": "87",
+  "Matt 18:11": "91",
+  "Matt 23:14": "137",
+  "Luke 17:36": "120",
+  "Luke 23:17": "161",
+  "John 5:4": "49"
  },
  "greek_measure": {
   "source": "TAGNT lemmas, STEPBible / Tyndale House Cambridge · CC BY 4.0",
