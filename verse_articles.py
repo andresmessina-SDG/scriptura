@@ -47,10 +47,15 @@ import sword_bridge
 _log = logging.getLogger(__name__)
 
 CACHE_FILE = 'verse-articles.pickle'
-_FORMAT = 8
+_FORMAT = 9
 # A work counts as a Bible reference work when this share of its entries
 # cites a verse.
 BIBLE_WORK_SHARE = 0.25
+# A work whose first entries cite almost nothing is left there: reading
+# Webster's and Wikcionario to the end took 14 of the 18 seconds, to find
+# that one entry in fifty cites a verse and none does.
+_SAMPLE = 500
+_SAMPLE_SHARE = 0.1
 # A cited range longer than this is about a whole book or psalm, not its
 # verses: only its first verse is noted. A story is shorter: Tyndale's
 # Abigail cites 1 Sm 25:2-42, and a cap of 40 lost her at 25:3.
@@ -155,36 +160,29 @@ def _signature(names):
     return (_FORMAT, tuple(sig))
 
 
-def cited_verses(raw):
-    """Every (book, chapter, verse) one entry's markup cites, in order,
-    without repeats."""
-    out = []
-    seen = set()
-
-    def add(ref):
-        if ref not in seen:
-            seen.add(ref)
-            out.append(ref)
-
+def osis_refs(raw):
+    """(match, verses) for each reference an entry marks the OSIS way, in
+    the app's numbering."""
     # A bare continuation — "1 Chr. 2:50, 52; 4:1, 2" — is coded wrong in
     # Easton's module: 807 of its 5,774 carry Genesis (Gen.4.1 for "4:1")
     # instead of the book before them. The printed text is right, so a
     # bare one is read from it, in the book and chapter of the last named.
     # Book and chapter stay in the cited work's numbering until each verse
-    # is added, so a bare one after them is moved the same way.
+    # is given, so a bare one after them is moved the same way.
     book = chapter = None
     v11n = None
-    for value, shown in _OSIS_REF_SHOWN.findall(raw):
+    for m in _OSIS_REF_SHOWN.finditer(raw):
+        value, shown = m.groups()
         shown = sword_bridge.plain_text(shown).strip()
         bare = _BARE_REF_RE.fullmatch(shown)
+        out = []
         if bare and book:
             if bare.group(1):
                 chapter = int(bare.group(1))
             v1 = int(bare.group(2))
             v2 = int(bare.group(3) or v1)
             span = range(v1, v2 + 1) if 0 <= v2 - v1 < _RANGE_CAP else [v1]
-            for v in span:
-                add(_to_app(v11n, (book, chapter, v)))
+            yield m, [_to_app(v11n, (book, chapter, v)) for v in span]
             continue
         first = None
         for one in value.split():
@@ -203,9 +201,26 @@ def cited_verses(raw):
                 if ref:
                     if first is None:
                         first, v11n = ref, ref_v11n
-                    add(_to_app(ref_v11n, ref))
+                    out.append(_to_app(ref_v11n, ref))
         if first:
             book, chapter = first[0], first[1]
+        yield m, out
+
+
+def cited_verses(raw):
+    """Every (book, chapter, verse) one entry's markup cites, in order,
+    without repeats."""
+    out = []
+    seen = set()
+
+    def add(ref):
+        if ref not in seen:
+            seen.add(ref)
+            out.append(ref)
+
+    for _m, refs in osis_refs(raw):
+        for ref in refs:
+            add(ref)
     for attrs, inner in _SCRIP_REF.findall(raw):
         m = _PASSAGE.search(attrs)
         text = html.unescape(m.group(1) if m else sword_bridge.plain_text(inner))
@@ -254,6 +269,8 @@ def _walk(name):
             if 'osisRef' in raw or 'scripRef' in raw:
                 entries.append(((key, nth), raw))
             walked += 1
+            if walked == _SAMPLE and len(entries) < _SAMPLE * _SAMPLE_SHARE:
+                return [], walked
             mod.increment()
             if walked % 2000 == 0:
                 # The module and its manager are this walk's own, but the
@@ -439,50 +456,6 @@ def articles_for(book, chapter, verse, langs):
     articles = index['articles']
     found = [articles[i] for i in index['verses'].get(vid, ())]
     return sorted((a for a in found if a[0] in order), key=lambda a: order[a[0]])
-
-
-def article_text(name, key, nth=0):
-    """The raw text of one entry, the `nth` of those filed under `key`."""
-    with sword_bridge._lock:
-        # Fresh, as lookup_dict_entry does: a failed set spoils the
-        # shared module's key for every later lookup.
-        try:
-            manager = Sword.SWMgr()   # held: the module dies with it
-        except Exception:
-            _log.exception('SWMgr init failed in article_text for %s', name)
-            return ''
-        mod = manager.getModule(name)
-        if mod is None:
-            return ''
-        # The key reads back empty until the entry has been read once, so
-        # read first and check after; a key it does not hold lands on a
-        # neighbour, which the check turns away.
-        mod.setKeyText(key)
-        raw = str(mod.getRawEntry())
-        want = key.strip()
-        if str(mod.getKeyText()).strip() != want:
-            return ''
-        # Under a repeated key the set lands on any one of them: step back
-        # to the first, then forward to the nth.
-        for _ in range(50):
-            mod.decrement()
-            if sword_bridge._walk_ended(mod.popError()):
-                mod.setPosition(Sword.SW_POSITION(1))
-                mod.getRawEntry()
-                break
-            mod.getRawEntry()
-            if str(mod.getKeyText()).strip() != want:
-                mod.increment()
-                break
-        raw = str(mod.getRawEntry())
-        for _ in range(nth):
-            mod.increment()
-            if sword_bridge._walk_ended(mod.popError()):
-                return ''
-            raw = str(mod.getRawEntry())
-        if str(mod.getKeyText()).strip() != want:
-            return ''
-        return raw
 
 
 if __name__ == '__main__':

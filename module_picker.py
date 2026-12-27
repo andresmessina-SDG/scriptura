@@ -226,11 +226,13 @@ class ModulePicker:
     # kinds actually installed.
     _TAB_DEFS = [('all', N_('All')), ('bible', N_('Bibles')),
                  ('commentary', N_('Commentary')), ('imagery', N_('Imagery')),
-                 ('books', N_('Books'))]
+                 ('books', N_('Books')),
+                 ('dictionary', N_('Dictionaries'))]
     # Section order + headers for the grouped 'All' view.
-    _KIND_ORDER = ['bible', 'commentary', 'imagery', 'books']
+    _KIND_ORDER = ['bible', 'commentary', 'imagery', 'books', 'dictionary']
     _KIND_HEADERS = {'bible': N_('Translations'), 'commentary': N_('Commentary'),
-                     'imagery': N_('Imagery'), 'books': N_('Books & Confessions')}
+                     'imagery': N_('Imagery'), 'books': N_('Books & Confessions'),
+                     'dictionary': N_('Dictionaries')}
     # Collapse SWORD's redundant ISO variants so the language menu isn't
     # a wall of near-duplicates (en/eng, es/spa, la/lat).
     _LANG_NORMALIZE = {'eng': 'en', 'spa': 'es', 'lat': 'la',
@@ -545,7 +547,7 @@ class ModulePicker:
         kind = content.type_key(name)
         if kind == 'ebible':
             source = 'eBible.org'
-        elif kind != 'sword':
+        elif kind not in ('sword', 'dictionary'):
             source = 'Scriptura'
         elif info.get('collection') == 'Classics':
             source = 'Common Weal Press'

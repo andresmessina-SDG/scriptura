@@ -156,6 +156,8 @@ _defaults: dict[str, Any] = {
     # 'athanasian'),
     # and its text: 'en' (the 1662 English) or 'orig' (the Greek or Latin).
     'creeds_tab': 'apostles',
+    # The dictionary whose tab was last chosen in the word popover.
+    'dictionary_last': '',
     'creeds_text': 'en',
     # The harmony: the section last shown, and the lens ('robertson' or
     # 'eusebius').

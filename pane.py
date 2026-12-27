@@ -552,10 +552,10 @@ class BiblePane(Gtk.Box):
     def _ensure_card_reader(self, key):
         """Build and attach a specialized card-mode reader on first use.
 
-        Normal Bible/commentary launches never construct or import the eight
+        Normal Bible/commentary launches never construct or import the nine
         card surfaces (catena, imagery, archaeology, genealogy, family tree,
-        creeds, harmony, interlinear), saving ~55ms of widget trees plus their
-        module imports."""
+        creeds, harmony, interlinear, dictionaries), saving ~55ms of widget
+        trees plus their module imports."""
         reader = self._card_readers.get(key)
         if reader is not None:
             return reader
@@ -583,6 +583,9 @@ class BiblePane(Gtk.Box):
         elif key == 'interlinear':
             from interlinear_view import InterlinearReader
             reader = InterlinearReader(self)
+        elif key == 'dictionary':
+            from dictionary_view import DictionaryPage
+            reader = DictionaryPage(self)
         else:
             raise KeyError(key)
         self._card_readers[key] = reader
@@ -644,6 +647,14 @@ class BiblePane(Gtk.Box):
         self._card_readers['creeds'] = value
 
     @property
+    def _dictionary(self):
+        return self._ensure_card_reader('dictionary')
+
+    @_dictionary.setter
+    def _dictionary(self, value):
+        self._card_readers['dictionary'] = value
+
+    @property
     def _harmony(self):
         return self._ensure_card_reader('harmony')
 
@@ -692,6 +703,7 @@ class BiblePane(Gtk.Box):
                  on_font_size_request=None, on_cipher_error=None,
                  on_edit_cipher=None, on_modules_changed=None,
                  on_open_artifact=None, on_open_lineage=None,
+                 on_open_dictionary=None,
                  on_open_creed=None, on_module_switched=None,
                  on_hint=None, on_open_verse=None, on_search_query=None,
                  pane_id=1, readable_names=None):
@@ -716,6 +728,7 @@ class BiblePane(Gtk.Box):
         self._on_open_artifact = on_open_artifact
         self._on_open_lineage = on_open_lineage
         self._on_open_creed = on_open_creed
+        self._on_open_dictionary = on_open_dictionary
         self._on_toast = on_toast
         # Set by the window: called when what `place_label` names changes.
         self.on_place_changed = None
@@ -1351,7 +1364,7 @@ class BiblePane(Gtk.Box):
         elif (self._is_catena or self._is_imagery or self._is_archaeology
                 or self._is_genealogy or self._is_family
                 or self._is_creeds or self._is_harmony
-                or self._is_interlinear):
+                or self._is_interlinear or self._is_dictionary):
             GLib.idle_add(self._fetch_and_render)
 
     def _on_pane_click(self, gesture, n_press, x, y):
@@ -1487,6 +1500,7 @@ class BiblePane(Gtk.Box):
         self._is_creeds = tk == 'creeds'
         self._is_harmony = tk == 'harmony'
         self._is_interlinear = tk == 'interlinear'
+        self._is_dictionary = tk == 'dictionary'
         is_ebible = tk == 'ebible'
         if self._is_catena:
             self._module_type: str | None = 'Historical Commentaries'
@@ -1513,14 +1527,14 @@ class BiblePane(Gtk.Box):
             and not self._is_archaeology and not self._is_genealogy
             and not self._is_family and not self._is_creeds
             and not self._is_harmony and not self._is_interlinear
-            and not is_ebible
+            and not self._is_dictionary and not is_ebible
             and sword_bridge.is_devotional_module(m))
         self._is_genbook = (
             not self._is_catena and not self._is_imagery
             and not self._is_archaeology and not self._is_genealogy
             and not self._is_family and not self._is_creeds
             and not self._is_harmony and not self._is_interlinear
-            and not is_ebible
+            and not self._is_dictionary and not is_ebible
             and self._module_type == 'Generic Books')
         # The active content strategy. Card modes are registry-keyed; the
         # text-view modes are picked by the finer flags, in the same order
@@ -1576,6 +1590,8 @@ class BiblePane(Gtk.Box):
             s = harmony.section(self._harmony.current_section() or '')
             if s:
                 return curl_quotes(s.get('heading', ''))
+        if self._is_dictionary and self._dictionary.place():
+            return self._dictionary.place()
         return module_labels.display_name(self._module)
 
     def _place_changed(self):

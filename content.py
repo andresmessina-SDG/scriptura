@@ -33,6 +33,7 @@ import imagery_bridge
 import archaeology_bridge
 import genealogy_bridge
 import creeds
+import dictionary_lookup
 import harmony
 import bible_family
 import interlinear_data
@@ -41,8 +42,8 @@ from i18n import _
 _log = logging.getLogger('scriptura.content')
 
 # Pane-readable SWORD module types (Bibles, commentaries, browsable books).
-# Lexicons / dictionaries / morphology modules are reached through other
-# surfaces (lexicon panel, dict popup), not read as a pane.
+# Strong's lexicons and morphology modules are reached through the lexicon
+# panel, not read as a pane; dictionaries have a page of their own.
 _SWORD_READABLE_TYPES = ('Biblical Texts', 'Commentaries', 'Generic Books')
 
 # Case-insensitive for the same reason pane._extract_segments is: SpaRV1909
@@ -54,8 +55,12 @@ def readable_module_names() -> list[str]:
     """Every module key suitable for a pane's module picker, across all
     sources."""
     keep: list[str] = []
+    dictionaries: list[str] = []
     for name in sword_bridge.module_names():
         if module_labels.is_internal_use(name):
+            continue
+        if dictionary_lookup.is_dictionary(name):
+            dictionaries.append(name)
             continue
         if sword_bridge.module_type(name) in _SWORD_READABLE_TYPES \
                 or sword_bridge.is_devotional_module(name):
@@ -67,7 +72,7 @@ def readable_module_names() -> list[str]:
             + bible_family.module_names()
             + creeds.module_names()
             + harmony.module_names()
-            + interlinear_data.module_names())
+            + interlinear_data.module_names() + dictionaries)
 
 
 # ── The content-type registry ────────────────────────────────────────────────
@@ -273,6 +278,12 @@ _TYPES: list[_ContentType] = [
         load_chapter=lambda name, book, chapter:
             cast(list, ebible_bridge.load_chapter(name, book, chapter))),
     _ContentType(
+        'dictionary', dictionary_lookup.is_dictionary,
+        kind=lambda name: 'dictionary',
+        info=lambda name: cast(dict, sword_bridge.module_info(name)),
+        language=lambda name: sword_bridge.module_language(name),
+        can_remove=lambda name: module_store.can_remove_module(name)),
+    _ContentType(
         'sword', lambda name: True,          # catch-all — keep last
         kind=_sword_kind,
         info=lambda name: cast(dict, sword_bridge.module_info(name)),
@@ -295,7 +306,7 @@ def type_key(name: str) -> str:
     """The registry key of the source that owns this module: one of
     'catena', 'imagery', 'archaeology', 'genealogy', 'family', 'creeds',
     'harmony',
-    'interlinear', 'ebible', 'sword'.
+    'interlinear', 'ebible', 'dictionary', 'sword'.
 
     The single source of truth for "which content source is this" — callers
     that used to re-walk the bridge predicates (is_catena_module …
@@ -338,7 +349,7 @@ def chapter_titles(name: str, book: str, chapter: int) -> dict[int, list[str]]:
 def kind(name: str) -> str:
     """Coarse content category for the module picker's tabs.
 
-    One of: 'bible', 'commentary', 'imagery', 'books'. SWORD generic books
+    One of: 'bible', 'commentary', 'imagery', 'books', 'dictionary'. SWORD generic books
     and devotionals both fold into 'books'; everything verse-keyed that
     isn't a commentary is a 'bible'."""
     return _type_for(name).kind(name)
@@ -404,8 +415,8 @@ def text_bible_names() -> list[str]:
     bundle had just installed sat there unread — the Spanish reading tier
     carries one for precisely the CrossWire outage that makes its SWORD text
     fail. `readable_module_names` drops the internal-use morphology modules
-    and the SWORD dictionaries before `is_text_bible` ever sees them, which
-    is why the two must be composed rather than either used alone.
+    before `is_text_bible` ever sees them, which is why the two must be
+    composed rather than either used alone.
     """
     return [name for name in readable_module_names() if is_text_bible(name)]
 
