@@ -379,7 +379,6 @@ def test_verse_articles_survives_swmgr_failure(monkeypatch):
 
     monkeypatch.setattr(verse_articles.Sword, 'SWMgr', _boom)
     assert verse_articles._walk('Eastons') == ([], 0)
-    assert verse_articles.article_text('Eastons', 'GRACE') == ''
 
 
 # ── 12. Hardening: pane_search, mpris, bookmarks/settings save, backup ───────

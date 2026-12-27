@@ -50,12 +50,13 @@ def test_build_keys_match_the_registry_card_modes():
     contents = pane_content.build(p)
     assert set(contents) == {'imagery', 'catena', 'archaeology',
                              'genealogy', 'family', 'creeds',
-                             'harmony', 'interlinear'}
+                             'harmony', 'interlinear', 'dictionary'}
     assert {k: c.stack_child for k, c in contents.items()} == {
         'genealogy': 'genealogy', 'family': 'family',
         'imagery': 'imagery', 'catena': 'catena',
         'archaeology': 'archaeology', 'creeds': 'creeds',
-        'harmony': 'harmony', 'interlinear': 'interlinear'}
+        'harmony': 'harmony', 'interlinear': 'interlinear',
+        'dictionary': 'dictionary'}
 
 
 def test_card_render_defaults_to_verse_one():

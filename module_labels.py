@@ -152,6 +152,10 @@ DISPLAY_NAMES = {
     'Webster1913':   "Webster's 1913 Dictionary",
     'Torrey':        "Torrey's New Topical Textbook",
     'Hitchcock':     "Hitchcock's Bible Names Dictionary",
+    'TyndaleBD':     'Tyndale Open Bible Dictionary',
+    'TCR':           'Thompson Chain Topics',
+    'FreDAW':        'Westphal Bible Dictionary (French)',
+    'RusCARSTDICT':  'CARS Bible Dictionary (Russian)',
 }
 
 
@@ -170,6 +174,7 @@ NATIVE_NAMES = {
     'RusSynodal':        ('ru', 'Синодальный перевод'),
     'RusSynodalLIO':     ('ru', 'Синодальный перевод (Licht im Osten)'),
     'RussianBibleWords': ('ru', 'Библейский словарь'),
+    'RusCARSTDICT':      ('ru', 'Словарь Восточного перевода'),
 }
 
 

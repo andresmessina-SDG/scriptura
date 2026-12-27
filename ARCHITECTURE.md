@@ -109,7 +109,9 @@ scriptura/
 +-- module_search.py      # FTS5 index per SWORD module, and queries against it
 +-- module_labels.py      # Friendly module names; the modules the app keeps to itself
 +-- genbooks.py           # Generic Books: contents tree and entries
-+-- dictionary_lookup.py  # Bible dictionaries and Strong's lexicons
++-- dictionary_lookup.py  # Strong's lexicons; which modules are dictionaries; a word's stems
++-- dictionary_articles.py # A word's articles in a dictionary: headings from the index file, pointers, links (no widgets)
++-- dictionary_view.py    # The article view, its glance for popovers, and the dictionary's page in a pane
 +-- lexicon_entries.py    # Tidies Strong's entries; the meaning alone for cards
 +-- hebrew_lexicon.py     # Brown-Driver-Briggs pack — build + lookup
 +-- daily_readings.py     # A SWORD devotional's entry for a date
@@ -377,10 +379,17 @@ code or window.py pane sizing.
   underline, note editor (Adw.Window, not popover — see "popover lifecycle"
   below), copy verse, compare translations. Multi-verse selection supported
   (highlight/underline/copy all selected verses).
-- **Dictionary popup** — double-click any word opens an Adw.Window with
-  tabbed Easton's/Smith's results. Strong's-tagged words also trigger this
-  on double-click (the lexicon panel opens on the first click of the same
+- **Dictionary popup** — double-click any word opens a popover with a tab
+  for each dictionary that has it: a glance at the article, and a button to
+  its page. Tabs share one width and one height, for a popover that changes
+  size under a press closes. Strong's-tagged words also trigger this on
+  double-click (the lexicon panel opens on the first click of the same
   double-click).
+- **Dictionaries in a pane** — `dictionary_view.DictionaryPage`: the
+  headings, a search, the article with its links, and the same heading in
+  the other dictionaries. `dictionary_articles.find(name, word, place)`
+  finds the articles: as written, as a title ("PAUL, THE APOSTLE"), by stem,
+  then by old Spanish spelling; the one that cites the chapter comes first.
 - **Devotional support** — `_is_devotional` detected on construction;
   separate render path `_render_devotional_osis` with date navigation.
   Detects multi-section devotionals (SME — Spurgeon Morning & Evening) and

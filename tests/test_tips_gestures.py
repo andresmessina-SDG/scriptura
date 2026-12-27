@@ -118,6 +118,9 @@ EXPECTED_GESTURE_SITES = {
     # sections, and Esc, which goes back to the opening. The keys cannot be
     # seen, so the opening names them in its last line, as The Creeds does.
     'harmony_view.py': 2,
+    # Click, Tab and Enter follow an article's links, which look like links;
+    # the pointer turns to a hand over them.
+    'dictionary_view.py': 4,
     # The genealogy charts take a click and a motion controller each. Both
     # are VISIBLE affordances — the cursor becomes a pointer and a tooltip
     # names the target — so they teach themselves and need no Tips row, which

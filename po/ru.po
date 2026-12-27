@@ -16570,3 +16570,57 @@ msgstr "Несклоняемое"
 msgctxt "grammar"
 msgid "Contracted form"
 msgstr "Стяжённая форма"
+
+#: dictionary_view.py
+msgid "Dictionary article"
+msgstr "Статья словаря"
+
+#: dictionary_view.py
+msgid "Headings"
+msgstr "Заголовки"
+
+#: dictionary_view.py
+msgid "Find a heading"
+msgstr "Найти заголовок"
+
+#: dictionary_view.py
+msgid "No heading like that."
+msgstr "Такого заголовка нет."
+
+#: dictionary_view.py
+msgid "Choose a heading, or type a name to find it."
+msgstr "Выберите заголовок или введите имя, чтобы найти его."
+
+#: dictionary_view.py
+msgid "Back to previous article"
+msgstr "Назад к предыдущей статье"
+
+#: dictionary_view.py
+msgid "Also in"
+msgstr "Также в"
+
+#: dictionary_view.py
+msgid "Read the whole article"
+msgstr "Читать статью полностью"
+
+#: dictionary_view.py
+msgid "Open in the dictionary"
+msgstr "Открыть в словаре"
+
+#: dictionary_view.py
+#, python-brace-format
+msgid "{name}: see {other}"
+msgstr "{name}: см. {other}"
+
+#: dictionary_view.py
+#, python-brace-format
+msgid "{n} of {total}"
+msgstr "{n} из {total}"
+
+#: dictionary_view.py
+#, python-brace-format
+msgid "{n} more article"
+msgid_plural "{n} more articles"
+msgstr[0] "Ещё {n} статья"
+msgstr[1] "Ещё {n} статьи"
+msgstr[2] "Ещё {n} статей"

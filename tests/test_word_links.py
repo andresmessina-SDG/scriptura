@@ -14,7 +14,7 @@ import gi
 gi.require_version('Gtk', '4.0')
 
 import content  # noqa: E402
-import dictionary_lookup  # noqa: E402
+import dictionary_articles  # noqa: E402
 import sword_bridge  # noqa: E402
 import word_links  # noqa: E402
 from pane_peek import PeekController  # noqa: E402
@@ -64,31 +64,46 @@ def test_the_peek_opens_the_linked_article(monkeypatch, tmp_path):
     """The spelling finds nothing; the link finds the article, and it counts
     as an exact answer so its tab opens first."""
     _links(monkeypatch, tmp_path, [('John', 18, 21, 'G2065', 'СПРАШИВАТЬ')])
-    looked_up = []
-
-    def lookup(mod, word):
-        looked_up.append(word)
-        return ('<p>спрашивать</p>', True) if word == 'СПРАШИВАТЬ' else (
-            '', False)
-
-    monkeypatch.setattr(dictionary_lookup, 'lookup_dict_entry', lookup)
-    monkeypatch.setattr(sword_bridge, 'map_verse_to_app',
-                        lambda m, b, c, v: v)
+    monkeypatch.setattr(
+        dictionary_articles, 'entries_under',
+        lambda mod, key: ['спрашивать'] if key == 'СПРАШИВАТЬ' else [])
+    monkeypatch.setattr(dictionary_articles, 'headings', lambda mod: None)
     monkeypatch.setattr(content, 'language_code', lambda m: 'ru')
     results = _peek('RusSynodalLIO', 'John', 18, 21).dict_results(
         'спросил', [DICT], strongs=('G2065',), where=('John', 18, 21))
-    assert [html for _m, _d, html in results] == ['<p>спрашивать</p>']
-    assert looked_up == ['СПРАШИВАТЬ']
+    assert [a.raw for _m, _d, found in results for a in found] == [
+        'спрашивать']
 
 
-def test_without_a_tag_the_peek_spells_as_before(monkeypatch, tmp_path):
+def test_without_a_place_the_peek_spells(monkeypatch, tmp_path):
     _links(monkeypatch, tmp_path, [('John', 18, 21, 'G2065', 'СПРАШИВАТЬ')])
     looked_up = []
-    monkeypatch.setattr(dictionary_lookup, 'lookup_dict_entry',
-                        lambda mod, word: looked_up.append(word) or ('', False))
+    monkeypatch.setattr(dictionary_articles, 'find',
+                        lambda mod, word, place: looked_up.append(word))
     monkeypatch.setattr(content, 'language_code', lambda m: 'ru')
-    _peek('RusSynodal', 'John', 18, 21).dict_results('спросил', [DICT])
+    assert _peek('RusSynodal', 'John', 18, 21).dict_results(
+        'спросил', [DICT]) == []
     assert looked_up == ['спросил']
+
+
+def test_an_untagged_word_opens_what_its_verse_links(monkeypatch, tmp_path):
+    """The plain Synodal carries no numbers: "Аврааму" is the АВРААМ this
+    verse links, by the letters they share. A word that only opens like a
+    heading, or like two of them, is left to its spelling."""
+    _links(monkeypatch, tmp_path, [
+        ('Genesis', 12, 7, 'H85', 'АВРААМ'),
+        ('Genesis', 12, 7, 'H776', 'ЗЕМЛЯ'),
+        ('John', 2, 13, 'G3957', 'ПРАЗДНИК ПАСХИ'),
+        ('Psalms', 1, 1, 'H1', 'ЦАРСТВО'), ('Psalms', 1, 1, 'H2', 'ЦАРСТВИЕ')])
+
+    def key(word, *ref):
+        return word_links.key_for(DICT[0], *ref, (), word)
+    assert key('Аврааму', 'Genesis', 12, 7) == 'АВРААМ'
+    assert key('землю', 'Genesis', 12, 7) == 'ЗЕМЛЯ'
+    assert key('Пасхе', 'John', 2, 13) == 'ПРАЗДНИК ПАСХИ'
+    assert key('Аврааму', 'John', 2, 13) is None
+    assert key('он', 'Genesis', 12, 7) is None
+    assert key('царства', 'Psalms', 1, 1) is None
 
 
 def test_the_verse_is_asked_in_app_numbering(monkeypatch):

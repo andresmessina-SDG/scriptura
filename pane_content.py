@@ -1,7 +1,7 @@
 """pane_content.py — per-mode content strategies for BiblePane.
 
 The already-separate reader modes (imagery, catena, archaeology, genealogy,
-the Family Tree, The Creeds, the harmony, interlinear) each render into their own
+the Family Tree, The Creeds, the harmony, interlinear, dictionaries) each render into their own
 content-stack child and answer the
 same handful of questions the pane's render path asks: which stack child to
 show, how to render the current position, how to react to a verse broadcast
@@ -167,6 +167,16 @@ class HarmonyContent(PaneContent):
         return  # standalone document — not verse-keyed
 
 
+class DictionaryContent(PaneContent):
+    stack_child = 'dictionary'
+
+    def render(self) -> None:
+        self._pane._dictionary.render()
+
+    def on_verse(self, verse_num: int) -> None:
+        return  # keyed on words — not verse-keyed
+
+
 class _TextContent(PaneContent):
     """A mode that renders into the shared text view. A verse broadcast runs
     the pane's text-path; modes without matching verse tags (devotionals,
@@ -196,8 +206,8 @@ class GenbookContent(_TextContent):
 
 class UnsupportedContent(_TextContent):
     def render(self) -> None:
-        # Lexicons / dictionaries: the dict-popup surface owns those; the
-        # pane shows a placeholder.
+        # A Strong's lexicon: the lexicon panel owns those; the pane shows
+        # a placeholder.
         self._pane._display_unsupported_module()
 
 
@@ -214,6 +224,7 @@ def build(pane) -> dict:
         'creeds': CreedsContent(pane),
         'harmony': HarmonyContent(pane),
         'interlinear': InterlinearContent(pane),
+        'dictionary': DictionaryContent(pane),
     }
 
 

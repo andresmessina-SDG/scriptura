@@ -178,10 +178,22 @@ _RE_P_END = re.compile(r'</p\s*>', re.IGNORECASE)
 _RE_LI_END = re.compile(r'</li\s*>', re.IGNORECASE)
 _RE_BOLD_B = re.compile(r'<b>(.*?)</b>', re.DOTALL | re.IGNORECASE)
 _RE_CCEL_FN = re.compile(r'(?<=\D)\d+(?: \d+){2,}\s+(?=<scripRef)')
+_RE_SURROGATES = re.compile('[\ud800-\udfff]+')
 _RE_TAG_STRIP = re.compile(r'<[^>]+>')
 _RE_HORIZ_WS = re.compile(r'[^\S\n]{2,}')
 _RE_MULTI_NL = re.compile(r'(?:[ \t]*\n){3,}')
 _RE_MARKUP_SPLIT = re.compile(r'(<[^>]+>)')
+
+
+def _real_letters(m):
+    """The letters a run of raw bytes stands for: Smith's and the Treasury
+    print their apostrophes and spaces in Windows-1252, and "Aaron's" lost
+    its mark. Nothing for a byte no letter answers to."""
+    raw = bytes(ord(c) & 0xff for c in m.group())
+    try:
+        return raw.decode('utf-8')
+    except UnicodeDecodeError:
+        return raw.decode('cp1252', 'ignore')
 
 
 def _script_fonts(markup):
@@ -209,13 +221,13 @@ def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
                     show_headings=True):
     # Ensure we are working with a string
     html = str(html)
-    # Strip lone surrogates that SWORD produces from non-UTF-8 module data
+    # Lone surrogates are the bytes of a module that is not UTF-8
     is_ascii = html.isascii()
     if not is_ascii:
         try:
             html.encode('utf-8')
         except UnicodeEncodeError:
-            html = ''.join(c for c in html if not ('\ud800' <= c <= '\udfff'))
+            html = _RE_SURROGATES.sub(_real_letters, html)
 
     # 1. Map SWORD/HTML tags to temporary markers to protect them from escaping
     if '<' in html:

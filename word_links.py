@@ -29,8 +29,10 @@ LINKS_FILE = 'links.tsv.gz'
 
 _log = logging.getLogger(__name__)
 _lock = threading.Lock()
-#: module -> (the file's mtime when read, or None when absent; the table)
-_links: dict[str, tuple[float | None, dict[tuple, str]]] = {}
+#: module -> (the file's mtime when read, or None when absent; the table; the
+#: keys each verse links)
+_links: dict[str, tuple[float | None, dict[tuple, str],
+                        dict[tuple, set[str]]]] = {}
 
 
 def _load(module_name: str) -> dict[tuple, str]:
@@ -56,24 +58,50 @@ def _load(module_name: str) -> dict[tuple, str]:
             except (OSError, ValueError, EOFError, zlib.error):
                 _log.exception('unreadable word links in %s', module_name)
                 table = {}
-        _links[module_name] = (mtime, table)
+        by_verse: dict[tuple, set[str]] = {}
+        for ref, key in table.items():
+            by_verse.setdefault(ref[:3], set()).add(key)
+        _links[module_name] = (mtime, table, by_verse)
         return table
 
 
 _STRONGS_ZERO_RE = re.compile(r'^([GH])0*(\d+)')
 
 
+_WORD_RE = re.compile(r'[^\W\d_]+')
+
+
+def _starts_alike(word: str, key: str) -> int:
+    """How many letters a word and a word of the key open with alike, when
+    only their endings differ: "Аврааму" and "АВРААМ". Else 0."""
+    best = 0
+    for part in _WORD_RE.findall(key):
+        n = len(os.path.commonprefix((word, part)))
+        if n >= 4 and n >= len(part) - 3 and n >= len(word) - 4:
+            best = max(best, n)
+    return best
+
+
 def key_for(module_name: str, book: str, chapter: int, verse: int,
-            strongs) -> str | None:
+            strongs, word: str = '') -> str | None:
     """The key a linked dictionary files this word under, or None.
 
     `strongs` are the word's own numbers as the text tags them (`G0025`,
     `H430`); `verse` is app-space. A word two numbers link to different
-    articles answers nothing rather than guess."""
+    articles answers nothing rather than guess. The plain Synodal tags no
+    words: there the article is the one this verse links whose heading
+    opens as `word` does."""
     table = _load(module_name)
     if not table or not verse:
         return None
     keys = {table.get((book, chapter, verse,
                        _STRONGS_ZERO_RE.sub(r'\1\2', n))) for n in strongs}
     keys.discard(None)
+    if not keys and not strongs and word:
+        with _lock:
+            by_verse = _links[module_name][2]
+        alike = {key: _starts_alike(word.upper(), key)
+                 for key in by_verse.get((book, chapter, verse), ())}
+        most = max(alike.values(), default=0)
+        keys = {key for key, n in alike.items() if n and n == most}
     return keys.pop() if len(keys) == 1 else None

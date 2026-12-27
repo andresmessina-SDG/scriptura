@@ -1051,6 +1051,9 @@ button.scriptura-fnote-toggle {
     border-bottom: 2px solid transparent;
     border-radius: 0;
     color: alpha(@window_fg_color, 0.62);
+    /* One weight for every tab: a heavier chosen one changed the row's
+     * width, and that relayout closed the word peek under the press. */
+    font-weight: 600;
 }
 
 .module-tabs button:hover {
@@ -1061,7 +1064,6 @@ button.scriptura-fnote-toggle {
 .module-tabs button:checked {
     background: transparent;
     color: var(--accent-color);
-    font-weight: 600;
     border-bottom-color: @accent_color;
 }
 
@@ -1113,6 +1115,36 @@ image.module-feature-icon {
 /* A dictionary entry's text, in the lexicon and the word peek. It grows with
  * the reading size (styles.reading_size_css). */
 .definition { font-size: 1em; }
+/* A dictionary's article is a page of a book: the serif, on the ground of
+ * whatever holds it. Painted, not clear: the text view's own is a black slab
+ * in the dark, and a clear one leaves trails behind a scroll. */
+textview.dict-article,
+textview.dict-article text {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
+    background-color: @popover_bg_color;
+}
+textview.dict-page-text,
+textview.dict-page-text text { background-color: @reading_paper; }
+.dict-article { font-size: 1.12em; line-height: 1.3; }  /* ~1.39em on Newsreader */
+/* A dictionary in a pane; both sizes follow the reader's
+ * (styles.reading_size_css). */
+.dict-page-title {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
+    font-weight: 600;
+}
+.dict-head { padding: 12px 10px 0 18px; }
+/* The headings lie on the page's own ground. */
+.dict-page .sidebar-pane { background: transparent; }
+.dict-also { padding: 0 12px 6px 18px; }
+.dict-also label { font-size: 0.88em; }
+.dict-also button {
+    min-height: 0;
+    padding: 2px 6px;
+    color: var(--accent-color);
+    font-weight: 600;
+}
 /* The lexicon's entry and its verses are read, so they are set in serif; the
  * verses take the reader's own face (styles.reading_size_css). */
 .lex-panel .definition,
@@ -3093,13 +3125,18 @@ button.peek-harmony-door {
     font-size: 0.9em;
     color: #a9744f;          /* clay: leaves the current surface */
 }
-button.peek-lineage-link {
+button.peek-lineage-link,
+button.peek-door {
     min-height: 0;
     padding: 2px 8px;
+    /* Its words on the text's left edge, the hover field round them. */
+    margin-left: -8px;
     margin-top: 2px;
     font-size: 0.88em;
     color: var(--accent-color);
 }
+
+button.peek-door { margin: 2px 0 8px 10px; }
 
 /* A dialog's dim, 4% lighter than libadwaita's. Its floating-sheet dimming
    is the shade colour at twice its alpha: in dark, black at exactly 50%.

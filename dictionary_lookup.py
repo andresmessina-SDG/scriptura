@@ -35,6 +35,15 @@ _DICT_SKIP = frozenset([
 ])
 
 
+def is_dictionary(name: str) -> bool:
+    """Whether a pane opens this SWORD module as a dictionary: the ones
+    `installed_dict_modules` lists."""
+    kind = sword_bridge.module_type(name) or ''
+    return (('Lexicon' in kind or 'Dict' in kind)
+            and name.lower() not in _DICT_SKIP
+            and not sword_bridge.is_devotional_module(name))
+
+
 def installed_dict_modules() -> list[tuple[str, str]]:
     """Return [(name, description)] for installed dictionary/encyclopedia modules.
 

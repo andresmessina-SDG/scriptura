@@ -16,20 +16,22 @@ import re
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Adw, Gdk, GLib, Graphene, Gtk, Pango
+from gi.repository import Adw, Gdk, GLib, Graphene, Gtk
 
 import a11y
 import content
 import genealogy_bridge
 import motion
+import dictionary_articles
 import dictionary_lookup
+import dictionary_view
+import settings
 import styles
 import sword_bridge
 import tasks
-import word_links
 from a11y import set_accessible_label
 from gtk_utils import clear_children
-from i18n import _, ngettext
+from i18n import _, current_language, ngettext
 from page_markup import curl_quotes, scale_scripts
 
 _log = logging.getLogger('scriptura.pane')
@@ -53,6 +55,8 @@ _DICT_SHORT_NAMES = {
     'WebstersDict': "Webster's 1913",
     'Wikcionario':  'Wikcionario',
     'TyndaleBD':    'Tyndale',
+    'FreDAW':       'Westphal',
+    'RusCARSTDICT': 'CARS',
 }
 
 _DICT_FLUFF_WORDS = {
@@ -134,6 +138,7 @@ class PeekController:
         # points at a place in the text; once the text moves it points at
         # the wrong words, so a scroll closes it (on_reading_scroll).
         self._scroll_at = 0.0
+        self._scroll_timer = 0
 
     # ── Proxies to pane-owned state ──────────────────────────────────────────
 
@@ -301,8 +306,8 @@ class PeekController:
 
     def dismiss(self):
         """Close an open dictionary peek. Returns True if one was open — the
-        window's Escape handler uses this (the peek is non-focusable, so it
-        never sees the key itself)."""
+        window's Escape handler uses this. A reader who had stepped into the
+        peek goes back to the word."""
         self._hover_gloss_range = None  # a dismissed gloss can re-dwell
         # Set even when the peek is not showing: the self-heal may have it
         # down for a moment with a reshow queued, and the reshow must not
@@ -310,18 +315,31 @@ class PeekController:
         self._dict_user_closed = True
         pop = self.pop
         if pop is not None and pop.get_visible():
+            if pop.get_focus_child() is not None and pop.get_parent():
+                pop.get_parent().grab_focus()
             pop.popdown()
             return True
         return False
 
     def on_reading_scroll(self, value):
         """Close a peek on the reading view once the text scrolls under it.
-        A pixel or two of layout settle is not a scroll."""
+        A pixel or two of layout settle is not a scroll, and nor is a jump
+        undone at once: the first click on a verse opens the cross-reference
+        bar, and the page goes 80px and back as it shrinks."""
+        if self._scrolled_under(value) and not self._scroll_timer:
+            self._scroll_timer = GLib.timeout_add(50, self._close_if_scrolled)
+
+    def _scrolled_under(self, value):
         pop = self.pop
-        if (pop is not None and pop.get_visible()
+        return (pop is not None and pop.get_visible()
                 and pop.get_parent() is self._view
-                and abs(value - self._scroll_at) > 2):
+                and abs(value - self._scroll_at) > 2)
+
+    def _close_if_scrolled(self):
+        self._scroll_timer = 0
+        if self._scrolled_under(self._view.get_vadjustment().get_value()):
             self.dismiss()
+        return GLib.SOURCE_REMOVE
 
     def _peek_room(self, anchor_widget, rect, pop):
         """Point `pop` at whichever side of `rect` has more room, and return
@@ -457,6 +475,8 @@ class PeekController:
         # click-opened peek.
         self._hover_gloss_range = None
         pop = self.pop
+        if pop is not None:
+            pop.set_can_focus(False)
         if pop is None:
             pop = Gtk.Popover()
             pop.set_has_arrow(True)
@@ -731,6 +751,8 @@ class PeekController:
         if root is None or not anchor_widget.get_mapped():
             return
         pop = self._ensure_peek_popover(anchor_widget)
+        # "David's" is asked for, and titled, as David.
+        name = re.sub("['’]s?$", '', word, flags=re.I) or word
 
         # Open the peek on whichever side of the word has more room, and cap
         # the definition height so the whole popover *fits* on that side. If it
@@ -750,17 +772,14 @@ class PeekController:
         else:
             pop.set_position(Gtk.PositionType.BOTTOM)
             avail = room_below
-        # ~130px is the title + tabs + popover chrome above the scrolled body.
-        self._dict_max_body = int(max(140, min(320, avail - 130)))
+        # ~165px is the title + tabs + popover chrome above the scrolled body,
+        # and the door to the pane below it.
+        self._dict_max_body = int(max(140, min(270, avail - 165)))
         pop.set_pointing_to(rect)
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        # Cap to the window width so the popover doesn't overflow a narrow
-        # window; 360 is the comfortable width when there's room.
-        _root = self._pane.get_root()
-        _win_w = _root.get_width() if _root is not None else 0
-        body.set_size_request(
-            360 if _win_w <= 0 else max(260, min(360, _win_w - 24)), -1)
+        width = dictionary_view.glance_width(self._pane.get_root())
+        body.set_size_request(width, -1)
         pop.set_child(body)
         spinner = Gtk.Spinner()
         spinner.start()
@@ -811,79 +830,30 @@ class PeekController:
             box.append(d)
             body.append(box)
 
-        def _headword_title(text):
-            # Serif title echoing the app's chapter headings, so the peek
-            # reads as a Scriptura entry rather than a system tooltip.
-            lbl = Gtk.Label(label=text[:1].upper() + text[1:], xalign=0)
-            lbl.add_css_class('dict-headword')
-            lbl.set_ellipsize(Pango.EllipsizeMode.END)
-            lbl.set_margin_start(18)
-            lbl.set_margin_end(18)
-            lbl.set_margin_top(10)
-            lbl.set_margin_bottom(2)
-            return lbl
-
-        def _strip_headword(html):
-            return _strip_leading_headword(html, word)
-
-        def _add_text(html, box=None, source=None):
-            if box is None:
-                box = body
-            dark = Adw.StyleManager.get_default().get_dark()
-            # Source attribution for the single-dictionary case (the tabs carry
-            # it when there are several).
-            if source:
-                cap = Gtk.Label(label=source, xalign=0)
-                cap.add_css_class('caption')
-                cap.add_css_class('dim-label')
-                cap.set_margin_start(18)
-                cap.set_margin_bottom(6)
-                box.append(cap)
-            scroll = Gtk.ScrolledWindow()
-            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            scroll.set_propagate_natural_height(True)
-            scroll.set_max_content_height(self._dict_max_body)
-            # Floor the body so a long entry can't collapse to a sliver when
-            # the natural-height measurement under-reports (it does for some
-            # popover positions). A short entry sits in this min with a little
-            # slack rather than scrolling.
-            scroll.set_min_content_height(min(self._dict_max_body, 200))
-            tv = Gtk.TextView()
-            tv.add_css_class('definition')
-            tv.set_editable(False)
-            tv.set_cursor_visible(False)
-            tv.set_wrap_mode(Gtk.WrapMode.WORD)
-            tv.set_left_margin(18)
-            tv.set_right_margin(18)
-            tv.set_top_margin(4)
-            tv.set_bottom_margin(14)
-            # Breathe — the app reads generously everywhere else.
-            tv.set_pixels_below_lines(3)
-            tv.set_pixels_inside_wrap(3)
-            buf = tv.get_buffer()
-            html = _strip_headword(html)
-            markup = _html_to_markup(html, dark)
-            try:
-                buf.insert_markup(buf.get_end_iter(), markup, -1)
-            except Exception:
-                _log.exception('peek text not set as markup')
-                buf.set_text(re.sub(r'<[^>]+>', '', html))
-            scroll.set_child(tv)
-            box.append(scroll)
+        def _glance(articles, source=''):
+            return dictionary_view.glance(
+                articles, name, width, self._dict_max_body,
+                source=source,
+                on_ref=self._open_ref, on_open=self._open_article,
+                verse_module=self._quoted_bible)
 
         def _build_source_tabs(results):
             # Underline tabs matching the module picker, not a chunky
             # StackSwitcher.
             tabs = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
             tabs.add_css_class('module-tabs')
-            tabs.set_halign(Gtk.Align.START)
             tabs.set_margin_start(10)
             tabs.set_margin_top(2)
             tabs.set_margin_bottom(7)
+            # Sideways, so that many dictionaries do not widen the peek.
+            row = Gtk.ScrolledWindow(child=tabs)
+            row.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
             stack = Gtk.Stack()
             stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
             stack.set_transition_duration(motion.DURATION_SHORT)
-            stack.set_vhomogeneous(False)
+            # One height, the tallest article's: a peek that changes size
+            # when a tab is pressed closes under the press.
+            stack.set_vhomogeneous(True)
             btns: dict = {}
 
             def _on_tab(btn, mn):
@@ -902,18 +872,19 @@ class PeekController:
             # Already ranked by `fetch` — re-sorting here by description
             # is what put Webster's 1913 in front of Wikcionario.
             ordered = results
-            for mn, md, html in ordered:
-                page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-                _add_text(html, page)
-                stack.add_named(page, mn)
+            for mn, md, articles in ordered:
+                stack.add_named(_glance(articles), mn)
                 btn = Gtk.ToggleButton(label=_short_dict_title(mn, md))
                 btns[mn] = btn
                 btn.connect('toggled', _on_tab, mn)
+                # A press, and not the tab that opens by itself.
+                btn.connect('clicked', lambda _b, mn=mn: settings.put(
+                    'dictionary_last', mn))
                 tabs.append(btn)
             first = ordered[0][0]
             btns[first].set_active(True)
             stack.set_visible_child_name(first)
-            body.append(tabs)
+            body.append(row)
             body.append(stack)
 
         def _lineage_fragment():
@@ -927,7 +898,7 @@ class PeekController:
             measured height is taken OFF the dictionary body's cap below,
             leaving the whole peek exactly as tall as it was."""
             frag = genealogy_bridge.fragment_for(
-                word, self._book, self._chapter,
+                name, self._book, self._chapter,
                 self._peek_verse or 0)
             if frag is None:
                 return None
@@ -947,6 +918,7 @@ class PeekController:
                 r.set_markup('<b>%s</b>  %s'
                              % (GLib.markup_escape_text(label), names))
                 r.set_wrap(True)
+                r.set_max_width_chars(36)
                 box.append(r)
 
             for row in frag['rows']:
@@ -955,6 +927,7 @@ class PeekController:
                 nl = Gtk.Label(label=frag['note'], xalign=0)
                 nl.add_css_class('peek-lineage-note')
                 nl.set_wrap(True)
+                nl.set_max_width_chars(36)
                 box.append(nl)
             if frag['ambiguous']:
                 # Never silently pick a Zechariah: say that the name covers
@@ -981,6 +954,8 @@ class PeekController:
         def populate(results):
             _clear()
             frag = _lineage_fragment()
+            if results or frag is not None:
+                body.append(dictionary_view.glance_title(name))
             if frag is not None:
                 body.append(frag)
                 # Re-measure, do not assume: the ~130px chrome constant was
@@ -997,19 +972,20 @@ class PeekController:
                 # answers ordinary vocabulary), and the English examples were
                 # the wrong words to try in any case.
                 _status('scriptura-system-search-symbolic',
-                        _('No entry for “%s”') % word,
+                        _('No entry for “%s”') % name,
                         (_('Searched %s. Another dictionary may carry it — '
                            'the Module Manager lists more.')
                          % ', '.join(searched)) if searched else
                         _('Another dictionary may carry it — the Module '
                           'Manager lists more.'))
             else:
-                body.append(_headword_title(word))
                 if len(results) == 1:
-                    mn, md, html = results[0]
-                    _add_text(html, source=_short_dict_title(mn, md))
+                    mn, md, articles = results[0]
+                    body.append(_glance(articles, _short_dict_title(mn, md)))
                 else:
                     _build_source_tabs(results)
+                # Tab steps in from the page (step_in), Escape back out.
+                pop.set_can_focus(True)
 
         def show_no_dicts():
             _clear()
@@ -1018,7 +994,7 @@ class PeekController:
                 # The table answers even with no dictionary installed, which is
                 # the common case in a language whose only dictionary is a
                 # general one.
-                body.append(_headword_title(word))
+                body.append(dictionary_view.glance_title(name))
                 body.append(frag)
                 return
             _status('scriptura-accessories-dictionary-symbolic',
@@ -1032,7 +1008,7 @@ class PeekController:
         searched: list = []
         # Asked here, on the UI thread: it reads the shared SWORD manager,
         # which the worker below must not touch unlocked.
-        where = self._link_ref() if strongs else None
+        where = self._link_ref()
 
         def fetch(_task):
             dicts = dictionary_lookup.installed_dict_modules()
@@ -1060,21 +1036,52 @@ class PeekController:
         return (self._book, self._chapter, sword_bridge.map_verse_to_app(
             self._module, self._book, self._chapter, self._peek_verse))
 
-    def dict_results(self, word, dicts, strongs=(), where=None):
-        """Every dictionary that answers `word`, in the order the tabs open.
+    # ── From the peek to a pane ──────────────────────────────────────────
 
-        Which tab opens matters more than which tabs exist. Two things decide
-        it, in this order:
+    def _open_article(self, module, heading):
+        self.dismiss()
+        if self._pane._on_open_dictionary:
+            self._pane._on_open_dictionary(self._pane, module, heading)
+
+    def _open_ref(self, book, chapter, verse):
+        """A verse an article cites, in the other pane: the page the word
+        was pressed on stays where it is."""
+        root = self._pane.get_root()
+        self.dismiss()
+        opener = getattr(root, '_open_beside', None)
+        if opener is not None:
+            opener(self._pane, book, chapter, verse)
+
+    def _quoted_bible(self):
+        """The Bible an article's references are quoted from on hover."""
+        import pane_content
+        return (self._module if content.is_text_bible(self._module)
+                else pane_content.reading_module(self._pane))
+
+    def step_in(self):
+        """Tab from the page into an open dictionary peek: to its first tab,
+        or its article. False when there is none to step into."""
+        pop = self.pop
+        return bool(pop is not None and pop.get_visible()
+                    and pop.get_can_focus()
+                    and pop.child_focus(Gtk.DirectionType.TAB_FORWARD))
+
+    def dict_results(self, word, dicts, strongs=(), where=None):
+        """[(module, description, articles)]: every dictionary that answers
+        `word`, in the order the tabs open.
+
+        A dictionary in a language the reader does not read is offered only
+        when none in their own has the word. "Their own" is the open Bible's
+        language, then the interface's, as on the cross-reference bar. Then
+        three things decide the order:
 
           * an exact hit beats a de-inflected one. The de-inflection is
             English, so it strips the `s` from Spanish `pues` and finds
             Webster's `Pue` — "to make a low whistling sound; to chirp, as
             birds" — a confident answer to a question nobody asked.
+          * the dictionary whose tab the reader last chose.
           * then the reading module's own language. A reader in a Spanish
             Bible should not have to click past French to reach Spanish.
-
-        Everything still gets a tab; this only chooses which one is already
-        open.
 
         Through content, and normalised: `sword_bridge.module_language`
         answers '' for every eBible translation, so a reader on the Nueva
@@ -1085,33 +1092,37 @@ class PeekController:
 
         **It lives out here, and not in the closure that calls it, because
         the closure could not see the `content` module at all.** Its enclosing
-        method binds a local `content` (the popover's box, now `body`), so
-        `content.language_code` resolved to a `Gtk.Box` and every double-click
-        raised `AttributeError` inside the task worker — which the peek
-        reports as "no entry", so the dictionary looked empty rather than
-        broken. At method scope there is nothing to shadow it, and the sort
-        is reachable by a test that needs no display.
+        method once bound a local `content` (the popover's box, now `body`),
+        so `content.language_code` resolved to a `Gtk.Box` and every
+        double-click raised `AttributeError` inside the task worker — which
+        the peek reports as "no entry", so the dictionary looked empty rather
+        than broken. At method scope there is nothing to shadow it, and the
+        sort is reachable by a test that needs no display.
         """
-        lang = content.language_code(self._module)
+        langs = [lang for lang in (content.language_code(self._module),
+                                   content.normalise_language(
+                                       current_language())) if lang]
+        last = settings.get('dictionary_last')
+        place = where[:2] if where else None
         results = []
         for mod_name, mod_desc in dicts:
             # A verse-aware link names the article this very word is about,
             # which no spelling can: it goes first, and counts as exact.
             # `where` is app-space, worked out on the UI thread.
-            key = (word_links.key_for(mod_name, where[0], where[1], where[2],
-                                      strongs)
-                   if where and strongs else None)
-            html, exact = ('', False)
-            if key:
-                html = dictionary_lookup.lookup_dict_entry(mod_name, key)[0]
-                exact = bool(html)
-            if not html:
-                html, exact = dictionary_lookup.lookup_dict_entry(mod_name, word)
-            if html:
-                same = bool(lang) and content.language_code(mod_name) == lang
-                results.append((mod_name, mod_desc, html, exact, same))
-        results.sort(key=lambda r: (not r[3], not r[4], r[1].lower()))
-        return [(mn, md, html) for mn, md, html, _e, _s in results]
+            found = (dictionary_articles.linked(mod_name, where, strongs, word)
+                     if where else None)
+            found = found or dictionary_articles.find(mod_name, word, place)
+            if found:
+                lang = content.language_code(mod_name)
+                results.append((
+                    (not found.exact, mod_name != last,
+                     langs.index(lang) if lang in langs else len(langs),
+                     mod_desc.lower()),
+                    lang in langs, (mod_name, mod_desc, found.articles)))
+        if any(own for _rank, own, _result in results):
+            results = [r for r in results if r[1]]
+        results.sort(key=lambda r: r[0])
+        return [result for _rank, _own, result in results]
 
 
 #: What the note peek spends round its body: the footnote peek's 86 (caption,

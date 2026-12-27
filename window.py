@@ -782,9 +782,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _build_panes(self):
         """The two reading panes and the split that holds them."""
         # ── Panes ─────────────────────────────────────────────────────────────
-        # Only modules readable in a pane (Bibles, commentaries, devotionals)
-        # are valid here — support modules like Strong's lexicons and MorphGNT
-        # live in the lexicon panel / dict popup, not the pane dropdown.
+        # Only modules readable in a pane (Bibles, commentaries, devotionals,
+        # dictionaries) are valid here — support modules like Strong's
+        # lexicons and MorphGNT live in the lexicon panel, not the pane
+        # dropdown.
         import ebible_bridge as _eb
         import catena_bridge as _cat
         import content
@@ -852,6 +853,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                                on_open_artifact=self._on_open_artifact,
                                on_open_lineage=self._on_open_lineage,
                                on_open_creed=self._on_open_creed,
+                               on_open_dictionary=self._on_open_dictionary,
                                on_module_switched=self._on_pane_module_switched,
                                on_hint=self._hints.maybe_fire,
                                on_open_verse=self._open_verse_in_pane2,
@@ -871,6 +873,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                                on_open_artifact=self._on_open_artifact,
                                on_open_lineage=self._on_open_lineage,
                                on_open_creed=self._on_open_creed,
+                               on_open_dictionary=self._on_open_dictionary,
                                on_module_switched=self._on_pane_module_switched,
                                on_hint=self._hints.maybe_fire,
                                on_open_verse=self._open_verse_in_pane2,
@@ -1024,6 +1027,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             on_ref_clicked=self._on_crossref_clicked,
             on_close=self._hide_crossref,
             on_ref_menu=self._show_crossref_menu,
+            on_open_verse=lambda *ref: self._open_beside(
+                self._pane_in_view(), *ref),
+            on_open_article=lambda module, key: self._on_open_dictionary(
+                self._pane_in_view(), module, key),
+            verse_module=lambda: self._pane_in_view()._peek._quoted_bible(),
         )
         self._crossref_revealer = Gtk.Revealer()
         self._crossref_revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_UP)
@@ -4073,6 +4081,19 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if found:
             page._creeds.show_line(*found)
 
+    def _on_open_dictionary(self, source_pane, module, key):
+        """An article from the word popover or the cross-reference bar, whole:
+        in the pane already showing a dictionary, else in the other one."""
+        target = next((p for p in (self.pane1, self.pane2)
+                       if p.get_visible() and p._is_dictionary), None)
+        if target is None:
+            target = self.pane2 if source_pane is self.pane1 else self.pane1
+            if not target.get_visible():
+                self._btn_split.set_active(True)
+        target._dictionary.open_in(module, key)
+        if self._panes_narrow:
+            self._select_narrow_pane(2 if target is self.pane2 else 1)
+
     def _on_open_harmony(self, source_pane, sid):
         """A harmony sign's door: the harmony page in the other pane, at the
         section."""
@@ -4087,18 +4108,24 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         target._harmony.show_section(sid)
 
     def _open_beside(self, source_pane, book, chapter, verse):
-        """A parallel from a harmony sign: the passage in the other pane,
-        and the pane read from left where it is. _open_verse_in_pane2 for
-        whichever pane is the other."""
+        """A parallel from a harmony sign, or a verse a dictionary cites: the
+        passage in the other pane, and the pane read from left where it is.
+        _open_verse_in_pane2 for whichever pane is the other."""
         import content
+        import pane_content
         other = self.pane2 if source_pane is self.pane1 else self.pane1
         if not self._btn_split.get_active():
             self._btn_split.set_active(True)
         if not content.is_text_bible(other.module):
-            other._apply_module_change(source_pane.module)
+            bible = (source_pane.module
+                     if content.is_text_bible(source_pane.module)
+                     else pane_content.reading_module(source_pane))
+            other._apply_module_change(bible or source_pane.module)
         other.load_reference_at_verse(book, chapter, verse)
         if other._sync_btn.get_active():
             other._sync_btn.set_active(False)
+        if self._panes_narrow:
+            self._select_narrow_pane(2 if other is self.pane2 else 1)
 
     def _ensure_creeds_visible(self, source_pane):
         """A pane showing The Creeds, loading it opposite the Bible we

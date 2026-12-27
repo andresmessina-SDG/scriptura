@@ -5,6 +5,8 @@ rather than a display. The parts that need a live buffer — word spans,
 activation, the announcements — are asserted against the real app by
 tools/verify-a11y.py.
 """
+import types
+
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Gdk', '4.0')
@@ -68,6 +70,7 @@ class FakePane:
         self._navigable = navigable
         self._selected_verse = selected
         self._on_verse_select = None
+        self._peek = types.SimpleNamespace(step_in=lambda: False)
         self.calls = []
 
     def _is_verse_navigable(self):

@@ -52,7 +52,7 @@ def test_registry_covers_every_type_once():
     keys = [ct.key for ct in content._TYPES]
     assert keys == ['catena', 'imagery', 'archaeology', 'genealogy',
                     'family', 'creeds', 'harmony', 'interlinear',
-                    'ebible', 'sword']
+                    'ebible', 'dictionary', 'sword']
     assert keys[-1] == 'sword', 'the catch-all must stay last'
 
 
@@ -267,11 +267,8 @@ def test_text_bible_names_is_empty_when_nothing_is_installed(monkeypatch):
 
 
 def test_a_dictionary_is_not_a_bible(monkeypatch):
-    """`kind` calls a SWORD dictionary 'bible' — its catch-all return, since
-    only commentaries, genbooks and devotionals are named above it. What keeps
-    Easton's out of All-Bibles search and out of the welcome window's Bible
-    count is readable_module_names dropping it first, so the two must stay
-    composed and neither may be used alone."""
+    """A dictionary opens in a pane, so it is readable; its kind keeps it out
+    of All-Bibles search and the welcome window's Bible count."""
     monkeypatch.setattr(sword_bridge, 'module_names',
                         lambda: ['KJV', 'Easton'])
     monkeypatch.setattr(module_labels, 'is_internal_use', lambda n: False)
@@ -280,7 +277,9 @@ def test_a_dictionary_is_not_a_bible(monkeypatch):
                         lambda n: ('Lexicons / Dictionaries' if n == 'Easton'
                                    else 'Biblical Texts'))
     monkeypatch.setattr(ebible_bridge, 'module_names', lambda: [])
-    assert content.kind('Easton') == 'bible'          # the catch-all
+    assert content.kind('Easton') == 'dictionary'
+    # Readable, and after every Bible: the first of the list is the fallback.
+    assert content.readable_module_names()[-1] == 'Easton'
     assert 'Easton' not in content.text_bible_names()
     assert 'KJV' in content.text_bible_names()
 

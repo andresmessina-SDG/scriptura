@@ -19,7 +19,8 @@ import gi
 gi.require_version('Gtk', '4.0')
 
 import content  # noqa: E402
-import dictionary_lookup  # noqa: E402
+import dictionary_articles  # noqa: E402
+import settings  # noqa: E402
 import types  # noqa: E402
 
 from pane_peek import PeekController  # noqa: E402
@@ -35,11 +36,17 @@ _DICTS = [('Easton', "Easton's Bible Dictionary"),
           ('Webster', "Webster's Dictionary")]
 
 
-def _stub(monkeypatch, *, hits, languages):
+def _stub(monkeypatch, *, hits, languages, last=''):
     """`hits` maps a module to (html, exact); anything else answers nothing."""
-    monkeypatch.setattr(
-        dictionary_lookup, 'lookup_dict_entry',
-        lambda mod, word: hits.get(mod, ('', False)))
+    def find(mod, word, place=None):
+        if mod not in hits:
+            return None
+        html, exact = hits[mod]
+        return dictionary_articles.Found(
+            [dictionary_articles.Article(mod, word.upper(), 0, html)], exact)
+    monkeypatch.setattr(dictionary_articles, 'find', find)
+    monkeypatch.setattr(settings, 'get',
+                        lambda key: last if key == 'dictionary_last' else None)
     monkeypatch.setattr(content, 'language_code',
                         lambda mod: languages.get(mod, ''))
 
@@ -100,3 +107,28 @@ def test_no_reading_language_falls_back_to_the_titles(monkeypatch):
     results = Pane('Unknown').dict_results('love', _DICTS)
     assert [mod for mod, _desc, _html in results] == \
         ['Easton', 'Webster', 'Wikcionario']
+
+
+def test_another_language_is_offered_only_when_ours_has_nothing(monkeypatch):
+    """Westphal's French opened beside Easton's for a reader of English."""
+    dicts = _DICTS + [('FreDAW', 'Dictionnaire Westphal')]
+    langs = {'KJV': 'en', 'Easton': 'en', 'FreDAW': 'fr'}
+    both = {'Easton': ('<p>a</p>', False), 'FreDAW': ('<p>b</p>', True)}
+    _stub(monkeypatch, hits=both, languages=langs)
+    assert [m for m, _d, _a in Pane('KJV').dict_results('Abel', dicts)] == [
+        'Easton']
+    _stub(monkeypatch, hits={'FreDAW': both['FreDAW']}, languages=langs)
+    assert [m for m, _d, _a in Pane('KJV').dict_results('Abel', dicts)] == [
+        'FreDAW']
+
+
+def test_the_dictionary_last_chosen_opens_first(monkeypatch):
+    hits = {'Easton': ('<p>a</p>', True), 'Webster': ('<p>b</p>', True)}
+    langs = {'KJV': 'en', 'Easton': 'en', 'Webster': 'en'}
+    _stub(monkeypatch, hits=hits, languages=langs, last='Webster')
+    assert [m for m, _d, _a in Pane('KJV').dict_results('ark', _DICTS)] == [
+        'Webster', 'Easton']
+    # But not on a guess at a stem, before one that has the word itself.
+    _stub(monkeypatch, hits={**hits, 'Webster': ('<p>b</p>', False)},
+          languages=langs, last='Webster')
+    assert Pane('KJV').dict_results('ark', _DICTS)[0][0] == 'Easton'

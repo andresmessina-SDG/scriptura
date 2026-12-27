@@ -1,21 +1,19 @@
-import logging
-import re
 from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Adw, Gdk, Gtk, GLib, Pango
+from gi.repository import Gdk, Gtk, GLib, Pango
 import a11y
 from a11y import set_accessible_label
 from gtk_utils import clear_children, DelayedSpinner
 import content
 import settings
 import crossref_sources
+import dictionary_articles
+import dictionary_view
 import tasks
 from i18n import _, ngettext, book_label, current_language
-
-_log = logging.getLogger('scriptura.crossrefs')
 
 
 def _set_names():
@@ -30,11 +28,16 @@ def _set_names():
 
 
 class CrossRefPanel(Gtk.Box):
-    def __init__(self, on_ref_clicked, on_close, on_ref_menu=None, **kwargs):
+    def __init__(self, on_ref_clicked, on_close, on_ref_menu=None,
+                 on_open_verse=None, on_open_article=None, verse_module=None,
+                 **kwargs):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0, **kwargs)
         self._on_ref_clicked = on_ref_clicked
         self._on_close = on_close
         self._on_ref_menu = on_ref_menu
+        self._on_open_verse = on_open_verse
+        self._on_open_article = on_open_article
+        self._verse_module = verse_module or (lambda: None)
         self._build_ui()
 
     def _build_ui(self):
@@ -367,9 +370,8 @@ class CrossRefPanel(Gtk.Box):
             rect.width, rect.height = int(bounds.get_width()), int(bounds.get_height())
         pop.set_pointing_to(rect)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        root = self.get_root()
-        win_w = root.get_width() if root is not None else 0
-        body.set_size_request(360 if win_w <= 0 else max(260, min(360, win_w - 24)), -1)
+        width = dictionary_view.glance_width(self.get_root())
+        body.set_size_request(width, -1)
         spinner = Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER)
         spinner.set_margin_top(28)
         spinner.set_margin_bottom(28)
@@ -379,56 +381,32 @@ class CrossRefPanel(Gtk.Box):
         title = art.label.split(' · ', 1)[-1]
         source = art.label.split(' · ', 1)[0]
 
+        def then(do):
+            """Close the peek first: what follows moves the page under it."""
+            def act(*args):
+                pop.popdown()
+                if do:
+                    do(*args)
+            return act
+
         def show(raw):
             if pop.get_child() is not body:
                 return GLib.SOURCE_REMOVE   # a newer article took the peek
             clear_children(body)
-            head = Gtk.Label(label=title, xalign=0)
-            head.add_css_class('dict-headword')
-            head.set_ellipsize(Pango.EllipsizeMode.END)
-            head.set_margin_start(18)
-            head.set_margin_end(18)
-            head.set_margin_top(10)
-            head.set_margin_bottom(2)
-            body.append(head)
-            cap = Gtk.Label(label=source, xalign=0)
-            cap.add_css_class('caption')
-            cap.add_css_class('dim-label')
-            cap.set_margin_start(18)
-            cap.set_margin_bottom(6)
-            body.append(cap)
-            scroll = Gtk.ScrolledWindow()
-            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            scroll.set_propagate_natural_height(True)
-            scroll.set_max_content_height(320)
-            scroll.set_min_content_height(140)
-            tv = Gtk.TextView(editable=False, cursor_visible=False,
-                              wrap_mode=Gtk.WrapMode.WORD)
-            tv.add_css_class('definition')
-            tv.set_left_margin(18)
-            tv.set_right_margin(18)
-            tv.set_top_margin(4)
-            tv.set_bottom_margin(14)
-            tv.set_pixels_below_lines(3)
-            tv.set_pixels_inside_wrap(3)
-            from page_markup import _html_to_markup
-            from pane_peek import _strip_leading_headword
-            html = _strip_leading_headword(raw or '', title)
-            buf = tv.get_buffer()
-            try:
-                buf.insert_markup(buf.get_end_iter(), _html_to_markup(
-                    html, Adw.StyleManager.get_default().get_dark()), -1)
-            except Exception:
-                _log.exception('cross-reference text not set as markup')
-                buf.set_text(re.sub(r'<[^>]+>', '', html))
-            scroll.set_child(tv)
-            body.append(scroll)
+            body.append(dictionary_view.glance_title(title))
+            body.append(dictionary_view.glance(
+                [dictionary_articles.Article(art.module, art.key, art.nth, raw)],
+                art.key, width, 320, source=source, on_ref=then(self._on_open_verse),
+                on_open=then(self._on_open_article),
+                verse_module=self._verse_module))
             return GLib.SOURCE_REMOVE
 
-        import verse_articles
-        tasks.submit(f'crossref-article:{id(self)}',
-                     lambda _t: verse_articles.article_text(art.module, art.key, art.nth),
-                     show, on_error=lambda _e: show(''))
+        def fetch(_task):
+            under = dictionary_articles.entries_under(art.module, art.key)
+            return under[art.nth] if art.nth < len(under) else ''
+
+        tasks.submit(f'crossref-article:{id(self)}', fetch, show,
+                     on_error=lambda _e: show(''))
 
     def _make_handler(self, book, chapter, verse):
         return lambda _: self._on_ref_clicked(book, chapter, verse)

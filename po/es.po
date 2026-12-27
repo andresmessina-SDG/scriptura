@@ -16586,3 +16586,56 @@ msgstr "Indeclinable"
 msgctxt "grammar"
 msgid "Contracted form"
 msgstr "Forma contracta"
+
+#: dictionary_view.py
+msgid "Dictionary article"
+msgstr "Artículo del diccionario"
+
+#: dictionary_view.py
+msgid "Headings"
+msgstr "Entradas"
+
+#: dictionary_view.py
+msgid "Find a heading"
+msgstr "Buscar una entrada"
+
+#: dictionary_view.py
+msgid "No heading like that."
+msgstr "No hay ninguna entrada así."
+
+#: dictionary_view.py
+msgid "Choose a heading, or type a name to find it."
+msgstr "Elige una entrada o escribe un nombre para buscarla."
+
+#: dictionary_view.py
+msgid "Back to previous article"
+msgstr "Volver al artículo anterior"
+
+#: dictionary_view.py
+msgid "Also in"
+msgstr "También en"
+
+#: dictionary_view.py
+msgid "Read the whole article"
+msgstr "Leer el artículo completo"
+
+#: dictionary_view.py
+msgid "Open in the dictionary"
+msgstr "Abrir en el diccionario"
+
+#: dictionary_view.py
+#, python-brace-format
+msgid "{name}: see {other}"
+msgstr "{name}: véase {other}"
+
+#: dictionary_view.py
+#, python-brace-format
+msgid "{n} of {total}"
+msgstr "{n} de {total}"
+
+#: dictionary_view.py
+#, python-brace-format
+msgid "{n} more article"
+msgid_plural "{n} more articles"
+msgstr[0] "{n} artículo más"
+msgstr[1] "{n} artículos más"

@@ -254,6 +254,11 @@ def test_the_walk_lets_go_of_the_sword_lock(monkeypatch):
     monkeypatch.setattr(va.Sword, 'SWMgr',
                         lambda: type('M', (), {'getModule': lambda s, n: mod})())
     monkeypatch.setattr(sword_bridge, '_lock', Lock())
+    # A work that cites nothing in its first entries is left there.
+    assert va._walk('Webster1913') == ([], va._SAMPLE)
+    mod.n = 0
+    released.clear()
+    monkeypatch.setattr(va, '_SAMPLE', 0)
     assert va._walk('Webster1913') == ([], 4500)
     assert len(released) == 2
 

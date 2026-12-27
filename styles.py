@@ -146,6 +146,13 @@ def growth(reading_pt: float) -> float:
     return float(max(1.0, reading_pt / _BASE_READING_PT) ** 0.5)
 
 
+def glance_pt() -> float:
+    """The size of a dictionary's article in a popover: .dict-article's."""
+    return dict((sel, em) for sel, em, _unit in _CONSULTED)[
+        '.dict-article'] * _ui_font_pt() * growth(
+            _reading_key[0] if _reading_key else _BASE_READING_PT)
+
+
 def chip_pt(reading_pt: float, ui_pt: float) -> float:
     """Cross-reference chip size for a reading size."""
     return ui_pt * growth(reading_pt)
@@ -290,6 +297,8 @@ def reading_size_css(reading_pt: float, ui_pt: float,
         f'.journal-verse {{ font-size: {beside(1.05):.1f}pt; }}',
         f'.family-read-verse {{ font-size: {max(beside(1.05), pt * 0.85):.1f}pt; '
         f'line-height: {line:.2f}; }}',
+        f'.dict-page-text {{ font-size: {prose_pt(pt):.1f}pt; }}',
+        f'.dict-page-title {{ font-size: {title:.1f}pt; }}',
         f'.creeds-title {{ font-size: {title:.1f}pt; }}',
         f'.interlinear-word {{ font-size: {word:.1f}pt; }}',
         f'.interlinear-word-heb {{ font-size: {word * 1.143:.1f}pt; }}',
@@ -304,6 +313,7 @@ def reading_size_css(reading_pt: float, ui_pt: float,
 #: size. Each is also in data/style.css, which this sheet overrides.
 _CONSULTED = (
     ('.definition', 1.0, 'em'),
+    ('.dict-article', 1.12, 'em'),
     ('.lex-verse', 1.1, 'em'),
     ('.stone-small', 0.93, 'em'),
     ('.harmony-target', 1.05, 'em'),

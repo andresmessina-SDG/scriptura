@@ -103,6 +103,11 @@ class VerseCursor:
         panes render sections rather than numbered verses, so there is
         nothing for it to step through."""
         pane = self._pane
+        if (keyval == Gdk.KEY_Tab
+                and not state & (Gdk.ModifierType.CONTROL_MASK
+                                 | Gdk.ModifierType.ALT_MASK)
+                and pane._peek.step_in()):
+            return True
         if not pane._is_verse_navigable():
             return False
         # Never eat a shortcut. Ctrl/Alt combinations belong to the window's
