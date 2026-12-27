@@ -33,6 +33,14 @@ def test_a_typed_reference_is_found_and_clamped():
         assert fr.parse_reference(bad) is None
 
 
+def test_a_psalm_as_the_field_names_it_is_read_back(monkeypatch):
+    # "Псалом", one psalm, does not begin like "Псалтирь", the book.
+    monkeypatch.setattr(fr, '_', lambda t: {'Psalm': 'Псалом'}.get(t, t))
+    label = fr.ref_label(('Psalms', 23, 1))
+    assert label == 'Псалом 23:1'
+    assert fr.parse_reference(label) == ('Psalms', 23, 1)
+
+
 def test_stepping_crosses_chapters_and_books_and_stops_at_the_ends():
     assert fr.step(('John', 3, 16), 1) == ('John', 3, 17)
     assert fr.step(('John', 3, 36), 1) == ('John', 4, 1)
@@ -145,14 +153,19 @@ def test_the_original_or_the_way_to_install_it(monkeypatch):
     monkeypatch.setattr(fr.interlinear_data, 'load_chapter',
                         lambda n, b, c: [word, other])
     read.show_verse('Psalms', 23, 1)
+    # Folded until asked for, and the choice is remembered.
+    fold = read._source.get_first_child()
+    assert fold.get_next_sibling() is None
+    fold.emit('clicked')
+    assert fr.settings.get('family_read_original') is True
     kids = []
     c = read._source.get_first_child()
     while c is not None:
         kids.append(c)
         c = c.get_next_sibling()
-    kicker, card = kids
+    fold, card = kids
     wrap = card.get_first_child()
-    assert 'Hebrew' in kicker.get_label()
+    assert 'Hebrew' in fold.get_child().get_last_child().get_label()
     assert wrap.get_direction() == Gtk.TextDirection.RTL
     cell = wrap.get_first_child()
     assert cell.get_first_child().get_label() == 'יְהוָה'
@@ -212,7 +225,7 @@ def test_the_page_remembers_read_and_hides_the_family_tools(monkeypatch):
     for tool in (page._print_btn, page._list_btn, page._notes_btn,
                  page._arrangements):
         assert not tool.get_visible()
-    assert page._hint.get_visible()
+    assert not page._hint.get_visible()
     page2, _store = _page(monkeypatch, view='read')
     assert page2._stack.get_visible_child_name() == 'read'
 
@@ -388,7 +401,7 @@ def test_no_installed_english_bible_says_what_to_do(monkeypatch):
 # ── the difference marked; the object marker (2026-09-25) ───────────────
 
 def _faded(markup):
-    return re.findall(r'<span alpha="58%">([^<]*)</span>', markup)
+    return re.findall(r'<span alpha="72%">([^<]*)</span>', markup)
 
 
 def test_shared_words_fade_and_differing_words_keep_their_ink():
@@ -421,6 +434,7 @@ def test_the_object_marker_leaves_the_gloss_line(monkeypatch):
     assert fr.gloss_text('<obj.>') == ('', True)
     assert fr.gloss_text('<the>') == ('<the>', False)
     read = _read(monkeypatch)
+    fr.settings.put('family_read_original', True)
     words = [types.SimpleNamespace(verse=1, surface='אֵת', gloss='<obj.>')]
     monkeypatch.setattr(fr.interlinear_data, 'is_installed', lambda n: True)
     monkeypatch.setattr(fr.interlinear_data, 'load_chapter',

@@ -16,14 +16,19 @@ gi.require_version('Adw', '1')
 from gi.repository import Adw, GLib, Gtk
 
 import bible_family
+import family_layout
 import settings
 from a11y import set_accessible_label
 from family_line import FamilyLine
 from family_read import FamilyRead
-from family_view import FamilyOutline, FamilyView, key_widget, paint_plate
+from family_view import FamilyKey, FamilyOutline, FamilyView, paint_plate
 from i18n import _
 
 _log = logging.getLogger('scriptura.bible_family')
+
+#: The margin notes show at first only where the whole drawing fits beside
+#: them: cut off at the pane's edge they cannot be read.
+NOTES_ROOM = family_layout.WIDTH
 
 
 def reading_module(pane):
@@ -52,6 +57,8 @@ class FamilyTree:
         self.outline: Any = None
         self._scrolled_for = None
         self._scroll_idle = 0
+        self._notes_idle = 0
+        self._fitting_notes = False
         self._showing = None        # a Bible the Card asked to show
         self._read_asked = False    # Compare chose the verse to read
 
@@ -121,16 +128,16 @@ class FamilyTree:
         self._stack.add_named(self.line.widget, 'line')
         self._stack.add_named(self.read.widget, 'read')
 
-        # Every view says in a line how to read it; the arrow-key walk
-        # cannot be seen, so the Family says that. The same line under each
-        # view, so the page does not jump as the switch turns.
+        # The Line says in a line how to read it, and the drawing has its key,
+        # drawn and named. Read has neither: its verses need the room.
         # Centred under the switch, like it: at the left it lined up with
         # nothing, the views' content starting well in from the edge.
         self._hint = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
         self._hint.add_css_class('family-line-meta')
         self._hint.set_valign(Gtk.Align.CENTER)
-        # By literalness the hint is the drawing's key, drawn, not said.
-        self._key = key_widget()
+        self._hint.set_label(_('Word for word at the left, free at the '
+                               'right. Press a Bible to open its card.'))
+        self._key = FamilyKey()
         self._key.set_valign(Gtk.Align.CENTER)
         under = Adw.WrapBox(child_spacing=12, line_spacing=2, align=0.5)
         under.set_margin_start(14)
@@ -149,7 +156,8 @@ class FamilyTree:
         self._views.set_active_name(
             view if view in ('line', 'read') else 'family')
         self._list_btn.set_active(bool(settings.get('family_tree_outline')))
-        self._notes_btn.set_active(bool(settings.get('family_tree_notes')))
+        self._notes_btn.set_active(settings.get('family_tree_notes')
+                                   is not False)
         self._notes_btn.connect('toggled', self._on_notes)
         (self._by_line if settings.get('family_tree_arrangement') == 'line'
          else self._by_family).set_active(True)
@@ -170,6 +178,9 @@ class FamilyTree:
         if self._scroll_idle:
             GLib.source_remove(self._scroll_idle)
             self._scroll_idle = 0
+        if self._notes_idle:
+            GLib.source_remove(self._notes_idle)
+            self._notes_idle = 0
 
     # ── the pane's calls ─────────────────────────────────────────────────
 
@@ -249,9 +260,30 @@ class FamilyTree:
         self._show_view()
 
     def _on_notes(self, btn):
-        settings.put('family_tree_notes', btn.get_active())
+        if not self._fitting_notes:
+            settings.put('family_tree_notes', btn.get_active())
         if self.family is not None:
             self.family.set_notes_visible(btn.get_active())
+
+    def _fit_notes(self, hadj):
+        """Until the reader has chosen, the margin notes show where there is
+        room for them beside the drawing: in half a window they start put
+        away."""
+        room = hadj.get_page_size()
+        if room <= 0 or settings.get('family_tree_notes') is not None:
+            return
+        show = room >= NOTES_ROOM
+        if show == self._notes_btn.get_active() or self._notes_idle:
+            return
+
+        def fit():
+            # After the layout that measured the room, not inside it.
+            self._notes_idle = 0
+            self._fitting_notes = True
+            self._notes_btn.set_active(show)
+            self._fitting_notes = False
+            return GLib.SOURCE_REMOVE
+        self._notes_idle = GLib.idle_add(fit)
 
     def _show_view(self):
         family = self.view == 'family'
@@ -261,7 +293,7 @@ class FamilyTree:
         self._print_btn.set_visible(drawing)
         self._notes_btn.set_visible(drawing)
         read = self.view == 'read'
-        self._show_hint()
+        self._show_under()
         if not family:
             self._stack.set_visible_child_name('read' if read else 'line')
             return
@@ -271,32 +303,21 @@ class FamilyTree:
         self._stack.set_visible_child_name(
             'outline' if self._list_btn.get_active() else 'family')
 
-    def _show_hint(self):
-        """One short line under the switch in every view; the drawing by
-        literalness shows its key there instead."""
-        family = self.view == 'family'
-        drawing = family and not self._list_btn.get_active()
-        key = drawing and self._by_line.get_active()
-        self._key.set_visible(key)
-        self._hint.set_visible(not key and (not family or drawing))
-        self._hint.set_label(self._hint_text())
-
-    def _hint_text(self):
-        if self.view == 'line':
-            return _('Word for word at the left, free at the right. Press a '
-                     'Bible to open its card.')
-        if self.view == 'read':
-            return _('One verse, word for word at the top, free at the '
-                     'bottom. Press a Bible to open its card.')
-        return _('Hover a Bible to light its line. Arrow keys walk the '
-                 'family; Enter opens its card.')
+    def _show_under(self):
+        """What stands under the switch: the Line's hint, or the drawing's
+        arrangements and key."""
+        drawing = self.showing_family() and not self._list_btn.get_active()
+        self._hint.set_visible(self.view == 'line')
+        self._key.set_visible(drawing)
+        self._key.set_arrangement('line' if self._by_line.get_active()
+                                  else 'family')
 
     def _on_arrangement(self, btn):
         if not btn.get_active():
             return
         arrangement = 'line' if btn is self._by_line else 'family'
         settings.put('family_tree_arrangement', arrangement)
-        self._show_hint()
+        self._show_under()
         if self.family is not None:
             self.family.set_arrangement(arrangement)
 
@@ -311,6 +332,7 @@ class FamilyTree:
                                   animate=False)
         self.family.on_root = lambda open_: settings.put(
             'family_tree_root_open', open_)
+        self.family.widget_hadjustment().connect('changed', self._fit_notes)
         self.outline = FamilyOutline(self._open_card)
         self._stack.add_named(self.family.widget, 'family')
         self._stack.add_named(self.outline.widget, 'outline')
@@ -320,6 +342,7 @@ class FamilyTree:
         installed = list(getattr(self._pane, '_names', []) or [])
         reading = self.reading_module()
         target = self.family.refresh(installed, reading)
+        self.outline.refresh(installed, reading)
         # Scroll only when the Bible being read changes (the Line's rule):
         # a theme switch re-renders too, and must leave the reader be.
         if target is not None and target is not self._scrolled_for:

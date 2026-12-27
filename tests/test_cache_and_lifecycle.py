@@ -385,5 +385,5 @@ def test_passage_export_ignores_boolean_sermon_part():
 def test_family_read_marked_matches_shared_words():
     """Precompiled word-key diff keeps changed words full ink and fades shared ones."""
     out = family_read.marked('In the beginning God made', 'In the beginning God created')
-    assert '<span alpha="58%">God</span>' in out
-    assert 'made' in out and '<span alpha="58%">made</span>' not in out
+    assert '<span alpha="72%">God</span>' in out
+    assert 'made' in out and '<span alpha="72%">made</span>' not in out

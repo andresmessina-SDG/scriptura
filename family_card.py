@@ -1,8 +1,8 @@
 """family_card.py — the Card: everything about one English Bible.
 
-A side sheet from the right, like Search. Sans header block, then the
-sections top to bottom: where it lands on the Line, where it came from, what
-it translates, notes, sources, and the actions. Every Bible it names is a
+A side sheet from the right, like Search. The Bible's name in serif, the
+actions, then the sections top to bottom: where it lands on the Line, where
+it came from, what it translates, notes and sources. Every Bible it names is a
 link to that Bible's Card, with Back to return.
 
 The headings and sentences are translated; the facts themselves (names,
@@ -13,6 +13,7 @@ popover's small tick so the two cannot drift apart.
 """
 
 import math
+from collections import Counter
 
 import cairo
 import gi
@@ -63,8 +64,8 @@ def redraw_on_contrast(area):
 def paint_track(cr, w, h, spot, ink, pad=4.0, r=3.0, hc=None):
     """The Line's track across `w`, with `spot`'s mark on it, in `ink`
     (anything with red/green/blue). A filled dot on a soft range where
-    published charts place a Bible, a ring where Scriptura measured it, a
-    bracket over the zone where only its makers' description is known. A
+    published charts place a Bible, a ring where Scriptura measured it, on a
+    fainter range as wide as the measure may be wrong, a bracket over the zone where only its makers' description is known. A
     Bible past the free end is pinned there. `hc`: high contrast, else the
     desktop's setting."""
     cy = h / 2
@@ -76,6 +77,17 @@ def paint_track(cr, w, h, spot, ink, pad=4.0, r=3.0, hc=None):
 
     def faint(alpha=0.3):
         cr.set_source_rgba(ink.red, ink.green, ink.blue, lift(alpha, hc))
+
+    if spot.kind == 'measured':
+        # As far as the measure may be wrong, fainter than a charts' range.
+        faint(0.13)
+        cr.set_line_width(r * 5 / 3)
+        for a, b in ((x(spot.low), x(spot.value) - r - 1),
+                     (x(spot.value) + r + 1, x(spot.high))):
+            if b > a:
+                cr.move_to(a, cy)
+                cr.line_to(b, cy)
+        cr.stroke()
 
     # A ring must read as hollow: nothing of the track crosses its inside.
     hole = ((x(spot.value) - r - 1, x(spot.value) + r + 1)
@@ -136,6 +148,15 @@ def short_name(record):
     return abbr
 
 
+def list_names(records, beside=()):
+    """[(record, what to call it)] for a list of Bibles in running text. Two
+    that share a short name (the KJV of 1611 and of 1769), in the list or
+    with one of `beside`, are told apart by their years."""
+    seen = Counter(short_name(r) for r in (*records, *beside))
+    return [(r, f"{short_name(r)} {r['year']}" if seen[short_name(r)] > 1
+             else short_name(r)) for r in records]
+
+
 _CLASS_WORDS = {
     'formal': N_('word for word'),
     'expanded': N_('an expanded translation'),
@@ -162,7 +183,10 @@ def place_sentences(record):
                          'the one shown.'))
         return out
     if spot.kind == 'measured':
-        out = [_('Measured in Scriptura: “{zone}”.').format(zone=zone)]
+        near = bible_family.near_zone(spot)
+        out = [_('Measured in Scriptura: “{zone}”, near the edge of '
+                 '“{next}”.').format(zone=zone, next=near) if near
+               else _('Measured in Scriptura: “{zone}”.').format(zone=zone)]
         if spot.value > 1.0:
             out.append(_('It measured freer still than The Message, so it '
                          'sits at the free end.'))
@@ -170,11 +194,37 @@ def place_sentences(record):
             out.append(_('Its older English reads a little freer on the '
                          'measure than it is; its place allows for that.'))
         elif sp.get('measured_note'):
-            note = sp['measured_note']
-            out.append(note[0].upper() + note[1:] + '.')
+            out.append(sp['measured_note'])
         return out
     return [_('Its makers describe it as {kind}; no chart has placed it.')
             .format(kind=_(_CLASS_WORDS[sp['class']]))]
+
+
+def _draw_zones(area, cr, w, h):
+    """The zones' names under the track, taking more room when the text
+    grows while the Card is open."""
+    from family_line import paint_zone_names, zone_names_height
+    paint_zone_names(area, cr, w, h, wrap=True)
+    need = zone_names_height(area, w) + 2
+    if need != area.get_content_height():
+        GLib.idle_add(area.set_content_height, need)
+
+
+def _draw_step(area, cr, w, h, step):
+    """One Bible on the line of descent: its dot, and the line through it to
+    the rows above and below. `step` is (row, rows)."""
+    i, n = step
+    ink = area.get_color()
+    x, y = w / 2, h / 2
+    cr.set_source_rgba(ink.red, ink.green, ink.blue,
+                       lift(0.35, high_contrast()))
+    cr.set_line_width(1.5)
+    cr.move_to(x, y if i == 0 else 0)
+    cr.line_to(x, y if i == n - 1 else h)
+    cr.stroke()
+    cr.set_source_rgba(ink.red, ink.green, ink.blue, 1.0)
+    cr.arc(x, y, 5 if i == 0 else 3.5, 0, 2 * math.pi)
+    cr.fill()
 
 
 def _escaped(template):
@@ -226,7 +276,8 @@ class FamilyCard(Gtk.Box):
         header.append(self._back)
         title = Gtk.Label(label=_('About this translation'),
                           xalign=0, hexpand=True)
-        title.set_margin_start(6)
+        # In line with the Card's own text, 18px in.
+        title.set_margin_start(10)
         title.add_css_class('title-4')
         header.append(title)
         close_btn = Gtk.Button(icon_name='scriptura-window-close-symbolic')
@@ -329,12 +380,12 @@ class FamilyCard(Gtk.Box):
             self._body.remove(child)
             child = nxt
         self._build_header(record)
+        self._build_actions(record)
         self._build_place(record)
         self._build_descent(record)
         self._build_texts(record)
         self._build_notes(record)
         self._build_sources(record)
-        self._build_actions(record)
         self._scroll.get_vadjustment().set_value(0)
 
     def _label(self, text, *classes, markup=False):
@@ -352,7 +403,7 @@ class FamilyCard(Gtk.Box):
 
     def _section(self, title):
         head = self._label(title, 'family-card-section')
-        head.set_margin_top(20)
+        head.set_margin_top(24)
         head.set_margin_bottom(6)
 
     def _build_header(self, record):
@@ -361,11 +412,13 @@ class FamilyCard(Gtk.Box):
                            bible_family.SCOPES.get(record.get('scope')))
             if v)
         if kicker:
-            self._label(kicker, 'family-card-kicker').set_margin_top(8)
-        self._label(record['name'], 'family-card-title')
+            self._label(kicker, 'family-card-kicker').set_margin_top(4)
+        self._label(bible_family.title(record), 'family-card-title')
         meta = ' · '.join(str(x) for x in (
-            record.get('year_label', record['year']), record.get('by')) if x)
-        self._label(meta, 'family-card-meta')
+            record.get('year_label', bible_family.year_beside(record)),
+            record.get('by')) if x)
+        if meta:
+            self._label(meta, 'family-card-meta')
         if bible_family.node_for_module(self._reading) is record:
             self._label(_('You are reading this'),
                         'family-card-reading').set_margin_top(4)
@@ -376,22 +429,25 @@ class FamilyCard(Gtk.Box):
         if spot is not None:
             area = Gtk.DrawingArea(hexpand=True)
             area.set_content_height(22)
+            from family_line import TRACK_PAD, zone_names_height
             area.set_draw_func(lambda a, cr, w, h: paint_track(
-                cr, w, h, spot, a.get_color(), pad=7.0, r=5.0))
+                cr, w, h, spot, a.get_color(), pad=TRACK_PAD, r=5.0))
             redraw_on_contrast(area)
             self._body.append(area)
-            ends = Gtk.Box()
-            ends.add_css_class('family-card-axis')
-            ends.append(Gtk.Label(label=_('Word for word'), xalign=0,
-                                  hexpand=True))
-            ends.append(Gtk.Label(label=_('Free'), xalign=1))
-            self._body.append(ends)
+            # The zones under the track, each in its own stretch: a long
+            # name takes two lines.
+            zones = Gtk.DrawingArea(hexpand=True)
+            zones.add_css_class('family-card-meta')
+            zones.set_draw_func(_draw_zones)
+            self._body.append(zones)
+            zones.set_content_height(zone_names_height(
+                zones, (self.get_width() or 460) - 36) + 2)
         for sentence in place_sentences(record):
             self._label(sentence).set_margin_top(6)
         sp = record.get('spectrum', {})
         reason = sp.get('none') or sp.get('measured_skip')
         if spot is None and reason:
-            self._label(reason[0].upper() + reason[1:] + '.', 'dim-label')
+            self._label(reason, 'dim-label')
         below, above = bible_family.neighbours(record['id'])
         near = [_markup_link('card:' + n['id'], short_name(n))
                 for n in (below, above) if n is not None]
@@ -405,47 +461,60 @@ class FamilyCard(Gtk.Box):
                 markup=True).set_margin_top(4)
         if sp.get('self'):
             quote = sp['self'].strip('"“”')
-            self._label('“' + quote + '”', 'family-card-body').set_margin_top(10)
+            self._label('“' + quote + '”', 'family-card-body').set_margin_top(12)
             if sp.get('self_src'):
-                self._label('— ' + sp['self_src'], 'family-card-meta')
+                self._label(sp['self_src'], 'family-card-meta')
 
     def _build_descent(self, record):
         self._section(_('Where it came from'))
         path = bible_family.descent(record['id'])
         if len(path) == 1:
-            self._label(_('A fresh translation, not a revision of an '
-                          'earlier English Bible.'))
+            self._label(bible_family.origin_sentence(record))
         else:
-            self._label(_('Newest first; each is a revision of the next, '
-                          'unless it says otherwise.'), 'family-card-meta')
-            column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            column.add_css_class('family-card-path')
-            column.set_margin_top(6)
+            column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            set_accessible_label(column, _(
+                'Newest first; each is a revision of the next, unless it '
+                'says otherwise.'))
             for i, (rec, _rel) in enumerate(path):
-                text = GLib.markup_escape_text(
-                    '{} · {}'.format(rec['name'], rec['year']))
-                if i:
-                    text = _markup_link('card:' + rec['id'], '{} · {}'.format(
-                        rec['name'], rec['year']))
+                # Its year is in the column beside it: "NASB 1995" is NASB.
+                name = bible_family.title(rec).removesuffix(
+                    f" {rec['year']}")
+                text = (_markup_link('card:' + rec['id'], name) if i
+                        else GLib.markup_escape_text(name))
                 # The relation belongs to the row above: it says how that
                 # Bible came from this one.
                 if i + 1 < len(path) and path[i + 1][1] == 'para':
-                    text += '  <span alpha="60%">{}</span>'.format(
+                    text += '  <span face="sans" size="smaller" ' \
+                        'weight="normal" alpha="75%">{}</span>'.format(
                         GLib.markup_escape_text(_('reworded from the next')))
-                lbl = Gtk.Label(xalign=0, wrap=True)
+                lbl = Gtk.Label(xalign=0, wrap=True, hexpand=True)
                 lbl.set_markup(text)
                 lbl.connect('activate-link', self._on_link)
-                lbl.add_css_class('family-card-path-here' if i == 0
-                                  else 'family-card-links')
-                column.append(lbl)
+                lbl.add_css_class('family-card-step')
+                if i == 0:
+                    lbl.add_css_class('family-card-step-here')
+                year = Gtk.Label(label=str(rec['year']), xalign=0)
+                year.add_css_class('family-card-meta')
+                year.add_css_class('numeric')
+                dot = Gtk.DrawingArea(
+                    accessible_role=Gtk.AccessibleRole.PRESENTATION)
+                dot.set_content_width(30)
+                dot.set_draw_func(_draw_step, (i, len(path)))
+                redraw_on_contrast(dot)
+                row = Gtk.Box()
+                for w in (year, dot, lbl):
+                    row.append(w)
+                column.append(row)
             self._body.append(column)
+        revised, drew = bible_family.descendants(record['id'])
         for heading, recs in ((_('Also drew on'),
                                bible_family.drew_on(record['id'])),
-                              (_('Later Bibles from it'),
-                               bible_family.descendants(record['id']))):
+                              (_('Revised or reworded in'), revised),
+                              (_('Also used by'), drew)):
             if recs:
-                links = ', '.join(_markup_link('card:' + r['id'], short_name(r))
-                                  for r in recs)
+                links = ', '.join(
+                    _markup_link('card:' + r['id'], name)
+                    for r, name in list_names(recs, beside=[record]))
                 self._label('{}: {}'.format(
                     GLib.markup_escape_text(heading), links),
                     'family-card-links', markup=True).set_margin_top(10)
@@ -499,7 +568,7 @@ class FamilyCard(Gtk.Box):
         # Wraps: in Russian the two buttons are wider than the sheet, and a
         # row that cannot wrap pushed the sheet out past its right margin.
         row = Adw.WrapBox(child_spacing=8, line_spacing=8)
-        row.set_margin_top(22)
+        row.set_margin_top(16)
         if have is not None:
             if self._can_open and have != self._reading:
                 open_btn = Gtk.Button(label=_('Open in this pane')

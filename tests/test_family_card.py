@@ -52,7 +52,7 @@ def test_every_bible_builds_a_card():
         if n.get('kind', 'translation') == 'translation':
             card.show(n['id'], [], '')
             assert card.node_id == n['id']
-            assert n['name'] in _texts(card)
+            assert bf.title(n) in _texts(card)
 
 
 def test_a_bible_with_no_place_draws_no_mark():
@@ -134,6 +134,50 @@ def test_links_move_between_cards_and_back_returns():
     assert card._on_link(None, 'https://en.wikipedia.org/wiki/X') is False
 
 
+def test_a_card_tells_revisions_from_bibles_that_only_borrowed():
+    """"Later Bibles from it" put Bibles that took a few words beside those
+    that revise the text."""
+    card, _calls = _card()
+    card.show('challoner', [], '')
+    said = [w.get_text() for w in _walk(card._body)
+            if isinstance(w, Gtk.Label)]
+    assert any(t.startswith('Also used by:') and 'CPDV' in t for t in said)
+    assert not any(t.startswith('Revised or reworded in:') and 'CPDV' in t
+                   for t in said)
+
+
+def test_bibles_of_one_short_name_are_told_apart_by_year():
+    names = dict((r['id'], n) for r, n in fc.list_names(
+        [bf.node('kjv1611'), bf.node('kjv'), bf.node('esv')]))
+    assert names == {'kjv1611': 'KJV 1611', 'kjv': 'KJV 1769', 'esv': 'ESV'}
+    one = fc.list_names([bf.node('kjv')], beside=[bf.node('kjv1611')])
+    assert one[0][1] == 'KJV 1769'
+
+
+def test_the_actions_come_before_the_facts():
+    """Last on the Card, Open sat below the window's edge."""
+    card, _calls = _card()
+    card.show('esv', ['ESV'], '')
+    said = list(_texts(card))
+    order = [w.get_label() for w in _walk(card._body)
+             if isinstance(w, (Gtk.Label, Gtk.Button)) and w.get_label()]
+    assert said and order.index('Compare this verse') \
+        < order.index('Where it lands')
+
+
+def test_the_zone_names_take_the_room_they_need():
+    # The text grew while the Card was open: the last line was cut.
+    import cairo
+    import family_card
+    from family_line import zone_names_height
+    area = Gtk.DrawingArea()
+    area.set_content_height(5)
+    cr = cairo.Context(cairo.ImageSurface(cairo.Format.ARGB32, 300, 60))
+    family_card._draw_zones(area, cr, 300, 5)
+    _settle()
+    assert area.get_content_height() == zone_names_height(area, 300) + 2 > 5
+
+
 def test_the_short_name_reads_like_running_text():
     assert fc.short_name(bf.node('msg')) == 'The Message'
     assert fc.short_name(bf.node('esv')) == 'ESV'
@@ -146,6 +190,8 @@ def test_the_place_sentences_cover_every_kind():
     assert any('free end' in s for s in t4t)       # pinned there (7b)
     web = fc.place_sentences(bf.node('webster'))
     assert any('older English' in s for s in web)  # corrected (7g)
+    bsb = fc.place_sentences(bf.node('bsb'))
+    assert 'near the edge of “Word for word”' in bsb[0]
     assert fc.place_sentences(bf.node('tpt')) == ['It has no place on the Line.']
 
 

@@ -6,6 +6,7 @@ decided on 2026-09-24.
 """
 
 import os
+import re
 import sys
 import tomllib
 from collections import Counter, defaultdict
@@ -31,7 +32,8 @@ def test_ids_are_unique():
 
 
 def test_every_node_has_its_facts():
-    bases = {'MT', 'LXX', 'VUL', 'TR', 'MAJ', 'CT', 'ENG', 'SPA', 'MIX', 'SYR'}
+    bases = {'MT', 'LXX', 'VUL', 'TR', 'MAJ', 'CT', 'ENG', 'SPA', 'MIX', 'SYR',
+             'CT19', 'TGM'}
     for n in NODES:
         for f in ('name', 'year', 'check', 'src'):
             assert f in n, (n['id'], f)
@@ -46,10 +48,60 @@ def test_every_node_has_its_facts():
 
 
 def test_every_source_resolves():
-    prefixes = ('wp:', 'bg:', 'br:', 'conf:')
+    prefixes = ('wp:', 'bg:', 'br:', 'conf:', 'eb:')
     for n in NODES + EDGES:
         for s in n.get('src', []):
             assert s in DATA['source'] or s.startswith(prefixes), (n, s)
+
+
+def test_checked_means_two_separate_sources():
+    """Two Wikipedia pages are one source: they copy from each other."""
+    for n in NODES + EDGES:
+        if n['check'] == 'checked':
+            who = {bf.publisher(s) for s in n['src']}
+            assert len(who) > 1, (n.get('id') or (n['from'], n['to']), who)
+    assert bf.publisher('wl') == bf.publisher('wp:kjv')
+    assert bf.publisher('eb:engULB') == bf.publisher('ebible-cat')
+
+
+def test_what_the_reader_sees_holds_no_working_notes():
+    """§ numbers, `node` and "run" are ours; straight quotes a slip."""
+    ours = re.compile(r'§|`|\bnode\b|\brun\b|ECPA|["\']')
+    for n in TRANSLATIONS:
+        sp = n.get('spectrum', {})
+        shown = [n.get(k) for k in ('name', 'by', 'note', 'dispute', 'read',
+                                    'landmark', 'made_from', 'year_label')]
+        shown += [sp.get(k) for k in ('self', 'self_src', 'none',
+                                      'measured_note', 'measured_skip')]
+        for text in (*shown, *n.get('editions', []), *n.get('also', [])):
+            assert not ours.search(text or ''), (n['id'], text)
+        for k in ('none', 'measured_note', 'measured_skip'):
+            assert sp.get(k, 'A.')[0].isupper() and sp.get(k, 'A.')[-1] == '.'
+
+
+def test_fresh_is_said_only_where_a_source_says_it():
+    children = {e['to'] for e in EDGES if e['type'] in ('rev', 'para')}
+    for n in TRANSLATIONS:
+        said = bf.origin_sentence(n)
+        assert ('fresh translation' in said) == (
+            bool(n.get('fresh')) and not n.get('made_from')), n['id']
+        assert not (n.get('fresh') and n['id'] in children), n['id']
+
+
+def test_a_measured_bible_near_a_zone_edge_says_which():
+    near = [n['id'] for n in TRANSLATIONS
+            if (p := bf.place_of(n)) is not None and bf.near_zone(p)]
+    assert 'bsb' in near and len(near) > 15
+    assert bf.near_zone(bf.place_of(BY_ID['bsb'])) == 'Word for word'
+    assert bf.near_zone(bf.place_of(BY_ID['esv'])) == ''    # charts place it
+
+
+@pytest.mark.parametrize('words, found', [
+    ('authorized version', 'kjv'), ('good news bible', 'gnt'),
+    ('TEV', 'gnt'), ('HNV', 'web'), ('Peterson', 'msg'),
+    ('N. T. Wright', 'knt')])
+def test_a_bible_is_found_by_its_makers_and_other_names(words, found):
+    assert found in [n['id'] for n in TRANSLATIONS if bf.matches(n, words)]
 
 
 def test_descent_runs_forward_in_time_without_a_cycle():

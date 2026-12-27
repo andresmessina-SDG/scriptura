@@ -3859,6 +3859,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             (N_('Go straight to a reference'), 'gesture', ('<Control>', N_('Ctrl + click'))),
             (N_('Close the window'), 'accel', '<Ctrl>w'),
         ]),
+        (N_('The Bible Family Tree'), [
+            (N_('Walk the Family from Bible to Bible'), 'accel',
+             'Up Down Left Right'),
+            (N_('Open a Bible’s card'), 'accel', 'Return'),
+        ]),
         (N_('General'), [
             (N_('Annotations and journal'), 'action', 'annotations'),
             (N_('Write a journal entry about this chapter'), 'action',

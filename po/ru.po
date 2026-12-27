@@ -13322,9 +13322,9 @@ msgstr "Часть Библии"
 msgid "Two sources agree on these facts."
 msgstr "Два источника сходятся в этих фактах."
 
-#: family_card.py
-msgid "These facts rest on one standard source."
-msgstr "Эти факты опираются на один стандартный источник."
+#: bible_family.py:373
+msgid "These facts rest on one source."
+msgstr "Эти факты опираются на один источник."
 
 #: family_card.py
 msgid "Sources disagree on some of these facts."
@@ -13426,9 +13426,9 @@ msgstr "пересказ следующего"
 msgid "Also drew on"
 msgstr "Опирался также на"
 
-#: family_card.py
-msgid "Later Bibles from it"
-msgstr "Позднейшие Библии на его основе"
+#: family_card.py:502
+msgid "Revised or reworded in"
+msgstr "Переработан или пересказан в"
 
 #: family_card.py
 msgid "What it translates"
@@ -13473,9 +13473,9 @@ msgstr "Показать в Семье"
 msgid "The Bible Family Tree"
 msgstr "Родословное древо Библии"
 
-#: family_line.py
-msgid "Every English Bible on one line from word for word to free, and the family each one comes from."
-msgstr "Все английские Библии на одной линии — от дословных до свободных — и семья, из которой вышла каждая."
+#: bible_family.py:447
+msgid "English Bibles on one line from word for word to free, and the family each one comes from."
+msgstr "Английские Библии на одной линии — от дословных до свободных — и семья, из которой вышла каждая."
 
 #: family_line.py
 #, python-brace-format
@@ -13513,9 +13513,9 @@ msgstr "1900–1969"
 msgid "1970 on"
 msgstr "С 1970"
 
-#: family_line.py
-msgid "Every English Bible, from word for word to free"
-msgstr "Все английские Библии — от дословных до свободных"
+#: content.py:234
+msgid "English Bibles, from word for word to free"
+msgstr "Английские Библии — от дословных до свободных"
 
 #: family_line.py
 msgid "Open in the other pane"
@@ -13677,9 +13677,9 @@ msgstr "Пересказ: {name}."
 msgid "Revision of {name}."
 msgstr "Редакция: {name}."
 
-#: family_view.py
-msgid "Not a revision of an earlier English Bible."
-msgstr "Не редакция более ранней английской Библии."
+#: bible_family.py:303
+msgid "We know of no earlier English Bible that it revises."
+msgstr "Нам не известна более ранняя английская Библия, редакцией которой он был бы."
 
 #: family_view.py
 msgid "Before the Line: its spelling cannot be measured."
@@ -13713,9 +13713,9 @@ msgstr "⋮ сжато"
 msgid "(reworded)"
 msgstr "(пересказ)"
 
-#: family_tree.py
-msgid "Hover a Bible to light its line. Arrow keys walk the family; Enter opens its card."
-msgstr "Наведите указатель на Библию, чтобы подсветить её линию. Стрелки ведут по семье; Enter открывает её карточку."
+#: onboarding.py:94
+msgid "Hover a Bible in the Family"
+msgstr "Наведите указатель на Библию в Семье"
 
 #: family_tree.py
 msgid "By family"
@@ -13778,9 +13778,9 @@ msgstr "измерено в Scriptura"
 msgid "described by its makers"
 msgstr "по словам переводчиков"
 
-#: family_view.py
-msgid "before the Line"
-msgstr "до Линии"
+#: family_view.py:1208 family_view.py:1337
+msgid "no place on the Line"
+msgstr "без места на Линии"
 
 #: family_view.py
 msgid "a revision of"
@@ -13950,9 +13950,9 @@ msgstr "Читать"
 msgid "Read the difference"
 msgstr "Прочесть разницу"
 
-#: family_read.py
-msgid "One verse, word for word at the top, free at the bottom. Press a Bible to open its card."
-msgstr "Один стих: сверху дословные, внизу свободные. Нажмите на Библию, чтобы открыть её карточку."
+#: family_read.py:453 family_read.py:454
+msgid "Verses to try"
+msgstr "Стихи для примера"
 
 #: family_read.py
 msgid "John 3:16"
@@ -13970,9 +13970,9 @@ msgstr "Предыдущий стих"
 msgid "Next verse"
 msgstr "Следующий стих"
 
-#: family_read.py
-msgid "Try:"
-msgstr "Попробуйте:"
+#: family_read.py:109
+msgid "Psalm"
+msgstr "Псалом"
 
 #: family_read.py
 msgid "Install to read it here"
@@ -13986,13 +13986,13 @@ msgstr "Посмотрите греческий оригинал: установ
 msgid "See the Hebrew behind these: install the Hebrew interlinear"
 msgstr "Посмотрите еврейский оригинал: установите еврейский подстрочник"
 
-#: family_read.py
-msgid "The Greek, with a word-by-word gloss"
-msgstr "Греческий текст с пословным переводом"
+#: family_read.py:713
+msgid "The Greek, word by word"
+msgstr "Греческий текст слово за словом"
 
-#: family_read.py
-msgid "The Hebrew, read right to left, with a word-by-word gloss"
-msgstr "Еврейский текст (читается справа налево) с пословным переводом"
+#: family_read.py:712
+msgid "The Hebrew, word by word, read right to left"
+msgstr "Еврейский текст слово за словом, справа налево"
 
 #: family_read.py
 msgid "One verse in English Bibles, from word for word to free"
@@ -15794,3 +15794,36 @@ msgstr "Писание в камне: ворота Иштар в Вавилон�
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in
 msgid "The hymnal: Abide with Me, with its tune above the words"
 msgstr "Сборник гимнов: Abide with Me с мелодией над словами"
+
+#: bible_family.py:301
+msgid "Not a revision of any one Bible, but it drew on earlier ones."
+msgstr "Не редакция какой-то одной Библии, но опирался на более ранние."
+
+#: bible_family.py:347
+msgid "a critical text of the 1800s (Greek)"
+msgstr "критический текст XIX века (греческий)"
+
+#: bible_family.py:352
+msgid "the Aramaic Targums"
+msgstr "арамейские таргумы"
+
+#: family_card.py:188
+#, python-brace-format
+msgid "Measured in Scriptura: “{zone}”, near the edge of “{next}”."
+msgstr "Измерено в Scriptura: «{zone}», у границы с «{next}»."
+
+#: family_card.py:503
+msgid "Also used by"
+msgstr "На него также опирались"
+
+#: onboarding.py:95
+msgid "Its line lights up, from its parents to its revisions"
+msgstr "Подсветится её линия — от предшественниц до редакций"
+
+#: window.py
+msgid "Walk the Family from Bible to Bible"
+msgstr "Переходить по Семье от Библии к Библии"
+
+#: window.py
+msgid "Open a Bible’s card"
+msgstr "Открыть карточку Библии"

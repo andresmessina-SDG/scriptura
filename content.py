@@ -231,7 +231,7 @@ _TYPES: list[_ContentType] = [
         info=lambda name: cast(dict, bible_family.info()),
         feature_card=lambda name: {
             'icon': 'scriptura-bible-family-symbolic',
-            'tagline': _('Every English Bible, from word for word to free')}),
+            'tagline': _('English Bibles, from word for word to free')}),
         # bundled: can_remove False.
     _ContentType(
         'creeds', creeds.is_creeds_module,

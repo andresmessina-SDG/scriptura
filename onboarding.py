@@ -90,6 +90,10 @@ GESTURES: list[tuple[str, list[tuple[str, str]]]] = [
         (N_('Hover near the divider'),
          N_('A grip appears — drag it to move the split')),
     ]),
+    (N_('The Bible Family Tree'), [
+        (N_('Hover a Bible in the Family'),
+         N_('Its line lights up, from its parents to its revisions')),
+    ]),
     (N_('View'), [
         (N_('Hover the אΩ mark in the header'),
          N_('Reading tools bloom out — lexicon, footnotes, cross-references')),

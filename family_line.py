@@ -72,17 +72,57 @@ def zone_name_spots(w, widths):
     return spots
 
 
-def _paint_zone_names(area, cr, w, h):
-    """The zones' names over the axis, at `zone_name_spots`."""
-    color = area.get_color()
-    cr.set_source_rgba(color.red, color.green, color.blue, color.alpha)
+def _zone_layouts(area, w, wrap):
+    """The zones' names set for an axis `w` wide; `wrap` breaks a name wider
+    than its zone into lines."""
     layouts = [area.create_pango_layout(_(name))
                for _b, name in bible_family.ZONES]
+    if wrap:
+        edges = [0.0, *(min(b, 1.0) for b, _n in bible_family.ZONES)]
+        rooms = [(hi - lo) * (w - 2 * TRACK_PAD) - 8
+                 for lo, hi in zip(edges, edges[1:])]
+        # A last name wider than its zone ("Свободно") runs back into the one
+        # before it, which then keeps clear of it.
+        over = layouts[-1].get_pixel_size()[0] - rooms[-1]
+        rooms[-2] -= 2 * max(0.0, over)
+        for lay, room, (_b, name) in zip(layouts, rooms, bible_family.ZONES):
+            lay.set_alignment(Pango.Alignment.CENTER)
+            lay.set_text('\n'.join(wrap_words(
+                _(name), room, lambda t: area.create_pango_layout(
+                    t).get_pixel_size()[0])), -1)
+    return layouts
+
+
+def zone_names_height(area, w):
+    """The height the wrapped names need: three lines in Spanish."""
+    return max(lay.get_pixel_size()[1] for lay in _zone_layouts(area, w, True))
+
+
+def paint_zone_names(area, cr, w, h, wrap=False):
+    """The zones' names along an axis, at `zone_name_spots`; with `wrap`, in
+    lines from the top."""
+    color = area.get_color()
+    cr.set_source_rgba(color.red, color.green, color.blue, color.alpha)
+    layouts = _zone_layouts(area, w, wrap)
     widths = [lay.get_pixel_size()[0] for lay in layouts]
     for lay, x in zip(layouts, zone_name_spots(w, widths)):
         if x is not None:
-            cr.move_to(x, (h - lay.get_pixel_size()[1]) / 2)
+            cr.move_to(x, 0 if wrap else (h - lay.get_pixel_size()[1]) / 2)
             PangoCairo.show_layout(cr, lay)
+
+
+def wrap_words(text, width, measure):
+    """`text` broken between words into lines no wider than `width` where a
+    word allows; a '·' stays with the word before it."""
+    words = text.replace(' · ', '\u00a0· ').split(' ')
+    lines: list[str] = []
+    for word in words:
+        word = word.replace('\u00a0', ' ')
+        if lines and measure(f'{lines[-1]} {word}') <= width:
+            lines[-1] = f'{lines[-1]} {word}'
+        else:
+            lines.append(word)
+    return lines
 
 
 def _clamped(child):
@@ -117,15 +157,16 @@ class _Row(Gtk.ListBoxRow):
         self._text = text
         # Both labels ask for almost no width, so the name column is exactly
         # NAME_W in every row and every track starts at the same x.
-        self._name = Gtk.Label(label=record['name'], xalign=0)
+        name = bible_family.title(record)
+        self._name = Gtk.Label(label=name, xalign=0)
         self._name.set_ellipsize(Pango.EllipsizeMode.END)
         self._name.set_max_width_chars(1)
         self._name.add_css_class('family-line-name')
         # Four names outrun the column; the whole name on hover. (A screen
         # reader hears it whole from the row's own label.)
         if self._name.create_pango_layout(
-                record['name']).get_pixel_size()[0] > NAME_W:
-            self._name.set_tooltip_text(record['name'])
+                name).get_pixel_size()[0] > NAME_W:
+            self._name.set_tooltip_text(name)
         text.append(self._name)
         self._meta = Gtk.Label(xalign=0)
         self._meta.set_ellipsize(Pango.EllipsizeMode.END)
@@ -162,7 +203,7 @@ class _Row(Gtk.ListBoxRow):
         # The year it is plotted at; its full dates are on the Card. A long
         # date line ("2016 (as Berean Study Bible) · 2022 (renamed) · …")
         # crowded the row and pushed "Installed" out of sight.
-        parts = [str(self.record['year']), tradition]
+        parts = [bible_family.year_beside(self.record), tradition]
         if reading:
             parts.append(_('You are reading this'))
         elif installed:
@@ -183,7 +224,8 @@ class _Row(Gtk.ListBoxRow):
                 else _('Installed.') if self.installed
                 else _('Not installed.'))
         return '{}, {}, {}. {} {}'.format(
-            self.record['name'], self.record['year'], tradition, where, have)
+            bible_family.title(self.record), self.record['year'], tradition,
+            where, have)
 
     def set_stacked(self, stacked):
         self._box.set_orientation(Gtk.Orientation.VERTICAL if stacked
@@ -339,8 +381,8 @@ class FamilyLine:
         bar.set_margin_top(8)
         bar.set_margin_bottom(4)
         filters = Adw.WrapBox(child_spacing=6, line_spacing=4, hexpand=True)
-        # Find a Bible by name, abbreviation or year: 126 rows are too many
-        # to scan for one.
+        # Find a Bible by name, abbreviation, makers or year: the rows are too
+        # many to scan for one.
         self._search = Gtk.SearchEntry(placeholder_text=_('Find a Bible'))
         self._search.set_width_chars(12)
         set_accessible_label(self._search, _('Find a Bible'))
@@ -393,7 +435,7 @@ class FamilyLine:
         # reader sorting by name or year, where no zone headings come.
         zones = Gtk.DrawingArea(hexpand=True)
         zones.set_content_height(16)
-        zones.set_draw_func(_paint_zone_names)
+        zones.set_draw_func(paint_zone_names)
         self._axis.append(zones)
         self._axis_clamp = _clamped(self._axis)
         box.append(self._axis_clamp)

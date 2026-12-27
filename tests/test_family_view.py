@@ -25,7 +25,7 @@ def _view():
 
 def test_every_family_bible_is_a_node_with_a_sentence():
     view, _opened = _view()
-    assert len(view._nodes) == 37
+    assert len(view._nodes) == 38
     s = fv._sentence(bf.node('esv'), False, 'ESV')
     assert s.startswith('English Standard Version, 2001')
     assert 'Revision of Revised Standard Version.' in s
@@ -461,8 +461,8 @@ def test_lane_names_sit_in_one_row_and_never_touch():
 
 def test_a_dot_stays_with_the_word_before_it():
     wide = lambda t: len(t) * 7
-    assert fv._wrap_words('Douay · NAB', 53, wide) == ['Douay ·', 'NAB']
-    assert fv._wrap_words('NIV', 53, wide) == ['NIV']
+    assert fv.wrap_words('Douay · NAB', 53, wide) == ['Douay ·', 'NAB']
+    assert fv.wrap_words('NIV', 53, wide) == ['NIV']
 
 
 def test_every_lane_name_cuts_the_lines_behind_it():
@@ -590,26 +590,86 @@ def test_the_poster_prints_the_root_open_whatever_the_screen(monkeypatch):
     assert 'Wycliffe Bible' in said
 
 
-def test_every_view_says_how_to_read_it(monkeypatch):
-    """The line under the switch is there in all three views, so the page
-    does not jump as it turns; the arrangement only with the drawing."""
+def test_what_stands_under_the_switch(monkeypatch):
+    """The drawing has its key and arrangements, the Line its hint; Read has
+    nothing there, since its verses need the room."""
     page, store = _page(monkeypatch)
     for view in ('family', 'line', 'read'):
         page.turn_to(view)
         assert store['family_tree_view'] == view
-        assert page._hint.get_visible() and page._hint.get_label(), view
-        assert not page._key.get_visible()
+        assert page._hint.get_visible() == (view == 'line')
+        assert page._key.get_visible() == (view == 'family')
         assert page._arrangements.get_visible() == (view == 'family')
         assert page._notes_btn.get_visible() == (view == 'family')
 
 
-def test_by_literalness_the_hint_is_the_key(monkeypatch):
+def test_the_key_names_the_bar_and_bracket_by_literalness_only(monkeypatch):
     page, _store = _page(monkeypatch)
     page.turn_to('family')
+    bars = page._key._line_only
+    assert len(bars) == 2
     page._by_line.set_active(True)
-    assert page._key.get_visible() and not page._hint.get_visible()
+    assert all(cell.get_visible() for cell in bars)
     page._by_family.set_active(True)
-    assert page._hint.get_visible() and not page._key.get_visible()
+    assert not any(cell.get_visible() for cell in bars)
+
+
+def test_the_list_marks_what_is_read_and_installed():
+    out = fv.FamilyOutline(lambda _i: None)
+    out.refresh(['KJVA', 'ESV'], 'KJVA')
+    said = {r.record['id']: r._name.get_label() for r in out._rows()}
+    assert said['kjv'].endswith('You are reading this')
+    assert said['esv'].endswith('Installed')
+    assert said['nrsv'].endswith('1989')
+    assert out._pending.record['id'] == 'kjv'       # opens there
+    out.show_node('esv')                            # asked for by name: it wins
+    assert out._pending is None
+
+
+def test_tab_enters_the_list_at_the_bible_being_read(monkeypatch):
+    # It went to the first row, and the list jumped back to its top.
+    out = fv.FamilyOutline(lambda _i: None)
+    out.refresh(['ESV'], 'ESV')
+    asked = []
+    monkeypatch.setattr(fv._OutlineRow, 'grab_focus',
+                        lambda row: asked.append(row.record['id']) or True)
+    assert out._list.do_focus(Gtk.DirectionType.TAB_FORWARD)
+    assert asked == ['esv']
+
+
+def test_a_year_in_the_name_is_not_said_again():
+    assert fv.node_year(bf.node('nasb1995')) == ''
+    assert fv.node_year(bf.node('esv')) == '2001'
+
+
+def test_without_its_notes_the_drawing_is_narrower():
+    import family_layout as fl
+    view, _opened = _view()
+    view.set_notes_visible(True)
+    assert view._area.get_size_request()[0] == fl.WIDTH
+    view.set_notes_visible(False)
+    width = view._area.get_size_request()[0]
+    assert width < fl.NOTE_LEFT + 20
+    assert width >= max(n.box()[2] for n in view._nodes.values())
+
+
+def test_the_notes_wait_for_room_until_the_reader_chooses(monkeypatch):
+    import types
+    from gi.repository import GLib
+    page, store = _page(monkeypatch)
+    store['family_tree_notes'] = None
+
+    def room(px):
+        page._fit_notes(types.SimpleNamespace(get_page_size=lambda: px))
+        while GLib.MainContext.default().iteration(False):
+            pass
+        return page._notes_btn.get_active()
+    assert room(500) is False
+    assert room(1200) is True
+    assert store['family_tree_notes'] is None       # that was no choice
+    page._notes_btn.set_active(False)
+    assert store['family_tree_notes'] is False
+    assert room(1200) is False
 
 
 def test_every_bible_label_cuts_the_lines_behind_it():

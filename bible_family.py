@@ -90,6 +90,11 @@ _CLASS_SPANS = {
 }
 
 
+#: How far off the measure was, on average, on the Bibles published charts
+#: place too: a measured Bible is somewhere this near its mark.
+MEASURE_ERROR = 0.08
+
+
 class Place(NamedTuple):
     kind: str       # 'band' | 'measured' | 'class'
     value: float    # the point to sort by; may pass 1.0 (the free end)
@@ -160,7 +165,8 @@ def place_of(record: dict) -> Place | None:
         v = sp['measured']
         if record.get('archaic'):
             v -= ARCHAIC_PENALTY
-        return Place('measured', v, v, v)
+        return Place('measured', v, max(0.0, v - MEASURE_ERROR),
+                     v + MEASURE_ERROR)
     span = _CLASS_SPANS.get(sp.get('class', ''))
     if span is not None:
         return Place('class', (span[0] + span[1]) / 2, *span)
@@ -176,6 +182,31 @@ def place(module: str) -> Place | None:
 def zone_label(value: float) -> str:
     """The translated name of the zone `value` falls in."""
     return _(next(name for bound, name in ZONES if value < bound))
+
+
+def near_zone(spot: Place) -> str:
+    """The zone next door that a measured Bible may belong to instead, its
+    mark being as near the edge as the measure can be wrong; '' if none."""
+    if spot.kind != 'measured' or spot.value >= 1.0:
+        return ''
+    here = zone_label(spot.value)
+    return next((z for v in (spot.low, spot.high)
+                 if (z := zone_label(v)) != here), '')
+
+
+def title(record: dict) -> str:
+    """A Bible's name without a closing parenthesis that only tells its year
+    ("King James Version (1611)"), for wherever the year stands beside it."""
+    name: str = record['name']
+    head, paren, tail = name.partition(' (')
+    return head if paren and str(record['year']) in tail else name
+
+
+def year_beside(record: dict) -> str:
+    """The year to set beside `title`, or '' when the name has it already
+    ("NASB 1995")."""
+    year = str(record['year'])
+    return '' if year in title(record) else year
 
 
 def order_by_line(modules: list[str]) -> list[str]:
@@ -246,10 +277,30 @@ def drew_on(node_id: str) -> list[dict]:
             and (n := node(e['from'])) is not None]
 
 
-def descendants(node_id: str) -> list[dict]:
-    """The Bibles that revise, reword or draw on this one."""
-    return [n for e in _edges_by_from().get(node_id, ())
-            if (n := node(e['to'])) is not None]
+def descendants(node_id: str) -> tuple[list[dict], list[dict]]:
+    """The Bibles that revise or reword this one, and those that only drew
+    on it: a Bible that borrowed words is not a revision."""
+    revised: list[dict] = []
+    drew: list[dict] = []
+    for e in _edges_by_from().get(node_id, ()):
+        n = node(e['to'])
+        if n is not None:
+            (drew if e['type'] == 'drew' else revised).append(n)
+    return revised, drew
+
+
+def origin_sentence(record: dict) -> str:
+    """What to say of a Bible with no parent in the tree. "Fresh" only where
+    a source says so: silence in the data is not evidence."""
+    if record.get('made_from'):
+        return str(record['made_from'])
+    if record.get('fresh'):
+        return _('A fresh translation, not a revision of an earlier English '
+                 'Bible.')
+    if drew_on(record['id']):
+        return _('Not a revision of any one Bible, but it drew on earlier '
+                 'ones.')
+    return _('We know of no earlier English Bible that it revises.')
 
 
 @functools.cache
@@ -293,10 +344,12 @@ BASE_TEXTS = {
     'TR': N_('the Textus Receptus (Greek)'),
     'MAJ': N_('the Majority or Byzantine text (Greek)'),
     'CT': N_('the critical text (Nestle-Aland and UBS Greek)'),
+    'CT19': N_('a critical text of the 1800s (Greek)'),
     'ENG': N_('an earlier English Bible, reworded'),
     'SPA': N_('a Spanish Bible'),
     'MIX': N_('an eclectic text, chosen reading by reading'),
     'SYR': N_('the Syriac Peshitta'),
+    'TGM': N_('the Aramaic Targums'),
 }
 
 TRADITIONS = {
@@ -317,7 +370,7 @@ SCOPES = {
 
 CONFIDENCE = {
     'checked': N_('Two sources agree on these facts.'),
-    'reference': N_('These facts rest on one standard source.'),
+    'reference': N_('These facts rest on one source.'),
     'disputed': N_('Sources disagree on some of these facts.'),
 }
 
@@ -351,8 +404,24 @@ def source(key: str) -> tuple[str, str | None]:
     if kind == 'bg':
         return f'Bible Gateway: {arg}', None
     if kind == 'br':
-        return f'bible-researcher.com ({arg})', None
+        return (f'bible-researcher.com ({arg})',
+                f'https://www.bible-researcher.com/{arg}.html')
+    if kind == 'eb':
+        return f'eBible.org: {arg}', f'https://ebible.org/{arg}/copyright.htm'
     return key, None
+
+
+def publisher(key: str) -> str:
+    """Who stands behind a citation, so that two pages of one publisher are
+    not counted as two sources. All of Wikipedia is one: its pages copy from
+    each other."""
+    kind = key.partition(':')[0]
+    if key == 'wl' or kind == 'wp':
+        return 'wikipedia'
+    url = str(_data().get('source', {}).get(key, '')).partition(' ')[0]
+    if url.startswith('http'):
+        return url.split('/')[2].removeprefix('www.')
+    return {'eb': 'ebible.org', 'br': 'bible-researcher.com'}.get(kind, kind)
 
 
 # ── the pane's module ─────────────────────────────────────────────────────
@@ -375,8 +444,8 @@ def info() -> dict[str, str]:
     n = sum(1 for r in _data().get('node', [])
             if r.get('kind', 'translation') == 'translation')
     return {
-        'description': _('Every English Bible on one line from word for word '
-                         'to free, and the family each one comes from.'),
+        'description': _('English Bibles on one line from word for word to '
+                         'free, and the family each one comes from.'),
         'type': ngettext('{n} English Bible', '{n} English Bibles',
                          n).format(n=n),
         'language': 'en',
@@ -441,7 +510,8 @@ def _record_haystack(record: dict) -> str:
     return ' '.join(_fold(str(part)) for part in (
         record.get('name', ''), record.get('abbr', ''),
         record.get('year', ''), record.get('year_label', ''),
-        *record.get('editions', [])))
+        record.get('by', ''),
+        *record.get('also', []), *record.get('editions', [])))
 
 
 @functools.cache
@@ -469,7 +539,8 @@ def matches_words(record: dict, words: list[str]) -> bool:
 
 def matches(record: dict, query: str) -> bool:
     """Whether every word of `query` is in the Bible's name, abbreviation,
-    year or one of its editions ('nasb 1995', 'douay', 'kjv 1611')."""
+    year, makers, other names or editions ('nasb 1995', 'peterson',
+    'authorized version')."""
     return matches_words(record, fold_query(query))
 
 

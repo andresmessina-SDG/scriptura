@@ -132,6 +132,12 @@ class _Sunday(datetime.date):
         return SUN
 
 
+class _Monday(datetime.date):
+    @classmethod
+    def today(cls):
+        return cls(2026, 11, 16)
+
+
 class TestTheLordsDayPage:
     @pytest.fixture
     def page(self, display, monkeypatch):
@@ -160,7 +166,12 @@ class TestTheLordsDayPage:
         assert page.sermons == [1]
 
     def test_a_baptist_weekday_keeps_its_plan_and_shows_the_week(
-            self, display):
+            self, display, monkeypatch):
+        import types
+        # Not the real day: on a Sunday this is the Lord's Day page.
+        monkeypatch.setattr(today_page, 'datetime', types.SimpleNamespace(
+            date=_Monday, datetime=datetime.datetime,
+            timedelta=datetime.timedelta))
         v = today_page.TodayView(lambda *a: None, lambda *a: None,
                                  lambda *a: None, on_write=lambda: None)
         v.populate(('John', 3), 'KJV', baptist=True)
