@@ -6,7 +6,7 @@ import family_layout as fl
 def test_every_family_bible_has_one_place():
     pos = fl.positions()
     members = bf.family_members()
-    assert len(members) == 37
+    assert len(members) == 38
     assert set(pos) == set(members)
     root = set(bf.family_data()['root'])
     laned = [i for lane in fl.lanes() for i in lane.members]

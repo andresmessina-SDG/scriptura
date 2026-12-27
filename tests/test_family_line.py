@@ -38,7 +38,7 @@ def test_every_bible_has_a_row_and_a_spoken_sentence():
     assert len(line._rows) == len(bf.translations())
     for row in line._rows:
         spoken = row._sentence('Protestant')
-        assert spoken.startswith(row.record['name'])
+        assert spoken.startswith(bf.title(row.record))
         assert spoken.endswith(('reading this.', 'Installed.',
                                 'Not installed.'))
 
@@ -90,7 +90,7 @@ def test_place_sort_runs_word_for_word_to_free_with_described_after():
 def test_header_counts_follow_the_filters():
     line = _line()
     line._set_tradition('jewish')
-    assert sum(line._counts.values()) == len(_shown(line)) == 6
+    assert sum(line._counts.values()) == len(_shown(line)) == 7
 
 
 def test_a_narrow_pane_stacks_the_rows():

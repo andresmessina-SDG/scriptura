@@ -4,17 +4,25 @@
 # The research record behind it (§ numbers below) is kept outside the repo.
 # tests/test_bible_family.py checks this file.
 #
-# check   = "checked"   a second source agreed this session
-#           "reference" one standard reference only
+# check   = "checked"   two separate sources agree. Pages of one publisher count
+#           as one, so all of Wikipedia is one source (family tests hold it)
+#           "reference" one source only
 #           "disputed"  sources disagree; `dispute` says how; draw with "c."/a range
 # year    = the year to plot: first complete publication of the node's scope
 # base_*  = MT Masoretic · LXX Septuagint · VUL Vulgate · TR Textus Receptus ·
-#           MAJ Byzantine/Majority · CT critical (NA/UBS/SBL/WH) · ENG an English
-#           text (paraphrase) · SPA a Spanish text · MIX eclectic
+#           MAJ Byzantine/Majority · CT critical (NA/UBS/SBL) · ENG an English
+#           text (paraphrase) · SPA a Spanish text · MIX eclectic · CT19 a critical
+#           text of the 1800s · SYR the Syriac Peshitta · TGM the Aramaic Targums
+# fresh   = true: a source says it is a new translation, not a revision. A Bible
+#           with no parent and no such source is not called fresh.
+# also    = other names people search for it by.
+# made_from = what it was made from, where that is not a Bible in the tree.
 # spectrum: band = [low, median, high] and n from §13.3 (0 = word-for-word end,
 #           1 = The Message); measured = §15 (NT sample, "measured in Scriptura");
 #           class = Fee & Strauss where they give one, else the translation's
 #           self-described class; self = its own words, self_src = where.
+#           none / measured_skip = why it has no place, as the Card says it:
+#           a full sentence for the reader.
 # read    = why it counts as read today (the readership sources, §5.3 of the
 #           UI research); landmark = why the history needs it. The Family is
 #           these Bibles and every Bible they revise or reword, back to the
@@ -67,7 +75,7 @@ id = "maj"
 kind = "source"
 name = "Majority / Byzantine text (Hodges–Farstad 1982; Robinson–Pierpont 1991–2018)"
 year = 1982
-check = "checked"
+check = "reference"
 src = ["byzantinetext"]
 
 [[node]]
@@ -75,7 +83,7 @@ id = "ct"
 kind = "source"
 name = "Critical text (Westcott–Hort 1881 → Nestle-Aland / UBS)"
 year = 1881
-check = "checked"
+check = "reference"
 src = ["wp:rv"]
 
 # ── the Wycliffite root ─────────────────────────────────────────────────────
@@ -90,13 +98,14 @@ base_ot = "VUL"
 base_nt = "VUL"
 by = "associated with John Wycliffe and Nicholas of Hereford; Later Version traditionally John Purvey"
 check = "disputed"
-dispute = "Later Version dated 1388 (Wikipedia list) to mid-1390s; Purvey's role disputed"
+dispute = "Later Version dated 1388 (Wikipedia list) to mid-1390s; Purvey’s role disputed"
 installable = ["Wycliffe", "engwyc2017", "engwyc2018", "engWycliffe"]
 note = "Hand-copied from Latin; forbidden without licence by the Constitutions of Oxford (1409). About 250 manuscripts survive. Nothing later descends from it."
+fresh = true
 src = ["wp:wycliffe", "wl", "kings"]
 landmark = "the first English Bible"
 [node.spectrum]
-measured_skip = "Middle English; the word match cannot read it (§15.5)"
+measured_skip = "Its Middle English cannot be measured."
 
 # ── Reformation trunk ───────────────────────────────────────────────────────
 [[node]]
@@ -112,10 +121,11 @@ by = "William Tyndale"
 check = "checked"
 installable = ["Tyndale", "engtnt"]
 note = "First printed English NT. Tyndale was strangled and burned at Vilvoorde in 1536. About 84% of the KJV NT is his wording (Nielson & Skousen 1998)."
+fresh = true
 src = ["wp:tyndale", "nielson-skousen", "wl"]
 archaic = true
 [node.spectrum]
-measured_skip = "early modern spelling (§15.5)"
+measured_skip = "Its old spelling cannot be measured."
 
 [[node]]
 id = "coverdale"
@@ -131,25 +141,25 @@ note = "First complete printed English Bible; Tyndale where he had translated, G
 src = ["wl", "wp:great", "bruce"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "matthew"
-name = "Matthew's Bible"
+name = "Matthew’s Bible"
 tradition = "protestant"
 scope = "bible"
 year = 1537
 base_ot = "MT"
 base_nt = "TR"
-by = "John Rogers, as \"Thomas Matthew\""
-check = "checked"
-note = "First printing of Tyndale's Joshua–2 Chronicles; licensed by Henry VIII."
+by = "John Rogers, as “Thomas Matthew”"
+check = "reference"
+note = "First printing of Tyndale’s Joshua–2 Chronicles; licensed by Henry VIII."
 src = ["wp:tyndale", "wp:great", "wl"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "taverner"
-name = "Taverner's Bible"
+name = "Taverner’s Bible"
 tradition = "protestant"
 scope = "bible"
 year = 1539
@@ -158,7 +168,7 @@ check = "checked"
 src = ["wl", "bruce"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "great"
 name = "Great Bible"
@@ -166,15 +176,16 @@ tradition = "protestant"
 scope = "bible"
 year = 1539
 by = "Myles Coverdale for Thomas Cromwell"
-check = "checked"
-note = "Ordered into every parish church; second edition 1540 with Cranmer's preface. Its Psalter is still the Psalter of the 1662 Book of Common Prayer."
+check = "reference"
+note = "Ordered into every parish church; second edition 1540 with Cranmer’s preface. Its Psalter is still the Psalter of the 1662 Book of Common Prayer."
 src = ["wp:great", "wl"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "geneva"
 name = "Geneva Bible"
+also = ["Breeches Bible"]
 tradition = "protestant"
 scope = "bible"
 year = 1560
@@ -182,29 +193,29 @@ year_label = "1557 (NT) · 1560"
 base_ot = "MT"
 base_nt = "TR"
 by = "Marian exiles: William Whittingham, Anthony Gilby and others"
-check = "checked"
+check = "reference"
 installable = ["Geneva1599", "enggnv"]
 note = "Roman type, verse numbers, Calvinist margin notes James I called seditious. 150+ editions to 1644; the Bible of Shakespeare and the Mayflower."
 src = ["wp:geneva", "wl"]
 archaic = true
 landmark = "the Bible of the English Reformation household"
 [node.spectrum]
-measured_skip = "early modern spelling (§15.5)"
+measured_skip = "Its old spelling cannot be measured."
 
 [[node]]
 id = "bishops"
-name = "Bishops' Bible"
+name = "Bishops’ Bible"
 tradition = "protestant"
 scope = "bible"
 year = 1568
 year_label = "1568 (rev. 1572)"
 by = "Archbishop Matthew Parker"
 check = "checked"
-note = "The Church of England's answer to Geneva; the KJV's official base text."
+note = "The Church of England’s answer to Geneva; the KJV’s official base text."
 src = ["wl", "bruce"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "douay-rheims"
 name = "Douay–Rheims Bible"
@@ -221,11 +232,12 @@ src = ["wl", "bruce"]
 
 landmark = "the Catholic root"
 [node.spectrum]
-none = "not installable (Challoner revision is); no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure. Challoner’s revision has a place."
 [[node]]
 id = "kjv1611"
 name = "King James Version (1611)"
 abbr = "KJV"
+also = ["Authorized Version", "Authorised Version", "AV"]
 tradition = "protestant"
 scope = "bible"
 year = 1611
@@ -233,15 +245,16 @@ base_ot = "MT"
 base_nt = "TR"
 by = "47 translators in six companies (Westminster, Oxford, Cambridge)"
 check = "checked"
-note = "Commissioned at Hampton Court, 1604; printed by Robert Barker. The text almost everyone reads is Blayney's 1769 edition."
-src = ["wp:kjv", "wl"]
+note = "Commissioned at Hampton Court, 1604; printed by Robert Barker. The text almost everyone reads is Blayney’s 1769 edition."
+src = ["wp:kjv", "wl", "br:kjvhist"]
 
 [node.spectrum]
-none = "placed on the 1769 node, the text readers have"
+none = "The place on the Line is given to the 1769 text, the one readers have."
 [[node]]
 id = "kjv"
 name = "King James Version (1769 Blayney text)"
 abbr = "KJV"
+also = ["Authorized Version", "Authorised Version", "AV"]
 tradition = "protestant"
 scope = "bible"
 year = 1769
@@ -250,18 +263,17 @@ base_nt = "TR"
 by = "Benjamin Blayney (Oxford)"
 check = "checked"
 installable = ["KJV", "KJVA", "KJVPCE", "eng-kjv", "eng-kjv2006", "engkjvcpb"]
-editions = ["AKJV (Bible Gateway's KJV printing)", "KJVPCE", "KJV with Apocrypha", "BRG (colour-letter KJV)"]
+editions = ["AKJV (Bible Gateway’s KJV printing)", "KJVPCE", "KJV with Apocrypha", "BRG (colour-letter KJV)"]
 note = "Reproduced almost unchanged in most current printings."
-src = ["wp:kjv"]
+src = ["wp:kjv", "eb:eng-kjv"]
 archaic = true
-read = "ECPA top ten; most read in US surveys (55%, 2014)"
+read = "one of the ten best-selling translations in the United States (2022 and 2024); the most read in a 2014 survey there (55%)"
 [node.spectrum]
 band = [0.18, 0.26, 0.31]
 n = 4
 measured = 0.34
-measured_note = "archaic English reads about 0.05 freer than it is (§15.5)"
 class = "formal"
-self = "\"we have not tied ourselves to an uniformity of phrasing\""
+self = "“we have not tied ourselves to an uniformity of phrasing”"
 self_src = "Translators to the Reader, 1611"
 
 # ── Catholic line ───────────────────────────────────────────────────────────
@@ -284,7 +296,7 @@ archaic = true
 landmark = "the Catholic text for two centuries"
 [node.spectrum]
 measured = 0.35
-measured_note = "NT only; the OT is from the Vulgate and cannot be matched to the Hebrew"
+measured_note = "Only its New Testament was measured; its Old Testament is made from the Latin Vulgate."
 
 [[node]]
 id = "confraternity"
@@ -293,10 +305,11 @@ tradition = "catholic"
 scope = "nt"
 year = 1941
 check = "checked"
-src = ["wl", "bruce"]
+by = "Confraternity of Christian Doctrine"
+src = ["wl", "bruce", "br:confraternity"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "knox"
 name = "Knox Bible"
@@ -308,6 +321,7 @@ base_ot = "VUL"
 base_nt = "VUL"
 by = "Ronald Knox"
 check = "checked"
+fresh = true
 src = ["wl", "bruce"]
 [node.spectrum]
 band = [0.70, 0.70, 0.70]
@@ -324,7 +338,8 @@ base_ot = "MT"
 base_nt = "CT"
 check = "checked"
 note = "Translated from the originals with strong influence from the French Bible de Jérusalem."
-src = ["wl"]
+by = "Alexander Jones, general editor"
+src = ["wl", "br:jerusalem-bible"]
 [node.spectrum]
 class = "intermediate"
 
@@ -336,7 +351,11 @@ tradition = "catholic"
 scope = "bible"
 year = 1985
 check = "checked"
-src = ["wl"]
+by = "Henry Wansbrough, OSB"
+base_ot = "MT"
+base_nt = "CT"
+note = "Revises the Jerusalem Bible with closer attention to the Hebrew and Greek."
+src = ["wl", "wp:njb", "br:new-jerusalem-bible"]
 [node.spectrum]
 band = [0.46, 0.55, 0.63]
 n = 2
@@ -353,14 +372,12 @@ year_label = "2018 (NT) · 2019"
 base_ot = "MT"
 base_nt = "CT"
 by = "Henry Wansbrough, OSB"
-check = "checked"
-note = "Lectionary basis in Australia, New Zealand and Ireland."
+check = "reference"
+note = "The text of the Mass readings in Australia, New Zealand and Ireland."
 src = ["wp:rnjb", "wl"]
-read = "Catholic lectionaries: Australia, New Zealand, Ireland"
+read = "the Mass readings in Australia, New Zealand and Ireland"
 [node.spectrum]
 class = "formal"
-self = "formal equivalence, in language \"suitable for reading out loud\""
-self_src = "Wikipedia, RNJB"
 
 [[node]]
 id = "nab"
@@ -372,8 +389,11 @@ year = 1970
 base_ot = "MT"
 base_nt = "CT"
 check = "checked"
-src = ["wl"]
-read = "US surveys (The Bible in American Life)"
+fresh = true
+by = "Catholic Biblical Association of America"
+note = "The Mass readings in the United States come from this Bible, with later revisions, not from the 2011 edition."
+src = ["wl", "wp:nab", "br:nab"]
+read = "the Mass readings in the United States are taken from it, with revisions"
 [node.spectrum]
 band = [0.42, 0.46, 0.51]
 n = 2
@@ -387,11 +407,15 @@ tradition = "catholic"
 scope = "bible"
 year = 2011
 check = "checked"
-src = ["wl"]
+by = "Catholic Biblical Association of America"
+base_ot = "MT"
+base_nt = "CT"
+note = "Approved for private use and study; the Mass in the United States keeps the earlier text. Its successor, the Catholic American Bible, is due on 10 February 2027."
+src = ["wl", "wp:nabre", "br:nab"]
 
-read = "US Catholic lectionary"
+read = "the current edition for Catholic reading and study in the United States"
 [node.spectrum]
-none = "no placement found; NAB (1970) band is 0.42–0.51"
+none = "No chart we found places it. The 1970 edition falls in “Between”."
 [[node]]
 id = "ncb"
 name = "New Catholic Bible"
@@ -405,7 +429,7 @@ check = "checked"
 src = ["bg:NCB", "wl"]
 [node.spectrum]
 class = "formal"
-self = "\"a translation of literal or formal equivalence\""
+self = "“a translation of literal or formal equivalence”"
 self_src = "Bible Gateway version page"
 
 [[node]]
@@ -417,17 +441,19 @@ scope = "bible"
 year = 2009
 base_ot = "VUL"
 base_nt = "VUL"
-check = "reference"
+check = "checked"
 installable = ["CPDV"]
-src = ["conf:CPDV"]
+by = "Ronald L. Conte Jr."
+note = "Made from the Clementine Vulgate. The Douay–Rheims in Challoner’s revision was his guide."
+src = ["conf:CPDV", "cpdv-own"]
 [node.spectrum]
 measured = 0.37
-measured_note = "NT only; Vulgate base"
+measured_note = "Only its New Testament was measured; it is made from the Latin Vulgate."
 
 # ── the KJV's modernisers ───────────────────────────────────────────────────
 [[node]]
 id = "webster"
-name = "Webster's Revision"
+name = "Webster’s Revision"
 tradition = "protestant"
 scope = "bible"
 year = 1833
@@ -435,9 +461,10 @@ base_ot = "MT"
 base_nt = "TR"
 by = "Noah Webster"
 check = "checked"
-installable = ["Webster", "engwebster"]
+installable = ["Webster", "RWebster", "engwebster"]
 editions = ["Revised Webster (RWebster module)"]
-src = ["wl"]
+note = "Replaces words that had gone out of use or changed their meaning, and mends grammar; otherwise the KJV."
+src = ["wl", "wp:webster", "conf:Webster", "br:webster"]
 archaic = true
 [node.spectrum]
 measured = 0.31
@@ -455,13 +482,13 @@ base_nt = "TR"
 by = "Thomas Nelson; Arthur Farstad, executive editor"
 check = "checked"
 note = "Footnotes the critical (NU) and Majority (M) readings."
-src = ["wp:nkjv", "wl"]
-read = "ECPA top ten"
+src = ["wp:nkjv", "wl", "br:nkjv"]
+read = "one of the ten best-selling translations in the United States (2022 and 2024)"
 [node.spectrum]
 band = [0.23, 0.29, 0.39]
 n = 5
 class = "formal"
-self = "\"complete equivalence … seeks to preserve all of the information in the text\""
+self = "“complete equivalence … seeks to preserve all of the information in the text”"
 self_src = "NKJV preface"
 
 [[node]]
@@ -477,7 +504,7 @@ check = "reference"
 src = ["bg:KJ21"]
 [node.spectrum]
 class = "formal"
-self = "\"not a new translation, but a careful updating to eliminate obsolete words\""
+self = "“not a new translation, but a careful updating to eliminate obsolete words”"
 self_src = "Bible Gateway version page"
 
 [[node]]
@@ -491,7 +518,7 @@ year_label = "2011 (NT) · 2014"
 base_ot = "MT"
 base_nt = "TR"
 by = "Military Bible Association; James F. Linzey (Southern Baptist), chief editor"
-check = "checked"
+check = "reference"
 note = "Its senior editorial adviser was Stanley M. Horton, an Assemblies of God (Pentecostal) theologian; the committee drew on many denominations."
 src = ["wl", "wp:mev"]
 [node.spectrum]
@@ -508,11 +535,13 @@ year = 1999
 by = "Stone Engelbrite"
 check = "reference"
 installable = ["AKJV"]
-note = "Not Bible Gateway's \"AKJV\", which is a KJV printing."
+note = "The KJV with its old spelling and words updated, and the grammar left alone. Bible Gateway’s “AKJV” is a different thing, a printing of the KJV."
+base_ot = "ENG"
+base_nt = "ENG"
 src = ["conf:AKJV"]
 [node.spectrum]
 measured = 0.29
-self = "\"a simple word for word update from the King James English\""
+self = "“a simple word for word update from the King James English”"
 self_src = "module About text"
 
 [[node]]
@@ -524,6 +553,9 @@ scope = "bible"
 year = 2000
 check = "reference"
 installable = ["UKJV"]
+base_ot = "ENG"
+base_nt = "ENG"
+note = "The KJV with its words updated by an anonymous editor; free of copyright."
 src = ["conf:UKJV"]
 [node.spectrum]
 measured = 0.30
@@ -539,6 +571,7 @@ year_label = "1962 (rev. 1993)"
 by = "Jay P. Green Sr."
 check = "reference"
 installable = ["MKJV"]
+note = "By the maker of the Literal Translation of the Bible."
 src = ["conf:MKJV", "groseclose"]
 [node.spectrum]
 measured = 0.30
@@ -553,6 +586,8 @@ year_label = "1998 (2000 ed.)"
 by = "Brad Haugaard"
 check = "reference"
 installable = ["RKJNT"]
+base_nt = "ENG"
+note = "Keeps the feel of the KJV. The editor worked from modern translations, not from the Greek."
 src = ["conf:RKJNT"]
 [node.spectrum]
 measured = 0.25
@@ -581,6 +616,7 @@ year = 1795
 by = "Thomas Haweis"
 check = "reference"
 installable = ["Haweis"]
+note = "Thomas Haweis was rector of Aldwincle and chaplain to the Countess of Huntingdon."
 src = ["conf:Haweis"]
 archaic = true
 [node.spectrum]
@@ -588,18 +624,19 @@ measured = 0.36
 
 [[node]]
 id = "thomson"
-name = "Thomson's Translation"
+name = "Thomson’s Translation"
 tradition = "protestant"
 scope = "bible"
 year = 1808
 base_ot = "LXX"
-by = "Charles Thomson"
-check = "checked"
+by = "Charles Thomson, secretary of the Continental Congress"
+check = "reference"
 note = "First English OT from the Septuagint; first Bible translated in America."
-src = ["wl"]
+fresh = true
+src = ["wl", "wp:thomson"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "living-oracles"
 name = "Living Oracles NT"
@@ -607,27 +644,62 @@ tradition = "protestant"
 scope = "nt"
 year = 1826
 by = "Alexander Campbell"
-check = "reference"
+check = "checked"
 installable = ["LO"]
-note = "Renders baptizō \"immerse\"."
-src = ["bruce"]
+note = "Renders baptizō “immerse”. Campbell also used Griesbach’s critical Greek text of 1805."
+made_from = "Compiled from the translations of George Campbell, James Macknight and Philip Doddridge, none of which is in the tree."
+base_nt = "CT19"
+src = ["bruce", "wl", "conf:LO"]
 
 [node.spectrum]
-none = "installable but not measured (not in the 2026-09-23 run)"
+measured = 0.41
 [[node]]
 id = "brenton"
-name = "Brenton's Septuagint"
+name = "Brenton’s Septuagint"
 tradition = "protestant"
 scope = "ot"
 year = 1844
 base_ot = "LXX"
 by = "Lancelot Brenton"
-check = "checked"
-installable = ["eng-Brenton", "englxxup", "eng-lxx2012", "eng-uk-lxx2012"]
-src = ["wl"]
+check = "reference"
+installable = ["eng-Brenton", "englxxup"]
+note = "From the Greek Old Testament, chiefly Codex Vaticanus. The Apocrypha was added in 1851."
+src = ["wl", "wp:brenton"]
 
 [node.spectrum]
-none = "LXX base; the Hebrew glosses are the wrong source"
+none = "Made from the Greek Septuagint, so it cannot be measured against the Hebrew."
+
+[[node]]
+id = "lxx2012"
+name = "LXX2012"
+tradition = "protestant"
+scope = "ot"
+year = 2012
+base_ot = "LXX"
+by = "Michael Paul Johnson"
+check = "reference"
+installable = ["eng-lxx2012", "eng-uk-lxx2012"]
+editions = ["American English", "British English"]
+note = "Brenton’s Septuagint with its spelling and some words updated."
+src = ["eb:eng-lxx2012"]
+[node.spectrum]
+none = "Made from the Greek Septuagint, so it cannot be measured against the Hebrew."
+
+[[node]]
+id = "nsbs"
+name = "New Sir Brenton Septuagint"
+by = "Allard Peng, from L. C. L. Brenton"
+tradition = "protestant"
+scope = "ot"
+year = 2026
+base_ot = "LXX"
+check = "reference"
+installable = ["englxx2026"]
+note = "Brenton’s Septuagint with its old words made clear and several dozen renderings corrected from the Greek."
+src = ["eb:englxx2026"]
+[node.spectrum]
+none = "Made from the Greek Septuagint, so it cannot be measured against the Hebrew."
+
 [[node]]
 id = "leeser"
 name = "Leeser Bible (Tanakh)"
@@ -637,17 +709,19 @@ year = 1853
 base_ot = "MT"
 by = "Isaac Leeser"
 check = "disputed"
-dispute = "Wikipedia's list gives 1994 (a later edition); 1853 is the first publication"
+dispute = "Wikipedia’s list gives 1994 (a later edition); 1853 is the first publication"
 installable = ["englee"]
+fresh = true
+note = "The standard Bible of English-speaking Jews in America until the JPS version of 1917."
 src = ["wl", "bruce"]
 archaic = true
 [node.spectrum]
 measured = 0.32
-measured_note = "OT sample, put on the NT scale through 30 Bibles measured on both (residual sd 0.04)"
+measured_note = "Measured on the Old Testament and set on the same scale as the rest."
 
 [[node]]
 id = "ylt"
-name = "Young's Literal Translation"
+name = "Young’s Literal Translation"
 abbr = "YLT"
 tradition = "protestant"
 scope = "bible"
@@ -658,7 +732,8 @@ base_nt = "TR"
 by = "Robert Young"
 check = "checked"
 installable = ["YLT", "engylt"]
-src = ["wl"]
+note = "By the author of the Analytical Concordance. The Literal Standard Version of 2020 revises it."
+src = ["wl", "wp:ylt", "conf:YLT", "br:young"]
 archaic = true
 [node.spectrum]
 measured = 0.22
@@ -671,12 +746,12 @@ scope = "nt"
 year = 1864
 year_label = "1862–64"
 by = "American Bible Union: Conant, Hackett, Kendrick"
-check = "checked"
-note = "Made so that baptizō would read \"immerse\"."
+check = "reference"
+note = "Made so that baptizō would read “immerse”."
 src = ["br:abu"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "anderson"
 name = "Anderson New Testament"
@@ -686,6 +761,8 @@ year = 1864
 by = "Henry T. Anderson"
 check = "reference"
 installable = ["Anderson"]
+fresh = true
+note = "Made “without reference to any version”; Anderson “adopted no version as a basis”."
 src = ["conf:Anderson"]
 [node.spectrum]
 measured = 0.28
@@ -697,19 +774,21 @@ tradition = "other"
 scope = "nt"
 year = 1864
 by = "Benjamin Wilson"
-check = "checked"
+check = "reference"
 installable = ["Diaglott"]
-src = ["wl"]
+base_nt = "CT19"
+note = "Griesbach’s Greek text with English under each word, and a second English version in the margin."
+src = ["wl", "wp:diaglott"]
 
 [node.spectrum]
-none = "an interlinear; not a reading text"
+none = "An interlinear, with English under each Greek word, so it is not placed among Bibles made to be read through."
 [[node]]
 id = "noyes"
 name = "Noyes Translation"
 tradition = "unitarian"
 scope = "partial"
 year = 1869
-base_nt = "CT"
+base_nt = "CT19"
 by = "George R. Noyes; American Unitarian Association"
 check = "reference"
 installable = ["Noyes", "engnoy"]
@@ -727,11 +806,12 @@ scope = "bible"
 year = 1876
 by = "Julia E. Smith"
 check = "checked"
-note = "First complete Bible translated by a woman."
-src = ["wl"]
+note = "The first whole Bible translated by a woman, and from the original languages."
+fresh = true
+src = ["wl", "wp:julia-smith", "br:julia-smith"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "darby"
 name = "Darby Bible"
@@ -742,7 +822,10 @@ year_label = "1867 (NT) · 1890"
 by = "John Nelson Darby"
 check = "checked"
 installable = ["Darby", "engDBY"]
-src = ["wl"]
+fresh = true
+base_nt = "CT19"
+note = "The Old Testament came out after his death, put together by his students from his French and German Bibles. Meant for study, not for reading aloud."
+src = ["wl", "wp:darby", "conf:Darby", "br:darby"]
 archaic = true
 [node.spectrum]
 measured = 0.24
@@ -754,23 +837,27 @@ tradition = "baptist"
 scope = "nt"
 year = 1891
 by = "Alvah Hovey, John A. Broadus, Henry G. Weston"
-check = "checked"
-note = "Broadus co-founded Southern Seminary. Printed with \"immerse\" and with \"baptize\"."
+check = "reference"
+note = "Broadus co-founded Southern Seminary. Printed with “immerse” and with “baptize”."
 src = ["br:abu"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "rotherham"
-name = "Rotherham's Emphasised Bible"
+name = "Rotherham’s Emphasised Bible"
+also = ["Emphasized Bible", "EBR"]
 tradition = "protestant"
 scope = "bible"
 year = 1902
 year_label = "1872 (NT) · 1902"
 by = "J. B. Rotherham"
-check = "reference"
+check = "checked"
 installable = ["Rotherham"]
-src = ["conf:Rotherham"]
+base_ot = "MT"
+base_nt = "CT19"
+note = "Marks the emphasis of the Hebrew and Greek with signs in the text. The Old Testament follows Ginsburg’s Hebrew edition."
+src = ["conf:Rotherham", "wp:rotherham", "br:rotherham"]
 archaic = true
 [node.spectrum]
 measured = 0.24
@@ -780,17 +867,18 @@ measured = 0.24
 id = "rv"
 name = "Revised Version"
 abbr = "RV"
+also = ["English Revised Version", "ERV"]
 tradition = "protestant"
 scope = "bible"
 year = 1885
 year_label = "1881 (NT) · 1885 · Apocrypha 1894–95"
 base_ot = "MT"
-base_nt = "CT"
+base_nt = "CT19"
 by = "Convocation of Canterbury, from 1870"
 check = "checked"
 installable = ["eng-rv"]
 note = "More than 30,000 changes in the NT, over 5,000 on textual grounds."
-src = ["wp:rv", "wl"]
+src = ["wp:rv", "wl", "br:erv"]
 archaic = true
 [node.spectrum]
 measured = 0.26
@@ -803,16 +891,33 @@ tradition = "protestant"
 scope = "bible"
 year = 1901
 base_ot = "MT"
-base_nt = "CT"
+base_nt = "CT19"
 by = "American Revision Committee"
 check = "checked"
-installable = ["ASV", "eng-asv", "engasvbt"]
-note = "Renders the divine name \"Jehovah\"."
-src = ["wl", "wp:nasb"]
+installable = ["ASV", "eng-asv"]
+note = "Renders the divine name “Jehovah”."
+src = ["wl", "wp:nasb", "br:asv"]
 archaic = true
 [node.spectrum]
 class = "formal"
 measured = 0.26
+
+[[node]]
+id = "asvbt"
+name = "ASV, Byzantine Text"
+tradition = "protestant"
+scope = "bible"
+year = 2021
+base_ot = "MT"
+base_nt = "MAJ"
+by = "Robert Adam Boyd"
+check = "reference"
+installable = ["engasvbt"]
+note = "The ASV with its New Testament changed to follow the Byzantine Greek text."
+src = ["eb:engasvbt"]
+archaic = true
+[node.spectrum]
+measured = 0.24
 
 [[node]]
 id = "rsv"
@@ -826,8 +931,8 @@ base_ot = "MT"
 base_nt = "CT"
 by = "National Council of Churches; Luther Weigle"
 check = "checked"
-note = "Rendered Isaiah 7:14 \"young woman\"; a pastor burned the page in 1952."
-src = ["wp:rsv", "wl", "veracity"]
+note = "Rendered Isaiah 7:14 “young woman”; a pastor burned the page in 1952."
+src = ["wp:rsv", "wl", "veracity", "br:rsv"]
 [node.spectrum]
 band = [0.19, 0.28, 0.36]
 n = 2
@@ -841,11 +946,11 @@ tradition = "catholic"
 scope = "bible"
 year = 1966
 year_label = "1965 (NT) · 1966"
-check = "checked"
+check = "reference"
 src = ["wp:rsvce", "wl"]
 
 [node.spectrum]
-none = "placed on the RSV node"
+none = "Its wording is nearly that of the RSV, which has a place."
 [[node]]
 id = "rsv2ce"
 name = "RSV Second Catholic Edition"
@@ -854,8 +959,8 @@ tradition = "catholic"
 scope = "bible"
 year = 2006
 by = "Ignatius Press"
-check = "checked"
-note = "Restores \"virgin\" at Isaiah 7:14."
+check = "reference"
+note = "Restores “virgin” at Isaiah 7:14."
 src = ["wp:rsvce", "wl"]
 [node.spectrum]
 class = "formal"
@@ -872,13 +977,14 @@ base_nt = "CT"
 by = "National Council of Churches; Bruce Metzger"
 check = "checked"
 editions = ["NRSVA", "NRSV-CE", "NRSVACE"]
-src = ["wl", "bg:NRSVACE"]
-read = "ECPA top ten (2024); US surveys"
+note = "Uses words for both men and women where the committee judged that the original means both."
+src = ["wl", "bg:NRSVACE", "wp:nrsv"]
+read = "one of the ten best-selling translations in the United States (2024)"
 [node.spectrum]
 band = [0.37, 0.45, 0.55]
 n = 3
 class = "formal"
-self = "\"As literal as possible, as free as necessary\""
+self = "“As literal as possible, as free as necessary”"
 self_src = "NRSV, To the Reader"
 
 [[node]]
@@ -891,11 +997,13 @@ year = 2021
 year_label = "2021 (digital) · 2022 (print)"
 by = "Society of Biblical Literature for the NCC"
 check = "checked"
-src = ["friendship", "wl"]
+base_ot = "MT"
+base_nt = "CT"
+src = ["friendship", "wl", "wp:nrsv"]
 
 read = "successor to the NRSV"
 [node.spectrum]
-none = "no placement found; NRSV band is 0.37–0.55"
+none = "No chart we found places it. The NRSV of 1989 falls in “Between”."
 [[node]]
 id = "esv"
 name = "English Standard Version"
@@ -903,22 +1011,22 @@ abbr = "ESV"
 tradition = "protestant"
 scope = "bible"
 year = 2001
-year_label = "2001 (rev. 2007, 2011, 2016)"
+year_label = "2001 (rev. 2007, 2011, 2016, 2025)"
 base_ot = "MT"
 base_nt = "CT"
 by = "Crossway; J. I. Packer, general editor"
 check = "checked"
 installable = ["ESV"]
 editions = ["ESVUK"]
-note = "The August 2016 \"permanent text\" decision was reversed the next month."
-src = ["wp:esv", "wl"]
-read = "ECPA top ten; UK sales (24%)"
+note = "In August 2016 Crossway announced a permanent text, and took it back the next month. The 2025 edition changed 68 words in 42 verses."
+src = ["wp:esv", "wl", "crossway-2025", "br:esv"]
+read = "one of the ten best-selling translations in the United States (2022 and 2024); 24% of sales in the United Kingdom"
 [node.spectrum]
 band = [0.13, 0.22, 0.31]
 n = 5
 measured = 0.24
 class = "formal"
-self = "\"essentially literal\""
+self = "“essentially literal”"
 self_src = "ESV preface"
 
 [[node]]
@@ -929,14 +1037,20 @@ tradition = "catholic"
 scope = "bible"
 year = 2018
 check = "checked"
-src = ["wl"]
+by = "Catholic Bishops’ Conference of India"
+base_ot = "MT"
+base_nt = "CT"
+read = "the Mass readings in India, and in England and Wales since Advent 2024"
+note = "The ESV with the deuterocanonical books. India has read it at Mass since 2020."
+src = ["wl", "wp:esv", "cbcew"]
 
 [node.spectrum]
-none = "placed on the ESV node"
+none = "Its wording is nearly that of the ESV, which has a place."
 [[node]]
 id = "nasb"
 name = "New American Standard Bible (1971/77)"
 abbr = "NASB"
+also = ["NAS"]
 tradition = "protestant"
 scope = "bible"
 year = 1971
@@ -945,12 +1059,13 @@ base_ot = "MT"
 base_nt = "CT"
 by = "Lockman Foundation"
 check = "checked"
-src = ["wp:nasb", "wl"]
+note = "Set out to bring the ASV of 1901 up to date in its texts and its English."
+src = ["wp:nasb", "wl", "br:nasb"]
 [node.spectrum]
 band = [0.06, 0.08, 0.19]
 n = 5
 class = "formal"
-self = "where \"word-for-word literalness was unacceptable to the modern reader … the more literal rendering has been indicated in the notes\""
+self = "“word-for-word literalness was unacceptable to the modern reader … the more literal rendering has been indicated in the notes”"
 self_src = "NASB preface"
 
 [[node]]
@@ -964,7 +1079,7 @@ base_nt = "CT"
 by = "Lockman Foundation"
 check = "checked"
 installable = ["NASB1995"]
-src = ["wp:nasb", "wl"]
+src = ["wp:nasb", "wl", "br:nasb"]
 [node.spectrum]
 band = [0.23, 0.23, 0.23]
 n = 1
@@ -979,10 +1094,10 @@ year = 2020
 base_ot = "MT"
 base_nt = "CT"
 by = "Lockman Foundation"
-check = "checked"
+check = "reference"
 installable = ["NASB"]
 src = ["wp:nasb", "wl"]
-read = "ECPA top ten"
+read = "one of the ten best-selling translations in the United States (2022 and 2024)"
 [node.spectrum]
 measured = 0.26
 
@@ -995,13 +1110,13 @@ scope = "bible"
 year = 2021
 base_ot = "MT"
 base_nt = "CT"
-by = "The Master's Seminary; Three Sixteen Publishing with Lockman"
+by = "The Master’s Seminary; Three Sixteen Publishing with Lockman"
 check = "checked"
-note = "Renders the divine name \"Yahweh\"."
+note = "Renders the divine name “Yahweh”."
 src = ["lsbible", "wl"]
 [node.spectrum]
 class = "formal"
-self = "\"consistency and word-for-word precision\""
+self = "“consistency and word-for-word precision”"
 self_src = "lsbible.org"
 
 [[node]]
@@ -1016,12 +1131,13 @@ base_ot = "MT"
 base_nt = "CT"
 by = "Lockman Foundation; Zondervan"
 check = "checked"
-src = ["bg:AMPC", "wl"]
+note = "Began with the ASV as its base text, with other meanings added in brackets. The Old Testament leans on the RSV of 1952."
+src = ["bg:AMPC", "wl", "wp:amplified"]
 [node.spectrum]
 band = [0.11, 0.16, 0.21]
 n = 2
 class = "expanded"
-self = "\"explanatory alternate readings and amplifications\""
+self = "“explanatory alternate readings and amplifications”"
 self_src = "Bible Gateway version page"
 
 [[node]]
@@ -1050,8 +1166,9 @@ base_nt = "ENG"
 by = "Kenneth Taylor"
 check = "checked"
 paraphrase_kind = "english-source"
-src = ["wl", "br:nlt"]
-read = "US surveys (The Bible in American Life)"
+note = "Kenneth Taylor began by retelling the day’s reading so that his children could follow it."
+src = ["wl", "br:nlt", "wp:tlb"]
+read = "named in a 2014 survey of American Bible readers"
 [node.spectrum]
 band = [0.90, 0.94, 0.95]
 n = 3
@@ -1070,19 +1187,21 @@ base_nt = "CT"
 by = "Tyndale House; 90 scholars"
 check = "checked"
 editions = ["NLT Catholic Edition (2017)"]
-src = ["wp:nlt", "wl"]
-read = "ECPA top ten; UK sales (12%)"
+note = "Began in 1989 as a revision of The Living Bible and became a translation by ninety scholars."
+src = ["wp:nlt", "wl", "br:nlt"]
+read = "one of the ten best-selling translations in the United States (2022 and 2024); 12% of sales in the United Kingdom"
 [node.spectrum]
 band = [0.69, 0.73, 0.84]
 n = 5
 class = "functional"
-self = "\"thought-for-thought translation … both exegetically accurate and idiomatically powerful\""
+self = "“thought-for-thought translation … both exegetically accurate and idiomatically powerful”"
 self_src = "NLT introduction"
 
 [[node]]
 id = "web"
 name = "World English Bible"
 abbr = "WEB"
+also = ["Hebrew Names Version", "HNV", "WMB"]
 tradition = "protestant"
 scope = "bible"
 year = 2000
@@ -1090,13 +1209,14 @@ year_label = "1997 (draft) · 2000 · declared complete 2020"
 base_ot = "MT"
 base_nt = "MAJ"
 by = "Michael Paul Johnson"
-check = "checked"
-installable = ["engwebp", "eng-web", "engwebu", "eng-webbe", "eng-web-c", "engwebpb"]
+check = "reference"
+installable = ["engwebp", "eng-web", "engwebu", "eng-webbe", "eng-web-c", "engwebpb", "engwmb", "engwmbb"]
 editions = ["WEB British Edition", "WEB Catholic", "World Messianic Bible"]
+note = "Work began in 1994 and was declared complete in 2020. It is free of copyright."
 src = ["wp:web", "wl"]
 [node.spectrum]
 measured = 0.24
-self = "\"a fairly literal translation\""
+self = "“a fairly literal translation”"
 self_src = "WEB FAQ"
 
 [[node]]
@@ -1108,6 +1228,8 @@ scope = "bible"
 year = 2009
 check = "reference"
 installable = ["NHEB", "NHEBJE", "NHEBME"]
+by = "Wayne A. Mitchell"
+note = "Free of copyright. Module editions differ in how they give the divine name."
 src = ["conf:NHEB"]
 [node.spectrum]
 measured = 0.22
@@ -1137,10 +1259,13 @@ tradition = "protestant"
 scope = "nt"
 year = 1904
 year_label = "1898–1904"
-base_nt = "CT"
-check = "checked"
+base_nt = "CT19"
+check = "reference"
 installable = ["Twenty"]
-src = ["wl"]
+fresh = true
+by = "about twenty volunteers in Britain, among them Mary Higgs and Edward Malan"
+note = "The translators were ministers, teachers, railway workers and housewives, working from Westcott and Hort’s Greek."
+src = ["wl", "wp:twentieth"]
 [node.spectrum]
 measured = 0.64
 
@@ -1160,15 +1285,17 @@ measured = 0.29
 [[node]]
 id = "weymouth"
 name = "Weymouth New Testament"
+also = ["New Testament in Modern Speech"]
 tradition = "protestant"
 scope = "nt"
 year = 1903
 year_label = "1903 (3rd ed. 1912)"
-base_nt = "CT"
+base_nt = "CT19"
 by = "Richard F. Weymouth"
 check = "checked"
 installable = ["Weymouth"]
-src = ["wl", "conf:Weymouth"]
+note = "From Weymouth’s own Resultant Greek Testament, which took the reading most editors chose. Published after his death in 1902."
+src = ["wl", "conf:Weymouth", "wp:weymouth", "br:weymouth"]
 [node.spectrum]
 measured = 0.59
 
@@ -1181,10 +1308,11 @@ year = 1926
 year_label = "1913 (NT) · 1926"
 by = "James Moffatt"
 check = "checked"
-src = ["wl"]
+fresh = true
+src = ["wl", "wp:moffatt", "br:moffatt"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "montgomery"
 name = "Centenary Translation (Montgomery NT)"
@@ -1194,7 +1322,7 @@ year = 1924
 by = "Helen Barrett Montgomery; American Baptist Publication Society"
 check = "checked"
 installable = ["Montgomery"]
-note = "First NT translated from Greek by a woman; she was the first woman president of the Northern Baptist Convention (1921)."
+note = "The first translation of the New Testament from Greek by a woman to come from a professional publishing house. She was the first woman president of the Northern Baptist Convention (1921)."
 src = ["abhs", "wl"]
 [node.spectrum]
 measured = 0.46
@@ -1209,10 +1337,27 @@ year_label = "1923 (NT) · 1931"
 by = "Edgar J. Goodspeed; J. M. Powis Smith"
 check = "disputed"
 dispute = "1931 (standard references) or 1935 (Wikipedia list, the edition with Apocrypha)"
-src = ["wl", "bruce"]
+fresh = true
+src = ["wl", "bruce", "br:goodspeed"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
+
+[[node]]
+id = "lamsa"
+name = "Lamsa Bible"
+tradition = "other"
+scope = "bible"
+year = 1933
+base_ot = "SYR"
+base_nt = "SYR"
+by = "George M. Lamsa"
+check = "reference"
+note = "Made from the Syriac Peshitta, the Bible of the Assyrian Church of the East."
+src = ["wp:lamsa", "wl"]
+[node.spectrum]
+none = "No chart we found places it, and Scriptura has no text of it to measure."
+
 [[node]]
 id = "bbe"
 name = "Bible in Basic English"
@@ -1224,6 +1369,7 @@ year_label = "1941 (NT) · 1949 (rev. 1964)"
 by = "S. H. Hooke"
 check = "checked"
 installable = ["BBE", "engBBE"]
+note = "Uses the 850 words of Basic English, with 100 more for poetry and 50 for the Bible."
 src = ["wl", "conf:BBE"]
 [node.spectrum]
 measured = 0.67
@@ -1231,6 +1377,7 @@ measured = 0.67
 [[node]]
 id = "phillips"
 name = "J. B. Phillips New Testament"
+also = ["New Testament in Modern English"]
 tradition = "protestant"
 scope = "nt"
 year = 1958
@@ -1238,9 +1385,44 @@ year_label = "1947 (Letters to Young Churches) · 1958 · 1972"
 by = "J. B. Phillips"
 check = "checked"
 paraphrase_kind = "free-idiom"
-src = ["wl", "br:phillips"]
+src = ["wl", "br:phillips", "wp:phillips"]
 [node.spectrum]
 class = "paraphrase"
+
+[[node]]
+id = "berkeley"
+name = "Berkeley Version"
+tradition = "protestant"
+scope = "bible"
+year = 1959
+year_label = "1945 (NT) · 1959 · rev. 1969"
+by = "Gerrit Verkuyl, with about twenty scholars for the Old Testament"
+check = "disputed"
+dispute = "whole Bible 1959 (its title page, and its Wikipedia article) or 1958 (Wikipedia’s list)"
+editions = ["The Modern Language Bible (New Berkeley Version, 1969)"]
+note = "Verkuyl wrote that the King James Version was “only, in part, the language of our people”."
+src = ["br:berkeley", "wp:berkeley", "wl"]
+fresh = true
+[node.spectrum]
+none = "No chart we found places it, and Scriptura has no text of it to measure."
+
+[[node]]
+id = "nwt"
+name = "New World Translation"
+abbr = "NWT"
+also = ["Jehovah’s Witnesses"]
+tradition = "other"
+scope = "bible"
+year = 1961
+year_label = "1950 (NT) · 1961 · rev. 2013"
+base_ot = "MT"
+base_nt = "CT"
+by = "an unnamed committee; Watch Tower Bible and Tract Society"
+check = "checked"
+note = "The Bible of Jehovah’s Witnesses. At John 1:1 it reads “the Word was a god”, where the King James Version has “the Word was God”. Bruce Metzger counts that verse among its “several quite erroneous renderings of the Greek”."
+src = ["br:new-world", "wp:nwt"]
+[node.spectrum]
+class = "formal"
 
 [[node]]
 id = "neb"
@@ -1251,7 +1433,11 @@ scope = "bible"
 year = 1970
 year_label = "1961 (NT) · 1970"
 check = "checked"
-src = ["wl"]
+fresh = true
+by = "a joint committee of the British churches"
+base_ot = "MT"
+note = "The churches first planned to revise the Revised Version, then in 1946 chose a new translation."
+src = ["wl", "wp:neb", "br:neb"]
 [node.spectrum]
 class = "intermediate"
 
@@ -1263,7 +1449,9 @@ tradition = "ecumenical"
 scope = "bible"
 year = 1989
 check = "checked"
-src = ["wl"]
+by = "a joint committee of the British churches"
+note = "Removes many of the NEB’s most unusual renderings."
+src = ["wl", "wp:reb", "br:reb"]
 [node.spectrum]
 band = [0.70, 0.70, 0.70]
 n = 1
@@ -1278,14 +1466,16 @@ year = 1969
 by = "Annie Cressman"
 check = "checked"
 installable = ["BWE"]
-src = ["wl"]
+note = "Annie Cressman, a Canadian teaching in Liberia, wrote it for students whose English was limited."
+src = ["wl", "conf:BWE", "bg:WE"]
 [node.spectrum]
 class = "functional"
 
 [[node]]
 id = "gnt"
-name = "Good News Translation (Today's English Version)"
+name = "Good News Translation (Today’s English Version)"
 abbr = "GNT"
+also = ["Good News Bible", "GNB", "TEV"]
 tradition = "protestant"
 scope = "bible"
 year = 1976
@@ -1294,15 +1484,13 @@ base_ot = "MT"
 base_nt = "CT"
 by = "American Bible Society; Robert Bratcher"
 check = "checked"
-note = "Bratcher, a former Southern Baptist missionary, resigned from the ABS in 1981 after calling inerrancy \"heresy\"."
+note = "Written in “common language” English for all readers. Robert Bratcher, a former Southern Baptist missionary, left the American Bible Society in 1981 after calling inerrancy “heresy”."
 src = ["wl", "br:tev", "christiancentury"]
 read = "widely used in the UK"
 [node.spectrum]
 band = [0.79, 0.80, 0.80]
 n = 3
 class = "functional"
-self = "dynamic equivalence in a \"common language\" register"
-self_src = "as described by Marlowe from its introduction"
 
 [[node]]
 id = "aat-beck"
@@ -1313,10 +1501,10 @@ year = 1976
 year_label = "1963 (NT) · 1976"
 by = "William F. Beck"
 check = "checked"
-src = ["wp:gw", "wl"]
+src = ["wp:gw", "wl", "br:beck"]
 
 [node.spectrum]
-none = "not installable; no published placement"
+none = "No chart we found places it, and Scriptura has no text of it to measure."
 [[node]]
 id = "niv"
 name = "New International Version"
@@ -1330,17 +1518,18 @@ base_nt = "CT"
 by = "Committee on Bible Translation; Biblica"
 check = "checked"
 editions = ["NIVI (UK, 1996)"]
-src = ["wp:niv", "wl", "sbc:2011"]
+fresh = true
+src = ["wp:niv", "wl", "sbc:2011", "br:niv"]
 [node.spectrum]
 band = [0.50, 0.60, 0.74]
 n = 5
 class = "intermediate"
-self = "\"fidelity to the thought of the Biblical writers\" … \"more than a word-for-word translation\""
+self = "“fidelity to the thought of the Biblical writers” … “more than a word-for-word translation”"
 self_src = "NIV preface"
 
 [[node]]
 id = "tniv"
-name = "Today's New International Version"
+name = "Today’s New International Version"
 abbr = "TNIV"
 tradition = "protestant"
 scope = "bible"
@@ -1348,7 +1537,10 @@ year = 2005
 year_label = "2002 (NT) · 2005"
 check = "checked"
 note = "Opposed by an SBC resolution (2002) over gender language; withdrawn in 2011."
-src = ["wp:niv", "wl", "sbc:2002"]
+by = "Committee on Bible Translation; Biblica"
+base_ot = "MT"
+base_nt = "CT"
+src = ["wp:niv", "wl", "sbc:2002", "br:tniv"]
 [node.spectrum]
 band = [0.53, 0.56, 0.60]
 n = 2
@@ -1356,15 +1548,19 @@ class = "intermediate"
 
 [[node]]
 id = "nirv"
-name = "New International Reader's Version"
+name = "New International Reader’s Version"
 abbr = "NIrV"
 tradition = "protestant"
 scope = "bible"
 year = 1998
 year_label = "1996 (NT) · 1998"
 check = "checked"
-src = ["bg:NIRV", "wl"]
-read = "ECPA top ten"
+by = "Biblica (then the International Bible Society)"
+base_ot = "ENG"
+base_nt = "ENG"
+note = "The NIV put into simpler English, at about a third-grade reading level."
+src = ["bg:NIRV", "wl", "wp:nirv"]
+read = "one of the ten best-selling translations in the United States (2022 and 2024)"
 [node.spectrum]
 band = [0.74, 0.76, 0.89]
 n = 3
@@ -1372,7 +1568,7 @@ class = "functional"
 
 [[node]]
 id = "icb"
-name = "International Children's Bible"
+name = "International Children’s Bible"
 abbr = "ICB"
 tradition = "protestant"
 scope = "bible"
@@ -1381,7 +1577,7 @@ year_label = "1983 (NT) · 1986–87"
 by = "World Bible Translation Center"
 check = "disputed"
 dispute = "complete Bible 1986 (Bible Gateway) or 1987 (Wikipedia, NCV article)"
-src = ["bg:ICB", "wp:ncv"]
+src = ["bg:ICB", "wp:ncv", "br:ncv"]
 [node.spectrum]
 class = "functional"
 
@@ -1394,6 +1590,7 @@ scope = "bible"
 year = 1991
 year_label = "1987 (NT) · 1991"
 check = "checked"
+by = "World Bible Translation Center"
 src = ["wl", "br:ncv"]
 [node.spectrum]
 band = [0.61, 0.64, 0.67]
@@ -1409,16 +1606,16 @@ scope = "bible"
 year = 2011
 by = "Thomas Nelson"
 check = "checked"
+note = "The New Century Version, slightly changed, with other and more literal renderings in brackets."
 src = ["bg:EXB", "wl"]
 [node.spectrum]
 class = "functional"
-self = "NCV base text with bracketed literal and alternate renderings"
-self_src = "Bible Gateway version page"
 
 [[node]]
 id = "erv"
 name = "Easy-to-Read Version"
 abbr = "ERV"
+also = ["English Version for the Deaf"]
 tradition = "protestant"
 scope = "bible"
 year = 1989
@@ -1428,7 +1625,8 @@ base_nt = "CT"
 by = "World Bible Translation Center / Bible League International"
 check = "checked"
 installable = ["engerv"]
-src = ["bg:ERV", "wl"]
+note = "Began as the English Version for the Deaf: short sentences and plain words."
+src = ["bg:ERV", "wl", "eb:engerv"]
 [node.spectrum]
 band = [0.90, 0.90, 0.90]
 n = 1
@@ -1444,12 +1642,11 @@ scope = "bible"
 year = 1986
 year_label = "1969 (NT) · 1986"
 by = "Gleason and Kathryn Ledyard"
-check = "checked"
+check = "reference"
+note = "Uses about 850 words, names apart. It grew out of the Ledyards’ mission work in the Canadian Arctic."
 src = ["wp:nlv", "wl"]
 [node.spectrum]
 class = "functional"
-self = "\"a limited vocabulary of about 850 words\""
-self_src = "Wikipedia, NLV"
 
 [[node]]
 id = "cev"
@@ -1461,7 +1658,8 @@ year = 1995
 year_label = "1991 (NT) · 1995"
 by = "American Bible Society; Barclay Newman"
 check = "checked"
-src = ["wp:cev", "wl"]
+fresh = true
+src = ["wp:cev", "wl", "bg:CEV", "br:cev"]
 [node.spectrum]
 band = [0.81, 0.86, 0.95]
 n = 3
@@ -1476,11 +1674,13 @@ scope = "bible"
 year = 2002
 year_label = "1993 (NT) · 2002"
 by = "Eugene Peterson"
-check = "checked"
+check = "reference"
 paraphrase_kind = "free-idiom"
 note = "Translated from the originals in a free idiom; charts put it at the free end."
-src = ["wl"]
-read = "ECPA top ten (2022)"
+base_ot = "MT"
+base_nt = "CT"
+src = ["wl", "wp:message"]
+read = "one of the ten best-selling translations in the United States (2022)"
 [node.spectrum]
 band = [1.0, 1.0, 1.0]
 n = 5
@@ -1488,24 +1688,24 @@ class = "functional"
 
 [[node]]
 id = "gw"
-name = "GOD'S WORD Translation"
+name = "GOD’S WORD Translation"
 abbr = "GW"
 tradition = "lutheran"
 scope = "bible"
 year = 1995
 base_ot = "MT"
 base_nt = "CT"
-by = "God's Word to the Nations Mission Society"
+by = "God’s Word to the Nations Mission Society"
 check = "checked"
 installable = ["GodsWord", "enggw"]
-src = ["wp:gw", "wl"]
+src = ["wp:gw", "wl", "gw-process", "bg:GW"]
 [node.spectrum]
 band = [0.49, 0.68, 0.87]
 n = 2
 measured = 0.76
 class = "functional"
-self = "\"Closest Natural Equivalence\""
-self_src = "Wikipedia, God's Word Translation"
+self = "“closest natural equivalence”"
+self_src = "godsword.org"
 
 [[node]]
 id = "nog"
@@ -1532,13 +1732,14 @@ base_ot = "MT"
 base_nt = "CT"
 by = "LifeWay / Holman; Arthur Farstad, then Edwin Blum"
 check = "checked"
-note = "The Southern Baptist Convention's own translation, through LifeWay."
+note = "The Southern Baptist Convention’s own translation, through LifeWay; made by 100 scholars from 17 denominations."
+fresh = true
 src = ["br:csb-intro", "wp:hcsb", "wl"]
 [node.spectrum]
 band = [0.31, 0.35, 0.39]
 n = 2
 class = "intermediate"
-self = "\"optimal equivalence\""
+self = "“optimal equivalence”"
 self_src = "HCSB introduction"
 
 [[node]]
@@ -1553,13 +1754,15 @@ base_nt = "CT"
 by = "LifeWay; Thomas Schreiner (SBTS) and David Allen, co-chairs"
 check = "checked"
 editions = ["CSBA (Anglicised)"]
-src = ["csb:toc", "wl"]
-read = "ECPA top ten; fastest-growing in the UK"
+year_label = "2017 (rev. 2020)"
+note = "Revises the HCSB. It prints “Lord” where the HCSB had “Yahweh” in places."
+src = ["csb:toc", "wl", "csb-2020"]
+read = "one of the ten best-selling translations in the United States (2022 and 2024); its share in the United Kingdom is growing fastest"
 [node.spectrum]
 band = [0.36, 0.49, 0.69]
 n = 4
 class = "intermediate"
-self = "\"the optimal blend of accuracy and readability\""
+self = "“the optimal blend of accuracy and readability”"
 self_src = "csbible.com"
 
 [[node]]
@@ -1576,15 +1779,16 @@ by = "Biblical Studies Press"
 check = "disputed"
 dispute = "first edition 2005 (Wikipedia list) or 2006 (Wikipedia article)"
 installable = ["NETfree", "NETtext", "engnet"]
-note = "Text leans functional; its 60,932 notes give the formal wording. The Line places the text."
+note = "The text leans toward thought for thought; its more than 60,000 notes give the formal wording. The Line places the text."
+fresh = true
 src = ["wp:net", "wl"]
 [node.spectrum]
 band = [0.60, 0.60, 0.60]
 n = 1
 measured = 0.41
-measured_note = "text only; the notes are not measured"
+measured_note = "Only the text was measured, not the notes."
 class = "intermediate"
-self = "a \"mediating version\": functional text, formal notes"
+self = "“mediating version”"
 self_src = "NET preface"
 
 [[node]]
@@ -1594,9 +1798,11 @@ abbr = "ISV"
 tradition = "protestant"
 scope = "bible"
 year = 2011
-check = "checked"
+check = "reference"
 installable = ["ISV"]
-src = ["wl"]
+by = "ISV Foundation"
+note = "Aims between literal and idiomatic, which its makers call “literal-idiomatic”. Hebrew poetry is put into English verse with rhyme."
+src = ["wl", "wp:isv"]
 [node.spectrum]
 band = [0.53, 0.53, 0.53]
 n = 1
@@ -1616,13 +1822,15 @@ by = "Logos / Lexham; W. Hall Harris III"
 check = "disputed"
 dispute = "complete Bible 2011 (Wikipedia article) or 2012 (Wikipedia list)"
 installable = ["LEB"]
-src = ["wp:leb", "wl"]
+fresh = true
+note = "Made for Logos Bible Software, to be read beside the Hebrew and Greek. There is no printed edition for sale."
+src = ["wp:leb", "wl", "conf:LEB"]
 [node.spectrum]
 band = [0.15, 0.15, 0.15]
 n = 1
 measured = 0.24
 class = "formal"
-self = "\"transparency with the original language text\""
+self = "“transparency with the original language text”"
 self_src = "LEB preface"
 
 [[node]]
@@ -1632,8 +1840,11 @@ abbr = "CEB"
 tradition = "ecumenical"
 scope = "bible"
 year = 2011
-check = "checked"
-src = ["wl"]
+check = "reference"
+fresh = true
+by = "120 scholars from 24 denominations"
+note = "Written to be read at about a seventh-grade level."
+src = ["wl", "wp:ceb"]
 [node.spectrum]
 band = [0.81, 0.84, 0.88]
 n = 2
@@ -1647,7 +1858,7 @@ year = 2012
 year_label = "2008–11 (NT) · 2012"
 by = "Ecclesia Bible Society; Thomas Nelson"
 check = "checked"
-src = ["wp:voice", "wl"]
+src = ["wp:voice", "wl", "bg:VOICE"]
 [node.spectrum]
 band = [0.92, 0.92, 0.92]
 n = 1
@@ -1665,7 +1876,7 @@ check = "checked"
 src = ["bg:EHV", "wl"]
 [node.spectrum]
 class = "intermediate"
-self = "\"a balance between the poles of so-called literal and dynamic equivalent theories\""
+self = "“a balance between the poles of so-called literal and dynamic equivalent theories”"
 self_src = "Bible Gateway version page"
 
 [[node]]
@@ -1679,12 +1890,12 @@ check = "reference"
 src = ["bg:MOUNCE"]
 [node.spectrum]
 class = "formal"
-self = "\"it sits between the ESV and NIV\""
+self = "“it sits between the ESV and NIV”"
 self_src = "Bible Gateway version page"
 
 [[node]]
 id = "dlnt"
-name = "Disciples' Literal New Testament"
+name = "Disciples’ Literal New Testament"
 abbr = "DLNT"
 tradition = "protestant"
 scope = "nt"
@@ -1694,13 +1905,14 @@ check = "checked"
 src = ["bg:DLNT", "wl"]
 [node.spectrum]
 class = "formal"
-self = "\"reflects the Greek forms, grammar, and sentence structure\""
+self = "“reflects the Greek forms, grammar, and sentence structure”"
 self_src = "Bible Gateway version page"
 
 [[node]]
 id = "knt"
 name = "Kingdom New Testament / New Testament for Everyone"
 abbr = "NTE"
+also = ["NTFE"]
 tradition = "anglican"
 scope = "nt"
 year = 2011
@@ -1710,7 +1922,7 @@ check = "checked"
 src = ["bg:NTFE", "wl"]
 [node.spectrum]
 class = "intermediate"
-self = "\"a fresh and dynamic translation\""
+self = "“a fresh and dynamic translation”"
 self_src = "Bible Gateway version page"
 
 [[node]]
@@ -1725,7 +1937,7 @@ base_ot = "MT"
 base_nt = "CT"
 by = "Messianic Jewish Family Bible Society"
 check = "checked"
-src = ["wp:tlv", "wl"]
+src = ["wp:tlv", "wl", "bg:TLV"]
 [node.spectrum]
 class = "formal"
 
@@ -1742,8 +1954,8 @@ base_nt = "CT"
 by = "David H. Stern"
 check = "checked"
 paraphrase_kind = "english-source"
-note = "OT paraphrases the 1917 JPS, correcting from the Hebrew where Stern disagreed."
-src = ["wp:cjb", "wl"]
+note = "The Old Testament rewords the 1917 Jewish Publication Society version; the New Testament is Stern’s own, from the Greek."
+src = ["bg:CJB", "wp:stern"]
 [node.spectrum]
 class = "functional"
 
@@ -1758,10 +1970,11 @@ year_label = "1996 (NT) · 2002"
 by = "Phillip Goble"
 check = "checked"
 installable = ["OrthJBC", "engojb"]
-src = ["wl"]
+note = "Uses Hebrew and Yiddish terms throughout for names and religious words."
+src = ["wl", "bg:OJB", "conf:OrthJBC"]
 
 [node.spectrum]
-none = "installable but not measured (not in the 2026-09-23 run)"
+none = "Its many Hebrew and Yiddish words cannot be measured against English."
 [[node]]
 id = "nmb"
 name = "New Matthew Bible"
@@ -1789,7 +2002,7 @@ check = "reference"
 src = ["bg:RGT"]
 [node.spectrum]
 class = "formal"
-self = "\"a formal or complete equivalency, based on the Byzantine text-type\""
+self = "“a formal or complete equivalency, based on the Byzantine text-type”"
 self_src = "Bible Gateway version page"
 
 [[node]]
@@ -1804,13 +2017,13 @@ base_nt = "SPA"
 by = "Russell M. Stendal"
 check = "checked"
 installable = ["Jubilee2000"]
-note = "Made from the Spanish Reina (1569) and Valera (1602) with Enzinas's NT (1543), not from the KJV."
+note = "Made from the Spanish Reina (1569) and Valera (1602) with Enzinas’s NT (1543), not from the KJV."
 src = ["conf:Jubilee2000", "wl"]
 archaic = true
 [node.spectrum]
 measured = 0.31
 class = "formal"
-self = "\"each unique Hebrew word matched and mated to a unique English word\""
+self = "“each unique Hebrew word matched and mated to a unique English word”"
 self_src = "Bible Gateway version page"
 
 [[node]]
@@ -1825,7 +2038,7 @@ check = "checked"
 src = ["bg:EASY", "wl"]
 [node.spectrum]
 class = "functional"
-self = "\"a 'meaning-for-meaning' translation not a 'word-for-word' translation\""
+self = "“a ’meaning-for-meaning’ translation not a ’word-for-word’ translation”"
 self_src = "Bible Gateway version page"
 
 [[node]]
@@ -1838,12 +2051,13 @@ year = 2017
 year_label = "2017 (NT); whole Bible planned"
 by = "Brian Simmons; BroadStreet"
 check = "checked"
-note = "Widely read; removed from Bible Gateway in January 2022. Published scholars dispute whether it is a translation: Andrew Wilson calls it \"not really a translation\", and Andrew Shead finds it \"at least 50% longer than the original\"."
-src = ["wp:tpt"]
+note = "Widely read; removed from Bible Gateway in January 2022. Published scholars dispute whether it is a translation: Andrew Wilson calls it “not really a translation”, and Andrew Shead finds it “at least 50% longer than the original”."
+src = ["wp:tpt", "tpt-faq"]
 [node.spectrum]
+none = "Left off because scholars dispute whether it is a translation."
 class = "disputed-translation"
-self = "\"a highly readable heart-level expression\""
-self_src = "Wikipedia, TPT"
+self = "“an entirely new, fresh translation using the Hebrew, Greek, and Aramaic documents”"
+self_src = "its publisher’s questions and answers"
 
 [[node]]
 id = "fnv"
@@ -1853,7 +2067,7 @@ tradition = "protestant"
 scope = "nt"
 year = 2021
 by = "Terry Wildman and a team of twelve; InterVarsity Press"
-check = "checked"
+check = "reference"
 src = ["wp:fnv", "wl"]
 [node.spectrum]
 class = "functional"
@@ -1869,7 +2083,7 @@ year_label = "1993 (NT) · 2008"
 base_ot = "LXX"
 base_nt = "TR"
 by = "St Athanasius Academy; Thomas Nelson"
-check = "checked"
+check = "reference"
 src = ["wp:osb", "wl"]
 [node.spectrum]
 class = "formal"
@@ -1878,21 +2092,25 @@ class = "formal"
 id = "jps1917"
 name = "JPS Tanakh (1917)"
 abbr = "JPS"
+also = ["Jewish Publication Society"]
 tradition = "jewish"
 scope = "ot"
 year = 1917
 base_ot = "MT"
 check = "checked"
 installable = ["JPS", "engjps"]
-src = ["wl"]
+by = "Max L. Margolis, editor-in-chief"
+note = "Made with the aid of earlier versions, above all the Revised Version and the American Standard Version."
+src = ["wl", "wp:jps1917", "eb:engjps"]
 archaic = true
 [node.spectrum]
 measured = 0.28
-measured_note = "OT sample, put on the NT scale through 30 Bibles measured on both (residual sd 0.04)"
+measured_note = "Measured on the Old Testament and set on the same scale as the rest."
 
 [[node]]
 id = "njps"
 name = "NJPS Tanakh"
+also = ["New Jewish Publication Society", "JPS Tanakh"]
 tradition = "jewish"
 scope = "ot"
 year = 1985
@@ -1900,12 +2118,12 @@ year_label = "1962 (Torah) · 1985 · 2023 gender-sensitive ed."
 base_ot = "MT"
 by = "Harry Orlinsky and others"
 check = "checked"
-src = ["wp:njps", "wl"]
-read = "Reform and Conservative Jewish use"
+fresh = true
+note = "Made from the Masoretic Text and independent of the 1917 JPS Bible."
+src = ["wp:njps", "wl", "br:njps"]
+read = "read in Reform and Conservative Judaism"
 [node.spectrum]
 class = "functional"
-self = "\"a faithful, idiomatic rendering\""
-self_src = "Wikipedia, NJPS"
 
 [[node]]
 id = "niv2011"
@@ -1919,9 +2137,9 @@ base_nt = "CT"
 by = "Committee on Bible Translation; Biblica"
 check = "checked"
 editions = ["NIVUK"]
-note = "The current NIV. The SBC \"cannot commend\" it (resolution, June 2011) over gender language."
-src = ["wp:niv", "wl", "sbc:2011"]
-read = "ECPA top ten 2022 and 2024; UK best-seller; The Bible in American Life (19%)"
+note = "The current NIV. The SBC “cannot commend” it (resolution, June 2011) over gender language."
+src = ["wp:niv", "wl", "sbc:2011", "br:niv.2011"]
+read = "one of the ten best-selling translations in the United States (2022 and 2024) and in the United Kingdom; read by 19% in a 2014 survey"
 [node.spectrum]
 band = [0.50, 0.60, 0.74]
 n = 5
@@ -1930,7 +2148,7 @@ band_note = "charts do not say which NIV edition they place; the band is shared 
 
 [[node]]
 id = "murdock"
-name = "Murdock's Peshitta NT"
+name = "Murdock’s Peshitta NT"
 tradition = "protestant"
 scope = "nt"
 year = 1851
@@ -1938,26 +2156,46 @@ base_nt = "SYR"
 by = "James Murdock"
 check = "reference"
 installable = ["Murdock"]
+fresh = true
+note = "A literal translation of the Syriac New Testament."
 src = ["conf:Murdock"]
 [node.spectrum]
-measured_skip = "translated from Syriac; the Greek glosses are the wrong source"
+measured_skip = "Made from the Syriac, so it cannot be measured against the Greek."
 
 [[node]]
 id = "etheridge"
-name = "Etheridge's Peshitta NT"
+name = "Etheridge’s Peshitta NT"
 tradition = "protestant"
 scope = "nt"
 year = 1849
 base_nt = "SYR"
 by = "John Wesley Etheridge"
 check = "reference"
-installable = ["Etheridge", "engoke"]
-note = "The eBible `engoke` is Etheridge's Targum Onkelos, grouped here by translator."
+installable = ["Etheridge"]
+note = "A literal translation of the Syriac New Testament. His translation of the Aramaic Targums has its own Card."
+year_label = "1846 (Gospels) · 1849"
 src = ["conf:Etheridge"]
 [node.spectrum]
-measured_skip = "translated from Syriac"
+measured_skip = "Made from the Syriac, so it cannot be measured against the Greek."
 
 # ── recent free / open translations (installable) ───────────────────────────
+
+[[node]]
+id = "etheridge-targum"
+name = "Etheridge’s Targums"
+tradition = "protestant"
+scope = "partial"
+year = 1865
+year_label = "1862–65"
+base_ot = "TGM"
+by = "John Wesley Etheridge"
+check = "checked"
+installable = ["engoke"]
+note = "The Aramaic Targums of Onkelos and Jonathan on the five books of Moses, in English."
+src = ["eb:engoke", "targum-scan"]
+[node.spectrum]
+none = "Made from the Aramaic, so it cannot be measured against the Hebrew."
+
 [[node]]
 id = "litv"
 name = "Literal Translation of the Bible (Green)"
@@ -1970,6 +2208,7 @@ base_nt = "TR"
 by = "Jay P. Green Sr."
 check = "checked"
 installable = ["LITV"]
+note = "By the maker of the Modern King James Version."
 src = ["wl", "conf:LITV"]
 [node.spectrum]
 measured = 0.22
@@ -1999,6 +2238,7 @@ base_nt = "MAJ"
 by = "Paul W. Esposito"
 check = "reference"
 installable = ["EMTV", "engemtv"]
+note = "Follows the reading most Greek manuscripts have."
 src = ["conf:EMTV"]
 [node.spectrum]
 measured = 0.19
@@ -2011,10 +2251,11 @@ tradition = "protestant"
 scope = "partial"
 year = 2010
 year_label = "2010– (in progress)"
-base_nt = "CT"
+base_nt = "CT19"
 by = "Russell Allen"
-check = "checked"
+check = "reference"
 installable = ["OEB", "OEBcth", "engoebus", "engoebcw"]
+note = "A modern edit of the Twentieth Century New Testament, checked against Westcott and Hort’s Greek. The Old Testament is new and unfinished."
 src = ["wp:oeb", "wl"]
 [node.spectrum]
 measured = 0.64
@@ -2030,8 +2271,8 @@ year_label = "2008–17"
 by = "Ellis W. Deibler Jr."
 check = "reference"
 installable = ["eng-t4t"]
-note = "Spells out every figure of speech for field translators; freer than The Message on the measure."
-src = ["ebible-cat"]
+note = "Spells out every figure of speech, as a help to Bible translators."
+src = ["ebible-cat", "eb:eng-t4t"]
 [node.spectrum]
 measured = 1.10
 
@@ -2045,7 +2286,8 @@ year = 2017
 by = "Door43 World Missions Community"
 check = "reference"
 installable = ["engULB"]
-src = ["ebible-cat"]
+note = "“An open-licensed update of the ASV”, for Bible translators who work from English."
+src = ["ebible-cat", "eb:engULB"]
 [node.spectrum]
 measured = 0.32
 
@@ -2059,7 +2301,8 @@ year = 2018
 by = "Jonathan Gallagher"
 check = "checked"
 installable = ["engfbv"]
-src = ["wl", "ebible-cat"]
+base_nt = "CT"
+src = ["wl", "ebible-cat", "eb:engfbv"]
 [node.spectrum]
 measured = 0.73
 
@@ -2075,7 +2318,8 @@ base_nt = "TR"
 by = "Covenant Press"
 check = "checked"
 installable = ["englsv"]
-src = ["wp:lsv", "wl"]
+note = "Its makers call it the most literal translation in modern English. Prints the text in unbroken blocks."
+src = ["wp:lsv", "wl", "eb:englsv"]
 [node.spectrum]
 measured = 0.18
 
@@ -2088,7 +2332,9 @@ year = 2022
 by = "Robert Adam Boyd"
 check = "reference"
 installable = ["engtcent"]
-src = ["ebible-cat"]
+base_nt = "MAJ"
+note = "Has many footnotes on where Greek manuscripts and editions differ."
+src = ["ebible-cat", "eb:engtcent"]
 [node.spectrum]
 measured = 0.32
 
@@ -2096,19 +2342,22 @@ measured = 0.32
 id = "bsb"
 name = "Berean Standard Bible"
 abbr = "BSB"
+also = ["Berean Study Bible"]
 tradition = "protestant"
 scope = "bible"
 year = 2016
-year_label = "2016 (as Berean Study Bible) · 2022 (renamed) · public domain 2023"
+year_label = "2016 (as Berean Study Bible) · 2022 (renamed)"
 base_ot = "MT"
 base_nt = "CT"
-by = "Bible Hub"
+by = "Berean Bible Translation Committee; Bible Hub"
 check = "checked"
 installable = ["BSB", "engbsb"]
-src = ["berean-terms", "wl", "wikisource:bsb"]
+fresh = true
+note = "Free of copyright since 2023. The Majority Standard Bible is the same translation from the Byzantine Greek text."
+src = ["berean-terms", "wl", "wikisource:bsb", "conf:BSB"]
 [node.spectrum]
 measured = 0.37
-self = "\"each word is connected back to the Greek or Hebrew text to produce a transparent text\""
+self = "“each word is connected back to the Greek or Hebrew text to produce a transparent text”"
 self_src = "BSB preface"
 
 [[node]]
@@ -2120,12 +2369,63 @@ scope = "bible"
 year = 2022
 base_ot = "MT"
 base_nt = "MAJ"
-by = "Bible Hub"
+by = "Berean Bible Translation Committee; Bible Hub"
 check = "checked"
 installable = ["engmsb"]
-src = ["wl"]
+note = "The Berean Standard Bible, changed where the Byzantine Greek text differs."
+src = ["wl", "eb:engmsb"]
 [node.spectrum]
 measured = 0.38
+
+[[node]]
+id = "met"
+name = "Masoretic English Tanakh"
+tradition = "jewish"
+scope = "ot"
+year = 2026
+base_ot = "MT"
+by = "David Kaye"
+check = "reference"
+installable = ["engmet"]
+note = "The Old Testament of the Berean Standard Bible, changed to follow the Masoretic Text. Free of copyright."
+src = ["eb:engmet"]
+[node.spectrum]
+measured = 0.46
+measured_note = "Measured on the Old Testament and set on the same scale as the rest."
+
+[[node]]
+id = "btnt"
+name = "BibliaTodo New Translation"
+abbr = "BTNT"
+tradition = "protestant"
+scope = "bible"
+year = 2026
+base_ot = "MT"
+base_nt = "CT"
+by = "Carlos Colina; BibliaTodo"
+check = "reference"
+installable = ["engbtnt"]
+note = "Made alongside a Spanish translation by the same publisher."
+src = ["eb:engbtnt"]
+fresh = true
+[node.spectrum]
+measured = 0.25
+
+[[node]]
+id = "yst"
+name = "Yahweh Scripture Translation"
+abbr = "YST"
+tradition = "protestant"
+scope = "bible"
+year = 2026
+by = "Chase Bivens"
+check = "checked"
+installable = ["YST"]
+note = "Prints the name Yahweh where the Hebrew has it."
+src = ["conf:YST", "yst-own"]
+[node.spectrum]
+measured = 0.44
+measured_note = "Measured on the New Testament; its Old Testament measures nearer to word for word."
 
 # ── edges (parent → child) ──────────────────────────────────────────────────
 # type: rev = revision of · drew = drew on · para = paraphrase of an English
@@ -2142,7 +2442,7 @@ src = ["bruce", "wp:great", "wp:english-translations"]
 from = "tyndale"
 to = "matthew"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:tyndale"]
 
 [[edge]]
@@ -2163,15 +2463,15 @@ src = ["bruce", "threetwoone"]
 from = "matthew"
 to = "great"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:great"]
 
 [[edge]]
 from = "tyndale"
 to = "geneva"
-type = "drew"
+type = "rev"
 check = "checked"
-src = ["wl", "bruce"]
+src = ["wp:geneva", "bruce"]
 
 [[edge]]
 from = "great"
@@ -2205,14 +2505,14 @@ src = ["bruce", "wp:kjv", "wp:bishops"]
 from = "tyndale"
 to = "kjv1611"
 type = "drew"
-check = "checked"
+check = "reference"
 src = ["nielson-skousen"]
 
 [[edge]]
 from = "geneva"
 to = "kjv1611"
 type = "drew"
-check = "checked"
+check = "reference"
 src = ["wp:geneva"]
 
 [[edge]]
@@ -2247,14 +2547,14 @@ src = ["bruce", "wp:douay-rheims"]
 from = "kjv1611"
 to = "kjv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:kjv"]
 
 [[edge]]
 from = "douay-rheims"
 to = "challoner"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wl"]
 
 [[edge]]
@@ -2268,7 +2568,7 @@ src = ["bruce", "wp:douay-rheims"]
 from = "kjv"
 to = "webster"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wl"]
 
 [[edge]]
@@ -2282,106 +2582,106 @@ src = ["br:abu"]
 from = "abu"
 to = "improved-edition"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["br:abu"]
 
 [[edge]]
 from = "kjv"
 to = "rv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:rv", "wl"]
 
 [[edge]]
 from = "rv"
 to = "asv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:rv"]
 
 [[edge]]
 from = "asv"
 to = "rsv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:rsv"]
 
 [[edge]]
 from = "rsv"
 to = "nrsv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:rsv"]
 
 [[edge]]
 from = "nrsv"
 to = "nrsvue"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["friendship"]
 
 [[edge]]
 from = "rsv"
 to = "esv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:esv"]
 
 [[edge]]
 from = "esv"
 to = "esvce"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wl"]
 
 [[edge]]
 from = "rsv"
 to = "rsvce"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:rsvce"]
 
 [[edge]]
 from = "rsvce"
 to = "rsv2ce"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:rsvce", "wl"]
 
 [[edge]]
 from = "asv"
 to = "nasb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:nasb"]
 
 [[edge]]
 from = "nasb"
 to = "nasb1995"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:nasb"]
 
 [[edge]]
 from = "nasb1995"
 to = "nasb2020"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:nasb"]
 
 [[edge]]
 from = "nasb1995"
 to = "lsb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["lsbible"]
 
 [[edge]]
 from = "asv"
 to = "ampc"
-type = "drew"
-check = "checked"
-src = ["bg:AMPC"]
+type = "rev"
+check = "reference"
+src = ["wp:amplified", "wl"]
 
 [[edge]]
 from = "ampc"
@@ -2394,21 +2694,21 @@ src = ["bg:AMP"]
 from = "asv"
 to = "tlb"
 type = "para"
-check = "checked"
+check = "reference"
 src = ["br:nlt"]
 
 [[edge]]
 from = "tlb"
 to = "nlt"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:nlt"]
 
 [[edge]]
 from = "asv"
 to = "web"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:web"]
 
 [[edge]]
@@ -2422,35 +2722,35 @@ src = ["conf:NHEB"]
 from = "kjv"
 to = "nkjv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:nkjv"]
 
 [[edge]]
 from = "kjv"
 to = "kj21"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["bg:KJ21"]
 
 [[edge]]
 from = "kjv"
 to = "mev"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wl", "wp:mev"]
 
 [[edge]]
 from = "kjv"
 to = "akjv-engelbrite"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["conf:AKJV"]
 
 [[edge]]
 from = "kjv"
 to = "ukjv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["conf:UKJV"]
 
 [[edge]]
@@ -2464,28 +2764,28 @@ src = ["conf:MKJV"]
 from = "kjv"
 to = "rkjnt"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["conf:RKJNT"]
 
 [[edge]]
 from = "ylt"
 to = "lsv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:lsv"]
 
 [[edge]]
 from = "twentieth"
 to = "oeb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:oeb", "wl"]
 
 [[edge]]
 from = "bsb"
 to = "msb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["berean-terms"]
 
 [[edge]]
@@ -2499,14 +2799,14 @@ src = ["wl", "br:reb"]
 from = "jb"
 to = "njb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wl"]
 
 [[edge]]
 from = "njb"
 to = "rnjb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:rnjb"]
 
 [[edge]]
@@ -2528,28 +2828,28 @@ src = ["bruce", "wp:douay-rheims"]
 from = "nab"
 to = "nabre"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wl"]
 
 [[edge]]
 from = "niv"
 to = "tniv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:niv"]
 
 [[edge]]
 from = "niv"
 to = "niv2011"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:niv"]
 
 [[edge]]
 from = "tniv"
 to = "niv2011"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:niv"]
 note = "The 2011 NIV replaced both the 1984 NIV and the TNIV."
 
@@ -2557,7 +2857,7 @@ note = "The 2011 NIV replaced both the 1984 NIV and the TNIV."
 from = "niv"
 to = "nirv"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["bg:NIRV"]
 
 [[edge]]
@@ -2571,14 +2871,14 @@ src = ["br:ncv", "wp:ncv"]
 from = "ncv"
 to = "exb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["bg:EXB"]
 
 [[edge]]
 from = "aat-beck"
 to = "gw"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:gw"]
 
 [[edge]]
@@ -2599,35 +2899,35 @@ src = ["csb:toc", "wl"]
 from = "matthew"
 to = "nmb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["bg:NMB"]
 
 [[edge]]
 from = "geneva"
 to = "rgt"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["bg:RGT"]
 
 [[edge]]
 from = "jps1917"
 to = "cjb"
 type = "para"
-check = "checked"
-src = ["wp:cjb"]
+check = "reference"
+src = ["bg:CJB"]
 
 [[edge]]
 from = "nkjv"
 to = "osb"
 type = "rev"
-check = "checked"
+check = "reference"
 src = ["wp:osb"]
 
 [[edge]]
 from = "asv"
 to = "jps1917"
 type = "drew"
-check = "checked"
+check = "reference"
 src = ["wp:jps1917"]
 
 [[edge]]
@@ -2637,12 +2937,75 @@ type = "drew"
 check = "checked"
 src = ["bruce", "wp:jps1917"]
 
+[[edge]]
+from = "rsv"
+to = "ampc"
+type = "drew"
+check = "reference"
+src = ["wp:amplified"]
+
+[[edge]]
+from = "asv"
+to = "ulb"
+type = "rev"
+check = "reference"
+src = ["eb:engULB"]
+
+[[edge]]
+from = "challoner"
+to = "cpdv"
+type = "drew"
+check = "reference"
+src = ["cpdv-own"]
+
+[[edge]]
+from = "tyndale"
+to = "douay-rheims"
+type = "drew"
+check = "reference"
+src = ["wp:douay-rheims"]
+
+[[edge]]
+from = "geneva"
+to = "douay-rheims"
+type = "drew"
+check = "reference"
+src = ["wp:douay-rheims"]
+
+[[edge]]
+from = "asv"
+to = "asvbt"
+type = "rev"
+check = "reference"
+src = ["eb:engasvbt"]
+
+[[edge]]
+from = "brenton"
+to = "lxx2012"
+type = "rev"
+check = "reference"
+src = ["eb:eng-lxx2012"]
+
+[[edge]]
+from = "brenton"
+to = "nsbs"
+type = "rev"
+check = "reference"
+src = ["eb:englxx2026"]
+
+[[edge]]
+from = "bsb"
+to = "met"
+type = "rev"
+check = "reference"
+src = ["eb:engmet"]
+
 # ── installable English texts deliberately not placed on the map ─────────────
 # Not widely used, or lineage unverifiable, or outside historic orthodoxy
 # (tradition noted). Listed so the coverage check can tell "left out on
 # purpose" from "forgotten". Reason in each value.
 [not_placed]
-AB = "The Apostles' Bible (LXX-based OT); small circulation"
+AB = "The Apostles' Bible; a revision of Brenton's Septuagint; small circulation"
 ABP = "Apostolic Bible Polyglot; an interlinear, not a reading Bible"
 AFV2020 = "A Faithful Version; lineage by own claim only"
 GHT = "Garth's Hyper-literal Translation; small circulation"
@@ -2653,7 +3016,6 @@ RNKJV = "Restored Name KJV; sacred-name edition of the KJV"
 SPE = "Samaritan Pentateuch in English; not a Bible translation line"
 KJVA = "edition of kjv (with Apocrypha)"
 KJVPCE = "edition of kjv"
-RWebster = "edition of webster"
 NHEBJE = "edition of nheb"
 NHEBME = "edition of nheb"
 OEBcth = "edition of oeb"
@@ -2666,12 +3028,9 @@ engnna = "Nyangumarta English Bible; regional"
 engourb = "One Unity Resource Bible; small circulation"
 engPEV = "Plain English Version (2026); regional"
 eng-t4t-note = "placed as t4t"
-engwmb = "World Messianic Bible; edition of web"
-engwmbb = "World Messianic Bible British; edition of web"
 engamp = "Amplified 2015; listed by eBible but not downloadable"
 engnasb = "NASB 1995; listed by eBible but not downloadable (installed from the Lockman repo instead)"
 enggw = "GOD'S WORD; listed but not redistributable (installed from CrossWire instead)"
-engasvbt = "edition of asv"
 engjps-note = "placed as jps1917"
 
 # ── sources (citation keys) ─────────────────────────────────────────────────
@@ -2691,6 +3050,14 @@ lsbible = "https://lsbible.org/comparisons/"
 abhs = "https://abhsarchives.org/helen-barrett-montgomery-woman-firsts/"
 berean-terms = "https://berean.bible/terms.htm"
 "wikisource:bsb" = "https://en.wikisource.org/wiki/Bible_(Berean_Standard)/Greek,_Hebrew_and_Aramaic_Sources_and_Abbreviations"
+cbcew = "https://www.cbcew.org.uk/new-lectionary-to-be-launched-in-england-and-wales-for-advent-2024/"
+tpt-faq = "https://www.thepassiontranslation.com/faqs/"
+gw-process = "https://godsword.org/pages/gods-word-bible-translation-process"
+crossway-2025 = "https://www.crossway.org/articles/esv-bible-translation-update/"
+csb-2020 = "https://csbible.com/wp-content/uploads/2020/05/CSBTextRevisions2020.pdf"
+cpdv-own = "https://www.sacredbible.org/catholic/version.htm"
+targum-scan = "https://archive.org/details/targumsonkelosa00ethegoog"
+yst-own = "https://ystbible.com"
 ebible-cat = "https://ebible.org/Scriptures/translations.csv"
 "csb:toc" = "https://csbible.com/about-the-csb/translation-oversight-committee/"
 "sbc:2002" = "https://www.sbc.net/resource-library/resolutions/on-todays-new-international-version/"
@@ -2704,9 +3071,14 @@ ebible-cat = "https://ebible.org/Scriptures/translations.csv"
 # against the Wikipedia API on 2026-09-24; cjb and nog land on a section of
 # a wider article, which is where Wikipedia covers them).
 [wikipedia]
+"amplified" = "Amplified Bible"
+"berkeley" = "Berkeley Version"
 "bishops" = "Bishops' Bible"
+"brenton" = "The Septuagint version of the Old Testament (Brenton)"
+"ceb" = "Common English Bible"
 "cev" = "Contemporary English Version"
-"cjb" = "Complete Jewish Bible"
+"darby" = "Darby Bible"
+"diaglott" = "Emphatic Diaglott"
 "douay-rheims" = "Douay–Rheims Bible"
 "english-translations" = "Bible translations into English"
 "esv" = "English Standard Version"
@@ -2715,34 +3087,55 @@ ebible-cat = "https://ebible.org/Scriptures/translations.csv"
 "great" = "Great Bible"
 "gw" = "God's Word Translation"
 "hcsb" = "Holman Christian Standard Bible"
+"isv" = "International Standard Version"
 "jps1917" = "Jewish Publication Society of America Version"
+"julia-smith" = "Julia Evelina Smith"
 "kjv" = "King James Version"
+"lamsa" = "Lamsa Bible"
 "leb" = "Lexham English Bible"
 "leningrad" = "Leningrad Codex"
 "lsv" = "Literal Standard Version"
+"message" = "The Message (Bible)"
 "mev" = "Modern English Version"
+"moffatt" = "Moffatt, New Translation"
 "nab" = "New American Bible"
+"nabre" = "New American Bible Revised Edition"
 "nasb" = "New American Standard Bible"
 "ncv" = "New Century Version"
+"neb" = "New English Bible"
 "net" = "New English Translation"
+"nirv" = "New International Reader's Version"
 "niv" = "New International Version"
+"njb" = "New Jerusalem Bible"
 "njps" = "New Jewish Publication Society of America Tanakh"
 "nkjv" = "New King James Version"
 "nlt" = "New Living Translation"
 "nlv" = "New Life Version"
 "nog" = "Names of God Bible"
+"nrsv" = "New Revised Standard Version"
+"nwt" = "New World Translation"
 "oeb" = "Open English Bible"
 "osb" = "Orthodox Study Bible"
+"phillips" = "The New Testament in Modern English"
+"reb" = "Revised English Bible"
 "rnjb" = "Revised New Jerusalem Bible"
+"rotherham" = "Emphasized Bible"
 "rsv" = "Revised Standard Version"
 "rsvce" = "Revised Standard Version Catholic Edition"
 "rv" = "Revised Version"
+"stern" = "David H. Stern"
+"thomson" = "Thomson's Translation"
+"tlb" = "The Living Bible"
 "tlv" = "Tree of Life Version"
 "tpt" = "The Passion Translation"
+"twentieth" = "Twentieth Century New Testament"
 "tyndale" = "Tyndale Bible"
 "voice" = "The Voice (Bible translation)"
 "web" = "World English Bible"
+"webster" = "Webster's Revision"
+"weymouth" = "Weymouth New Testament"
 "wycliffe" = "Wycliffe's Bible"
+"ylt" = "Young's Literal Translation"
 
 # ── The Family view ─────────────────────────────────────────────────────────
 # Lanes, left to right, one per line of descent after 1611; family_layout
@@ -2760,7 +3153,7 @@ name = "King James"
 members = ["kjv1611", "kjv", "nkjv"]
 [[family.lane]]
 name = "Revised line"
-members = ["rv", "asv", "rsv", "esv"]
+members = ["rv", "asv", "rsv", "esv", "esvce"]
 [[family.lane]]
 name = "NRSV"
 members = ["nrsv", "nrsvue"]

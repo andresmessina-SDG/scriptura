@@ -153,24 +153,28 @@ window {
 }
 
 /* ── The Bible Family Tree's Card (end-side sheet; wears .search-panel) ──
-   Apple News anatomy, like Scripture in Stone: a sans header block, then the
-   facts. Serif only for running prose (notes, a Bible's own words); Newsreader
-   has no Cyrillic, so translated sentences stay in the chrome's sans. */
+   Like Scripture in Stone: names and titles in the reading serif, and the
+   running prose (notes, a Bible's own words). All of these stay English;
+   Newsreader has no Cyrillic, so translated sentences stay in the chrome's
+   sans. Under the title, three sizes: 0.9em for what is quiet, 1em for the
+   sans, 1.2em for the serif, which looks as large as the sans there. */
 .family-card-kicker {
-    font-size: 0.8em;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    opacity: 0.7;
+    font-size: 0.9em;
+    font-weight: 600;
+    opacity: 0.72;
 }
 .family-card-title {
-    font-size: 1.5em;
-    font-weight: 700;
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
+    font-size: 1.95em;
+    font-weight: 600;
     letter-spacing: -0.01em;
+    line-height: 1.05;   /* ~1.12em on Newsreader */
     margin-top: 2px;
 }
 .family-card-meta {
     font-size: 0.9em;
-    opacity: 0.7;
+    opacity: 0.72;
 }
 .family-card-reading {
     font-size: 0.9em;
@@ -179,25 +183,32 @@ window {
 }
 .family-card-section {
     font-weight: 700;
-    font-size: 0.95em;
 }
 .family-card-body {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
                  'Iowan Old Style', 'Georgia', serif;
-    font-size: 1.05em;
-    line-height: 1.43;   /* ~1.53em on Newsreader */
+    font-size: 1.2em;
+    line-height: 1.3;   /* ~1.39em on Newsreader */
 }
-.family-card-axis {
-    font-size: 0.8em;
-    opacity: 0.7;
+/* The line of descent: a year, a dot on the line, a name; newest at the
+   top. The rows touch, so the line is one. */
+.family-card-step {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
+                 'Iowan Old Style', 'Georgia', serif;
+    font-size: 1.2em;
+    padding: 3px 0;
 }
-/* The line of descent: one ruled column, newest at the top. */
-.family-card-path {
-    border-left: 2px solid alpha(@window_fg_color, 0.15);
-    padding-left: 10px;
-}
-.family-card-path-here {
+.family-card-step-here {
     font-weight: 700;
+}
+.family-card-step link,
+.family-card-step link:visited {
+    color: @window_fg_color;
+    text-decoration: none;
+}
+.family-card-step link:hover,
+.family-card-step link:focus {
+    text-decoration: underline;
 }
 /* A book part's contents: each title a real link at a child anchor, so
    Tab and a screen reader reach it, set as text in the reading face and
@@ -237,7 +248,8 @@ textview button.book-contents-link:hover > label {
 .family-card-source link:visited,
 .family-card-body link,
 .family-card-body link:visited {
-    color: #a9744f;          /* clay: leaves the current surface */
+    /* clay: leaves the current surface; inked, as small text needs 4.5:1 */
+    color: color-mix(in srgb, #a9744f 72%, @window_fg_color);
 }
 /* The Line: one flat list, the tracks in one column. The filters are quiet
    menu buttons; a narrowed one is ink-tinted (a filter, not a destination,
@@ -253,6 +265,8 @@ textview button.book-contents-link:hover > label {
     font-weight: 600;
 }
 .family-line-list, .family-line-list > row { background-color: transparent; }
+/* No side padding of the theme's: the rows start where their heads do. */
+.family-line-list > row { padding-left: 0; padding-right: 0; }
 .family-line-name {
     font-weight: 600;
 }
@@ -295,7 +309,7 @@ textview button.book-contents-link:hover > label {
                  'Taamey Frank CLM', serif;
     font-size: 21px;
 }
-.family-read-install, .family-read-pick {
+.family-read-install {
     font-weight: normal;
     padding: 2px 6px;
     min-height: 0;
@@ -319,7 +333,7 @@ textview button.book-contents-link:hover > label {
 }
 /* The link's words line up with the text around it, not its padding. */
 .family-read-install { opacity: 0.7; margin-left: -6px; }
-.family-read-pick { font-size: 0.85em; }
+.family-read-fold { margin-left: -8px; }
 /* The Family: each Bible a flat button over the drawing. Hover or focus
    lights a Bible's whole line and dims the rest. */
 button.family-node {
@@ -348,7 +362,7 @@ button.family-pill {
     font-weight: normal;
 }
 button.family-pill:not(:checked) {
-    opacity: 0.6;
+    opacity: 0.72;
 }
 button.family-pill:not(:checked):hover {
     opacity: 0.9;
@@ -368,7 +382,7 @@ button.family-root-toggle {
     border-radius: 14px;
 }
 .family-root-toggle > box {
-    opacity: 0.6;
+    opacity: 0.72;
     transition: opacity 100ms linear;
 }
 .family-root-toggle:hover > box,
@@ -380,6 +394,8 @@ button.family-root-toggle {
     font-weight: normal;
     font-size: 0.8em;
 }
+/* Read's line over the Greek folds the same way, set as a label. */
+.family-read-fold label { font-style: normal; font-size: 0.9em; }
 .family-root-toggle image {
     -gtk-icon-size: 12px;
     /* DURATION_STANDARD, EASE_MOVE (ease-in-out cubic) */
@@ -402,12 +418,11 @@ button.family-root-toggle {
     font-style: italic;
     font-size: 0.95em;
     line-height: 1.34;   /* ~1.43em on Newsreader */
-    opacity: 0.62;
+    opacity: 0.75;
 }
 .family-outline, .family-outline > row { background-color: transparent; }
-.family-outline-child {
-    opacity: 0.9;
-}
+/* The rows touch, so the lines that join them do. */
+.family-outline > row { padding: 0; }
 button.module-family-link {
     margin: 6px 0 4px;
 }

@@ -5,11 +5,11 @@ every English Bible the data knows and the reader has, from word for word at
 the top to free at the bottom, so the spectrum is something read, not a
 number. The Bibles installed, by default; with All Bibles, one the app can
 install but the reader lacks keeps its place as a quiet row that offers the
-install. Above them, the Greek or Hebrew with a
+install. Above them, folded until asked for, the Greek or Hebrew with a
 gloss under each word, when the interlinear is installed.
 
-It opens at the verse being read; a reference field, ‹ › and a few verses
-that show the spread well move it.
+It opens at the verse being read; a reference field, its menu of verses that
+show the spread well, and ‹ › move it.
 """
 
 import difflib
@@ -31,10 +31,11 @@ from family_card import paint_track, place_sentences
 from family_line import COLUMN_MAX, STACK_BELOW, _Menu, line_group
 from gtk_utils import clear_children
 from i18n import _, book_label
+from menu_rows import menu_page, menu_popover, menu_row
 
 #: The name column: narrower than the Line's, the verse needs the room.
 NAME_W = 200
-#: Verses that show the spread well, as quick picks under the field.
+#: Verses that show the spread well, in the verse field's menu.
 SHOWCASE = (('John', 3, 16), ('Psalms', 23, 1), ('Romans', 3, 23),
             ('Genesis', 1, 1), ('Philippians', 2, 6))
 _REF_RE = re.compile(r'^(.+?)\s+(\d+)(?::(\d+))?$')
@@ -59,7 +60,11 @@ def parse_reference(text):
     if not m:
         return None
     from overlays import match_book
-    book = match_book(m.group(1).strip().lower().replace(' ', ''), _books())
+    name = m.group(1).strip().lower()
+    # `ref_label` names one psalm, which in Russian does not begin like the
+    # book's own name.
+    book = 'Psalms' if name == _('Psalm').lower() else match_book(
+        name.replace(' ', ''), _books())
     if book is None:
         return None
     chapter = max(1, min(int(m.group(2)), sword_bridge.chapter_count(book)))
@@ -104,7 +109,9 @@ def app_ref(module, book, chapter, verse):
 
 
 def ref_label(ref):
-    return f'{book_label(ref[0])} {ref[1]}:{ref[2]}'
+    # One psalm, not the book of them.
+    book = _('Psalm') if ref[0] == 'Psalms' else book_label(ref[0])
+    return f'{book} {ref[1]}:{ref[2]}'
 
 
 def rows_for(ref, installed):
@@ -131,6 +138,9 @@ def rows_for(ref, installed):
     return rows
 
 
+#: The ink of the words a verse shares with its neighbour: faded, but words of
+#: Scripture still, at a contrast of 5 or more in either style.
+SHARED_INK = '72%'
 _WORD_STRIP_RE = re.compile(r'\W')
 _TOKEN_RE = re.compile(r'\S+|\s+')
 
@@ -161,7 +171,8 @@ def marked(text, before):
     out = []
     for i, t in enumerate(tokens):
         esc = GLib.markup_escape_text(t)
-        out.append(f'<span alpha="58%">{esc}</span>' if i in shared else esc)
+        out.append(f'<span alpha="{SHARED_INK}">{esc}</span>'
+                   if i in shared else esc)
     return ''.join(out)
 
 
@@ -212,7 +223,8 @@ class _Row(Gtk.ListBoxRow):
         self._left = left
         # Two lines before it is cut: "King James Version (1769…" hid the
         # year that tells the two KJVs apart.
-        name = Gtk.Label(label=record['name'], xalign=0, wrap=True, lines=2)
+        title = bible_family.title(record)
+        name = Gtk.Label(label=title, xalign=0, wrap=True, lines=2)
         name.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         name.set_ellipsize(Pango.EllipsizeMode.END)
         name.set_max_width_chars(1)
@@ -220,8 +232,8 @@ class _Row(Gtk.ListBoxRow):
         if reading:
             name.add_css_class('accent')
         if name.create_pango_layout(
-                record['name']).get_pixel_size()[0] > 2 * NAME_W:
-            name.set_tooltip_text(record['name'])
+                title).get_pixel_size()[0] > 2 * NAME_W:
+            name.set_tooltip_text(title)
         # Held to the column: a label asks for its whole line, and the KJV's
         # 280px name widened its column, its track and its row past every
         # other row's instead of wrapping (2026-09-26).
@@ -232,7 +244,9 @@ class _Row(Gtk.ListBoxRow):
         # height than the verses, and five Bibles filled a screen.
         facts = Gtk.Box(spacing=10)
         # Four figures wide in every row, so every track starts at one x.
-        year = Gtk.Label(label=str(record['year']), xalign=0, width_chars=4)
+        # Blank where the name says it ("NASB 1995").
+        year = Gtk.Label(label=bible_family.year_beside(record), xalign=0,
+                         width_chars=4)
         year.add_css_class('family-line-meta')
         year.add_css_class('numeric')
         facts.append(year)
@@ -292,8 +306,8 @@ class _Row(Gtk.ListBoxRow):
                 tail = _('You are reading this.') + ' ' + tail
         self.update_property(
             [Gtk.AccessibleProperty.LABEL],
-            ['{}, {}. {} {}'.format(self.record['name'], self.record['year'],
-                                    where, tail)])
+            ['{}, {}. {} {}'.format(bible_family.title(self.record),
+                                    self.record['year'], where, tail)])
 
     def set_stacked(self, stacked):
         self._box.set_orientation(Gtk.Orientation.VERTICAL if stacked
@@ -334,11 +348,18 @@ class FamilyRead:
         bar.set_margin_end(14)
         bar.set_margin_top(8)
         self._entry = Gtk.Entry(placeholder_text=_('John 3:16'))
-        self._entry.set_width_chars(14)
+        # Both, or it takes GTK's 150px and pushes Mark differences to a row
+        # of its own in half a window.
+        self._entry.set_width_chars(12)
+        self._entry.set_max_width_chars(12)
         set_accessible_label(self._entry, _('Verse to read'))
         self._entry.connect('activate', self._on_entry)
         where = Gtk.Box(spacing=6)
-        where.append(self._entry)
+        field = Gtk.Box()
+        field.add_css_class('linked')
+        field.append(self._entry)
+        field.append(self._verses_menu())
+        where.append(field)
         nav = Gtk.Box()
         nav.add_css_class('linked')
         prev = Gtk.Button(icon_name='scriptura-go-previous-symbolic')
@@ -359,7 +380,7 @@ class FamilyRead:
         self._rows_menu = _Menu(
             _('Availability'),
             [('installed', _('Installed')), ('all', _('All Bibles'))],
-            self._set_rows)
+            self._set_rows, tint=False)
         self._rows_menu.set_margin_start(6)
         if self._show_all:
             self._rows_menu.pick('all')
@@ -379,21 +400,6 @@ class FamilyRead:
         self._marks_btn.connect('toggled', self._on_marks)
         bar.append(self._marks_btn)
         box.append(_clamped(bar))
-
-        picks = Adw.WrapBox(child_spacing=2, line_spacing=0)
-        picks.set_margin_start(14)
-        picks.set_margin_end(14)
-        try_label = Gtk.Label(label=_('Try:'))
-        try_label.add_css_class('family-line-meta')
-        try_label.set_margin_end(4)
-        picks.append(try_label)
-        for ref in SHOWCASE:
-            b = Gtk.Button(label=ref_label(ref))
-            b.add_css_class('flat')
-            b.add_css_class('family-read-pick')
-            b.connect('clicked', lambda _b, r=ref: self._lead(r))
-            picks.append(b)
-        box.append(_clamped(picks))
 
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self._source = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
@@ -446,6 +452,26 @@ class FamilyRead:
         self._root.connect('realize', self._on_realize)
         self._root.connect('unmap', self._on_unmap)
         self._root.connect('unrealize', self._on_unrealize)
+
+    def _verses_menu(self):
+        """The verses that show the spread well, in a menu at the end of the
+        verse field."""
+        button = Gtk.MenuButton(icon_name='scriptura-pan-down-symbolic')
+        button.set_tooltip_text(_('Verses to try'))
+        set_accessible_label(button, _('Verses to try'))
+        pop = menu_popover()
+        page = menu_page()
+        for ref in SHOWCASE:
+            row = menu_row(None, ref_label(ref))
+
+            def go(_b, r=ref):
+                pop.popdown()
+                self._lead(r)
+            row.connect('clicked', go)
+            page.append(row)
+        pop.set_child(page)
+        button.set_popover(pop)
+        return button
 
     def _on_realize(self, _w):
         if not self._hc_handler:
@@ -680,15 +706,27 @@ class FamilyRead:
                  if w.verse == ref[2]]
         if not words:
             return
-        kicker = Gtk.Label(
-            label=_('The Hebrew, read right to left, with a word-by-word '
-                    'gloss') if hebrew
-            else _('The Greek, with a word-by-word gloss'), xalign=0,
-            wrap=True)
-        # Wrapped: on one line, in Russian in a narrow pane, it set the
-        # column wider than the pane and cut off the card beneath it.
-        kicker.add_css_class('family-card-kicker')
-        self._source.append(kicker)
+        # Folded until asked for: open, it takes the room of two Bibles.
+        opened = bool(settings.get('family_read_original'))
+        fold = Gtk.Button(halign=Gtk.Align.START)
+        for css in ('flat', 'family-root-toggle', 'family-read-fold'):
+            fold.add_css_class(css)
+        if opened:
+            fold.add_css_class('open')
+        inner = Gtk.Box(spacing=6)
+        inner.append(Gtk.Image(icon_name='scriptura-pan-end-symbolic'))
+        words_label = Gtk.Label(
+            label=_('The Hebrew, word by word, read right to left') if hebrew
+            else _('The Greek, word by word'), xalign=0, wrap=True)
+        words_label.set_natural_wrap_mode(Gtk.NaturalWrapMode.NONE)
+        inner.append(words_label)
+        fold.set_child(inner)
+        # EXPANDED is boolean-or-undefined, held as an int.
+        fold.update_state([Gtk.AccessibleState.EXPANDED], [int(opened)])
+        fold.connect('clicked', self._on_fold)
+        self._source.append(fold)
+        if not opened:
+            return
         # Centred in its card, each line of words (decided 2026-09-25).
         wrap = Adw.WrapBox(child_spacing=12, line_spacing=8, align=0.5)
         if hebrew:
@@ -721,6 +759,15 @@ class FamilyRead:
         card.add_css_class('family-read-source')
         card.append(wrap)
         self._source.append(card)
+
+    def _on_fold(self, _button):
+        settings.put('family_read_original',
+                     not settings.get('family_read_original'))
+        # Rebuilt, with the keyboard kept on the line that folds it.
+        self._show_source(self.ref)
+        fold = self._source.get_first_child()
+        if fold is not None:
+            fold.grab_focus()
 
     def _header(self, row, before):
         group = line_group(row.spot)

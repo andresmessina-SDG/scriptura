@@ -87,6 +87,7 @@ SHOTS = {
         'pane1_module': 'BibleFamilyTree', 'pane2_module': BIBLE[lang],
         'last_book': 'John', 'last_chapter': 1, 'split_pane_mode': False,
         'family_tree_view': 'family', 'family_tree_arrangement': 'family',
+        'family_tree_notes': True,
         'came_from': 'KJVA', 'scroll_year': 1964},
     # Read the difference beside the Bible being read: one verse down the
     # Line, the Hebrew above it, the words each Bible changed in full ink.
@@ -94,7 +95,8 @@ SHOTS = {
     'read': lambda lang: {
         'pane1_module': BIBLE[lang], 'pane2_module': 'BibleFamilyTree',
         'last_book': 'Psalms', 'last_chapter': 23, 'split_pane_mode': True,
-        'family_tree_view': 'read', 'family_read_marks': True},
+        'family_tree_view': 'read', 'family_read_marks': True,
+        'family_read_original': True},
 }
 # The store's own shots, beside those it shares with the site.
 STORE_SHOTS = {

@@ -287,7 +287,7 @@ def reading_size_css(reading_pt: float, ui_pt: float,
         f'.catena-quote {{ font-size: {match_pt(pt, face, VOICES_SERIF, "x"):.1f}pt; }}',
         f'.compare-text {{ font-size: {beside(1.1):.1f}pt; }}',
         f'.journal-verse {{ font-size: {beside(1.05):.1f}pt; }}',
-        f'.family-read-verse {{ font-size: {beside(1.05):.1f}pt; '
+        f'.family-read-verse {{ font-size: {max(beside(1.05), pt * 0.85):.1f}pt; '
         f'line-height: {line:.2f}; }}',
         f'.creeds-title {{ font-size: {title:.1f}pt; }}',
         f'.interlinear-word {{ font-size: {word:.1f}pt; }}',

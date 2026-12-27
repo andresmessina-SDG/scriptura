@@ -132,7 +132,9 @@ _defaults: dict[str, Any] = {
     # 'line' or 'read'; and whether the Family shows as an outline list.
     'family_tree_view':   'family',
     'family_tree_outline': False,
-    'family_tree_notes': True,
+    # The margin notes: None until the reader chooses, and then they show
+    # where the pane has room for them.
+    'family_tree_notes': None,
     # The installed texts with an update, as the Module Manager last found
     # them ('sword:NAME', 'ebible:ID', 'pack:…'): the menu's dot and the
     # module picker's line read it (updates.py).
@@ -161,6 +163,8 @@ _defaults: dict[str, Any] = {
     # Read the difference fades the words each Bible shares with the one
     # above it (on by default, 2026-09-25).
     'family_read_marks': True,
+    # Its Greek or Hebrew, word by word, open above the Bibles.
+    'family_read_original': False,
     # How fast the spoken chapter is read, as a multiple of the narrator's own
     # pace. Stored for the app rather than per chapter: a reader following the
     # text has found the speed they read at, not the speed for John 3. Souer
