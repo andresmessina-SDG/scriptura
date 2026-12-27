@@ -600,9 +600,10 @@ tradition = "protestant"
 scope = "nt"
 year = 1770
 by = "John Worsley"
-check = "reference"
+check = "checked"
 installable = ["Worsley"]
-src = ["conf:Worsley"]
+note = "Worsley, a schoolmaster at Hertford for fifty years, put the Greek into the English of his day. It was published by subscription after his death."
+src = ["conf:Worsley", "wp:worsley"]
 archaic = true
 [node.spectrum]
 measured = 0.39
@@ -999,8 +1000,8 @@ by = "Society of Biblical Literature for the NCC"
 check = "checked"
 base_ot = "MT"
 base_nt = "CT"
-src = ["friendship", "wl", "wp:nrsv"]
-
+note = "Changes the NRSV in some 20,000 places, about 12,000 of them in substance. Seven general editors and fifty-six book editors did the work."
+src = ["friendship", "wl", "wp:nrsv", "nrsvue-preface"]
 read = "successor to the NRSV"
 [node.spectrum]
 none = "No chart we found places it. The NRSV of 1989 falls in “Between”."
@@ -1079,7 +1080,8 @@ base_nt = "CT"
 by = "Lockman Foundation"
 check = "checked"
 installable = ["NASB1995"]
-src = ["wp:nasb", "wl", "br:nasb"]
+note = "Drops the “thy” and “thou” that the 1977 edition still had. A little less literal than the first NASB."
+src = ["wp:nasb", "wl", "br:nasb", "lockman"]
 [node.spectrum]
 band = [0.23, 0.23, 0.23]
 n = 1
@@ -1094,9 +1096,10 @@ year = 2020
 base_ot = "MT"
 base_nt = "CT"
 by = "Lockman Foundation"
-check = "reference"
+check = "checked"
 installable = ["NASB"]
-src = ["wp:nasb", "wl"]
+note = "Adds “sisters” to “brothers”, in italics, where the first readers would have understood both. Most New Testament verses that stood in brackets are now footnotes."
+src = ["wp:nasb", "wl", "lockman-2020"]
 read = "one of the ten best-selling translations in the United States (2022 and 2024)"
 [node.spectrum]
 measured = 0.26
@@ -1240,13 +1243,15 @@ name = "A Conservative Version"
 abbr = "ACV"
 tradition = "protestant"
 scope = "bible"
-year = 2005
-year_label = "2000s (date not found)"
+year = 2000
+year_label = "2000 · 2012 (in print)"
+base_ot = "ENG"
+base_nt = "MAJ"
 by = "Walter L. Porter"
-check = "disputed"
-dispute = "no publication year in the module or the lists consulted"
+check = "reference"
 installable = ["ACV"]
-src = ["conf:ACV"]
+note = "The Old Testament is the ASV of 1901 with its old words replaced, though it keeps “thee” and “thou”. Porter translated the New Testament himself, from the Byzantine Greek text."
+src = ["conf:ACV", "acv-own", "acv-date"]
 archaic = true
 [node.spectrum]
 measured = 0.27
@@ -1276,9 +1281,11 @@ tradition = "protestant"
 scope = "nt"
 year = 1902
 by = "William Baxter Godbey"
-check = "reference"
+base_nt = "CT19"
+check = "checked"
 installable = ["Godbey"]
-src = ["conf:Godbey"]
+note = "From Tischendorf’s Greek text. Godbey, a travelling preacher, left out what he judged later additions, among them Mark 16:9–20 and John 7:53–8:11."
+src = ["conf:Godbey", "godbey-1902"]
 [node.spectrum]
 measured = 0.29
 
@@ -1519,7 +1526,8 @@ by = "Committee on Bible Translation; Biblica"
 check = "checked"
 editions = ["NIVI (UK, 1996)"]
 fresh = true
-src = ["wp:niv", "wl", "sbc:2011", "br:niv"]
+note = "It began with Howard Long, an engineer who wanted a Bible in modern English to share with his friends. More than a hundred scholars made it. The edition of 2011 replaced it."
+src = ["wp:niv", "wl", "sbc:2011", "br:niv", "bg:NIV"]
 [node.spectrum]
 band = [0.50, 0.60, 0.74]
 n = 5
@@ -1697,8 +1705,10 @@ base_ot = "MT"
 base_nt = "CT"
 by = "God’s Word to the Nations Mission Society"
 check = "checked"
+fresh = true
 installable = ["GodsWord", "enggw"]
-src = ["wp:gw", "wl", "gw-process", "bg:GW"]
+note = "The society first revised William Beck’s American Translation. In 1992 it put that work aside and began again from the Hebrew, Aramaic and Greek."
+src = ["wp:gw", "wl", "gw-process", "bg:GW", "br:godsword"]
 [node.spectrum]
 band = [0.49, 0.68, 0.87]
 n = 2
@@ -2220,9 +2230,11 @@ tradition = "protestant"
 scope = "nt"
 year = 1999
 by = "Timothy E. Clontz"
-check = "reference"
+check = "checked"
+made_from = "Made from the wording that the most widely used English Bibles have in common."
 installable = ["Common"]
-src = ["conf:Common"]
+note = "Meant to be read aloud to people who follow in different translations. Clontz took it as high praise when a reviewer said, “there’s nothing new about it!”"
+src = ["conf:Common", "common-intro", "wp:common"]
 [node.spectrum]
 measured = 0.24
 
@@ -2301,8 +2313,11 @@ year = 2018
 by = "Jonathan Gallagher"
 check = "checked"
 installable = ["engfbv"]
+base_ot = "MT"
 base_nt = "CT"
-src = ["wl", "ebible-cat", "eb:engfbv"]
+fresh = true
+note = "Free to copy without limit, where most modern English Bibles allow only so many verses. In today’s English, without slang."
+src = ["wl", "ebible-cat", "eb:engfbv", "fbv-own"]
 [node.spectrum]
 measured = 0.73
 
@@ -2617,8 +2632,8 @@ src = ["wp:rsv"]
 from = "nrsv"
 to = "nrsvue"
 type = "rev"
-check = "reference"
-src = ["friendship"]
+check = "checked"
+src = ["friendship", "wp:nrsv"]
 
 [[edge]]
 from = "rsv"
@@ -2659,15 +2674,22 @@ src = ["wp:nasb"]
 from = "nasb"
 to = "nasb1995"
 type = "rev"
+check = "checked"
+src = ["wp:nasb", "lockman"]
+
+[[edge]]
+from = "asv"
+to = "acv"
+type = "rev"
 check = "reference"
-src = ["wp:nasb"]
+src = ["acv-own"]
 
 [[edge]]
 from = "nasb1995"
 to = "nasb2020"
 type = "rev"
-check = "reference"
-src = ["wp:nasb"]
+check = "checked"
+src = ["wp:nasb", "lockman-2020"]
 
 [[edge]]
 from = "nasb1995"
@@ -2875,13 +2897,6 @@ check = "reference"
 src = ["bg:EXB"]
 
 [[edge]]
-from = "aat-beck"
-to = "gw"
-type = "rev"
-check = "reference"
-src = ["wp:gw"]
-
-[[edge]]
 from = "gw"
 to = "nog"
 type = "rev"
@@ -3058,6 +3073,14 @@ csb-2020 = "https://csbible.com/wp-content/uploads/2020/05/CSBTextRevisions2020.
 cpdv-own = "https://www.sacredbible.org/catholic/version.htm"
 targum-scan = "https://archive.org/details/targumsonkelosa00ethegoog"
 yst-own = "https://ystbible.com"
+godbey-1902 = "https://archive.org/details/ENGGOD_DBS_HS"
+lockman = "https://www.lockman.org/new-american-standard-bible-nasb/"
+lockman-2020 = "https://www.lockman.org/new-american-standard-bible-nasb/about-nasb-2020/"
+nrsvue-preface = "https://ms.wearesparkhouse.org/downloads/9798341902657_Preface.pdf"
+common-intro = "https://www.gutenberg.org/ebooks/3057"
+fbv-own = "https://www.freebibleversion.org/"
+acv-own = "https://www.stillvoices.org/Data/Sites/1/media/PDF/Studying%20Gods%20Word/ACV%20Bible.pdf"
+acv-date = "https://bibles.wikidot.com/porter"
 ebible-cat = "https://ebible.org/Scriptures/translations.csv"
 "csb:toc" = "https://csbible.com/about-the-csb/translation-oversight-committee/"
 "sbc:2002" = "https://www.sbc.net/resource-library/resolutions/on-todays-new-international-version/"
@@ -3077,6 +3100,7 @@ ebible-cat = "https://ebible.org/Scriptures/translations.csv"
 "brenton" = "The Septuagint version of the Old Testament (Brenton)"
 "ceb" = "Common English Bible"
 "cev" = "Contemporary English Version"
+"common" = "The Common Edition New Testament"
 "darby" = "Darby Bible"
 "diaglott" = "Emphatic Diaglott"
 "douay-rheims" = "Douay–Rheims Bible"
@@ -3134,6 +3158,7 @@ ebible-cat = "https://ebible.org/Scriptures/translations.csv"
 "web" = "World English Bible"
 "webster" = "Webster's Revision"
 "weymouth" = "Weymouth New Testament"
+"worsley" = "John Worsley (scholar)"
 "wycliffe" = "Wycliffe's Bible"
 "ylt" = "Young's Literal Translation"
 
