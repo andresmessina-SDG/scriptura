@@ -6,6 +6,47 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+## [1.17.0] — 2026-12-27
+
+### Added
+- **An order of service**: put passages, hymns, creeds, the day's readings, pictures and words of your own in an order and show them one after the other. Type a reference or a hymn's name to add it, or a list such as "John 3:16-18; Romans 5:8". Drag to move an item, and keep as many orders as you like. It opens with Shift+F5, and Ctrl+Shift+O adds the passage you are reading.
+- **A window for the leader**: with a second screen you see this slide, the next, the clock and the whole order, while the room sees only the slide. An item can be added while you present, and the screen does not change.
+- **Two translations on one slide**, side by side, with P for one or both.
+- **Slides made from a sermon**: its title, its headings and the passages it names. Hymns and pictures have a button that adds them to the order too.
+- **An order can be saved as a PDF** of its slides, or as a file that opens on another computer with its pictures.
+- **Your own reading plan**, from any books, dates and days off, and **M'Cheyne's Calendar**.
+- **Two reading plans at once.** One can be put away and taken up again.
+- **Bookmarks keep more than verses**: chapters, and pages of books, dictionaries, creeds, the Harmony and devotionals. A bookmark can be named or moved, and a ribbon stands beside a bookmarked verse.
+- **Dictionaries open as pages**, with their headings, a search, a Back button and the same heading in your other dictionaries. References and "See" entries can be pressed.
+- **Brown-Driver-Briggs in outline**, a Hebrew lexicon to download, and a list of every verse in the Bible that has a word.
+- **The Bible Family Tree zooms** from 80% to 140%, and has ten more Bibles, 136 in all.
+- **Tyndale's dictionary** is in the fuller English set of the welcome page.
+- **A creed can be copied** with one button, and an account in the Harmony with its reference.
+
+### Changed
+- **Slides are drawn anew.** Text grows to fill the slide, a long verse is split between slides, and there are three looks, with a choice of typeface and size. F5 opens at the verse you are reading and runs on through the book. B makes the screen black, V shows one verse, N adds the next, and a number goes to that verse.
+- **Each reading plan has its own page** in the menu, with a month to move through by mouse or keys. Days are even in reading time, where they were cut by counting chapters; a plan you have begun keeps its days. Missed days can be carried on from or marked read, and a day half read opens where you left it.
+- **Listen on Today reads the day's chapters** in order. The separate Daily Strength stream is gone.
+- **The bookmark list** (Ctrl+B) shows the first words of each verse, sorts by newest or by Bible order, and stays open when you remove one.
+- **The word popover** shows the opening of a dictionary's article and a button to the whole.
+- **The lexicon panel is larger**, works from the keyboard, and Back keeps your place. The full Liddell-Scott-Jones is set out by sense.
+- **Grammar in Spanish and Russian**: the form of each Greek and Hebrew word is named in your language.
+- **The Bible Family Tree's Card, list and Read are rebuilt**: the line of descent has its years, the names stay above the drawing as it scrolls, and the list opens at the Bible you are reading.
+- **Faster**: the app opens sooner, Psalm 119 shows in half the time, Scripture in Stone opens in a fifth of a second where it took one and a half, a Bible is made ready to search about four times as fast, and typing in the Hymnal keeps up.
+
+### Fixed
+- **Verses stand beside the right verse** in Bibles with another numbering. 1,717 verses of the Hebrew Bible, 159 of the old Reina-Valera and 32 of the Russian Synodal were out of place beside the King James. The search indexes of these Bibles are built again once.
+- **The grammar of Hebrew and Greek words.** One Hebrew word in four had a wrong or incomplete one, and Greek future passives and pronouns were misread.
+- **Dodson's Greek lexicon** never loaded, and four Greek entries were missing.
+- **Dictionaries find the right article** for possessives, peoples, joined headings and old spellings. Of several people with one name, the one your chapter speaks of comes first.
+- **A Hebrew Bible says when it has no New Testament**, where it showed Genesis under the name of John.
+- **Hebrew Bibles with chant marks** are found in search as the page shows them, and the Orthodox Jewish Bible can be searched at all.
+- **Facts in the Bible Family Tree, the Creeds and the Harmony.** "Two sources agree" now needs two separate publishers. All eleven verses the Revised Version leaves out are shown, each with a note, and only Robertson's own words carry his name.
+- **The chosen line of a creed stays in view**, and changing the Bible in the Harmony keeps your place.
+- **Your files are safer.** A file that cannot be read is set aside before a save writes over it, open notes are saved when the computer shuts down during a download, and a note stays with the chapter it was opened on.
+- **The app no longer crashes** when the page changes with the pointer on a button in the text, or on a damaged lexicon file.
+- **Poetry in the English Standard Version** keeps its words apart on a slide.
+
 ## [1.16.1] — 2026-12-26
 
 ### Fixed
