@@ -26,7 +26,9 @@ import sword_bridge
 import window
 from i18n import _, book_label
 
-_JUMP_RE = re.compile(r'^(.+?)(?:\s+(\d+)(?::(\d+))?)?$')
+# A passage ("John 3:16-18") opens at its first verse.
+_JUMP_RE = re.compile(
+    r'^(.+?)(?:\s+(\d+)(?::(\d+)(?:\s*[-–—,]\s*\d+)*)?)?$')
 
 
 class OverlayManager:
@@ -86,10 +88,6 @@ class OverlayManager:
         self._win._menu_panel_built = value
 
     @property
-    def _present_mode(self):
-        return getattr(self._win, '_present_mode', False)
-
-    @property
     def _dismiss_today(self):
         return self._win._dismiss_today
 
@@ -104,10 +102,6 @@ class OverlayManager:
     @property
     def _refresh_section_rows(self):
         return self._win._refresh_section_rows
-
-    @property
-    def _present_jump(self):
-        return self._win._present_jump
 
     @property
     def _go_to(self):
@@ -139,10 +133,7 @@ class OverlayManager:
         if result:
             book, chapter, verse = result
             self._hide_jump()
-            if getattr(self, '_present_mode', False):
-                self._present_jump(book, chapter, verse)
-            else:
-                self._go_to(book, chapter, verse)
+            self._go_to(book, chapter, verse)
         else:
             entry.add_css_class('error')
             def clear_err():
@@ -269,21 +260,10 @@ class OverlayManager:
     def _toast(self):
         return self._win._toast
 
-    @property
-    def _present_update_controls(self):
-        return self._win._present_update_controls
-
-    @property
-    def _set_present_mode(self):
-        return self._win._set_present_mode
-
     # ── Reading mode: distraction-free chrome ────────────────────────────────
     def _set_reading_mode(self, on, toast=True):
         """Distraction-free mode: hide the window header, pane toolbars, and
-        any open overlay panels. Esc / F11 / mouse-to-top-edge to exit.
-
-        Presentation mode reuses this chrome-hiding primitive but supplies its
-        own messaging, so it calls with ``toast=False``."""
+        any open overlay panels. Esc / F11 / mouse-to-top-edge to exit."""
         if on:
             # Not animated, as in _toggle_menu: this hides the header and
             # the toolbars, so the page would slide away while the area it
@@ -312,21 +292,10 @@ class OverlayManager:
             self._reading_hide_exit_btn()
 
     def _toggle_reading_mode(self):
-        # F11 out of the immersive state: if presenting, leave presentation
-        # entirely rather than half-peeling only the reading chrome.
-        if getattr(self, '_present_mode', False):
-            self._set_present_mode(False)
-            return
         self._set_reading_mode(not getattr(self, '_reading_mode', False))
 
     def _on_reading_mouse_motion(self, _controller, _x, y):
         if not getattr(self, '_reading_mode', False):
-            return
-        # Presentation mode reuses reading-mode chrome-hiding but has its own
-        # control strip, shown by pointer position (bottom edge), not the
-        # reading exit affordance.
-        if getattr(self, '_present_mode', False):
-            self._present_update_controls(y)
             return
         revealed = self._exit_reading_revealer.get_reveal_child()
 

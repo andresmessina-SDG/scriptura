@@ -873,6 +873,13 @@ def module_ref_to_app(module_name: str, book: str, chapter: int,
     return ref
 
 
+def vulgate_ref_to_app(book: str, chapter: int, verse: int) -> Ref:
+    """A reference as the Vulgate numbers it (the Roman missal's) → app-space.
+    The additions to Daniel 3 come back as another book: no app verse."""
+    ref = _map_ref_reverse('Vulg', book, chapter, verse)
+    return ref if ref is not None else (book, chapter, verse)
+
+
 def app_refs(module_name: str, book: str, chapter: int,
              verse: int) -> list[Ref]:
     """Every app-space verse a module's verse holds: the Reina-Valera's Job
@@ -930,11 +937,17 @@ _LOST_TEXT = {
 }
 
 
+#: A quotation mark that stands only in a tag: the ESV has no other. SWORD
+#: hands the tag on, and stripping it took the mark away.
+_QUOTE_MARK_RE = re.compile(r'<q\b[^>]*\bmarker="([^"<>]+)"[^>]*/>')
+
+
 def _verse_html(mod: Any, module_name: str) -> str:
-    """The verse `mod` stands on, with what _LOST_TEXT finds put back."""
+    """The verse `mod` stands on, with what _LOST_TEXT finds put back and its
+    quotation marks as text."""
     fault = _LOST_TEXT.get(module_name)
     lost = fault.search(str(mod.getRawEntry())) if fault else None
-    html = str(mod.renderText())
+    html = _QUOTE_MARK_RE.sub(r'\1', str(mod.renderText()))
     return html + _NOTE_RE.sub('', lost.group(1)) if lost else html
 
 

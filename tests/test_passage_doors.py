@@ -255,3 +255,24 @@ def test_the_passage_button_shows_only_on_a_verse_text(
     assert p._chapter_note_btn.visible is keyed
     assert p._copy_chapter_btn.visible is keyed
     assert p._search.button.visible is (keyed or p._is_genbook)
+
+
+def test_copy_chapter_keeps_lines_apart_and_the_name_in_capitals(monkeypatch):
+    import pane
+    put = []
+    monkeypatch.setattr(pane.content, 'load_chapter', lambda m, b, c: [
+        (1, 'The <span class="divineName">Lord</span> is my shepherd;<br/>'
+            'I shall not want.')])
+    monkeypatch.setattr(pane.sword_bridge, 'printed_verse',
+                        lambda m, b, c, v: v)
+    monkeypatch.setattr(pane.tasks, 'submit', lambda work, apply, **k:
+                        apply(work(None)))
+    p = _Pane('Biblical Texts', False)
+    p._book, p._chapter, p._module, p._on_toast = 'Psalms', 23, 'KJVA', None
+    p._view = types.SimpleNamespace(
+        get_clipboard=lambda: types.SimpleNamespace(set=put.append))
+    p._finish_copy_chapter = types.MethodType(
+        BiblePane._finish_copy_chapter, p)
+    BiblePane._on_copy_chapter(p, None)
+    assert 'shepherd;I' not in put[0]
+    assert 'is my shepherd;' in put[0] and 'I shall not want.' in put[0]

@@ -17067,3 +17067,489 @@ msgstr[1] "{n} marcadores quitados"
 #: pane.py
 msgid "Bookmarked"
 msgstr "Con marcador"
+
+msgid "Add to the order of service"
+msgstr "Añadir al orden del culto"
+
+msgid "Make slides from this sermon"
+msgstr "Hacer diapositivas de este sermón"
+
+msgid "Presenting"
+msgstr "Al presentar"
+
+msgid "Click the slide"
+msgstr "Pulse la diapositiva"
+
+msgid "Go to the next; right-click goes back"
+msgstr "Pasar a la siguiente; el clic derecho vuelve atrás"
+
+msgid "Drag an item in the order of service"
+msgstr "Arrastre un elemento del orden del culto"
+
+msgid "Change its place"
+msgstr "Cambiarlo de lugar"
+
+msgid "Click an item twice while presenting"
+msgstr "Pulse dos veces un elemento al presentar"
+
+msgid "Drop pictures on the order of service"
+msgstr "Suelte imágenes sobre el orden del culto"
+
+msgid "Add them to it"
+msgstr "Añadirlas a él"
+
+msgid "Put it on the screen"
+msgstr "Ponerlo en pantalla"
+
+msgid "Orders of service"
+msgstr "Órdenes del culto"
+
+msgid "This order"
+msgstr "Este orden"
+
+msgid "How the slides look"
+msgstr "Aspecto de las diapositivas"
+
+msgid "Verse, hymn or words"
+msgstr "Versículo, himno o texto"
+
+msgid "Add a verse, hymn or text"
+msgstr "Añadir un versículo, un himno o un texto"
+
+msgid "More to add"
+msgstr "Más para añadir"
+
+msgid "Order of service"
+msgstr "Orden del culto"
+
+msgid "To add"
+msgstr "Para añadir"
+
+msgid "Nothing here yet. Type a reference such as John 3:16–18, the name of a hymn, or words of your own."
+msgstr "Aún no hay nada. Escriba una cita, como Juan 3:16–18, el nombre de un himno o sus propias palabras."
+
+msgid "Slides"
+msgstr "Diapositivas"
+
+msgid "Previous slide"
+msgstr "Diapositiva anterior"
+
+msgid "Next slide"
+msgstr "Diapositiva siguiente"
+
+msgid "Black screen (B)"
+msgstr "Pantalla negra (B)"
+
+msgid "As your own words"
+msgstr "Como texto propio"
+
+msgid "Added {what}"
+msgstr "Añadido: {what}"
+
+msgid "{n} passage"
+msgid_plural "{n} passages"
+msgstr[0] "{n} pasaje"
+msgstr[1] "{n} pasajes"
+
+msgid "Words of your own…"
+msgstr "Texto propio…"
+
+msgid "Picture files…"
+msgstr "Archivos de imagen…"
+
+msgid "A question of the Catechism…"
+msgstr "Una pregunta del Catecismo…"
+
+msgid "Question"
+msgstr "Pregunta"
+
+msgid "The day’s collect"
+msgstr "La colecta del día"
+
+msgid "The day’s readings"
+msgstr "Las lecturas del día"
+
+msgid "Sunday’s readings"
+msgstr "Las lecturas del domingo"
+
+msgid "Choose pictures"
+msgstr "Elegir imágenes"
+
+msgid "Pictures"
+msgstr "Imágenes"
+
+msgid "{n} file could not be opened as a picture"
+msgid_plural "{n} files could not be opened as pictures"
+msgstr[0] "No se pudo abrir {n} archivo como imagen"
+msgstr[1] "No se pudieron abrir {n} archivos como imágenes"
+
+msgid "Could not open that picture"
+msgstr "No se pudo abrir esa imagen"
+
+msgid "Change {what}"
+msgstr "Cambiar {what}"
+
+msgid "{what}, number {n} of {all}"
+msgstr "{what}, número {n} de {all}"
+
+msgid "Removed {what}"
+msgstr "Quitado: {what}"
+
+msgid "Edit…"
+msgstr "Editar…"
+
+msgid "One verse on a slide"
+msgstr "Un versículo por diapositiva"
+
+msgid "Show again later"
+msgstr "Mostrar otra vez más tarde"
+
+msgid "Move up"
+msgstr "Subir"
+
+msgid "Move down"
+msgstr "Bajar"
+
+msgid "Name in the order"
+msgstr "Nombre en el orden"
+
+msgid "Words on the screen"
+msgstr "Texto en pantalla"
+
+msgid "Words of your own"
+msgstr "Texto propio"
+
+msgid "A blank line starts a new slide."
+msgstr "Una línea en blanco empieza otra diapositiva."
+
+msgid "Second Bible"
+msgstr "Segunda Biblia"
+
+msgid "Verses to sing"
+msgstr "Estrofas para cantar"
+
+msgid "In this service only. The Hymnal keeps them all."
+msgstr "Solo en este culto. El Himnario las conserva todas."
+
+msgid "Or type their order: 1, 3, 2, 1"
+msgstr "O escriba su orden: 1, 3, 2, 1"
+
+msgid "Caption under the picture"
+msgstr "Texto bajo la imagen"
+
+msgid "Credit"
+msgstr "Créditos"
+
+msgid "Picture"
+msgstr "Imagen"
+
+msgid "New order"
+msgstr "Orden nuevo"
+
+msgid "Open a file…"
+msgstr "Abrir un archivo…"
+
+msgid "Untitled order"
+msgstr "Orden sin título"
+
+msgid "Older orders"
+msgstr "Órdenes anteriores"
+
+msgid "Rename…"
+msgstr "Cambiar nombre…"
+
+msgid "New order from this one"
+msgstr "Orden nuevo a partir de este"
+
+msgid "Print the order…"
+msgstr "Imprimir el orden…"
+
+msgid "Copy as text"
+msgstr "Copiar como texto"
+
+msgid "Save as a file…"
+msgstr "Guardar como archivo…"
+
+msgid "Save the slides as a PDF…"
+msgstr "Guardar las diapositivas en PDF…"
+
+msgid "Save the slides"
+msgstr "Guardar las diapositivas"
+
+msgid "Delete this order"
+msgstr "Eliminar este orden"
+
+msgid "Rename the order"
+msgstr "Cambiar el nombre del orden"
+
+msgid "A new order, with the same things in it"
+msgstr "Un orden nuevo con el mismo contenido"
+
+msgid "Deleted “{order}”"
+msgstr "Se eliminó «{order}»"
+
+msgid "Could not print the order"
+msgstr "No se pudo imprimir el orden"
+
+msgid "Save the order"
+msgstr "Guardar el orden"
+
+msgid "Could not save the file"
+msgstr "No se pudo guardar el archivo"
+
+msgid "Open an order"
+msgstr "Abrir un orden"
+
+msgid "Could not open the file"
+msgstr "No se pudo abrir el archivo"
+
+msgid "That file is not an order of service"
+msgstr "Ese archivo no es un orden del culto"
+
+msgid "Night"
+msgstr "Noche"
+
+msgid "Plain"
+msgstr "Sencillo"
+
+msgid "Look"
+msgstr "Aspecto"
+
+msgid "Typeface"
+msgstr "Tipo de letra"
+
+msgid "Text size"
+msgstr "Tamaño del texto"
+
+msgid "Show slides on"
+msgstr "Mostrar las diapositivas en"
+
+msgid "The other screen"
+msgstr "La otra pantalla"
+
+msgid "This screen only"
+msgstr "Solo esta pantalla"
+
+msgid "From the reading page"
+msgstr "Desde la página de lectura"
+
+msgid "On the other screen"
+msgstr "En la otra pantalla"
+
+msgid "On this screen"
+msgstr "En esta pantalla"
+
+msgid "Not showing. The other screen is ready."
+msgstr "Sin mostrar. La otra pantalla está lista."
+
+msgid "Not showing"
+msgstr "Sin mostrar"
+
+msgid "End"
+msgstr "Terminar"
+
+msgid "Present"
+msgstr "Presentar"
+
+msgid "End the presentation (Esc)"
+msgstr "Terminar la presentación (Esc)"
+
+msgid "Present (F5)"
+msgstr "Presentar (F5)"
+
+msgid "On the screen"
+msgstr "En pantalla"
+
+msgid "This slide"
+msgstr "Esta diapositiva"
+
+msgid "Next: the end"
+msgstr "Después: el final"
+
+msgid "Add verse {n}"
+msgstr "Añadir el versículo {n}"
+
+msgid "{n} item cannot be shown on this computer"
+msgid_plural "{n} items cannot be shown on this computer"
+msgstr[0] "{n} elemento no se puede mostrar en este equipo"
+msgstr[1] "{n} elementos no se pueden mostrar en este equipo"
+
+msgid "And {n} more slide"
+msgid_plural "And {n} more slides"
+msgstr[0] "Y {n} diapositiva más"
+msgstr[1] "Y {n} diapositivas más"
+
+msgid "Then: {what}"
+msgstr "Después: {what}"
+
+msgid "{n} minute since you began"
+msgid_plural "{n} minutes since you began"
+msgstr[0] "{n} minuto desde el comienzo"
+msgstr[1] "{n} minutos desde el comienzo"
+
+msgid "Esc ends the presentation. B makes the screen black. Buttons are at the bottom edge."
+msgstr "Esc termina la presentación. B pone la pantalla en negro. Los botones están en el borde inferior."
+
+msgid "Open a Bible or a creed to present it"
+msgstr "Abra una Biblia o un credo para presentarlo"
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} elemento"
+msgstr[1] "{n} elementos"
+
+msgid "Added {what} to “{order}”"
+msgstr "Añadido a «{order}»: {what}"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Open a Bible or a creed to add it to an order of service"
+msgstr "Abra una Biblia o un credo para añadirlo a un orden del culto"
+
+msgid "Blank slide"
+msgstr "Diapositiva en blanco"
+
+msgid "Both Bibles"
+msgstr "Las dos Biblias"
+
+msgid "Paper, night or plain"
+msgstr "Papel, noche o sencillo"
+
+msgid "End the presentation"
+msgstr "Terminar la presentación"
+
+msgid "John 3:16–18"
+msgstr "Juan 3:16–18"
+
+msgid "Go to a passage"
+msgstr "Ir a un pasaje"
+
+msgid "Nothing to show yet"
+msgstr "Aún no hay nada que mostrar"
+
+msgid "Slides come from a sermon’s title, its one sentence, its headings and the passages it names."
+msgstr "Las diapositivas salen del título del sermón, su frase central, sus encabezados y los pasajes que cita."
+
+msgid "Slides from this sermon"
+msgstr "Diapositivas de este sermón"
+
+msgid "Untick what you do not want. The sermon stays as it is."
+msgstr "Desmarque lo que no quiera. El sermón queda como está."
+
+msgid "Add {n} item"
+msgid_plural "Add {n} items"
+msgstr[0] "Añadir {n} elemento"
+msgstr[1] "Añadir {n} elementos"
+
+msgid "Hymn"
+msgstr "Himno"
+
+msgid "Creed"
+msgstr "Credo"
+
+msgid "Catechism, question {n}"
+msgstr "Catecismo, pregunta {n}"
+
+msgid "Collect"
+msgstr "Colecta"
+
+msgid "{a} and {b}"
+msgstr "{a} y {b}"
+
+msgid "Text"
+msgstr "Texto"
+
+msgid "Catechism"
+msgstr "Catecismo"
+
+msgid "{n} slide"
+msgid_plural "{n} slides"
+msgstr[0] "{n} diapositiva"
+msgstr[1] "{n} diapositivas"
+
+msgid "{bible} isn’t on this computer"
+msgstr "{bible} no está en este equipo"
+
+msgid "{book} isn’t in {bible}"
+msgstr "{book} no está en {bible}"
+
+msgid "{ref} isn’t in {bible}"
+msgstr "{ref} no está en {bible}"
+
+msgid "verse {v}"
+msgid_plural "verses {v}"
+msgstr[0] "versículo {v}"
+msgstr[1] "versículos {v}"
+
+msgid "title"
+msgstr "título"
+
+msgid "This hymn isn’t in the Hymnal"
+msgstr "Este himno no está en el Himnario"
+
+msgid "Verse {n}"
+msgstr "Estrofa {n}"
+
+msgid "This creed isn’t in the app"
+msgstr "Este credo no está en la aplicación"
+
+msgid "This question isn’t in the Catechism"
+msgstr "Esta pregunta no está en el Catecismo"
+
+msgid "Answer"
+msgstr "Respuesta"
+
+msgid "The Baptist Catechism, question {n}"
+msgstr "El Catecismo Bautista, pregunta {n}"
+
+msgid "This collect isn’t in the app"
+msgstr "Esta colecta no está en la aplicación"
+
+msgid "Scripture in Art isn’t on this computer"
+msgstr "La Escritura en el arte no está en este equipo"
+
+msgid "This picture isn’t on this computer"
+msgstr "Esta imagen no está en este equipo"
+
+msgid "Tune: {name}"
+msgstr "Melodía: {name}"
+
+msgid "Verses {list}"
+msgstr "Estrofas {list}"
+
+msgid "Couldn't save the order of service — check disk space or permissions. The change may be lost when you quit."
+msgstr "No se pudo guardar el orden del culto; compruebe el espacio en disco o los permisos. El cambio podría perderse al salir."
+
+msgid "orders of service"
+msgstr "órdenes del culto"
+
+msgid "The file contains {a} annotation entries, {j} journal entries, {s} sermons, {b} bookmarks, {o} orders of service and {p} plan days marked read. Your current annotations, journal, sermons, bookmarks, orders of service and reading-plan progress will be replaced."
+msgstr "El archivo contiene {a} anotaciones, {j} entradas del diario, {s} sermones, {b} marcadores, {o} órdenes del culto y {p} días del plan marcados como leídos. Se reemplazarán sus anotaciones, su diario, sus sermones, sus marcadores, sus órdenes del culto y su progreso en el plan de lectura."
+
+msgid "Open the order of service"
+msgstr "Abrir el orden del culto"
+
+msgid "Add this to the order of service"
+msgstr "Añadir esto al orden del culto"
+
+msgid "First or last slide of this item"
+msgstr "Primera o última diapositiva del elemento"
+
+msgid "A verse of this item, or a slide, by its number"
+msgstr "Un versículo o estrofa de este elemento, o una diapositiva, por su número"
+
+msgid "Black screen"
+msgstr "Pantalla negra"
+
+msgid "Empty page"
+msgstr "Página vacía"
+
+msgid "The verse after"
+msgstr "El versículo siguiente"
+
+msgid "One Bible or both"
+msgstr "Una Biblia o las dos"
+
+msgid "Move an item up or down"
+msgstr "Subir o bajar un elemento"

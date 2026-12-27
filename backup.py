@@ -14,7 +14,8 @@ answer, so we don't pretend to do it. The window confirms with the
 incoming counts before calling restore().
 
 VERSION 2 added the journal, VERSION 3 the sermons, VERSION 4 bookmarks of
-pages that are not in the Bible. An older file restores with that section
+pages that are not in the Bible, VERSION 5 the orders of service (the
+pictures of the reader's own in them stay on this computer). An older file restores with that section
 empty, which is exactly right — it was written by a
 Scriptura that had none. The bump is for the other direction: validate()
 refuses a payload from a newer version, so an older Scriptura declines the
@@ -39,7 +40,7 @@ from typing import Any
 import paths
 
 FORMAT = 'scriptura-study-data'
-VERSION = 4
+VERSION = 5
 DAILY_KEEP = 14
 _DAILY_PREFIX = 'scriptura-study-data-'
 
@@ -51,6 +52,7 @@ def collect() -> dict[str, Any]:
     import annotations
     import bookmarks
     import journal
+    import orders
     import reading_plans
     import sermons
     return {
@@ -62,6 +64,7 @@ def collect() -> dict[str, Any]:
         'sermons': sermons.export_raw(),
         'bookmarks': bookmarks.export_raw(),
         'reading_plans': reading_plans.export_raw(),
+        'orders': orders.export_raw(),
     }
 
 
@@ -75,7 +78,7 @@ def validate(payload: Any) -> dict[str, Any]:
         raise ValueError('made by a newer version of Scriptura')
     for key, typ in (('annotations', dict), ('journal', dict),
                      ('sermons', dict), ('bookmarks', list),
-                     ('reading_plans', dict)):
+                     ('reading_plans', dict), ('orders', dict)):
         if not isinstance(payload.get(key, typ()), typ):
             raise ValueError('file is damaged')
     # The reading-plan inner shapes are consumed without further checks
@@ -121,6 +124,8 @@ def counts(payload: dict[str, Any]) -> dict[str, int]:
     n_journal = len(entries) if isinstance(entries, dict) else 0
     preached = payload.get('sermons', {}).get('sermons', {})
     n_sermons = len(preached) if isinstance(preached, dict) else 0
+    shown = payload.get('orders', {}).get('orders', {})
+    n_orders = len(shown) if isinstance(shown, dict) else 0
     n_days = 0
     completed = payload.get('reading_plans', {}).get('completed', {})
     if isinstance(completed, dict):
@@ -131,11 +136,12 @@ def counts(payload: dict[str, Any]) -> dict[str, int]:
         'sermons': n_sermons,
         'bookmarks': len(payload.get('bookmarks', [])),
         'plan_days': n_days,
+        'orders': n_orders,
     }
 
 
 def restore(payload: dict[str, Any]) -> list[str]:
-    """Replace all five stores with the (validated) payload's contents.
+    """Replace all the stores with the (validated) payload's contents.
     Missing sections are treated as empty — the file's state is the truth.
 
     Returns the keys of any sections that did not reach disk. A store whose
@@ -150,6 +156,7 @@ def restore(payload: dict[str, Any]) -> list[str]:
     import annotations
     import bookmarks
     import journal
+    import orders
     import reading_plans
     import sermons
     safety_copy()
@@ -159,6 +166,7 @@ def restore(payload: dict[str, Any]) -> list[str]:
         ('sermons', sermons.replace_all(payload.get('sermons', {}))),
         ('bookmarks', bookmarks.replace_all(payload.get('bookmarks', []))),
         ('reading_plans', reading_plans.replace_all(payload.get('reading_plans', {}))),
+        ('orders', orders.replace_all(payload.get('orders', {}))),
     ) if not ok]
 
 

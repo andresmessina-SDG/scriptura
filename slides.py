@@ -1,0 +1,618 @@
+"""The slide: how words are cut into slides, sized and drawn.
+
+A slide is drawn in units, 1,080 to its height, and scaled to wherever it is
+shown. So the room's screen, the leader's small pictures of it and a test all
+show the same lines, broken at the same words.
+
+What is cut is a list of `Unit`s: a verse, a stanza, an article of a creed. A
+slide takes as many whole units as fit. A unit too long for a slide by itself
+is divided, at the end of a sentence where it can be. Nothing ever scrolls.
+"""
+from __future__ import annotations
+
+import functools
+import html
+import io
+import logging
+import re
+from dataclasses import dataclass, field
+from typing import Any, NamedTuple
+
+import cairo
+import gi
+gi.require_version('Gdk', '4.0')
+gi.require_version('PangoCairo', '1.0')
+from gi.repository import Gdk, GLib, Graphene, Gsk, Pango, PangoCairo
+
+_log = logging.getLogger('scriptura.slides')
+
+H = 1080.0
+MARGIN = 120.0
+_TOP = 84.0
+_FOOT = 34.0            # the reference: twice what it was, to be read from
+_FOOT_ROOM = 136.0      # the back; and the room at the bottom it takes
+_NOTICE = 20.0
+_GUTTER = 88.0
+_LEAD = 1.3             # line to line, in ems
+_SANS = "Adwaita Sans, sans-serif"
+
+#: ground, ink, and whether the ground is dark
+LOOKS = {
+    'paper': ('#f7f4ee', '#2c261c', False),
+    'night': ('#141210', '#f1ece1', True),
+    'plain': ('#ffffff', '#000000', False),
+}
+#: The level of a line that is only a space between groups.
+GAP = -1
+_LEAST, _MOST = 34.0, 220.0
+_STEP = 1.08
+
+
+@dataclass(frozen=True)
+class Style:
+    """How the presentation is set: the leader's choices, and the shape of
+    the screen as its width to a height of 1,080."""
+    look: str = 'paper'
+    family: str = 'Newsreader'
+    bold: bool = False
+    numbers: bool = True
+    one_verse: bool = False
+    second: bool = True         # show the second Bible of an item that has one
+    step: int = 0               # larger or smaller than the size that fits
+    width: float = 1920.0
+
+    @property
+    def paper(self) -> str:
+        return LOOKS[self.look][0]
+
+    @property
+    def ink(self) -> str:
+        return LOOKS[self.look][1]
+
+    @property
+    def dark(self) -> bool:
+        return LOOKS[self.look][2]
+
+
+class Line(NamedTuple):
+    """One line of verse, or a paragraph of prose. Level 0 is prose or a line
+    at the edge that needs no hanging indent; 1 to 3 are poetry's."""
+    markup: str
+    level: int = 0
+
+
+class Unit(NamedTuple):
+    cols: tuple[tuple[Line, ...], ...]
+    #: Whether a column's first line runs on from the unit before.
+    joins: tuple[bool, ...] = (False,)
+    #: For Scripture, the verses as each Bible numbers them.
+    refs: tuple[tuple[tuple[str, int, int], ...], ...] = ()
+    verse: int = 0              # and as the app does
+    name: str = ''              # what the leader's window calls it
+    number: int = 0             # a hymn's verse, as its book numbers it
+    breaks: bool = False        # starts a slide
+
+
+@dataclass
+class Setting:
+    """What an item asks of its slides beyond the leader's choices."""
+    base: float                 # the size words start from
+    most: float                 # and the most they grow to
+    centred: bool = False
+    whole_lines: bool = False   # do not grow until lines turn over
+    notice: str = ''
+
+
+@dataclass
+class Placed:
+    layout: Pango.Layout
+    x: float
+    y: float
+    alpha: float = 1.0
+
+
+@dataclass
+class Slide:
+    units: list[Unit]
+    size: float
+    style: Style
+    setting: Setting
+    foot: tuple[str, ...] = ()
+    label: str = ''
+    left: float = MARGIN
+    image: str = ''             # a picture's path
+    caption: str = ''
+    _placed: list[Placed] | None = field(default=None, repr=False)
+
+    def placed(self) -> list[Placed]:
+        if self._placed is None:
+            self._placed = _place(self)
+        return self._placed
+
+    def words(self) -> str:
+        """The slide as plain text, for a screen reader."""
+        lines = [plain(line.markup) for u in self.units for col in u.cols
+                 for line in col if line.level != GAP]
+        return '\n'.join([*lines, plain(self.caption), *self.foot]).strip()
+
+
+# ── Markup ───────────────────────────────────────────────────────────────────
+
+_TOKEN_RE = re.compile(r'<[^>]+>|&[^;\s]+;|.', re.DOTALL)
+
+
+def plain(markup: str) -> str:
+    return html.unescape(re.sub(r'<[^>]+>', '', markup))
+
+
+def cut_markup(markup: str, at: int) -> tuple[str, str]:
+    """Part markup after `at` characters of its text. Spans open at the cut
+    are closed before it and opened again after."""
+    seen, pos = 0, 0
+    stack: list[str] = []
+    for m in _TOKEN_RE.finditer(markup):
+        if seen >= at:
+            break
+        tok = m.group()
+        if tok.startswith('</'):
+            stack.pop()
+        elif tok.startswith('<'):
+            stack.append(tok)
+        else:
+            seen += 1
+        pos = m.end()
+    closing = ''.join(f'</{t[1:-1].split()[0]}>' for t in reversed(stack))
+    return markup[:pos] + closing, ''.join(stack) + markup[pos:]
+
+
+def markup_lines(markup: str) -> list[str]:
+    """Markup parted at its line ends, every part whole markup itself."""
+    out: list[str] = []
+    while True:
+        text = plain(markup)
+        at = text.find('\n')
+        if at < 0:
+            return out + [markup]
+        head, rest = cut_markup(markup, at)
+        out.append(head)
+        markup = cut_markup(rest, 1)[1]
+
+
+# ── Layout ───────────────────────────────────────────────────────────────────
+
+@functools.cache
+def _context() -> Pango.Context:
+    """One context for every screen: lines measured here break the same way
+    wherever they are drawn."""
+    ctx = PangoCairo.FontMap.get_default().create_context()
+    options = cairo.FontOptions()
+    options.set_hint_style(cairo.HINT_STYLE_NONE)
+    options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+    PangoCairo.context_set_font_options(ctx, options)
+    ctx.set_round_glyph_positions(False)
+    return ctx
+
+
+def _font(family: str, size: float, weight: int) -> Pango.FontDescription:
+    desc = Pango.FontDescription()
+    desc.set_family(f'{family}, Noto Serif, serif' if family != _SANS else family)
+    desc.set_absolute_size(size * Pango.SCALE)
+    desc.set_weight(weight)
+    return desc
+
+
+def _layout(markup: str, font: Pango.FontDescription, size: float,
+            width: float, centred: bool = False, hang: float = 0.0
+            ) -> Pango.Layout:
+    layout = Pango.Layout.new(_context())
+    layout.set_font_description(font)
+    layout.set_width(int(width * Pango.SCALE))
+    layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+    if centred:
+        layout.set_alignment(Pango.Alignment.CENTER)
+    if hang:
+        layout.set_indent(-int(hang * Pango.SCALE))
+    layout.set_markup(markup, -1)
+    layout.set_attributes(_even_lines(layout.get_attributes(), size))
+    return layout
+
+
+#: Spans set smaller than the words round them. Given the full line height
+#: too, a verse number or a small capital pushed its line down.
+_SMALLER = (Pango.AttrType.RISE, Pango.AttrType.VARIANT)
+
+
+def _even_lines(attrs: Pango.AttrList | None, size: float) -> Pango.AttrList:
+    attrs = attrs or Pango.AttrList()
+    spans = []
+    for attr in attrs.get_attributes():
+        small = attr.klass.type in _SMALLER
+        spans.append((attr.start_index, attr.end_index, small))
+    full = Pango.attr_line_height_new_absolute(int(size * _LEAD * Pango.SCALE))
+    attrs.insert(full)
+    for start, end, small in spans:
+        if small:
+            less = Pango.attr_line_height_new_absolute(
+                int(size * 0.5 * Pango.SCALE))
+            less.start_index, less.end_index = start, end
+            attrs.change(less)
+    return attrs
+
+
+def _flow(units: list[Unit], col: int) -> list[Line]:
+    """A column's lines, prose verses run on into one paragraph."""
+    out: list[Line] = []
+    for unit in units:
+        for i, line in enumerate(unit.cols[col]):
+            if line.level == GAP and (not out or out[-1].level == GAP):
+                continue            # a slide does not open on a space
+            if (i == 0 and unit.joins[col] and out and out[-1].level != GAP):
+                out[-1] = Line(f'{out[-1].markup} {line.markup}',
+                               out[-1].level)
+            else:
+                out.append(line)
+    while out and out[-1].level == GAP:
+        out.pop()
+    return out
+
+
+class _Block(NamedTuple):
+    placed: list[Placed]
+    width: float
+    height: float
+    turned: bool                # a line was too long and turned over
+
+
+def _set(lines: list[Line], size: float, width: float, style: Style,
+         centred: bool) -> _Block:
+    font = _font(style.family, size,
+                 Pango.Weight.BOLD if style.bold else Pango.Weight.MEDIUM)
+    placed, y, widest, turned = [], 0.0, 0.0, False
+    for line in lines:
+        if line.level == GAP:
+            y += size * 0.6
+            continue
+        x = 0.0 if centred else max(0, line.level - 1) * size * 0.9
+        hang = size * 1.8 if line.level and not centred else 0.0
+        layout = _layout(line.markup, font, size, width - x, centred, hang)
+        _ink, logical = layout.get_extents()
+        placed.append(Placed(layout, x, y))
+        widest = max(widest, x + (logical.x + logical.width) / Pango.SCALE
+                     if not centred else logical.width / Pango.SCALE)
+        y += logical.height / Pango.SCALE
+        turned = turned or layout.get_line_count() > 1
+    return _Block(placed, widest, y, turned)
+
+
+def _column_width(style: Style, columns: int) -> float:
+    room = style.width - 2 * MARGIN
+    return room if columns == 1 else (room - _GUTTER) / 2
+
+
+def _body_height(setting: Setting) -> float:
+    return H - _TOP - _FOOT_ROOM - (32 if setting.notice else 0)
+
+
+def _measure(units: list[Unit], size: float, style: Style,
+             setting: Setting) -> tuple[float, float, bool]:
+    """(width, height, whether a line turned over) of units on one slide."""
+    n = len(units[0].cols)
+    width = _column_width(style, n)
+    if n == 1:
+        b = _set(_flow(units, 0), size, width, style, setting.centred)
+        return b.width, b.height, b.turned
+    height, widest = 0.0, 0.0
+    for i, unit in enumerate(units):
+        cells = [_set(_flow([unit], c), size, width, style, False)
+                 for c in range(n)]
+        height += max(c.height for c in cells) + (size * 0.35 if i else 0)
+        widest = max(widest, *(c.width for c in cells))
+    return widest, height, False
+
+
+# ── Cutting ──────────────────────────────────────────────────────────────────
+
+_SENTENCE_RE = re.compile(r'[.!?;·][’”»"\')\]]*(?=\s)|[。！？；][」』”]*')
+_CLAUSE_RE = re.compile(r'[,:—–][’”»"\')\]]*(?=\s)')
+_WORD_RE = re.compile(r'\S(?=\s)')
+
+
+def _head_that_fits(line: Line, room: float, size: float, width: float,
+                    style: Style, centred: bool) -> tuple[Line, Line] | None:
+    """Part one paragraph so its first part is no taller than `room`: at a
+    sentence's end if that fills half the room, else a clause's, else a
+    word's."""
+    text = plain(line.markup)
+
+    def fits(at: int) -> bool:
+        head = Line(cut_markup(line.markup, at)[0], line.level)
+        return _set([head], size, width, style, centred).height <= room
+
+    lo, hi = 0, len(text)
+    while lo < hi:                      # the most characters that fit
+        mid = (lo + hi + 1) // 2
+        lo, hi = (mid, hi) if fits(mid) else (lo, mid - 1)
+    for pattern in (_SENTENCE_RE, _CLAUSE_RE, _WORD_RE):
+        ends = [m.end() for m in pattern.finditer(text) if m.end() <= lo]
+        if ends and (ends[-1] >= lo * 0.5 or pattern is _WORD_RE):
+            head, rest = cut_markup(line.markup, ends[-1])
+            # the space at the cut goes with neither
+            gap = len(text[ends[-1]:]) - len(text[ends[-1]:].lstrip())
+            return (Line(head, line.level),
+                    Line(cut_markup(rest, gap)[1] if gap else rest, line.level))
+    if lo:                              # a script with no spaces
+        head, rest = cut_markup(line.markup, lo)
+        return Line(head, line.level), Line(rest, line.level)
+    return None
+
+
+def _divide(unit: Unit, size: float, style: Style,
+            setting: Setting) -> tuple[Unit, Unit | None]:
+    """Part a unit too tall for a slide: what fits on one, and the rest."""
+    room = _body_height(setting)
+    width = _column_width(style, len(unit.cols))
+    heads, tails = [], []
+    for col in unit.cols:
+        head: list[Line] = []
+        tail = list(col)
+        while tail:
+            if _set([*head, tail[0]], size, width, style,
+                    setting.centred).height <= room:
+                head.append(tail.pop(0))
+                continue
+            used = _set(head, size, width, style, setting.centred).height
+            # Under two lines of room is not worth dividing a line for.
+            if not head or room - used >= 2.5 * size * _LEAD:
+                parted = _head_that_fits(tail[0], room - used, size, width,
+                                         style, setting.centred)
+                if parted:
+                    head.append(parted[0])
+                    tail[0] = parted[1]
+            break
+        if tail and not head:           # one word taller than the slide
+            head.append(tail.pop(0))
+        heads.append(tuple(head))
+        tails.append(tuple(tail))
+    first = unit._replace(cols=tuple(heads))
+    if not any(tails):
+        return first, None
+    return first, unit._replace(cols=tuple(tails), breaks=True,
+                                joins=(False,) * len(tails))
+
+
+def cut(units: list[Unit], size: float, style: Style,
+        setting: Setting) -> list[list[Unit]]:
+    """Units into slides at one size."""
+    room = _body_height(setting)
+    pages: list[list[Unit]] = []
+    cur: list[Unit] = []
+    queue = list(reversed(units))
+    while queue:
+        unit = queue.pop()
+        if cur and (unit.breaks or _measure([*cur, unit], size, style,
+                                            setting)[1] > room):
+            pages.append(cur)
+            cur = []
+        if cur or _measure([unit], size, style, setting)[1] <= room:
+            cur.append(unit)
+            continue
+        head, tail = _divide(unit, size, style, setting)
+        cur = [head]
+        if tail is not None:
+            queue.append(tail)
+    if cur:
+        pages.append(cur)
+    return pages
+
+
+#: More slides than this and the room each has to spare is small: growing the
+#: type to fill it is a long search for a point or two.
+_FEW = 6
+
+
+def _size_and_cut(units: list[Unit], style: Style, setting: Setting
+                  ) -> tuple[float, list[list[Unit]]]:
+    """One size for every slide of an item: the largest that needs no more
+    slides than the starting size does."""
+    pages = cut(units, setting.base, style, setting)
+    size = setting.base
+    if len(pages) <= _FEW or all(u.breaks for u in units):
+        def good(at: float) -> list[list[Unit]] | None:
+            again = cut(units, at, style, setting)
+            if len(again) > len(pages) or (setting.whole_lines and any(
+                    _measure(p, at, style, setting)[2] for p in again)):
+                return None
+            return again
+        lo, hi = int(setting.base), int(setting.most)
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            again = good(mid)
+            if again is None:
+                hi = mid - 1
+            else:
+                lo, pages = mid, again
+        size = float(lo)
+    if style.step:
+        size = max(_LEAST, min(_MOST, size * _STEP ** style.step))
+        pages = cut(units, size, style, setting)
+    return size, pages
+
+
+def make(units: list[Unit], style: Style, setting: Setting) -> list[Slide]:
+    """The slides for units, all at one size and from one left edge."""
+    if not units:
+        return []
+    if style.one_verse and units[0].refs:
+        units = [u._replace(breaks=True) for u in units]
+    size, pages = _size_and_cut(units, style, setting)
+    widest = max(_measure(p, size, style, setting)[0] for p in pages)
+    left = max(MARGIN, (style.width - widest) / 2)
+    if len(units[0].cols) > 1 or setting.centred:
+        left = MARGIN
+    return [Slide(units=p, size=size, style=style, setting=setting, left=left)
+            for p in pages]
+
+
+# ── Placing and drawing ──────────────────────────────────────────────────────
+
+def _place(slide: Slide) -> list[Placed]:
+    style, setting = slide.style, slide.setting
+    out: list[Placed] = []
+    if slide.units:
+        columns = len(slide.units[0].cols)
+        width = _column_width(style, columns)
+        height = _measure(slide.units, slide.size, style, setting)[1]
+        y = _TOP + max(0.0, (_body_height(setting) - height) / 2)
+        if columns == 1:
+            block = _set(_flow(slide.units, 0), slide.size, width, style,
+                         setting.centred)
+            out += [Placed(p.layout, slide.left + p.x, y + p.y)
+                    for p in block.placed]
+        else:
+            for unit in slide.units:
+                cells = [_set(_flow([unit], c), slide.size, width, style, False)
+                         for c in range(columns)]
+                for c, cell in enumerate(cells):
+                    x = MARGIN + c * (width + _GUTTER)
+                    out += [Placed(p.layout, x + p.x, y + p.y)
+                            for p in cell.placed]
+                y += max(c.height for c in cells) + slide.size * 0.35
+    out += _feet(slide)
+    return out
+
+
+def _feet(slide: Slide) -> list[Placed]:
+    out = []
+    width = slide.style.width
+    bottom = H - 48.0
+    if slide.setting.notice:
+        font = _font(_SANS, _NOTICE, Pango.Weight.NORMAL)
+        note = _layout(html.escape(slide.setting.notice), font, _NOTICE,
+                       width - 2 * MARGIN, centred=True)
+        height = note.get_extents()[1].height / Pango.SCALE
+        bottom = H - 24.0 - height
+        out.append(Placed(note, MARGIN, bottom, 0.72))
+        bottom -= 6.0
+    font = _font(_SANS, _FOOT, Pango.Weight.NORMAL)
+    if slide.caption:
+        cap = _layout(slide.caption, _font(slide.style.family, 44,
+                                           Pango.Weight.MEDIUM), 44,
+                      width - 2 * MARGIN, centred=True)
+        cap.set_height(-1)
+        cap.set_ellipsize(Pango.EllipsizeMode.END)
+        out.append(Placed(cap, MARGIN, bottom - 2.5 * _FOOT - 34))
+    feet = slide.foot
+    each = _column_width(slide.style, max(1, len(feet)))
+    for i, foot in enumerate(feet):
+        if not foot:
+            continue
+        layout = _layout(html.escape(foot), font, _FOOT, each)
+        layout.set_height(-1)
+        layout.set_ellipsize(Pango.EllipsizeMode.END)
+        if slide.setting.centred or slide.image:
+            layout.set_alignment(Pango.Alignment.CENTER)
+        elif len(feet) == 1:
+            layout.set_alignment(Pango.Alignment.RIGHT)
+        height = layout.get_extents()[1].height / Pango.SCALE
+        out.append(Placed(layout, MARGIN + i * (each + _GUTTER),
+                          bottom - height, 0.72))
+    return out
+
+
+def _picture_place(slide: Slide, texture: Gdk.Texture
+                   ) -> tuple[float, float, float, float]:
+    """Where a picture goes: as large as the room over the words lets it."""
+    foot = 40.0
+    if any(slide.foot):
+        foot = _FOOT_ROOM - 24
+    if slide.caption:
+        foot = _FOOT_ROOM + 56
+    x, y, w, h = 60.0, 40.0, slide.style.width - 120.0, H - 40.0 - foot
+    fit = min(w / texture.get_width(), h / texture.get_height())
+    wide, high = texture.get_width() * fit, texture.get_height() * fit
+    return x + (w - wide) / 2, y + (h - high) / 2, wide, high
+
+
+@functools.lru_cache(maxsize=12)
+def _texture(path: str) -> Gdk.Texture | None:
+    try:
+        return Gdk.Texture.new_from_filename(path)
+    except GLib.Error:
+        _log.exception('picture not drawn')
+        return None
+
+
+def _rgba(colour: str, alpha: float = 1.0) -> Gdk.RGBA:
+    c = Gdk.RGBA()
+    c.parse(colour)
+    c.alpha = alpha
+    return c
+
+
+def snapshot(slide: Slide | None, snap: Any, width: float, height: float,
+             style: Style, blank: str = '') -> None:
+    """Draw a slide into a space of any size. `blank` is 'black', or 'empty'
+    for the page with no words on it."""
+    ground = '#000000' if blank == 'black' else style.paper
+    snap.append_color(_rgba(ground), Graphene.Rect().init(0, 0, width, height))
+    if slide is None or blank:
+        return
+    by = min(width / slide.style.width, height / H)
+    snap.save()
+    snap.translate(Graphene.Point().init(
+        (width - slide.style.width * by) / 2, (height - H * by) / 2))
+    snap.scale(by, by)
+    texture = _texture(slide.image) if slide.image else None
+    if texture is not None:
+        snap.append_scaled_texture(
+            texture, Gsk.ScalingFilter.TRILINEAR,
+            Graphene.Rect().init(*_picture_place(slide, texture)))
+    for p in slide.placed():
+        snap.save()
+        snap.translate(Graphene.Point().init(p.x, p.y))
+        snap.append_layout(p.layout, _rgba(style.ink, p.alpha))
+        snap.restore()
+    snap.restore()
+
+
+def pdf(made: list[Slide]) -> bytes:
+    """Slides as a file any computer can show, a page to each."""
+    out = io.BytesIO()
+    file = cairo.PDFSurface(out, 960, H / 2)
+    for slide in made:
+        file.set_size(slide.style.width / 2, H / 2)
+        page = cairo.Context(file)
+        page.scale(0.5, 0.5)
+        ground, ink = _rgba(slide.style.paper), _rgba(slide.style.ink)
+        page.set_source_rgb(ground.red, ground.green, ground.blue)
+        page.paint()
+        if slide.image:
+            _paint_picture(page, slide)
+        for p in slide.placed():
+            page.move_to(p.x, p.y)
+            page.set_source_rgba(ink.red, ink.green, ink.blue, p.alpha)
+            PangoCairo.show_layout(page, p.layout)
+        page.show_page()
+    file.finish()
+    return out.getvalue()
+
+
+def _paint_picture(page: Any, slide: Slide) -> None:
+    texture = _texture(slide.image)
+    if texture is None:
+        return
+    data, stride = Gdk.TextureDownloader.new(texture).download_bytes()
+    drawn = cairo.ImageSurface.create_for_data(
+        bytearray(data.get_data()), cairo.FORMAT_ARGB32, texture.get_width(),
+        texture.get_height(), stride)
+    with open(slide.image, 'rb') as f:
+        kept = f.read()
+    if kept.startswith(b'\xff\xd8'):    # a JPEG goes in as it is, and small
+        drawn.set_mime_data(cairo.MIME_TYPE_JPEG, kept)
+    x, y, wide, high = _picture_place(slide, texture)
+    page.save()
+    page.translate(x, y)
+    page.scale(wide / texture.get_width(), high / texture.get_height())
+    page.set_source_surface(drawn, 0, 0)
+    page.paint()
+    page.restore()

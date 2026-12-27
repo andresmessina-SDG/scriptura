@@ -131,6 +131,17 @@ _defaults: dict[str, Any] = {
     # other language. Off by default (decided 2026-09-24): a compare reads
     # within one language, and the switch sits in the compare popover.
     'compare_other_languages': False,
+    # Presentation: how the slides look, the size over or under the one that
+    # fits (in steps), the screen they go to (None: the other one, 'this':
+    # never another), and the order of service last open.
+    'present_look':       'paper',
+    'present_font':       'Newsreader',
+    'present_bold':       False,
+    'present_numbers':    True,
+    'present_one_verse':  False,
+    'present_size':       0,
+    'present_screen':     None,
+    'present_order':      None,
     # The Bible Family Tree's view: 'family' (the drawing, the default),
     # 'line' or 'read'; and whether the Family shows as an outline list.
     'family_tree_view':   'family',

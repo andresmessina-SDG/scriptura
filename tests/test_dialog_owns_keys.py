@@ -21,8 +21,8 @@ def test_escape_is_left_to_an_open_dialog():
         win, None, Gdk.KEY_Escape, 0, 0) is False
 
 
-def test_presentation_keys_are_left_to_an_open_dialog():
+def test_reading_keys_are_left_to_an_open_dialog():
     win = types.SimpleNamespace(get_visible_dialog=lambda: object(),
-                                _present_view=_Untouchable())
+                                pane1=_Untouchable(), pane2=_Untouchable())
     for key in (Gdk.KEY_space, Gdk.KEY_Right, Gdk.KEY_Home):
         assert window.BibleWindow._on_key_press(win, None, key, 0, 0) is False

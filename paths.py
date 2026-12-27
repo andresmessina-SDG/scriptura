@@ -188,6 +188,18 @@ def sermons_path() -> str:
     return _migrated_file(data_dir(), 'sermons.json')
 
 
+def orders_path() -> str:
+    """Orders of service. Data, for the reader puts them together by hand."""
+    return _migrated_file(data_dir(), 'orders.json')
+
+
+def order_pictures_dir() -> str:
+    """The reader's own pictures, copied here when an order shows them."""
+    p = os.path.join(data_dir(), 'order-pictures')
+    os.makedirs(p, exist_ok=True)
+    return p
+
+
 def ebible_db_path() -> str:
     """eBible SQLite database. SQLite manages db-shm / db-wal sidecars
     relative to this path; migrate them alongside the main file so any

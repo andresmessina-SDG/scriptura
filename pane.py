@@ -1922,13 +1922,14 @@ class BiblePane(Gtk.Box):
             if self._on_toast:
                 self._on_toast(_('Copy chapter works on Bibles and commentaries only'))
             return
+        import passage_export
         book, chapter, module = self._book, self._chapter, self._module
 
         def fetch(_task):
             verses = content.load_chapter(module, book, chapter)
             lines = [f'{book_label(book)} {chapter}', '']
             for v_num, html in verses:
-                plain = re.sub(r'<[^>]+>', '', str(html)).strip()
+                plain = passage_export.quote_text(html)
                 if plain:
                     printed = sword_bridge.printed_verse(module, book,
                                                          chapter, v_num)

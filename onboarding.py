@@ -101,6 +101,14 @@ GESTURES: list[tuple[str, list[tuple[str, str]]]] = [
          N_('Bring the toolbar back')),
         (N_('Pinch on the touchpad'), N_('Make the text larger or smaller')),
     ]),
+    (N_('Presenting'), [
+        (N_('Click the slide'), N_('Go to the next; right-click goes back')),
+        (N_('Drag an item in the order of service'), N_('Change its place')),
+        (N_('Drop pictures on the order of service'),
+         N_('Add them to it')),
+        (N_('Click an item twice while presenting'),
+         N_('Put it on the screen')),
+    ]),
 ]
 
 

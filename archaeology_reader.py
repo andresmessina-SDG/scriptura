@@ -36,7 +36,7 @@ from archaeology_charts import PlacesMap, Timeline
 from archaeology_layout import CardLayout, PhotoLayout, VerseLayout
 import family_read
 from gtk_utils import image_size, links_label
-from imagery_reader import ZoomViewer, zoom_buttons
+from imagery_reader import ZoomViewer, order_button, zoom_buttons
 import module_labels
 import motion
 from empty_state import compact_empty_state
@@ -803,6 +803,7 @@ class ArchaeologyReader:
                                        entry['holding']) if b)
         views = [(entry['image'], about)]
         views += [(d['image'], d['caption']) for d in entry['details']]
+        files = [image for image, _caption in views]
         views = [(archaeology_bridge.image_path(image), caption)
                  for image, caption in views]
 
@@ -813,6 +814,12 @@ class ArchaeologyReader:
         header = Adw.HeaderBar()
         for btn in zoom_buttons(viewer):
             header.pack_start(btn)
+        toaster = Adw.ToastOverlay()
+        header.pack_start(order_button(root, lambda: {
+            'kind': 'picture', 'source': 'stone',
+            'image': files[at], 'title': entry['title'],
+            'caption': entry['title'], 'credit': curl_quotes(
+                entry['credit'])}, toaster.add_toast))
         turn: dict[int, Gtk.Button] = {}
 
         def show(index):
@@ -844,8 +851,9 @@ class ArchaeologyReader:
         view.add_top_bar(header)
         view.set_content(viewer)
         view.add_bottom_bar(caption)
+        toaster.set_child(view)
         dialog = Adw.Dialog(title=entry['title'], content_width=1100,
-                            content_height=860, child=view)
+                            content_height=860, child=toaster)
         dialog.connect('closed', viewer.let_go)
         dialog.set_focus(viewer)
         dialog.present(root)

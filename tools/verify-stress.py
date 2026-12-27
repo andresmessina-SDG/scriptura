@@ -61,6 +61,7 @@ _JUNK_C = {k: 1e18 for k in _JUNK_A} | {'font_size': -1e18, 'reading_width': 0,
                                         'window_width': 1e18}
 _STORE_JUNK = {'annotations.json': '[]', 'journal.json': '{"entries": 5}',
                'sermons.json': 'not json at all', 'bookmarks.json': '{"x": 1}',
+               'orders.json': '{"orders": {"a": 7, "b": {"items": [3, {"kind": "bible"}]}}}',
                'reading_plans.json': '[1, 2]', 'search_history.json': '{}',
                'module_positions.json': 'null'}
 SCENARIOS: dict[str, dict] = {
@@ -257,6 +258,9 @@ def driver(scenario: str) -> int:
     import sermons
     import bookmarks
     import backup
+    import hymnal
+    import orders
+    import present_room
     import content
     import settings
     import module_search
@@ -951,20 +955,20 @@ def driver(scenario: str) -> int:
         @step(400)
         def enter(win):
             win._set_present_mode(True)
-            check(win._present._present_mode, 'present mode did not turn on')
+            check(win._present.live, 'present mode did not turn on')
         for i in range(30):
             b = rnd.choice(BOOKS)
             ch = rnd.randint(1, sword_bridge.chapter_count(b, None))
 
             @step(80)
             def go(win, b=b, ch=ch, i=i):
-                win._present_jump(b, ch, rnd.choice([1, 5, 30]))
+                win._present._present_jump(b, ch, [rnd.choice([1, 5, 30])])
                 if i % 4 == 0:
-                    win._present_cross(rnd.choice([-1, 1]))
+                    win._present.show.step(rnd.choice([-1, 1]))
                 if i % 6 == 0:
                     win.pane1._apply_module_change(rnd.choice(mods))
                 if i % 7 == 0:
-                    win._present_toggle_parallel(i % 14 == 0)
+                    win._present.set_look(second=i % 14 == 0)
                 if i % 9 == 0:
                     win.set_default_size(rnd.choice([640, 1024, 1920, 3840]), rnd.choice([400, 768, 2160]))
                 if i % 11 == 0:
@@ -972,27 +976,49 @@ def driver(scenario: str) -> int:
 
         @step(600)
         def controls(win):
-            win._sync_present_controls()
-            win._present_update_controls(0)
-            win._present_update_controls(10_000)
+            show = win._present.show
+            for kind in ('black', 'empty', 'empty'):
+                show.toggle_blank(kind)
+            for key in ('v', 'v', 'p', 'plus', 'minus', 'End', 'Home', 'n'):
+                present_room.turn(win._present, present_room.Gdk.keyval_from_name(key), 0)
+            check(show.slide is not None, 'no slide after the keys')
+
+        @step(900)
+        def order(win):
+            leader = win._present.open_order()
+            items = [{'kind': 'creed', 'creed': 'nicene'},
+                     {'kind': 'question', 'n': 1},
+                     {'kind': 'hymn', 'hymn': hymnal.hymns()[0]['id'], 'stanzas': []},
+                     {'kind': 'text', 'title': 'a', 'words': 'a\n\nb'}]
+            leader._add(items)
+            for _ in range(60):
+                rnd.choice([lambda: leader._move(rnd.randrange(len(leader.items)), rnd.randrange(9)),
+                            win._present.show.next, win._present.show.prev,
+                            lambda: leader._remove(rnd.randrange(len(leader.items)))
+                            if len(leader.items) > 1 else None,
+                            lambda: leader._add([rnd.choice(items)]),
+                            lambda: leader._gone and leader._put_back(leader._gone[-1][1]),
+                            ])()
+            check(leader.items == orders.get(leader.order_id)['items'], 'the order on disk is not the one shown')
+            leader.close()
 
         @step(400)
         def leave(win):
             win._set_present_mode(False)
-            check(not win._present._present_mode, 'present mode did not turn off')
+            check(not win._present.live, 'present mode did not turn off')
 
         @step(400)
         def twice(win):
             for _ in range(6):
                 win._toggle_present_mode()
-            check(not win._present._present_mode, 'six toggles left present mode on')
+            check(not win._present.live, 'six toggles left present mode on')
         other = next((m for m in readable if m.startswith(ebible_bridge.PREFIX)), None) or have('MHCC')
         if other:
             @step(500)
             def non_sword(win, other=other):
                 win.pane1._apply_module_change(other)
                 win._set_present_mode(True)
-                win._present_jump('John', 3, 16)
+                win._present._present_jump('John', 3, [16])
 
             @step(800)
             def back(win):

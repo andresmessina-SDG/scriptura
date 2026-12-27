@@ -24,6 +24,7 @@ import tasks
 import motion
 import module_positions
 import onboarding
+import orders
 import backup
 import paths
 import bookmarks
@@ -33,7 +34,6 @@ import sermons
 import annotations
 from pane import BiblePane
 from appearance_page import AppearancePageMixin
-from present import PresentView
 from plan_session import PlanPill, PlanSession
 from plan_view import PlanPages, carry_message
 from family_card import FamilyCard
@@ -230,8 +230,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # the window keeps thin delegates. Lazy import for the same reason.
         from overlays import OverlayManager
         self._overlays = OverlayManager(self)
-        # Presentation mode (fullscreen large-type projection, built on reading
-        # mode); the window keeps thin delegates + a forwarding _present_mode.
+        # Presenting: slides on the room's screen and the order of service;
+        # the window keeps thin delegates + a forwarding _present_mode.
         from present_mode import PresentController
         self._present = PresentController(self)
         # Warm SWORD's one-time versification init (~150 ms, first VerseKey)
@@ -351,6 +351,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 self._toast,
                 _("Couldn't save your bookmark — check disk space or "
                   "permissions. The change may be lost when you quit.")))
+        orders.set_save_error_handler(
+            lambda: GLib.idle_add(
+                self._toast,
+                _("Couldn't save the order of service — check disk space or "
+                  "permissions. The change may be lost when you quit.")))
         reading_plans.set_save_error_handler(
             lambda: GLib.idle_add(
                 self._toast,
@@ -398,6 +403,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             failed.append(_('sermons'))
         if bookmarks.load_failed():
             failed.append(_('bookmarks'))
+        if orders.load_failed():
+            failed.append(_('orders of service'))
         if reading_plans.load_failed():
             failed.append(_('reading plans'))
         if module_positions.load_failed():
@@ -1085,10 +1092,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # Presentation surface — an opaque fullscreen page laid over the reading
         # panes. Hidden until F5 / present mode; covers the panes so exiting is
         # just a hide (the reading view underneath is never torn down).
-        self._present_view = PresentView(on_cross=self._present_cross)
-        self._present_view.set_visible(False)
-        overlay.add_overlay(self._present_view)
-        self._build_present_controls(overlay)
 
         # Today page (opt-out via the menu's "Open to Today" switch): a calm
         # pre-reading landing laid over the panes, shown once per session at
@@ -1264,6 +1267,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             ('search-prev', ['<Shift>F3'], lambda: self._step_search_result(prev=True)),
             ('reading-mode', ['F11'], self._toggle_reading_mode),
             ('present-mode', ['F5'], self._toggle_present_mode),
+            ('orders', ['<Shift>F5'], self._present.open_order),
+            ('add-to-order', ['<Ctrl><Shift>o'], self._present.add_here),
             ('focus-pane-1', ['<Ctrl>1'], self.pane1.grab_content_focus),
             ('focus-pane-2', ['<Ctrl>2'], self._focus_pane2),
             ('focus-other-pane', ['<Ctrl>Tab'], self._focus_other_pane),
@@ -1362,9 +1367,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             if self._today_revealer is not None:
                 self._dismiss_today()
                 return True
-            if getattr(self, '_present_mode', False):
-                self._set_present_mode(False)
-                return True
             if getattr(self, '_reading_mode', False):
                 self._set_reading_mode(False)
                 return True
@@ -1372,47 +1374,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 self._end_plan_session()
                 return True
             return False
-
-        # Presentation stepping: while presenting, the passage is paged and
-        # these keys walk it. Gate on the jump bar being closed (the only text
-        # entry over the surface — Ctrl+L) rather than on focus, so stepping
-        # works regardless of which widget holds focus, and only pauses while
-        # you're actually typing a reference.
-        if (getattr(self, '_present_mode', False) and not alt
-                and not self._jump_revealer.get_reveal_child()):
-            pv = self._present_view
-            # Size nudge honours both plain +/- and the universal Ctrl +/- zoom
-            # idiom, so it fires whether or not Ctrl is held.
-            if keyval in (Gdk.KEY_plus, Gdk.KEY_equal, Gdk.KEY_KP_Add):
-                pv.bump_size(1)
-                return True
-            if keyval in (Gdk.KEY_minus, Gdk.KEY_underscore,
-                          Gdk.KEY_KP_Subtract):
-                pv.bump_size(-1)
-                return True
-            # Stepping / granularity are plain (unmodified) keys, so Ctrl+F,
-            # Ctrl+L, Ctrl+1/2 etc. still pass through in present mode.
-            if not ctrl:
-                action = None
-                if keyval in (Gdk.KEY_Right, Gdk.KEY_space, Gdk.KEY_Page_Down):
-                    action = pv.step_next
-                elif keyval in (Gdk.KEY_Left, Gdk.KEY_Page_Up):
-                    action = pv.step_prev
-                elif keyval == Gdk.KEY_Home:
-                    action = pv.step_home
-                elif keyval == Gdk.KEY_End:
-                    action = pv.step_end
-                elif keyval in (Gdk.KEY_v, Gdk.KEY_V):
-                    action = pv.toggle_granularity
-                elif keyval in (Gdk.KEY_p, Gdk.KEY_P):
-                    self._present_toggle_parallel(not pv.parallel)
-                    return True
-                if action is not None:
-                    action()
-                    # Keep the strip's toggles in sync (e.g. after 'v'); the
-                    # strip itself is shown by pointer position, not keys.
-                    self._sync_present_controls()
-                    return True
 
         # Home / End jump to first / last verse of current chapter — but
         # only when focus isn't on a text input, so typing in the search
@@ -1842,8 +1803,6 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._show_bookmarks()
 
     def _show_bookmarks(self):
-        if self._present_mode:
-            return      # not over the page the room is reading
         pop = self._bookmark_pop
         if pop is not None and pop.get_visible():
             pop.popdown()
@@ -2129,11 +2088,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         confirm = Adw.AlertDialog(
             heading=_('Replace study data?'),
             body=_('The file contains {a} annotation entries, {j} journal '
-                   'entries, {s} sermons, {b} bookmarks and {p} plan days '
-                   'marked read. Your current annotations, journal, sermons, '
-                   'bookmarks and reading-plan progress will be replaced.'
-                   ).format(a=c['annotations'], j=c['journal'],
-                            s=c['sermons'], b=c['bookmarks'],
+                   'entries, {s} sermons, {b} bookmarks, {o} orders of '
+                   'service and {p} plan days marked read. Your current '
+                   'annotations, journal, sermons, bookmarks, orders of '
+                   'service and reading-plan progress will be replaced.').format(a=c['annotations'], j=c['journal'],
+                            s=c['sermons'], b=c['bookmarks'], o=c['orders'],
                             p=c['plan_days']),
         )
         confirm.add_response('cancel', _('Cancel'))
@@ -2166,6 +2125,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # deleting one of those stale rows would silently no-op.
         if self._annotations_win is not None and self._annotations_win.get_visible():
             self._annotations_win._reload()
+        # So does an open order of service, and its next save would put the
+        # replaced one back.
+        self._present.orders_replaced()
         if failed:
             names = {
                 'annotations': _('annotations'),
@@ -2173,6 +2135,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                 'sermons': _('sermons'),
                 'bookmarks': _('bookmarks'),
                 'reading_plans': _('reading-plan progress'),
+                'orders': _('orders of service'),
             }
             # Each failed store also queues its own save-error toast through
             # GLib.idle_add, and a toast replaces its predecessor — so queue
@@ -2287,10 +2250,10 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             self._update_pane_grip()
         self._pane_grip.set_visible(near)
 
-    # ── Presentation mode (delegated to PresentController; present_mode.py) ───
+    # ── Presentation (delegated to PresentController; present_mode.py) ────────
     @property
     def _present_mode(self):
-        return self._present._present_mode
+        return self._present.live
 
     def _toggle_present_mode(self):
         self._present._toggle_present_mode()
@@ -2298,23 +2261,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
     def _set_present_mode(self, on):
         self._present._set_present_mode(on)
 
-    def _present_cross(self, delta):
-        self._present._present_cross(delta)
-
-    def _present_jump(self, book, chapter, verse):
-        self._present._present_jump(book, chapter, verse)
-
-    def _build_present_controls(self, overlay):
-        self._present._build_present_controls(overlay)
-
-    def _sync_present_controls(self):
-        self._present._sync_present_controls()
-
-    def _present_toggle_parallel(self, on):
-        self._present._present_toggle_parallel(on)
-
-    def _present_update_controls(self, y):
-        self._present._present_update_controls(y)
+    def add_to_order(self, items, toast=None):
+        """Put items in the open order of service."""
+        self._present.add_items(items, toast)
 
     def _on_present_menu_clicked(self, row):
         self._present._on_present_menu_clicked(row)
@@ -3431,11 +3380,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             stop_today()
         present = getattr(self, '_present', None)
         if present is not None:
-            if getattr(present, '_present_dark_handler', 0):
-                Adw.StyleManager.get_default().disconnect(
-                    present._present_dark_handler)
-                present._present_dark_handler = 0
-            tasks.cancel(f'present:{id(present)}')
+            present.shutdown()
         tools_fold = getattr(self, '_tools_fold_timer', 0)
         if tools_fold:
             GLib.source_remove(tools_fold)
@@ -3986,14 +3931,21 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         ]),
         (N_('Presentation'), [
             (N_('Present the passage full-screen'), 'action', 'present-mode'),
-            (N_('Next page'), 'accel', 'Right'),
-            (N_('Previous page'), 'accel', 'Left'),
-            (N_('First page'), 'accel', 'Home'),
-            (N_('Last page'), 'accel', 'End'),
-            (N_('One verse per page'), 'accel', 'v'),
+            (N_('Open the order of service'), 'action', 'orders'),
+            (N_('Add this to the order of service'), 'action', 'add-to-order'),
+            (N_('Next slide'), 'accel', 'Right space Page_Down'),
+            (N_('Previous slide'), 'accel', 'Left BackSpace Page_Up'),
+            (N_('First or last slide of this item'), 'accel', 'Home End'),
+            (N_('A verse of this item, or a slide, by its number'), 'accel', '1...9'),
+            (N_('Black screen'), 'accel', 'b period'),
+            (N_('Empty page'), 'accel', 'w'),
+            (N_('The verse after'), 'accel', 'n'),
+            (N_('One verse on a slide'), 'accel', 'v'),
+            (N_('One Bible or both'), 'accel', 'p'),
             (N_('Larger / smaller text'), 'accel', 'plus minus'),
-            (N_('Jump to a passage'), 'action', 'goto'),
-            (N_('Exit presentation'), 'accel', 'Escape'),
+            (N_('Go to a passage'), 'accel', '<Ctrl>l'),
+            (N_('Move an item up or down'), 'accel', '<Alt>Up <Alt>Down'),
+            (N_('End the presentation'), 'accel', 'Escape'),
         ]),
         # Keys of the Annotations window, which has no dialog of its own.
         (N_('Writing'), [

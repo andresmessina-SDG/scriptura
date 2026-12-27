@@ -17061,3 +17061,498 @@ msgstr[2] "Убрано {n} закладок"
 #: pane.py
 msgid "Bookmarked"
 msgstr "Есть закладка"
+
+msgid "Add to the order of service"
+msgstr "Добавить в порядок служения"
+
+msgid "Make slides from this sermon"
+msgstr "Сделать слайды из этой проповеди"
+
+msgid "Presenting"
+msgstr "Во время показа"
+
+msgid "Click the slide"
+msgstr "Щёлкните слайд"
+
+msgid "Go to the next; right-click goes back"
+msgstr "Перейти к следующему; правый щелчок — назад"
+
+msgid "Drag an item in the order of service"
+msgstr "Перетащите пункт порядка служения"
+
+msgid "Change its place"
+msgstr "Изменить его место"
+
+msgid "Click an item twice while presenting"
+msgstr "Щёлкните пункт дважды во время показа"
+
+msgid "Drop pictures on the order of service"
+msgstr "Перетащите картинки на порядок служения"
+
+msgid "Add them to it"
+msgstr "Добавить их в него"
+
+msgid "Put it on the screen"
+msgstr "Вывести его на экран"
+
+msgid "Orders of service"
+msgstr "Порядки служения"
+
+msgid "This order"
+msgstr "Этот порядок"
+
+msgid "How the slides look"
+msgstr "Вид слайдов"
+
+msgid "Verse, hymn or words"
+msgstr "Стих, гимн или слова"
+
+msgid "Add a verse, hymn or text"
+msgstr "Добавить стих, гимн или текст"
+
+msgid "More to add"
+msgstr "Что ещё добавить"
+
+msgid "Order of service"
+msgstr "Порядок служения"
+
+msgid "To add"
+msgstr "Можно добавить"
+
+msgid "Nothing here yet. Type a reference such as John 3:16–18, the name of a hymn, or words of your own."
+msgstr "Здесь пока пусто. Введите ссылку, например Иоанн 3:16–18, название гимна или свои слова."
+
+msgid "Slides"
+msgstr "Слайды"
+
+msgid "Previous slide"
+msgstr "Предыдущий слайд"
+
+msgid "Next slide"
+msgstr "Следующий слайд"
+
+msgid "Black screen (B)"
+msgstr "Чёрный экран (B)"
+
+msgid "As your own words"
+msgstr "Как ваши слова"
+
+msgid "Added {what}"
+msgstr "Добавлено: {what}"
+
+msgid "{n} passage"
+msgid_plural "{n} passages"
+msgstr[0] "{n} отрывок"
+msgstr[1] "{n} отрывка"
+msgstr[2] "{n} отрывков"
+
+msgid "Words of your own…"
+msgstr "Свои слова…"
+
+msgid "Picture files…"
+msgstr "Файлы с картинками…"
+
+msgid "A question of the Catechism…"
+msgstr "Вопрос катехизиса…"
+
+msgid "Question"
+msgstr "Вопрос"
+
+msgid "The day’s collect"
+msgstr "Молитва дня"
+
+msgid "The day’s readings"
+msgstr "Чтения дня"
+
+msgid "Sunday’s readings"
+msgstr "Воскресные чтения"
+
+msgid "Choose pictures"
+msgstr "Выберите картинки"
+
+msgid "Pictures"
+msgstr "Картинки"
+
+msgid "{n} file could not be opened as a picture"
+msgid_plural "{n} files could not be opened as pictures"
+msgstr[0] "Не удалось открыть {n} файл как картинку"
+msgstr[1] "Не удалось открыть {n} файла как картинки"
+msgstr[2] "Не удалось открыть {n} файлов как картинки"
+
+msgid "Could not open that picture"
+msgstr "Не удалось открыть эту картинку"
+
+msgid "Change {what}"
+msgstr "Изменить: {what}"
+
+msgid "{what}, number {n} of {all}"
+msgstr "{what}, номер {n} из {all}"
+
+msgid "Removed {what}"
+msgstr "Убрано: {what}"
+
+msgid "Edit…"
+msgstr "Изменить…"
+
+msgid "One verse on a slide"
+msgstr "По одному стиху на слайде"
+
+msgid "Show again later"
+msgstr "Показать ещё раз позже"
+
+msgid "Move up"
+msgstr "Выше"
+
+msgid "Move down"
+msgstr "Ниже"
+
+msgid "Name in the order"
+msgstr "Название в порядке"
+
+msgid "Words on the screen"
+msgstr "Слова на экране"
+
+msgid "Words of your own"
+msgstr "Свои слова"
+
+msgid "A blank line starts a new slide."
+msgstr "Пустая строка начинает новый слайд."
+
+msgid "Second Bible"
+msgstr "Вторая Библия"
+
+msgid "Verses to sing"
+msgstr "Какие куплеты петь"
+
+msgid "In this service only. The Hymnal keeps them all."
+msgstr "Только на этом служении. В сборнике гимнов останутся все."
+
+msgid "Or type their order: 1, 3, 2, 1"
+msgstr "Или укажите порядок: 1, 3, 2, 1"
+
+msgid "Caption under the picture"
+msgstr "Подпись под картинкой"
+
+msgid "Credit"
+msgstr "Источник"
+
+msgid "Picture"
+msgstr "Картинка"
+
+msgid "New order"
+msgstr "Новый порядок"
+
+msgid "Open a file…"
+msgstr "Открыть файл…"
+
+msgid "Untitled order"
+msgstr "Порядок без названия"
+
+msgid "Older orders"
+msgstr "Более ранние"
+
+msgid "Rename…"
+msgstr "Переименовать…"
+
+msgid "New order from this one"
+msgstr "Новый порядок на основе этого"
+
+msgid "Print the order…"
+msgstr "Напечатать порядок…"
+
+msgid "Copy as text"
+msgstr "Скопировать как текст"
+
+msgid "Save as a file…"
+msgstr "Сохранить в файл…"
+
+msgid "Save the slides as a PDF…"
+msgstr "Сохранить слайды в PDF…"
+
+msgid "Save the slides"
+msgstr "Сохранить слайды"
+
+msgid "Delete this order"
+msgstr "Удалить этот порядок"
+
+msgid "Rename the order"
+msgstr "Переименовать порядок"
+
+msgid "A new order, with the same things in it"
+msgstr "Новый порядок с тем же содержанием"
+
+msgid "Deleted “{order}”"
+msgstr "Удалено: «{order}»"
+
+msgid "Could not print the order"
+msgstr "Не удалось напечатать порядок"
+
+msgid "Save the order"
+msgstr "Сохранить порядок"
+
+msgid "Could not save the file"
+msgstr "Не удалось сохранить файл"
+
+msgid "Open an order"
+msgstr "Открыть порядок"
+
+msgid "Could not open the file"
+msgstr "Не удалось открыть файл"
+
+msgid "That file is not an order of service"
+msgstr "Этот файл — не порядок служения"
+
+msgid "Night"
+msgstr "Ночь"
+
+msgid "Plain"
+msgstr "Простой"
+
+msgid "Look"
+msgstr "Вид"
+
+msgid "Typeface"
+msgstr "Шрифт"
+
+msgid "Text size"
+msgstr "Размер текста"
+
+msgid "Show slides on"
+msgstr "Показывать слайды на"
+
+msgid "The other screen"
+msgstr "Другой экран"
+
+msgid "This screen only"
+msgstr "Только этот экран"
+
+msgid "From the reading page"
+msgstr "Со страницы чтения"
+
+msgid "On the other screen"
+msgstr "На другом экране"
+
+msgid "On this screen"
+msgstr "На этом экране"
+
+msgid "Not showing. The other screen is ready."
+msgstr "Показ не идёт. Другой экран готов."
+
+msgid "Not showing"
+msgstr "Показ не идёт"
+
+msgid "End"
+msgstr "Закончить"
+
+msgid "Present"
+msgstr "Показать"
+
+msgid "End the presentation (Esc)"
+msgstr "Закончить показ (Esc)"
+
+msgid "Present (F5)"
+msgstr "Показать (F5)"
+
+msgid "On the screen"
+msgstr "На экране"
+
+msgid "This slide"
+msgstr "Этот слайд"
+
+msgid "Next: the end"
+msgstr "Дальше: конец"
+
+msgid "Add verse {n}"
+msgstr "Добавить стих {n}"
+
+msgid "{n} item cannot be shown on this computer"
+msgid_plural "{n} items cannot be shown on this computer"
+msgstr[0] "{n} пункт нельзя показать на этом компьютере"
+msgstr[1] "{n} пункта нельзя показать на этом компьютере"
+msgstr[2] "{n} пунктов нельзя показать на этом компьютере"
+
+msgid "And {n} more slide"
+msgid_plural "And {n} more slides"
+msgstr[0] "И ещё {n} слайд"
+msgstr[1] "И ещё {n} слайда"
+msgstr[2] "И ещё {n} слайдов"
+
+msgid "Then: {what}"
+msgstr "Затем: {what}"
+
+msgid "{n} minute since you began"
+msgid_plural "{n} minutes since you began"
+msgstr[0] "{n} минута с начала"
+msgstr[1] "{n} минуты с начала"
+msgstr[2] "{n} минут с начала"
+
+msgid "Esc ends the presentation. B makes the screen black. Buttons are at the bottom edge."
+msgstr "Esc завершает показ. B делает экран чёрным. Кнопки — у нижнего края."
+
+msgid "Open a Bible or a creed to present it"
+msgstr "Откройте Библию или символ веры, чтобы показать их"
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} пункт"
+msgstr[1] "{n} пункта"
+msgstr[2] "{n} пунктов"
+
+msgid "Added {what} to “{order}”"
+msgstr "Добавлено в «{order}»: {what}"
+
+msgid "Open"
+msgstr "Открыть"
+
+msgid "Open a Bible or a creed to add it to an order of service"
+msgstr "Откройте Библию или символ веры, чтобы добавить их в порядок служения"
+
+msgid "Blank slide"
+msgstr "Пустой слайд"
+
+msgid "Both Bibles"
+msgstr "Обе Библии"
+
+msgid "Paper, night or plain"
+msgstr "Бумага, ночь или простой"
+
+msgid "End the presentation"
+msgstr "Закончить показ"
+
+msgid "John 3:16–18"
+msgstr "Иоанн 3:16–18"
+
+msgid "Go to a passage"
+msgstr "Перейти к отрывку"
+
+msgid "Nothing to show yet"
+msgstr "Пока нечего показывать"
+
+msgid "Slides come from a sermon’s title, its one sentence, its headings and the passages it names."
+msgstr "Слайды берутся из названия проповеди, её главной мысли, заголовков и упомянутых отрывков."
+
+msgid "Slides from this sermon"
+msgstr "Слайды из этой проповеди"
+
+msgid "Untick what you do not want. The sermon stays as it is."
+msgstr "Снимите отметки с лишнего. Сама проповедь не изменится."
+
+msgid "Add {n} item"
+msgid_plural "Add {n} items"
+msgstr[0] "Добавить {n} пункт"
+msgstr[1] "Добавить {n} пункта"
+msgstr[2] "Добавить {n} пунктов"
+
+msgid "Hymn"
+msgstr "Гимн"
+
+msgid "Creed"
+msgstr "Символ веры"
+
+msgid "Catechism, question {n}"
+msgstr "Катехизис, вопрос {n}"
+
+msgid "Collect"
+msgstr "Молитва дня"
+
+msgid "{a} and {b}"
+msgstr "{a} и {b}"
+
+msgid "Text"
+msgstr "Текст"
+
+msgid "Catechism"
+msgstr "Катехизис"
+
+msgid "{n} slide"
+msgid_plural "{n} slides"
+msgstr[0] "{n} слайд"
+msgstr[1] "{n} слайда"
+msgstr[2] "{n} слайдов"
+
+msgid "{bible} isn’t on this computer"
+msgstr "Перевода {bible} нет на этом компьютере"
+
+msgid "{book} isn’t in {bible}"
+msgstr "{book}: нет в {bible}"
+
+msgid "{ref} isn’t in {bible}"
+msgstr "{ref}: нет в {bible}"
+
+msgid "verse {v}"
+msgid_plural "verses {v}"
+msgstr[0] "стих {v}"
+msgstr[1] "стихи {v}"
+msgstr[2] "стихи {v}"
+
+msgid "title"
+msgstr "надписание"
+
+msgid "This hymn isn’t in the Hymnal"
+msgstr "Этого гимна нет в сборнике"
+
+msgid "Verse {n}"
+msgstr "Куплет {n}"
+
+msgid "This creed isn’t in the app"
+msgstr "Этого символа веры нет в приложении"
+
+msgid "This question isn’t in the Catechism"
+msgstr "Этого вопроса нет в катехизисе"
+
+msgid "Answer"
+msgstr "Ответ"
+
+msgid "The Baptist Catechism, question {n}"
+msgstr "Баптистский катехизис, вопрос {n}"
+
+msgid "This collect isn’t in the app"
+msgstr "Этой молитвы нет в приложении"
+
+msgid "Scripture in Art isn’t on this computer"
+msgstr "Раздела «Писание в искусстве» нет на этом компьютере"
+
+msgid "This picture isn’t on this computer"
+msgstr "Этой картинки нет на этом компьютере"
+
+msgid "Tune: {name}"
+msgstr "Мелодия: {name}"
+
+msgid "Verses {list}"
+msgstr "Куплеты {list}"
+
+msgid "Couldn't save the order of service — check disk space or permissions. The change may be lost when you quit."
+msgstr "Не удалось сохранить порядок служения — проверьте место на диске или права доступа. При выходе изменение может пропасть."
+
+msgid "orders of service"
+msgstr "порядки служения"
+
+msgid "The file contains {a} annotation entries, {j} journal entries, {s} sermons, {b} bookmarks, {o} orders of service and {p} plan days marked read. Your current annotations, journal, sermons, bookmarks, orders of service and reading-plan progress will be replaced."
+msgstr "В файле {a} пометок, {j} записей дневника, {s} проповедей, {b} закладок, {o} порядков служения и {p} прочитанных дней плана. Ваши пометки, дневник, проповеди, закладки, порядки служения и ход чтения по плану будут заменены."
+
+msgid "Open the order of service"
+msgstr "Открыть порядок служения"
+
+msgid "Add this to the order of service"
+msgstr "Добавить это в порядок служения"
+
+msgid "First or last slide of this item"
+msgstr "Первый или последний слайд пункта"
+
+msgid "A verse of this item, or a slide, by its number"
+msgstr "Стих или куплет этого пункта либо слайд по номеру"
+
+msgid "Black screen"
+msgstr "Чёрный экран"
+
+msgid "Empty page"
+msgstr "Пустая страница"
+
+msgid "The verse after"
+msgstr "Следующий стих"
+
+msgid "One Bible or both"
+msgstr "Одна Библия или обе"
+
+msgid "Move an item up or down"
+msgstr "Передвинуть пункт выше или ниже"

@@ -2111,7 +2111,23 @@ class SermonEditor(_ProseEditor):
         set_accessible_label(preach, _('Preach from this'))
         preach.connect('clicked', lambda _b: self._deliver())
         bar.append(preach)
+        show = Gtk.Button(icon_name='scriptura-order-add-symbolic')
+        show.add_css_class('flat')
+        show.set_tooltip_text(_('Make slides from this sermon'))
+        set_accessible_label(show, _('Make slides from this sermon'))
+        show.connect('clicked', lambda _b: self._make_slides())
+        bar.append(show)
         return bar
+
+    def _make_slides(self):
+        """Offer what this sermon has to show, for the order of service. The
+        sermon is read and left alone."""
+        import sermon_slides
+        buf = self.body.get_buffer()
+        sermon_slides.offer(self.get_root(), {
+            'title': self.title.get_text(), 'idea': self.idea.get_text(),
+            'body': buf.get_text(*buf.get_bounds(), True),
+            'anchors': list((self.row or {}).get('anchors') or [])})
 
     def _deliver(self):
         """Open the view on this sermon — or bring back the one already
