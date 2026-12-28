@@ -57,9 +57,86 @@ def test_the_index_holds_every_hymn_and_the_alphabet_finds_its_place(win):
 def test_typing_filters_and_marks_the_match(win):
     win._search.set_text('found')
     win._on_search_changed(win._search)
-    assert 0 < win._model.get_n_items() < 30
+    assert [win._model.get_item(i).hymn['id'] for i in range(3)] \
+        == [h['id'] for h in hymnal.search('found')[:3]]
     assert not win._letters.get_visible()
     assert '<b>Found</b>' in hw._marked('How Firm a Foundation', 'found')
+
+
+def test_a_row_says_why_it_was_found(win):
+    win._search.set_text('wretch like me')
+    win._on_search_changed(win._search)
+    h = win._results[0]
+    row = hw._Row()
+    row.set_hymn(h, '', 'wretch like me', False, win._why[h['id']])
+    assert row.title.get_text() == 'Amazing Grace   That saved a wretch like me!'
+    # in a narrow window that stands on the second line, by the author
+    row.set_narrow(True)
+    assert row.title.get_text() == 'Amazing Grace'
+    assert row.under.get_text() == 'John Newton   That saved a wretch like me!'
+    assert row.under.get_visible() and not row.who.get_visible()
+    row.set_narrow(False)
+    assert not row.under.get_visible()
+    why = ('words', 'And save a poor wretch')
+    assert '<b>save</b> a poor <b>wretch</b>' in hw._index_line(h, 'save wretch', None, why)
+    # a passage typed as the reader names it
+    assert win._passage('Psalm 23:1') == ('Psalms', 23, [1])
+    assert win._passage('rock of ages') is None
+
+
+def test_the_search_has_the_cursor_and_escape_empties_it_first(win):
+    assert win._in_search()
+    win._search.set_text('grace')
+    win._on_search_changed(win._search)
+    closed = []
+    win.close = lambda: closed.append(1)
+    win.set_focus(win._list)
+    win._on_key(None, hw.Gdk.KEY_Escape, 0, hw.Gdk.ModifierType(0))
+    win._on_search_changed(win._search)
+    assert win._query == '' and not closed and win._in_search()
+    win._search.emit('stop-search')
+    assert closed
+    del win.close
+
+
+def test_a_hymn_opens_while_the_last_slides_away(win):
+    win.open_hymn(hymnal.by_id('songs:blood'))
+    win._nav.pop()
+    win.open_hymn(hymnal.by_id('lutheran:65'))
+    assert win._nav.get_visible_page().get_title() == hymnal.by_id('lutheran:65')['title']
+
+
+def test_a_psalm_is_found_by_the_name_its_rows_have(win, monkeypatch):
+    monkeypatch.setattr(hw, '_', lambda s: {'Psalm': 'Псалом'}.get(s, s))
+    assert win._passage('псалом 23') == ('Psalms', 23, [])
+
+
+def test_only_the_hymns_with_a_tune(win):
+    win._on_tunes(hw.Gtk.ToggleButton(active=True))
+    assert len(win._results) == 343 and win._count.get_label() == '343 hymns'
+    assert all(hymnal.melody(h) for h in win._results)
+    for c, at in win._letter_at.items():
+        assert hw._initial(win._results[at]) == c
+    assert not win._letter_buttons['Q'].get_sensitive()
+
+
+def test_it_opens_where_it_was_left():
+    left = {}
+    w = hw.HymnalWindow(on_navigate=lambda *_a: None, left=left)
+    w._search.set_text('nicaea')
+    w._on_search_changed(w._search)
+    w.open_hymn(w._results[0])
+    w.emit('close-request')         # close() asks this of a window on screen
+    w.destroy()
+    assert left['query'] == 'nicaea' and left['hymn']
+    w = hw.HymnalWindow(on_navigate=lambda *_a: None, left=left)
+    try:
+        assert w._search.get_text() == 'nicaea' and len(w._results) == 1
+        assert w._hymn['id'] == left['hymn']
+        assert w._nav.get_visible_page().get_tag() == 'hymn'
+    finally:
+        w.close()
+        w.destroy()
 
 
 def test_a_first_line_stands_by_a_title_that_is_not_it():

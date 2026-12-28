@@ -3765,6 +3765,9 @@ button.harmony-beside:checked:hover {
     opacity: 0.65;
 }
 /* A and Z stand over the titles' edge and the authors'. */
+.hymnal-which.under {
+    margin: 8px 0 8px calc(2.5em - 12px);
+}
 .hymnal-letters {
     margin: 10px -11px 8px calc(2.5em - 11px);
 }
@@ -3805,6 +3808,11 @@ button.harmony-beside:checked:hover {
 }
 .hymnal-row-title {
     font-size: 1.15em;
+}
+.hymnal-row-under {
+    margin-top: -2px;
+    margin-bottom: 8px;
+    opacity: 0.65;
 }
 .hymnal-incipit {
     margin-left: 20px;

@@ -35,7 +35,7 @@ import engraving
 import hymnal
 from a11y import set_accessible_label
 from gtk_utils import clear_children
-from i18n import C_, _, book_label, ngettext
+from i18n import C_, _, ngettext
 
 #: How wide the index stands.
 INDEX_WIDE = 960
@@ -438,15 +438,23 @@ class _Row(Gtk.Box):
         super().__init__()
         self.add_css_class('hymnal-row')
         self.at = -1        # its place in the list, while bound
+        #: the title's line and the one under it, for either width
+        self._wide = self._close = '', ''
         self.letter = Gtk.Label(xalign=0)
         self.letter.add_css_class('hymnal-letter')
         self.title = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
         self.title.add_css_class('hymnal-row-title')
+        # in a narrow window who wrote it stands under the title
+        self.under = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, visible=False)
+        self.under.add_css_class('hymnal-row-under')
+        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        names.append(self.title)
+        names.append(self.under)
         self.incipit = _Incipit()
         self.who = Gtk.Label(xalign=1, width_chars=_WHO_CHARS, max_width_chars=_WHO_CHARS,
                              ellipsize=Pango.EllipsizeMode.END)
         self.who.add_css_class('hymnal-row-meta')
-        for part in (self.letter, self.title, self.incipit, self.who):
+        for part in (self.letter, names, self.incipit, self.who):
             self.append(part)
         # the row the pointer or the keys are on opens its tune
         self._watched: Gtk.Widget | None = None
@@ -487,12 +495,20 @@ class _Row(Gtk.Box):
                 whole = min(whole, avail)
         self.title.set_size_request(whole, -1)
 
-    def set_hymn(self, h: dict, letter: str, query: str, narrow: bool) -> None:
+    def set_hymn(self, h: dict, letter: str, query: str, narrow: bool,
+                 why: tuple[str, str] = ('', '')) -> None:
         self.letter.set_label(letter)
         meta = _meta(h)
-        self.title.set_markup(_index_line(h, query, meta))
         self.set_tooltip_text('\n'.join(x for x in (h['title'], h.get('first', ''), *meta) if x))
-        self.who.set_markup(_who(h, query))
+        who = _who(h, query)
+        self.who.set_markup(who)
+        # beside the title and, in a narrow window, under it
+        self._wide = _index_line(h, query, meta, why), who
+        self._close = self._wide
+        if why[1]:
+            title, _gap, said = self._wide[0].partition(_SAID)
+            # that line is light already
+            self._close = title, f"{who}<i>   {said.removesuffix('</span>')}"
         self.incipit.set_hymn(h)
         self.set_narrow(narrow)
         if self.incipit.open:
@@ -502,8 +518,13 @@ class _Row(Gtk.Box):
             self._hold_title()
 
     def set_narrow(self, narrow: bool) -> None:
-        """In a narrow window a row is its title alone."""
+        """In a narrow window a row is its title and who wrote it, under it."""
+        title, under = self._close if narrow else self._wide
+        self.title.set_markup(title)
+        self.under.set_markup(under)
+        self.letter.set_valign(Gtk.Align.START if narrow else Gtk.Align.FILL)
         self.who.set_visible(not narrow)
+        self.under.set_visible(narrow)
         self.incipit.set_visible(not narrow and self.incipit.has_tune)
 
 
@@ -641,17 +662,23 @@ class _Stand(Gtk.ScrolledWindow):
 
 
 class HymnalWindow(Adw.Window):
-    def __init__(self, on_navigate, appearance=None, **kwargs):
+    def __init__(self, on_navigate, appearance=None, left: dict | None = None, **kwargs):
         super().__init__(**kwargs)
+        #: Where the reader left the Hymnal, kept by the caller: the window
+        #: opens there, and writes there as it closes.
+        self._left: dict = left if left is not None else {}
         #: (book, chapter, verse) → the reader goes there.
         self._on_navigate = on_navigate
         #: A callable returning the reading pane's paper, ink and serif
         #: (BiblePane.reading_appearance), so a hymn reads like Scripture.
         self._appearance = appearance
         self._results: list[dict] = []
-        self._entries: dict[str, _Entry] = {h['id']: _Entry(h) for h in hymnal.hymns()}
         self._narrow = False
-        self._query = ''
+        self._query = self._left.get('query', '')
+        #: only the hymns with a melody
+        self._tunes = bool(self._left.get('tunes'))
+        #: why each hymn found was, where its row would not show it
+        self._why: dict[str, tuple[str, str]] = {}
         self._rows: set[_Row] = set()
         self._hymn: dict | None = None
         self._look: dict | None = None
@@ -716,6 +743,7 @@ class HymnalWindow(Adw.Window):
         self._dpi_handler = Gtk.Settings.get_default().connect(
             'notify::gtk-xft-dpi', lambda *_a: self._apply_appearance())
         self._refilter()
+        self._return()
 
     # ── The list ─────────────────────────────────────────────────────────
 
@@ -730,7 +758,8 @@ class HymnalWindow(Adw.Window):
         view.add_top_bar(bar)
 
         self._search = Gtk.SearchEntry(hexpand=True)
-        self._search.set_placeholder_text(_('Title, first line or author'))
+        self._search.set_placeholder_text(_('Title, words, author, season or passage'))
+        self._search.set_text(self._query)
         self._search.add_css_class('hymnal-search')
         # A short delay lets rapid typing coalesce into one list pass while
         # still answering immediately on pause (zero delay rebuilt the view
@@ -738,27 +767,38 @@ class HymnalWindow(Adw.Window):
         self._search.set_search_delay(80)
         set_accessible_label(self._search, _('Search hymns'))
         self._search.connect('search-changed', self._on_search_changed)
+        self._search.connect('changed', self._on_typed)
         self._search.connect('activate', self._on_search_activate)
         self._search.connect('stop-search', self._on_stop_search)
         down = Gtk.EventControllerKey()
         down.connect('key-pressed', self._on_search_key)
         self._search.add_controller(down)
-        self._count = Gtk.Label(xalign=1)
+        self._count = Gtk.Label(xalign=1, ellipsize=Pango.EllipsizeMode.END)
         self._count.add_css_class('hymnal-count')
+        every = Gtk.ToggleButton(label=_('All'), active=not self._tunes)
+        tunes = Gtk.ToggleButton(label=_('With a tune'), group=every, active=self._tunes)
+        tunes.connect('toggled', self._on_tunes)
+        which = Gtk.Box(css_classes=['linked', 'hymn-switch'], valign=Gtk.Align.CENTER)
+        for b in (every, tunes):
+            b.set_focus_on_click(False)
+            which.append(b)
+        self._which = Gtk.Box(spacing=16)
+        self._which.add_css_class('hymnal-which')
+        self._which.append(which)
+        self._which.append(self._count)
         line = Gtk.Box(spacing=16)
         line.add_css_class('hymnal-search-line')
         line.append(self._search)
-        line.append(self._count)
+        line.append(self._which)
+        self._search_line = line
 
-        # where each letter's hymns begin in the whole list
+        # where each letter's hymns begin in the list
         self._letter_at: dict[str, int] = {}
-        for i, h in enumerate(hymnal.hymns()):
-            self._letter_at.setdefault(_initial(h), i)
         self._letters = Gtk.Box(homogeneous=True)
         self._letters.add_css_class('hymnal-letters')
         self._letter_buttons: dict[str, Gtk.Button] = {}
         for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
-            button = Gtk.Button(label=c, sensitive=c in self._letter_at)
+            button = Gtk.Button(label=c)
             button.add_css_class('flat')
             set_accessible_label(button, _('Hymns under {letter}').format(letter=c))
             button.connect('clicked', lambda _b, c=c: self._go_to_letter(c))
@@ -769,6 +809,7 @@ class HymnalWindow(Adw.Window):
         head.add_css_class('hymnal-head')
         head.append(line)
         head.append(self._letters)
+        self._list_head = head
 
         self._model = Gio.ListStore(item_type=_Entry)
         factory = Gtk.SignalListItemFactory()
@@ -811,10 +852,55 @@ class HymnalWindow(Adw.Window):
         self._query = entry.get_text()
         self._refilter()
 
+    def _on_typed(self, entry):
+        # a key typed anywhere on the page writes in the search (its capture
+        # widget) but leaves the focus where it was, and a space would then
+        # press what has it
+        if self.get_mapped() and entry.get_text() and not self._in_search():
+            entry.grab_focus()
+            entry.set_position(-1)
+
+    def _on_tunes(self, button):
+        self._tunes = button.get_active()
+        self._refilter()
+
+    def _return(self) -> None:
+        """Open where the reader left: the same hymn, or the same place in
+        the list. The cursor is in the search, on what it says."""
+        self._search.grab_focus()
+        at = self._left.get('at', 0)
+        if 0 < at < len(self._results):
+            self._list.scroll_to(at, Gtk.ListScrollFlags.NONE, None)
+        h = hymnal.by_id(self._left.get('hymn', ''))
+        if h is not None:
+            self.open_hymn(h)
+            if self._stand is not None:
+                self._stand.grab_focus()
+
+    def _keep_place(self) -> None:
+        page = self._nav.get_visible_page()
+        on_hymn = page is not None and page.get_tag() == 'hymn'
+        high = self._row_height()
+        top = self._scroller.get_vadjustment().get_value()
+        self._left.update(query=self._query, tunes=self._tunes,
+                          at=round(top / high) if high else 0,
+                          hymn=self._hymn['id'] if on_hymn and self._hymn else '')
+
     def _refilter(self):
-        self._results = hymnal.search(self._query)
-        self._model.splice(0, self._model.get_n_items(),
-                           [self._entries[h['id']] for h in self._results])
+        found = hymnal.find(self._query, self._passage(self._query))
+        if self._tunes:
+            found = [f for f in found if hymnal.melody(f[0]) is not None]
+        self._results = [h for h, _kind, _said in found]
+        self._why = {h['id']: (kind, said) for h, kind, said in found if said}
+        if not self._searching():
+            self._letter_at.clear()
+            for i, h in enumerate(self._results):
+                self._letter_at.setdefault(_initial(h), i)
+            for c, button in self._letter_buttons.items():
+                button.set_sensitive(c in self._letter_at)
+        # entries made anew: the list keeps the row of one it has already as
+        # it was bound, with the last search's marks and place
+        self._model.splice(0, self._model.get_n_items(), [_Entry(h) for h in self._results])
         n = len(self._results)
         if self._searching():
             text = ngettext('{n} hymn found', '{n} hymns found', n)
@@ -825,10 +911,30 @@ class HymnalWindow(Adw.Window):
         self._scroller.set_visible(n > 0)
         self._empty.set_visible(n == 0)
         if n == 0:
-            self._empty.set_label(_('No hymn has “{query}” in its title, first line or author.')
-                                  .format(query=self._query.strip()))
+            self._empty.set_label(
+                (_('No hymn with a tune has “{query}”.') if self._tunes else _('No hymn has “{query}”.'))
+                .format(query=self._query.strip()))
+        if n:
+            self._list.scroll_to(0, Gtk.ListScrollFlags.NONE, None)
         self._scroller.get_vadjustment().set_value(0)
         self._mark_letter()
+
+    @staticmethod
+    def _passage(query: str) -> tuple[str, int, list[int]] | None:
+        """The passage a search names ("Romans 8", "Psalm 23:1"), if it does."""
+        if not re.search(r'\D\s*\d', query):
+            return None
+        import slide_items
+        import window
+        from overlays import match_book
+
+        def book(said: str) -> str | None:
+            # the rows name one psalm so, and the book may go by another name
+            if hymnal.fold(said) == hymnal.fold(_('Psalm')):
+                return 'Psalms'
+            found: str | None = match_book(said.lower().replace(' ', ''), window.BOOKS)
+            return found
+        return slide_items.parse_reference(query, book)
 
     def _searching(self) -> bool:
         return bool(hymnal.fold(self._query))
@@ -852,8 +958,9 @@ class HymnalWindow(Adw.Window):
                 (i == 0 or _initial(self._results[i - 1]) != _initial(h)):
             letter = _initial(h)
         item.get_child().at = i
-        item.get_child().set_hymn(h, letter, self._query, self._narrow)
-        item.set_accessible_label(', '.join(x for x in (h['title'], *_meta(h)) if x))
+        why = self._why.get(h['id'], ('', ''))
+        item.get_child().set_hymn(h, letter, self._query, self._narrow, why)
+        item.set_accessible_label(', '.join(x for x in (h['title'], why[1], *_meta(h)) if x))
 
     def _row_height(self) -> float:
         """The rows' height, which is one for all; 0 before there are any."""
@@ -888,6 +995,12 @@ class HymnalWindow(Adw.Window):
     def _set_narrow(self, narrow: bool) -> None:
         self._narrow = narrow
         self._show_letters()
+        # the choice and the count go under the search, where there is no room beside it
+        parent = self._which.get_parent()
+        if parent is not None:
+            parent.remove(self._which)
+        (self._list_head if narrow else self._search_line).append(self._which)
+        (self._which.add_css_class if narrow else self._which.remove_css_class)('under')
         for row in self._rows:
             row.set_narrow(narrow)
 
@@ -898,6 +1011,7 @@ class HymnalWindow(Adw.Window):
     def _on_stop_search(self, entry):
         if entry.get_text():
             entry.set_text('')
+            entry.grab_focus()
         else:
             self.close()
 
@@ -948,6 +1062,7 @@ class HymnalWindow(Adw.Window):
         running = Gtk.Label(label=_running_head(h), ellipsize=Pango.EllipsizeMode.END)
         running.add_css_class('hymn-kicker')
         bar.set_title_widget(running)
+        self._running = running
         copy = Gtk.Button(icon_name='scriptura-edit-copy-symbolic')
         copy.set_tooltip_text(_('Copy the words'))
         set_accessible_label(copy, _('Copy the words'))
@@ -997,8 +1112,9 @@ class HymnalWindow(Adw.Window):
             leaf.add_overlay(edge)
         view.set_content(leaf)
         page = Adw.NavigationPage(title=h['title'], tag='hymn', child=view)
-        if self._nav.get_visible_page() is not None and \
-                self._nav.get_visible_page().get_tag() == 'hymn':
+        # the last one is still there while it slides away, and a second page
+        # of its name would be refused
+        if self._nav.find_page('hymn') is not None:
             self._nav.replace([self._nav.find_page('list'), page])
         else:
             self._nav.push(page)
@@ -1063,9 +1179,10 @@ class HymnalWindow(Adw.Window):
         if refs:
             links = []
             for i, ref in enumerate(refs):
-                text = GLib.markup_escape_text(_ref_text(ref).replace(' ', '\u00a0'))
+                text = GLib.markup_escape_text(
+                    hymnal.ref_text(ref).replace(' ', '\u00a0').replace('-', '-\u2060'))
                 tip = GLib.markup_escape_text(
-                    _('Open {ref} in the reader').format(ref=_ref_text(ref)))
+                    _('Open {ref} in the reader').format(ref=hymnal.ref_text(ref)))
                 links.append(f'<a href="{i}" title="{tip}">{text}</a>')
             verses = Gtk.Label(wrap=True, natural_wrap_mode=Gtk.NaturalWrapMode.NONE)
             verses.set_markup('    '.join(links))
@@ -1291,6 +1408,9 @@ class HymnalWindow(Adw.Window):
                 - self._head.get_margin_top()
             return float((height - _TOP - head - _WORDS_TOP - _BOTTOM) / dots)
         leaf = float(width - 2 * _SIDE)
+        # between the buttons of a narrow window it is a letter or two: none
+        self._running.set_opacity(
+            0 if self._narrow and self._running.get_layout().is_ellipsized() else 1)
         self._size_title()
         self._set_crown(min(leaf, _OPENING_WIDE * dots))
         room_h = room()
@@ -1784,10 +1904,11 @@ class HymnalWindow(Adw.Window):
         self._on_navigate(ref['book'], ref['chapter'], max(1, ref['verse']))
         # The reader is behind this window; say where it went.
         self._toasts.add_toast(Adw.Toast(
-            title=_('Opened {ref} in the reader').format(ref=_ref_text(ref)), timeout=3))
+            title=_('Opened {ref} in the reader').format(ref=hymnal.ref_text(ref)), timeout=3))
 
     def _copy(self, h: dict) -> None:
-        self.get_clipboard().set(hymnal.plain_text(h))
+        words, _tune = _credits(h)
+        self.get_clipboard().set(hymnal.plain_text(h, _in_one(words) if words else ''))
         self._toasts.add_toast(Adw.Toast(title=_('Copied'), timeout=2))
 
     def _add_to_order(self, h: dict) -> None:
@@ -1882,7 +2003,7 @@ class HymnalWindow(Adw.Window):
             return True
         if not on_hymn:
             if keyval == Gdk.KEY_Escape and not self._in_search():
-                self.close()
+                self._on_stop_search(self._search)
                 return True
             return False                # the list and its search have the keys
         if keyval == Gdk.KEY_Escape:
@@ -1949,6 +2070,7 @@ class HymnalWindow(Adw.Window):
         super().destroy()
 
     def _on_close_request(self, _w):
+        self._keep_place()
         self._cleanup()
         return False
 
@@ -1972,33 +2094,37 @@ _BY_EXPANDED_RE = re.compile(r'^.*?\bexpanded by\s+', re.IGNORECASE)
 _BY_SPLIT_RE = re.compile(r'[,;(]|\.\s(?=\s|These)')
 
 
-def _marked(text: str, query: str) -> str:
-    """`text` as Pango markup with the stretch that matches the search bold."""
-    if not query:
-        return str(GLib.markup_escape_text(text))
-    span = hymnal.match_span(text, query)
-    if span is None:
-        return str(GLib.markup_escape_text(text))
-    a, b = span
+def _marked(text: str, query: str, each: bool = False) -> str:
+    """`text` as Pango markup with the stretch that matches the search bold;
+    or, with `each`, the words of the search, the last of which may be the
+    beginning of one."""
     esc = GLib.markup_escape_text
+    if each and (words := hymnal.fold(query).split()):
+        return ''.join(
+            f'<b>{esc(part)}</b>' if (w := hymnal.fold(part)) in words or w.startswith(words[-1])
+            else str(esc(part)) for part in re.split(r'([\w’\']+)', text))
+    span = hymnal.match_span(text, query) if query else None
+    if span is None:
+        return str(esc(text))
+    a, b = span
     return f'{esc(text[:a])}<b>{esc(text[a:b])}</b>{esc(text[b:])}'
 
 
 def _meta(h: dict) -> tuple[str, str]:
     """What tells one hymn from another in the list: who wrote it and who
     translated it, and its tune ("Ein Feste Burg (Isorhythmic)" is not the
-    rhythmic "A Mighty Fortress" below it). Watts's and Olney's, which have
-    no tune, name their book."""
+    rhythmic "A Mighty Fortress" below it). The others, whose tune is not
+    here, name their book."""
     who = ', '.join(x for x in (h.get('author', ''), h.get('year', '')) if x)
     who = who[:1].upper() + who[1:]
     if h.get('translator'):
         who += '  ·  ' + _('tr. {name}').format(name=h['translator'])
     if h['book'] == 'openhymnal':
-        where = h.get('tune') or _(hymnal.BOOK_NAMES['openhymnal'])
+        where = h.get('tune') or hymnal.book_name(h)
     elif h['book'] == 'watts' and h.get('label'):
         where = _('Watts, {where}').format(where=h['label'].split(' · ')[-1])
     else:
-        where = _(hymnal.BOOK_NAMES.get(h['book'], ''))
+        where = hymnal.book_name(h)
     return who, where
 
 
@@ -2011,14 +2137,30 @@ def _initial(h: dict) -> str:
     return first.upper() if first.isalpha() else '#'
 
 
-def _index_line(h: dict, query: str, meta: tuple[str, str] | None = None) -> str:
+#: Between a title and what follows it, in italic.
+_SAID = '<span alpha="62%"><i>   '
+
+
+def _index_line(h: dict, query: str, meta: tuple[str, str] | None = None,
+                why: tuple[str, str] = ('', '')) -> str:
     """A hymn in the index, as markup: the title, then in italic its first
     line, unless that begins with the title or the title is what matched.
     A text the index holds twice says what tells the two apart: the Open
     Hymnal's copies their tunes where it has two ("Hamburg", "Duke
     Street"); a book's copy, where no first line shows, where it stands
-    ("Watts, Psalm 90, part 1")."""
+    ("Watts, Psalm 90, part 1"). A hymn found by something else (hymnal.find)
+    says by what, in the first line's place."""
     line = _marked(h['title'], query)
+    kind, said = why
+    if said:
+        if kind == 'tune':
+            head, tail = _('Tune: {name}').split('{name}', 1)
+            said = f'{GLib.markup_escape_text(head)}{_marked(said, query)}{GLib.markup_escape_text(tail)}'
+        elif kind == 'words' and hymnal.match_span(said, query) is None:
+            line, said = _marked(h['title'], query, True), _marked(said, query, True)
+        else:
+            said = _marked(said, query)
+        return f'{line}{_SAID}{said}</i></span>'
     books = _alike().get(h['id'], ())
     apart = GLib.markup_escape_text((_meta(h) if meta is None else meta)[1]) \
         if (h['book'] != 'openhymnal' and books) or books.count('openhymnal') > 1 else ''
@@ -2028,8 +2170,8 @@ def _index_line(h: dict, query: str, meta: tuple[str, str] | None = None) -> str
     if h['book'] == 'openhymnal' and apart \
             or first_fold.startswith(title_fold) \
             or (query and hymnal.fold(query) and hymnal.match_span(h['title'], query) is not None):
-        return f'{line}<span alpha="62%"><i>   {apart}</i></span>' if apart else line
-    return f'{line}<span alpha="62%"><i>   {_marked(first, query)}</i></span>' if first else line
+        return f'{line}{_SAID}{apart}</i></span>' if apart else line
+    return f'{line}{_SAID}{_marked(first, query)}</i></span>' if first else line
 
 
 def _who(h: dict, query: str) -> str:
@@ -2169,23 +2311,14 @@ _SEP = '\u00a0\u00a0·  '
 def _running_head(h: dict) -> str:
     """What stands at the top of the leaf: the hymn's topic, the section of
     Olney it is in, or its book."""
-    topic = h.get('topic', '')
-    where = h.get('label', '').split(' · ')
-    if topic.isupper():
-        small = {'And', 'Of', 'The'}
-        words = [w if not i or w not in small else w.lower()
-                 for i, w in enumerate(topic.title().replace("'S", '’s').split())]
-        topic = ' '.join(words)
-    if not topic and h['book'] == 'olney' and len(where) == 3:
-        topic = where[1]
-    return topic or _(hymnal.BOOK_NAMES.get(h['book'], ''))
+    return hymnal.topic_name(h) or hymnal.book_name(h)
 
 
 def _rights(h: dict) -> str:
     if h.get('notice'):
         return str(h['notice'])
     text = str(_('Public domain. From {source}.').format(
-        source=h.get('source') or _(hymnal.BOOK_NAMES.get(h['book'], ''))))
+        source=h.get('source') or hymnal.book_name(h)))
     if h['book'] == 'watts' and any('[' in line for st in h['stanzas'] for line in st):
         # his preface: "you may leave out those verses which are included
         # with crotchets"
@@ -2200,11 +2333,6 @@ def _subject(h: dict) -> str:
     text = re.sub(r'\[[^\]]*(\]\.?|$)', '', h.get('subject') or '')
     text = re.sub(r'^[\d,]+\.\s*', '', text)
     return ' '.join(text.split())
-
-
-def _ref_text(ref: dict) -> str:
-    book, tail = hymnal.ref_parts(ref)
-    return f'{book_label(book)} {tail}'
 
 
 def _opening(line: str) -> Pango.AttrList | None:

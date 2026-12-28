@@ -7,6 +7,9 @@ semver-ish — 0.x was the pre-Flathub testing track.
 ## [Unreleased]
 
 ### Added
+- **The Hymnal has 762 more hymns**, 2,178 in all: 389 from the Evangelical Lutheran Hymn-Book (1927), 367 from The Otterbein Hymnal (1892), and six well-known ones, such as "Onward, Christian Soldiers" and "Before the Throne of God Above", each from an old printing. They have words and no tune.
+- **The Hymnal's search looks further**: a season or subject (Christmas), a Bible passage (Romans 8), a tune (Nicaea), any words of a hymn (wretch like me), or words from different places (newton grace). Each row says why it was found.
+- **With a tune**, beside the count, lists only the hymns with a melody.
 - **Voices of the Church can be searched**, by words, by writer, or both. A result opens the verse with that voice first.
 - **A card for each writer**: press a name to see when the writer lived, in which tradition, a link to read more, and the rest of what the writer says on this book.
 - **Verse references inside a quotation open the verse**, and show it when you pause on one.
@@ -15,6 +18,9 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - A writer the church condemned or cut off, such as Novatian, has a line that says so.
 
 ### Changed
+- The Hymnal opens where you left it, with the cursor in the search. Esc clears a search before it closes the window.
+- A hymn's season or subject is named in Spanish and Russian.
+- In a narrow window the Hymnal's list shows the author, under the title.
 - **The Voices data has grown by half**, to 127,770 quotations, and covers Tobit, Wisdom, Sirach, Maccabees and the other extra books. Update it from the Module Manager. About 9,500 quotations with no link to where the English came from are left out, and with them all of Pelagius.
 - **The Voices page is redrawn.** Each writer is named once, with further voices folded under the first, so every tradition shows from the start. Two menus take the place of the rows of pills, and the tradition you choose stays as you move from verse to verse.
 - Dates say what they are: "died 430" where that is confirmed, and "c." where it is not. A copied quotation has the date by the writer and not by the work.
@@ -22,6 +28,11 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - A new translation that names no translator is marked.
 
 ### Fixed
+- Letters typed as the Hymnal opened could be lost, or press a button.
+- 29 hymns had lines that broke in the middle of a phrase.
+- A copied hymn left out who translated it.
+- A hymn chosen right after going back to the Hymnal's list did not open.
+- Twelve Olney hymns were listed as "Another". They now go by their first line.
 - The Tab key stopped at the first quotation in Voices of the Church, and in Scripture in Stone. It goes on, and Ctrl+C copies what you select.
 - A new verse opened partway down the list of voices.
 - The details panel said that every quotation was in the public domain.
