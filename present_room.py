@@ -374,7 +374,7 @@ class RoomWindow(Gtk.Window):
         self._second_btn = button(
             'scriptura-view-dual-symbolic', _('Both Bibles'),
             lambda on: control.set_look(second=on), toggle=True)
-        button('scriptura-weather-clear-symbolic', _('Paper, night or plain'),
+        button('scriptura-weather-clear-symbolic', _('Another look'),
                control.next_look)
         rule()
         button('scriptura-zoom-out-symbolic', _('Smaller text'),

@@ -66,7 +66,7 @@ def _samples(win) -> list[tuple[str, dict]]:
         out += [(_('Picture'), picture)] + [
             (name, {**picture, 'layout': side, 'caption': words})
             for name, side in ((_('Picture left'), 'left'),
-                               (_('Picture right'), 'right'))]
+                               (_('Picture behind'), 'behind'))]
     verse = slide_items.bible_item(win._control.bibles()[0], 'John', 3, [16])
     out.append((_('Point and verse'),
                 {**verse, 'layout': 'point', 'point': _('God gave first')}))
@@ -87,8 +87,8 @@ def _style(win):
     return replace(win._show.style, step=0, one_verse=False)
 
 
-def _cell(name, slide, act, now=False):
-    area = SlideArea(width=_WIDE)
+def _cell(name, slide, act, now=False, wide=_WIDE):
+    area = SlideArea(width=wide)
     area.show_slide(slide, slide.style)
     area.add_css_class('slide-frame')
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
@@ -130,11 +130,38 @@ def _page(*children):
         max_content_height=680)
 
 
+def look_grid(win):
+    """The slide on the screen in each look there is; a press takes it."""
+    names = {'paper': _('Paper'), 'plain': _('Plain'), 'night': _('Night'),
+             'dusk': _('Dusk'), 'olive': _('Olive'), 'wine': _('Wine')}
+    style = _style(win)
+    item = (_some(win.items[win._show.item]) if win.items
+            else slide_items.text_item(_('The Gospel of John')))
+    cells: dict[str, Any] = {}
+
+    def take(look):
+        win._control.set_look(look=look)
+        for key, cell in cells.items():
+            (cell.add_css_class if key == look
+             else cell.remove_css_class)('slide-live')
+            set_accessible_label(cell, _('{name}, chosen').format(
+                name=names[key]) if key == look else names[key])
+    for look, name in names.items():
+        built = slide_items.build(item, replace(style, look=look))
+        if not built.slides:        # one that cannot be shown here
+            item = slide_items.text_item(_('The Gospel of John'))
+            built = slide_items.build(item, replace(style, look=look))
+        cells[look] = _cell(name, built.slides[0], partial(take, look),
+                            look == style.look, 104)
+    return _grid(cells.values(), 3)
+
+
 # ── Adding ───────────────────────────────────────────────────────────────────
 
-def add_page(win, others):
+def add_page(win, others, start=False):
     """`others` are what has no layout to choose: (name, act), or (name, a
-    list of such) for a button with a menu."""
+    list of such) for a button with a menu. `start` is for the window itself,
+    where the slides take the room there is."""
     pop = win._plus_btn.get_popover()
 
     def then(act):
@@ -145,7 +172,8 @@ def add_page(win, others):
         built = slide_items.build(item, style)
         if built.slides:
             cells.append(_cell(name, built.slides[0], partial(
-                then, partial(_begin, win, name, item))))
+                then, partial(_begin, win, name, item)),
+                wide=44 if start else _WIDE))
     # As wide as the slides over it, or its one long line would stretch them.
     more = Adw.WrapBox(child_spacing=6, line_spacing=6,
                        natural_line_length=4 * _WIDE)
@@ -160,15 +188,22 @@ def add_page(win, others):
         more.append(button)
     more.set_margin_start(6)
     more.set_margin_end(6)
+    if start:
+        page = _page(_grid(cells, 4), _heading(_('Or add')), more)
+        page.set_propagate_natural_height(False)
+        return page
     return _page(_heading(_('Slides')), _grid(cells, 4),
                  _heading(_('Or add')), more)
 
 
 def _rows(rows, then):
+    """A menu in a menu, or in the window itself, where nothing else would
+    close it."""
     page = menu_page()
     for name, act in rows:
         row = menu_row(None, name)
-        row.connect('clicked', lambda _b, act=act: then(act))
+        row.connect('clicked', lambda b, act=act: (
+            b.get_ancestor(Gtk.Popover).popdown(), then(act)))
         page.append(row)
     return page
 
@@ -239,8 +274,13 @@ def _art(item):
     return out
 
 
-def _pictured(item, picture):
-    return {**item, 'layout': 'picture',
+#: What a passage's own picture can be.
+_PICTURED = ('picture', 'behind')
+
+
+def _pictured(item, picture, key):
+    kept = {k: v for k, v in item.items() if k != 'shown'}
+    return {**kept, 'layout': key,
             **{k: picture[k] for k in ('source', 'image', 'credit')}}
 
 
@@ -256,12 +296,12 @@ def in_layout(win, item, key):
         item = {**item, 'second': second}
     if key == 'point' and not item.get('point'):
         return {**item, 'layout': key, 'point': _('Your point here')}, key
-    if key == 'picture' and not item.get('image'):
+    if key in _PICTURED and not item.get('image'):
         art = _art(item)
         if art:
-            return _pictured(item, art[0]), ''
+            return _pictured(item, art[0], key), ''
         shown = _a_picture()
-        return (_pictured(item, shown), key) if shown else None
+        return (_pictured(item, shown, key), key) if shown else None
     return slide_layouts.given(item, key), ''
 
 
@@ -290,7 +330,8 @@ def change_page(win):
         cells.append(_cell(name, built.slides[0], lambda key=key: then(
             lambda: _apply(win, at, key, everywhere.get_active())),
             now=key == now))
-    page = [_grid(cells, 4 if len(cells) > 6 else min(3, len(cells)))]
+    page = [_grid(cells, 4 if len(cells) in (4, 7, 8)
+                  else min(3, len(cells)))]
     if len(alike) > 1:
         row = Gtk.Box(spacing=12)
         row.add_css_class('layout-heading')
@@ -303,13 +344,37 @@ def change_page(win):
         page.append(row)
         everywhere.connect('notify::active', lambda s, _p: s.get_active()
                            and _apply(win, at, now, True))
-    if now == 'picture':
+    if now == 'behind':
+        page.append(_part_row(win, at))
+    if now in _PICTURED and item['kind'] == 'bible':
         other = Gtk.Button(label=_('Another picture…'), halign=Gtk.Align.START)
         other.add_css_class('pill-button')
         other.connect('clicked', lambda _b: then(lambda: choose_picture(
-            win, lambda p: win._change(at, _pictured(item, p)), _art(item))))
+            win, lambda p: win._change(at, _pictured(item, p, now)),
+            _art(item))))
         page.append(other)
     return _page(*page)
+
+
+def _part_row(win, at):
+    """Which part of a picture that fills the slide is seen."""
+    row = Gtk.Box(spacing=12)
+    row.add_css_class('layout-heading')
+    name = _('Part of the picture')
+    row.append(Gtk.Label(label=name, xalign=0, hexpand=True))
+    parts = Adw.ToggleGroup()
+    for key, text in (('auto', _('Automatic')), ('top', _('Top')),
+                      ('middle', _('Centre')), ('bottom', _('Bottom'))):
+        parts.add(Adw.Toggle(name=key, label=text))
+    parts.set_active_name(win.items[at].get('shown', 'auto'))
+    set_accessible_label(parts, name)
+
+    def chosen(group, _p):
+        key = group.get_active_name()
+        win._with(at, shown='' if key == 'auto' else key)
+    parts.connect('notify::active-name', chosen)
+    row.append(parts)
+    return row
 
 
 def _apply(win, at, key, everywhere):
@@ -320,14 +385,15 @@ def _apply(win, at, key, everywhere):
              {**_some(made), 'layout': 'point'})
         return
     if ask:
-        choose_picture(win, lambda p: win._change(at, _pictured(item, p)))
+        choose_picture(win, lambda p: win._change(at,
+                                                  _pictured(item, p, key)))
         return
     changed = {at: made}
     # A point and a picture belong to one passage.
-    if everywhere and key not in ('point', 'picture'):
+    if everywhere and key not in ('point', *_PICTURED):
         for i, other in enumerate(win.items):
             if (i != at and other['kind'] in _ALIKE[item['kind']]
-                    and other.get('layout') not in ('point', 'picture')):
+                    and other.get('layout') not in ('point', *_PICTURED)):
                 laid = in_layout(win, {
                     **other, 'second': other['second'] or made['second']}
                     if key in ('beside', 'over') and sword_bridge.
@@ -548,11 +614,13 @@ class _PictureForm(_Form):
         self.line('head', _('Heading'), head)
         self.line('credit', _('Credit'), item['credit'])
         self.line('name', _('Name in the order'), item['title'])
-        self.words('one', _('Words beside the picture'), rest)
+        self.words('one', _('Line under it') if item['layout'] == 'behind'
+                   else _('Words beside the picture'), rest)
 
     def _put(self, picture):
         self.item = {**self.item, **{k: picture[k] for k in (
             'source', 'image', 'title', 'credit')}}
+        self.item.pop('shown', None)
         self.row.set_subtitle(picture['title'])
         self.rows['credit'].set_text(picture['credit'])
         self.rows['name'].set_text(picture['title'])

@@ -40,6 +40,7 @@ import os
 from typing import Any
 
 import paths
+import settings
 
 FORMAT = 'scriptura-study-data'
 VERSION = 6
@@ -70,7 +71,9 @@ def collect(pictures: bool = False) -> dict[str, Any]:
         'orders': orders.export_raw(),
     }
     if pictures:
-        doc['pictures'] = orders.export_pictures()
+        wait = settings.get('present_wait')
+        doc['present_wait'] = wait
+        doc['pictures'] = orders.export_pictures(wait)
     return doc
 
 
@@ -85,7 +88,7 @@ def validate(payload: Any) -> dict[str, Any]:
     for key, typ in (('annotations', dict), ('journal', dict),
                      ('sermons', dict), ('bookmarks', list),
                      ('reading_plans', dict), ('orders', dict),
-                     ('pictures', dict)):
+                     ('pictures', dict), ('present_wait', str)):
         if not isinstance(payload.get(key, typ()), typ):
             raise ValueError('file is damaged')
     if not all(isinstance(blob, str)
@@ -171,6 +174,8 @@ def restore(payload: dict[str, Any]) -> list[str]:
     import sermons
     safety_copy()
     pictures = orders.restore_pictures(payload.get('pictures', {}))
+    if payload.get('present_wait') in payload.get('pictures', {}):
+        settings.put('present_wait', payload['present_wait'])
     return [key for key, ok in (
         ('annotations', annotations.replace_all(payload.get('annotations', {}))),
         ('journal', journal.replace_all(payload.get('journal', {}))),

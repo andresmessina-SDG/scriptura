@@ -279,7 +279,8 @@ class Pulpit:
                       'empty': _('Empty page')}[show.blank],
             'said': leader._now_said(), 'slide': self._picture(show.slide),
             'then': leader._next_said(), 'coming': self._picture(show.coming),
-            'notes': leader._notes(), 'clock': leader._clock_said()}
+            'notes': leader._notes(), 'sermon': leader._sermon(),
+            'clock': ' · '.join(filter(None, leader._clock_said()))}
 
     def _picture(self, slide: slides.Slide | None) -> str:
         """The name of a slide's picture, drawn if it has not been."""
@@ -522,9 +523,14 @@ button:disabled { opacity: .45; }
          border-radius: 8px; background: #000; color: #fff; }
 h2 { font-size: clamp(15px, 2vw, 18px); font-weight: 600; color: var(--quiet);
      margin-bottom: 6px; }
-#notes { font-size: clamp(22px, 3.2vw, 32px); line-height: 1.4; white-space: pre-wrap;
+#notes, #sermon { font-size: clamp(22px, 3.2vw, 32px); line-height: 1.4; white-space: pre-wrap;
          overflow-wrap: anywhere; }
+#notes:not(:empty) + #sermon { margin-top: .8em; }
 #after .slide { width: 62%; }
+/* With the sermon to read, the slides make room for it. */
+#all.read { grid-template-columns: 1fr 1fr; align-items: end; }
+#all.read #noted { order: 1; grid-column: 1 / -1; align-self: start; }
+#all.read #after .slide { width: 100%; }
 #keys { display: grid; grid-template-columns: 1fr 2fr; gap: 12px;
         border-top: 1px solid var(--line);
         padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
@@ -533,7 +539,11 @@ h2 { font-size: clamp(15px, 2vw, 18px); font-weight: 600; color: var(--quiet);
           padding-right: env(safe-area-inset-right); }
   #all { grid-template-columns: 1.2fr 1fr; }
   #first { grid-row: span 2; }
-  #after .slide { width: 100%; } }
+  #after .slide { width: 100%; }
+  #all.read { grid-template-columns: 1fr 2fr; grid-template-rows: auto 1fr;
+              align-items: start; }
+  #all.read #first { grid-row: 1; }
+  #all.read #noted { grid-column: 2; grid-row: 1 / span 2; } }
 @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
 </style>
 </head>
@@ -554,7 +564,7 @@ h2 { font-size: clamp(15px, 2vw, 18px); font-weight: 600; color: var(--quiet);
     <section id="first"><img class="slide" id="slide" alt="" hidden>
       <div id="blank" hidden></div></section>
     <section id="noted" hidden><h2 id="notesname"></h2>
-      <p id="notes"></p></section>
+      <p id="notes"></p><p id="sermon"></p></section>
     <section id="after"><h2 id="then"></h2>
       <img class="slide" id="coming" alt="" hidden></section>
   </div>
@@ -633,6 +643,8 @@ async function picture(img, name) {
 
 let said = '';
 function draw(now) {
+  // Another item has other words, and they are read from the top.
+  if (place.split('.')[0] !== now.place.split('.')[0]) $('all').scrollTop = 0;
   place = now.place;
   said = now.said;
   $('clock').textContent = now.clock;
@@ -641,7 +653,10 @@ function draw(now) {
   $('slide').style.display = now.blank ? 'none' : '';
   $('then').textContent = now.then;
   $('notes').textContent = now.notes;
-  $('noted').hidden = !now.notes;
+  $('notesname').hidden = !now.notes;
+  $('sermon').textContent = now.sermon;
+  $('noted').hidden = !now.notes && !now.sermon;
+  $('all').classList.toggle('read', !!now.sermon);
   $('keys').hidden = !now.turn;
   picture($('slide'), now.slide);
   picture($('coming'), now.coming);

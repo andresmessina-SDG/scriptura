@@ -181,6 +181,7 @@ def _verse_lines(raw: str, number: int, carry: dict[str, Any], dark: bool,
                              divine_smallcaps=smallcaps, show_headings=False)
     if smallcaps:
         markup = _smallcap_divine_literals(markup)
+    markup = _BETWEEN_LETTERS_RE.sub('’', markup)
     markup, levels = _resolve_poetry_markup(markup, carry)
     lines: list[Line] = []
     for i, part in enumerate(slides.markup_lines(markup)):
@@ -217,11 +218,21 @@ def _load_column(module: str, book: str, chapter: int) -> _Column:
                    content.chapter_titles(module, book, chapter))
 
 
-def _cells(col: _Column, wanted: list[int], style: Style, numbers: bool
-           ) -> dict[int, tuple[list[Line], bool, tuple]]:
+#: "God's": the mark in a word, and after its last s. It is never one of a
+#: tag's.
+_BETWEEN_LETTERS_RE = re.compile(
+    r"(?<=[^\W\d_])(?:'|&#39;|&apos;)(?=[^\W\d_])"
+    r"|(?<=s)(?:'|&#39;|&apos;)(?=\s)")
+#: The words of Jesus, softer than on the page: here they can be a whole slide.
+_RED = {False: ('#bb0000', '#9e2a1f'), True: ('#e07070', '#efa594')}
+
+
+def _cells(col: _Column, wanted: list[int], style: Style, numbers: bool,
+           red: str = '') -> dict[int, tuple[list[Line], bool, tuple]]:
     """{verse: (lines, runs on, printed references)} for the verses wanted.
     The whole chapter is walked: a line of poetry runs over from one verse
-    into the next."""
+    into the next. `red` is a colour for the words of Jesus, for where the
+    look's would not be read."""
     smallcaps = bool(settings.get('smallcaps_divine'))
     carry: dict[str, Any] = {'open': None, 'at_ls': True}
     out = {}
@@ -234,6 +245,9 @@ def _cells(col: _Column, wanted: list[int], style: Style, numbers: bool
             more, running = _verse_lines(
                 raw, col.refs[k][2] if numbers else 0, carry, style.dark,
                 smallcaps)
+            old, new = _RED[style.dark]
+            more = [line._replace(markup=line.markup.replace(
+                old, red or new)) for line in more]
             if i == 0:
                 runs_on = running
             lines += more
@@ -289,9 +303,16 @@ def _bible(item: Item, style: Style) -> Built:
         return Built([], _('{ref} isn’t in {bible}').format(
             ref=title(item), bible=abbreviation(names[0])))
     style = _with_one(style, item)
+    path = picture_file(item) if item.get('image') else ''
+    if item.get('layout') == 'behind' and slide_layouts._size(path):
+        style = slide_layouts.over_picture(style)
+    else:
+        path = path if item.get('layout') != 'behind' else ''
     alone = style.one_verse or len([v for v in wanted if v]) == 1
     numbers = style.numbers and not alone   # the foot says it already
-    cells = [_cells(c, wanted, style, numbers) for c in cols]
+    cells = [_cells(c, wanted, style, numbers,
+                    style.ink if item.get('layout') == 'behind' and path
+                    else '') for c in cols]
     units = []
     for v in wanted:
         found = [c.get(v) for c in cells]
@@ -302,8 +323,7 @@ def _bible(item: Item, style: Style) -> Built:
             # F5 on a verse: it opens its slide, not the verse before it.
             breaks=v == item.get('from')))
     setting, more = slide_layouts.passage(
-        item, style, picture_file(item) if item.get('image') else '',
-        len(cols)) or (
+        item, style, path, len(cols)) or (
             Setting(*(_BIBLE if len(cols) == 1 else _TWO_BIBLES)), {})
     made = slides.make(units, style, setting)
     for s in made:
@@ -329,7 +349,7 @@ def _with_one(style: Style, item: Item) -> Style:
 # ── Hymns, words, creeds ─────────────────────────────────────────────────────
 
 def _plain_lines(lines: list[str]) -> tuple[Line, ...]:
-    return tuple(Line(html.escape(line.strip(), quote=False))
+    return tuple(Line(html.escape(curl_quotes(line.strip()), quote=False))
                  for line in lines if line.strip())
 
 
@@ -434,12 +454,16 @@ def begun(line: str, sign: str) -> str:
     return line[len(was):] if was == sign else sign + line[len(was):]
 
 
+#: And a paragraph up to this long.
+_NOTICE = 160
+
+
 def _marked(line: str) -> Line:
     line = line.strip()
     heading, point = _HEADING_RE.match(line), _POINT_RE.match(line)
     if heading or point:
         line = line[(heading or point).end():]  # type: ignore[union-attr]
-    markup = html.escape(line, quote=False)
+    markup = html.escape(curl_quotes(line), quote=False)
     markup = _ITALIC_RE.sub(r'<i>\1</i>', _BOLD_RE.sub(r'<b>\1</b>', markup))
     if heading:
         markup = f'<span size="125%" weight="bold">{markup}</span>'
@@ -458,8 +482,14 @@ def _text(item: Item, style: Style) -> Built:
                           and not _POINT_RE.match(line.strip()) for line in g)
                   for g in groups)
     units = [Unit((tuple(map(_marked, g)),), breaks=True) for g in groups]
+    # A sentence or two by itself reads as a notice, in the middle; a word or
+    # two, such as "Welcome", as large as a title.
+    notice = not centred and all(
+        len(g) == 1 and len(g[0]) <= _NOTICE
+        and not _POINT_RE.match(g[0].strip()) for g in groups)
     made = slides.make(units, style, Setting(
-        *_WORDS, centred=centred, whole_lines=centred))
+        _WORDS[0], 150 if centred else 110, centred=centred or notice,
+        whole_lines=centred, even=notice))
     for s in made:
         s.label = slides.plain(s.units[0].cols[0][0].markup)
     return Built(made)
@@ -526,7 +556,7 @@ def _creed(item: Item, style: Style) -> Built:
         # "his only Son", "dead, and buried": a phrase that runs on.
         units.append(Unit(((line,),), joins=(line.markup[0].islower(),),
                           name=section, breaks=new))
-    made = slides.make(units, style, Setting(*_WORDS))
+    made = slides.make(units, style, Setting(72, 100))
     for s in made:
         s.label = s.units[0].name
         s.foot = (title(item),)
@@ -585,7 +615,10 @@ def _picture(item: Item, style: Style) -> Built:
         return Built(slide_layouts.picture(item, style, path))
     return Built([Slide(units=[], size=0, style=style, setting=Setting(0, 0),
                         image=path, foot=(item['credit'],),
-                        caption=html.escape(item['caption'], quote=False),
+                        # On one line: a second would run into the credit.
+                        caption=html.escape(' · '.join(filter(None, map(
+                            str.strip, item['caption'].splitlines()))),
+                            quote=False),
                         label=title(item))])
 
 
@@ -1046,7 +1079,11 @@ def from_sermon(sermon: dict[str, Any], names: dict[str, str], module: str,
                 second: str = '') -> list[Item]:
     """What a sermon has to show: its title, its one sentence, its headings
     and the passages it names, in the order it comes to them. A heading with
-    its passage beside it or on the next line is a point over a verse."""
+    its passage beside it or on the next line is a point over a verse.
+
+    Each has with it, as `sermon`, the words that are preached while it
+    shows. A paragraph that names a passage is with that passage, and with
+    each one it names: turning to a verse must not take the words away."""
     import journal_markup
     out: list[Item] = []
     if sermon['title'].strip():
@@ -1071,7 +1108,13 @@ def from_sermon(sermon: dict[str, Any], names: dict[str, str], module: str,
     waiting: list[Item] = []        # a heading whose passage may come yet
     for a in sermon['anchors'] if module else []:
         passage(a['book'], a['chapter'], a['verses'])
-    for line in sermon['body'].splitlines():
+    lines = sermon['body'].split('\n')
+    lines = [line for line, kind in zip(
+        lines, journal_markup.table_kinds(lines)) if kind != 'rule']
+    spoken = journal_markup.for_delivery(sermon['body'])[0].split('\n')
+    first: list[str] = []           # said before there is anything to show
+    for line, words in zip(lines, spoken):
+        n = len(out)
         heading = re.match(r'#{1,3}\s+(.+)', line)
         if heading:
             said = journal_markup.preview(heading[1]).strip()
@@ -1084,9 +1127,52 @@ def from_sermon(sermon: dict[str, Any], names: dict[str, str], module: str,
             if verse and tail and verse < int(tail[1]) <= verse + 176:
                 verses = list(range(verse, int(tail[1]) + 1))
             passage(book, chapter, verses)
-        if not heading and line.strip():
-            waiting = []
+        if not heading:
+            for item in out[n:] or out[-1:]:
+                item.setdefault('sermon', []).append(words)
+            if not out:
+                first.append(words)
+            if line.strip():
+                waiting = []
+    if out and first:
+        out[0]['sermon'] = first + out[0].get('sermon', [])
+    for item in out:
+        words = '\n'.join(item.pop('sermon', [])).strip()
+        if words:
+            item['sermon'] = re.sub(r'\n{3,}', '\n\n', words)
     return out
+
+
+def chosen(items: list[Item], picked: list[bool], words: bool) -> list[Item]:
+    """The items picked of a sermon's. The words of one left out go to the
+    item before it, with its heading: the sermon is whole, however few slides
+    it has."""
+    out: list[Item] = []
+    first = ''
+    for item, on in zip(items, picked):
+        item = dict(item)
+        said = item.pop('sermon', '')
+        if on:
+            out.append(item)
+        elif item.get('point') or item.get('layout') == 'section':
+            said = f'{item.get("point") or item["words"]}\n{said}'
+        if not words or not said.strip():
+            continue
+        if not out:
+            first = _run_on(first, said)
+            continue
+        out[-1]['sermon'] = _run_on(out[-1].get('sermon', '') or first, said)
+        first = ''
+    if out and first:
+        out[0]['sermon'] = first
+    return out
+
+
+def _run_on(before: str, after: str) -> str:
+    """One text after another; a paragraph that is with both comes once."""
+    if before and after.split('\n', 1)[0] == before.rsplit('\n', 1)[-1]:
+        after = after.partition('\n')[2]
+    return f'{before}\n\n{after.strip()}'.strip()
 
 
 def sunday(day: datetime.date) -> datetime.date:

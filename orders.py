@@ -74,14 +74,18 @@ def _ints(value: Any, least: int) -> list[int]:
 #: says what they look like.
 LAYOUTS = {
     'text': ('title', 'section', 'point', 'body', 'columns', 'number', 'quote'),
-    'bible': ('left', 'centred', 'top', 'over', 'picture', 'point'),
-    'hymn': ('pair',), 'song': ('pair',), 'picture': ('left', 'right')}
+    'bible': ('left', 'centred', 'top', 'over', 'picture', 'point',
+              'behind'),
+    'hymn': ('pair',), 'song': ('pair',),
+    'picture': ('left', 'right', 'behind')}
 #: A point over a verse is a heading, and has a heading's room.
 LONGEST_POINT = 200
 #: What the leader said of an item, which stays when its words are changed.
-SAID = ('note', 'skip', 'every', 'layout')
+SAID = ('note', 'sermon', 'skip', 'every', 'layout')
 #: And what a passage has besides its words: a point, a picture.
-WITH_IT = ('point', 'source', 'image', 'credit')
+WITH_IT = ('point', 'source', 'image', 'credit', 'shown')
+#: Which part of a picture that fills the slide, where the leader chose it.
+PARTS = ('top', 'middle', 'bottom')
 
 #: The longest a slide stays before it moves on by itself, in seconds.
 MOST_SECONDS = 600
@@ -97,6 +101,8 @@ def clean(raw: Any) -> Item | None:
     # What any item may have, kept only where it says something.
     if _str(raw.get('note')).strip():
         item['note'] = raw['note'].strip()
+    if _str(raw.get('sermon')).strip():     # what is preached while it shows
+        item['sermon'] = raw['sermon'].strip()
     if raw.get('skip') is True:
         item['skip'] = True
     every = raw.get('every')
@@ -104,6 +110,8 @@ def clean(raw: Any) -> Item | None:
         item['every'] = every
     if raw.get('layout') in LAYOUTS.get(item['kind'], ()):
         item['layout'] = raw['layout']
+    if item.get('layout') == 'behind' and raw.get('shown') in PARTS:
+        item['shown'] = raw['shown']
     return item
 
 
@@ -427,11 +435,14 @@ def export_raw() -> Store:
     return _load()
 
 
-def export_pictures() -> dict[str, str]:
-    """The reader's own pictures in every order, for a backup that may go to
-    another computer."""
-    return _pictures_in([item for order in _load()['orders'].values()
-                         for item in order['items']])
+def export_pictures(wait: str) -> dict[str, str]:
+    """The reader's own pictures in every order, and the one for the wait, for
+    a backup that may go to another computer."""
+    items = [item for order in _load()['orders'].values()
+             for item in order['items']]
+    if wait:
+        items.append({'source': 'file', 'image': wait})
+    return _pictures_in(items)
 
 
 def restore_pictures(pictures: dict[str, str]) -> bool:

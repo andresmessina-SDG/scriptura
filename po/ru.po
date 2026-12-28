@@ -17542,8 +17542,8 @@ msgstr "Пустой слайд"
 msgid "Both Bibles"
 msgstr "Обе Библии"
 
-msgid "Paper, night or plain"
-msgstr "Бумага, ночь или простой"
+msgid "Another look"
+msgstr "Другой вид"
 
 msgid "End the presentation"
 msgstr "Закончить показ"
@@ -17964,8 +17964,8 @@ msgid "Note for the leader"
 msgstr "Заметка для ведущего"
 
 #: order_window.py
-msgid "Only this window shows it, and the printed order."
-msgstr "Её видно только в этом окне и в напечатанном порядке."
+msgid "Shown in this window, on a connected phone and in the printed order."
+msgstr "Видно в этом окне, на подключённом телефоне и в распечатанном порядке."
 
 #: order_window.py
 msgid "Slides that move on by themselves go round until you press Next. Those side by side in the order go round together."
@@ -18519,3 +18519,100 @@ msgstr "У компьютера новый адрес. Отсканируйте 
 #: pulpit.py
 msgid "Check that this phone is on the Wi-Fi."
 msgstr "Проверьте, что телефон подключён к Wi-Fi."
+
+#: sermon_slides.py
+msgid "Keep the sermon’s words with the slides"
+msgstr "Показывать текст проповеди рядом со слайдами"
+
+#: sermon_slides.py
+msgid "In your window and on a connected phone. The room does not see them."
+msgstr "В вашем окне и на подключённом телефоне. В зале его не видно."
+
+#: present_mode.py
+msgid "“{order}” was cut short"
+msgstr "Показ «{order}» прервался"
+
+#: present_mode.py
+msgid "Carry On"
+msgstr "Продолжить показ"
+
+#: order_window.py
+msgid "Words of the sermon"
+msgstr "Текст проповеди"
+
+#: order_window.py
+msgid "Save the sermon’s words too?"
+msgstr "Сохранить и текст проповеди?"
+
+#: order_window.py
+msgid "This order holds the words of a sermon. Anyone you give the file to could read them."
+msgstr "В этом порядке есть текст проповеди. Его сможет прочитать любой, кому вы дадите файл."
+
+#: order_window.py
+msgid "With the Words"
+msgstr "С текстом"
+
+#: order_window.py
+msgid "Without the Words"
+msgstr "Без текста"
+
+#: layout_menu.py
+msgid "Dusk"
+msgstr "Сумерки"
+
+#: layout_menu.py
+msgid "Olive"
+msgstr "Олива"
+
+#: layout_menu.py
+msgid "Wine"
+msgstr "Вино"
+
+#: slide_layouts.py
+msgid "Over a picture"
+msgstr "Поверх картинки"
+
+#: slide_layouts.py
+#: layout_menu.py
+msgid "Picture behind"
+msgstr "Картинка фоном"
+
+#: layout_menu.py
+msgid "Part of the picture"
+msgstr "Часть картинки"
+
+#: layout_menu.py
+msgid "Automatic"
+msgstr "Автоматически"
+
+#: layout_menu.py
+msgid "Top"
+msgstr "Верх"
+
+#: layout_menu.py
+msgid "Centre"
+msgstr "Середина"
+
+#: layout_menu.py
+msgid "Bottom"
+msgstr "Низ"
+
+#: order_window.py
+msgid "Begin with a slide"
+msgstr "Начните со слайда"
+
+#: order_window.py
+msgid "Empty"
+msgstr "Пусто"
+
+#: order_window.py
+msgid "The screen is black"
+msgstr "Экран чёрный"
+
+#: order_window.py
+msgid "The screen is empty"
+msgstr "Экран пуст"
+
+#: order_window.py
+msgid "The waiting picture is on the screen"
+msgstr "На экране картинка ожидания"

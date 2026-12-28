@@ -17542,8 +17542,8 @@ msgstr "Diapositiva en blanco"
 msgid "Both Bibles"
 msgstr "Las dos Biblias"
 
-msgid "Paper, night or plain"
-msgstr "Papel, noche o sencillo"
+msgid "Another look"
+msgstr "Otro aspecto"
 
 msgid "End the presentation"
 msgstr "Terminar la presentación"
@@ -17958,8 +17958,8 @@ msgid "Note for the leader"
 msgstr "Nota para quien dirige"
 
 #: order_window.py
-msgid "Only this window shows it, and the printed order."
-msgstr "Solo se ve en esta ventana y en el orden impreso."
+msgid "Shown in this window, on a connected phone and in the printed order."
+msgstr "Se muestra en esta ventana, en un teléfono conectado y en el orden impreso."
 
 #: order_window.py
 msgid "Slides that move on by themselves go round until you press Next. Those side by side in the order go round together."
@@ -18511,3 +18511,100 @@ msgstr "Esta computadora tiene una dirección nueva. Vuelva a escanear el códig
 #: pulpit.py
 msgid "Check that this phone is on the Wi-Fi."
 msgstr "Compruebe que este teléfono esté en la red wifi."
+
+#: sermon_slides.py
+msgid "Keep the sermon’s words with the slides"
+msgstr "Llevar las palabras del sermón con las diapositivas"
+
+#: sermon_slides.py
+msgid "In your window and on a connected phone. The room does not see them."
+msgstr "En su ventana y en un teléfono conectado. La sala no las ve."
+
+#: present_mode.py
+msgid "“{order}” was cut short"
+msgstr "«{order}» se interrumpió"
+
+#: present_mode.py
+msgid "Carry On"
+msgstr "Continuar aquí"
+
+#: order_window.py
+msgid "Words of the sermon"
+msgstr "Palabras del sermón"
+
+#: order_window.py
+msgid "Save the sermon’s words too?"
+msgstr "¿Guardar también las palabras del sermón?"
+
+#: order_window.py
+msgid "This order holds the words of a sermon. Anyone you give the file to could read them."
+msgstr "Este orden contiene las palabras de un sermón. Cualquiera a quien dé el archivo podría leerlas."
+
+#: order_window.py
+msgid "With the Words"
+msgstr "Con las palabras"
+
+#: order_window.py
+msgid "Without the Words"
+msgstr "Sin las palabras"
+
+#: layout_menu.py
+msgid "Dusk"
+msgstr "Anochecer"
+
+#: layout_menu.py
+msgid "Olive"
+msgstr "Oliva"
+
+#: layout_menu.py
+msgid "Wine"
+msgstr "Vino"
+
+#: slide_layouts.py
+msgid "Over a picture"
+msgstr "Sobre una imagen"
+
+#: slide_layouts.py
+#: layout_menu.py
+msgid "Picture behind"
+msgstr "Imagen de fondo"
+
+#: layout_menu.py
+msgid "Part of the picture"
+msgstr "Parte de la imagen"
+
+#: layout_menu.py
+msgid "Automatic"
+msgstr "Automática"
+
+#: layout_menu.py
+msgid "Top"
+msgstr "Arriba"
+
+#: layout_menu.py
+msgid "Centre"
+msgstr "Centro"
+
+#: layout_menu.py
+msgid "Bottom"
+msgstr "Abajo"
+
+#: order_window.py
+msgid "Begin with a slide"
+msgstr "Empieza con una diapositiva"
+
+#: order_window.py
+msgid "Empty"
+msgstr "Vacía"
+
+#: order_window.py
+msgid "The screen is black"
+msgstr "La pantalla está en negro"
+
+#: order_window.py
+msgid "The screen is empty"
+msgstr "La pantalla está vacía"
+
+#: order_window.py
+msgid "The waiting picture is on the screen"
+msgstr "En pantalla: la imagen de espera"

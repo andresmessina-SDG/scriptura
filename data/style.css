@@ -1394,6 +1394,9 @@ button.menu-theme-toggle {
 .order-note {
     margin-top: 6px;
 }
+.order-next {
+    min-height: 40px;
+}
 .order-dialog {
     padding: 6px 18px 18px;
 }

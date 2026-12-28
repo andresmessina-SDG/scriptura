@@ -23,7 +23,11 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **Layout**, over an item's slides, shows your own words in each layout it can have. A passage can be centred, start with its reference, stand beside a picture, or have its second Bible under the first; a hymn or song can have two verses on a slide. One switch gives every passage, or every hymn and song, the same.
 - **Connect a phone**, such as the preacher's. From the order's menu, a phone or tablet on the same Wi-Fi can show the slide on the screen, the next one, the notes and the clock. Scan the QR code, or type the address and the code on your screen. The phone can move the slides only if you allow it. A phone that has joined stays joined: it finds its way back by itself after a lost Wi-Fi, or a window closed by mistake.
 - **Slides from a sermon come with layouts**: a title slide, a section for each heading, and a heading with its passage under it as one slide. The list shows a small picture of each.
-- **A backup you save holds your church's own pictures**, those shown in an order of service, so they come back on another computer.
+- **Preach from your phone.** Slides made from a sermon keep its words with them. A connected phone shows what to say while each slide is up, large enough to read, and so does the leader's window. The room does not see them, and saving the order as a file asks before it puts them in.
+- **Carry on after a crash.** If the app or the computer stops in the middle of a service, one press at the next start goes back to the same slide.
+- **A backup you save holds your church's own pictures**, those shown in an order of service and the one on W, so they come back on another computer.
+- **Words over a picture.** A painting or a photograph can fill the slide behind a passage, or behind a heading of your own. It is darkened just as far as the words need to be read. The Layout menu says which part of a tall one shows.
+- **Three more looks**, Dusk, Olive and Wine. The look menu shows your own slide in each of the six.
 - **Undo** (Ctrl+Z) for every change to an order.
 - **Name the Bible with the passage**: "John 3:16 ESV". "3:16b", "8:28ff" and "Genesis 1-2" are understood too, and one step changes the Bible, or adds a second, for every passage of an order.
 - **Show slides in a window**, to share in a call or stream.
@@ -41,6 +45,8 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - A comment on a longer passage names the passage, on the page and when copied, and comes after those on your own verse.
 - A new translation that names no translator is marked.
 - The computer does not go to sleep while you present.
+- **A clearer presentation window.** An empty order opens on the slides you can begin with. Next is the largest button, Black and Empty have their names on them, and the window says so when the room sees a black or empty screen. The clock is large and always in the same corner, long notes use all the room there is, and the buttons stay in sight in a small window.
+- Slides are set with more care: larger lists with room between their lines, a touch of colour in rules and quotation marks, a softer red for the words of Jesus, printed apostrophes, and no word left alone on a last line.
 - Slides fade from one to the next. A switch in the look menu turns that off.
 - The leader sees which slide of how many is on the screen.
 - In an order of service, Enter on a word such as "Welcome" adds that word, and not a hymn that has it in its name.
