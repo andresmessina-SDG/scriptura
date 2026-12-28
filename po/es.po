@@ -15750,8 +15750,143 @@ msgstr "Himnos de Olney"
 msgid "Hymnal"
 msgstr "Himnario"
 
-msgid "Title, first line or author"
-msgstr "Título, primer verso o autor"
+msgid "Evangelical Lutheran Hymn-Book"
+msgstr "Himnario Evangélico Luterano"
+
+msgid "Otterbein Hymnal"
+msgstr "Himnario Otterbein"
+
+msgid "Advent"
+msgstr "Adviento"
+
+msgid "Angels"
+msgstr "Ángeles"
+
+msgid "Ascension"
+msgstr "Ascensión"
+
+msgid "Baptismal Life"
+msgstr "Vida bautismal"
+
+msgid "Christian Home"
+msgstr "Hogar cristiano"
+
+msgid "Christian Warfare"
+msgstr "Lucha cristiana"
+
+msgid "Christmas"
+msgstr "Navidad"
+
+msgid "Closing Songs"
+msgstr "Cantos de despedida"
+
+msgid "Communion of Saints"
+msgstr "Comunión de los santos"
+
+msgid "Confession and Absolution"
+msgstr "Confesión y absolución"
+
+msgid "Confirmation"
+msgstr "Confirmación"
+
+msgid "Consecration"
+msgstr "Consagración"
+
+msgid "Cross and Comfort"
+msgstr "Cruz y consuelo"
+
+msgid "Easter"
+msgstr "Pascua"
+
+msgid "End Times"
+msgstr "Los últimos tiempos"
+
+msgid "Epiphany"
+msgstr "Epifanía"
+
+msgid "Funeral"
+msgstr "Funeral"
+
+msgid "Heaven"
+msgstr "Cielo"
+
+msgid "Invitation"
+msgstr "Invitación"
+
+msgid "Justification"
+msgstr "Justificación"
+
+msgid "Lent"
+msgstr "Cuaresma"
+
+msgid "Life"
+msgstr "Vida"
+
+msgid "Lord’s Supper"
+msgstr "Cena del Señor"
+
+msgid "Missions"
+msgstr "Misiones"
+
+msgid "National Prayer"
+msgstr "Oración por la nación"
+
+msgid "New Obedience"
+msgstr "Nueva obediencia"
+
+msgid "New Year"
+msgstr "Año Nuevo"
+
+msgid "Opening Songs"
+msgstr "Cantos de entrada"
+
+msgid "Praise"
+msgstr "Alabanza"
+
+msgid "Prayer"
+msgstr "Oración"
+
+msgid "Redeemer"
+msgstr "Redentor"
+
+msgid "Reformation"
+msgstr "Reforma"
+
+msgid "Stewardship"
+msgstr "Mayordomía"
+
+msgid "Thanksgiving"
+msgstr "Acción de gracias"
+
+msgid "The Church"
+msgstr "La Iglesia"
+
+msgid "The Ministry"
+msgstr "El ministerio"
+
+msgid "Transfiguration"
+msgstr "Transfiguración"
+
+msgid "Trinity"
+msgstr "Trinidad"
+
+msgid "Trust"
+msgstr "Confianza"
+
+msgid "Word of God"
+msgstr "Palabra de Dios"
+
+msgid "Title, words, author, season or passage"
+msgstr "Título, letra, autor, fiesta o pasaje"
+
+msgid "With a tune"
+msgstr "Con melodía"
+
+msgid "No hymn has “{query}”."
+msgstr "Ningún himno tiene «{query}»."
+
+msgid "No hymn with a tune has “{query}”."
+msgstr "Ningún himno con melodía tiene «{query}»."
 
 msgid "Hymns under {letter}"
 msgstr "Himnos con {letter}"
@@ -15761,9 +15896,6 @@ msgstr "Buscar himnos"
 
 msgid "Hymns"
 msgstr "Himnos"
-
-msgid "No hymn has “{query}” in its title, first line or author."
-msgstr "Ningún himno tiene «{query}» en el título, el primer verso ni el autor."
 
 msgid "Copy the words"
 msgstr "Copiar la letra"

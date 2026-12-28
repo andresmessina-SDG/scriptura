@@ -1,0 +1,1128 @@
+The lines of the Open Hymnal's hymns whose metre, as the book states it, cuts
+them in the wrong place. build_hymnal.py takes its line ends from here and
+stops if a word differs. One blank line parts two stanzas.
+
+#60 Far, Far Away on Judea’s Plains
+Far, far away on Judea’s plains,
+Shepherds of old heard the joyous strains:
+
+Sweet are these strains of redeeming love,
+Message of mercy from heaven above:
+
+Lord, with the angels we too would rejoice;
+Help us to sing with the heart and voice:
+
+Hasten the time when, from every clime,
+Men shall unite in the strains sublime:
+
+Refrain
+Glory to God, glory to God,
+Glory to God in the highest;
+Peace on earth, good will to men;
+Peace on earth, good will to men.
+
+#66 In the Bleak MidWinter
+In the bleak midwinter, frosty wind made moan,
+Earth stood hard as iron, water like a stone;
+Snow had fallen, snow on snow, snow on snow on snow,
+In the bleak midwinter, long ago.
+
+Our God, Heav’n cannot hold Him, nor earth sustain;
+Heav’n and earth shall flee away when He comes to reign.
+In the bleak midwinter a stable place sufficed
+The Lord God Almighty, Jesus Christ.
+
+Enough for Him, whom cherubim, worship night and day,
+Breastful of milk, and a mangerful of hay;
+Enough for Him, whom angels fall down before,
+Ox and ass and camel which adore.
+
+Angels and archangels may have gathered there,
+Cherubim and seraphim thronged the air;
+But His mother only, in her maiden bliss,
+Worshiped the beloved with a kiss.
+
+What can I give Him, poor as I am?
+If I were a shepherd, I would bring a lamb;
+If I were a Wise Man, I would do my part;
+Yet what can I give Him: give my heart.
+
+#69 Let Our Gladness Have No End
+Let our gladness have no end,
+Hallelujah!
+For to earth did Christ descend.
+Hallelujah!
+
+See, the loveliest blooming rose,
+Hallelujah!
+From the branch of Jesse grows.
+Hallelujah!
+
+Into flesh is made the Word.
+Hallelujah!
+He, our refuge and our Lord.
+Hallelujah!
+
+Refrain
+On this day God gave us
+Christ, His Son, to save us;
+Christ, His Son, to save us.
+
+#73 O Come, All Ye Faithful
+O come, all ye faithful,
+joyful and triumphant,
+O come ye, O come ye, to Bethlehem.
+Come and behold Him,
+born the King of angels;
+
+True God of true God,
+Light from Light Eternal,
+Lo, He shuns not the Virgin’s womb;
+Son of the Father,
+begotten, not created;
+
+Sing, choirs of angels,
+sing in exultation;
+O sing, all ye citizens of heav’n above!
+Glory to God,
+glory in the highest;
+
+See how the shepherds,
+summoned to His cradle,
+Leaving their flocks, draw nigh to gaze;
+We too will thither
+bend our joyful footsteps;
+
+Lo! star led chieftains,
+Magi, Christ adoring,
+Offer Him incense, gold, and myrrh;
+We to the Christ Child
+bring our hearts’ oblations.
+
+Refrain
+O come, let us adore Him,
+O come, let us adore Him,
+O come, let us adore Him,
+Christ the Lord.
+
+#79 Sing, O Sing, This Blessed Morn
+Sing, O sing, this blessed morn,
+Unto us a Child is born,
+Unto us a Son is giv’n,
+God Himself comes down from Heav’n.
+
+Jesus Christ, the King of kings,
+Maker of all worldly things,
+Now descends from Heav’n to Earth,
+To restore us by His birth;
+
+God of God, and Light of Light,
+Comes with mercies infinite;
+Joining in a wondrous plan
+Heav’n to earth and God to Man;
+
+God with us, Emmanuel,
+Deigns for ever now to dwell;
+He on Adam’s fallen race
+Sheds the fullness of His Grace;
+
+Truth and Mercy show their face,
+And with loving kiss embrace;
+Righteousness looks down from Heav’n,
+God is pleased and Man forgiv’n;
+
+God comes down that man may rise,
+Lifted far above the skies
+He is Son of Man, that we
+Sons of God in Him may be;
+
+Human flesh is now become
+Christ’s abode, the Godhead’s home;
+Royal Palace, sacred shrine
+For the Majesty Divine;
+
+Now we rise, from prison free;
+On we march to victory,
+Joyful banners are unfurled;
+’Tis the Birthday of the World;
+
+Now behold the rising Sun
+Hath His glorious race begun;
+Now the Bridegroom from above
+Weds the Bride, with heavenly love;
+
+O renew us, Lord, we pray,
+With Thy Spirit day by day;
+That we ever one may be
+With the Father, and with Thee;
+
+Sing, O sing this blessed Morn,
+Jesus Christ to-day is born;
+Glory to the Father give,
+Praise the Son in whom we live;
+Glory to the Spirit be,
+Godhead One, and Persons Three.
+
+Refrain
+Sing, O sing, this blessed morn,
+Jesus Christ today is born.
+
+#80 The First Noel
+The first Noel the angel did say
+Was to certain poor shepherds in fields as they lay;
+In fields where they lay tending their sheep,
+On a cold winter’s night that was so deep.
+
+They lookèd up and saw a star
+Shining in the east, beyond them far;
+And to the earth it gave great light,
+And so it continued both day and night.
+
+And by the light of that same star
+Three Wise Men came from country far;
+To seek for a King was their intent,
+And to follow the star wherever it went.
+
+This star drew nigh to the northwest,
+Over Bethlehem it took its rest;
+And there it did both stop and stay,
+Right over the place where Jesus lay.
+
+Then did they know assuredly
+Within that house the King did lie;
+One entered it them for to see,
+And found the Babe in poverty.
+
+Refrain
+Noel, Noel, Noel, Noel,
+Born is the King of Israel.
+
+#125 Christ Arose
+Low in the grave He lay
+Jesus my Savior!
+Waiting the coming day—
+Jesus my Lord!
+
+Vainly they watch His bed—
+Jesus my Savior!
+Vainly they seal the dead—
+Jesus my Lord!
+
+Death cannot keep his prey—
+Jesus my Savior!
+He tore the bars away—
+Jesus my Lord!
+
+Refrain
+Up from the grave He arose,
+With a mighty triumph o’er His foes;
+He arose a Victor from the dark domain,
+And He lives forever with His saints to reign.
+He arose! He arose!
+Hallelujah! Christ arose!
+
+#126 Christ Jesus Lay in Death’s Strong Bands
+Christ Jesus lay in death’s strong bands,
+For our offenses given;
+But now at God’s right hand He stands,
+And brings us life from Heaven.
+Wherefore let us joyful be,
+And sing to God right thankfully
+Loud songs of Alleluia!
+Alleluia!
+
+No son of man could conquer Death,
+Such mischief sin had wrought us,
+For innocence dwelt not on earth,
+And therefore Death had brought us
+Into thralldom from of old
+And ever grew more strong and bold
+And kept us in his bondage.
+Alleluia!
+
+But Jesus Christ, God’s only Son,
+To our low state descended,
+The cause of Death He has undone,
+His power forever ended,
+Ruined all his right and claim
+And left him nothing but the name,
+His sting is lost forever.
+Alleluia!
+
+It was a strange and dreadful strife
+When life and death contended;
+The victory remained with life;
+The reign of death was ended.
+Stripped of power, no more it reigns,
+An empty form alone remains
+Death’s sting is lost forever!
+Alleluia!
+
+Here the true Paschal Lamb we see,
+Whom God so freely gave us;
+He died on the accursed tree
+So strong His love! to save us.
+See, His blood doth mark our door;
+Faith points to it, Death passes o’er,
+And Satan cannot harm us.
+Alleluia!
+
+#131 Jesus Christ Who Came to Save
+Jesus Christ, who came to save,
+And overcame the grave,
+Is now arisen,
+And sin hath bound in prison.
+Kyri’ eleison.
+
+Who withouten sin was found,
+Bore our transgression’s wound.
+He is our Savior,
+And brings us to God’s favor.
+
+Life and mercy, sin and death,
+All in His hands He hath;
+Them He’ll deliver,
+Who trust in Him forever.
+
+#134 A Hymn of Glory Let Us Sing
+A hymn of glory let us sing!
+New hymns throughout the world shall ring:
+Alleluia! Alleluia!
+Christ by a way none ever trod,
+Ascends unto the throne of God.
+
+The angels say to the elev’n,
+“Why stand ye gazing into heav’n?”
+Alleluia! Alleluia!
+This is the Savior This is He!
+Jesus has triumphed gloriously.
+
+Again shall ye behold Him so
+As ye today have seen Him go;
+Alleluia! Alleluia!
+Calm soaring through the radiant sky,
+Mounting its dazzling summits high.
+
+May our affections there do tend,
+And with unwearied hearts ascend,
+Alleluia! Alleluia!
+Toward Thy kingdom’s throne where Thou
+As in our faith are seated now.
+
+Be Thou our present joy O Lord!
+Who will be ever our reward,
+Alleluia! Alleluia!
+And, as the countless ages flee,
+May all our glory be in Thee!
+
+O risen Christ ascended Lord.
+All praise to Thee let earth accord,
+Alleluia! Alleluia!
+Who are while endless ages run,
+With Father and with Spirit One.
+
+Refrain
+Alleluia! Alleluia!
+Alleluia! Alleluia! Alleluia!
+
+#142 Come Holy Spirit, Lord Our God
+Come, Holy Spirit, Lord our God,
+And pour Thy gifts of grace abroad;
+Thy faithful people fill with blessing,
+Love’s fire their hearts possessing.
+O Lord, Thou by Thy heav’nly Light
+Dost gather and in faith unite
+Through all the world a holy nation
+To sing to Thee with exultation,
+
+O, holiest Light! O Rock adored!
+Give us Thy light, Thy living Word,
+To God Himself our spirits leading,
+With Him as children pleading.
+From error, Lord, our souls defend,
+That they on Christ alone attend;
+In Him with faith unfeigned abiding,
+In Him with all their might confiding.
+
+O holiest Fire! O Source of rest!
+Grant that with joy and hope possest,
+And in Thy service kept forever,
+Naught us from Thee may sever.
+Lord, may Thy pow’r prepare each heart;
+To our weak nature strength impart,
+Onward to press, our foes defying,
+To Thee, through living and through dying.
+
+Refrain
+Hallelujah! Hallelujah!
+
+#161 I Bind unto Myself Today
+I bind unto myself today
+The strong Name of the Trinity,
+By invocation of the same
+The Three in One and One in Three.
+
+I bind this day to me forever
+By power of faith, Christ’s incarnation;
+His baptism in the Jordan river,
+His death on Cross for my salvation;
+His bursting from the spicèd tomb,
+His riding up the heav’nly way,
+His coming at the day of doom
+I bind unto myself today.
+
+I bind unto myself the power
+Of the great love of cherubim;
+The sweet “Well done” in judgment hour,
+The service of the seraphim,
+Confessors’ faith, Apostles’ word,
+The Patriarchs’ prayers, the prophets’ scrolls,
+All good deeds done unto the Lord
+And purity of virgin souls.
+
+I bind unto myself today
+The virtues of the star lit heaven,
+The glorious sun’s life giving ray,
+The whiteness of the moon at even,
+The flashing of the lightning free,
+The whirling wind’s tempestuous shocks,
+The stable earth, the deep salt sea
+Around the old eternal rocks.
+
+I bind unto myself today
+The power of God to hold and lead,
+His eye to watch, His might to stay,
+His ear to hearken to my need.
+The wisdom of my God to teach,
+His hand to guide, His shield to ward;
+The word of God to give me speech,
+His heav’nly host to be my guard.
+
+Against the demon snares of sin,
+The vice that gives temptation force,
+The natural lusts that war within,
+The hostile men that mar my course;
+Or few or many, far or nigh,
+In every place and in all hours,
+Against their fierce hostility
+I bind to me these holy powers.
+Against all Satan’s spells and wiles,
+Against false words of heresy,
+Against the knowledge that defiles,
+Against the heart’s idolatry,
+Against the wizard’s evil craft,
+Against the death wound and the burning,
+The choking wave, the poisoned shaft,
+Protect me, Christ, till Thy returning.
+
+Christ be with me, Christ within me,
+Christ behind me, Christ before me,
+Christ beside me, Christ to win me,
+Christ to comfort and restore me.
+Christ beneath me, Christ above me,
+Christ in quiet, Christ in danger,
+Christ in hearts of all that love me,
+Christ in mouth of friend and stranger.
+I bind unto myself the Name,
+The strong Name of the Trinity,
+By invocation of the same,
+The Three in One and One in Three.
+By Whom all nature hath creation,
+Eternal Father, Spirit, Word:
+Praise to the Lord of my salvation,
+Salvation is of Christ the Lord.
+
+#170 At the Lamb’s High Feast
+At the Lamb’s high feast we sing,
+Praise to our victorious King,
+Who has washed us in the tide
+Flowing from his piercèd side;
+Alleluia!
+
+Praise we Him, whose love divine
+Gives His sacred blood for wine,
+Gives His body for the feast,
+Christ the Victim, Christ the Priest.
+Alleluia!
+
+Where the Paschal blood is poured,
+Death’s dark angel sheathes his sword;
+Israel’s hosts triumphant go
+Through the wave that drowns the foe.
+Alleluia!
+
+Praise we Christ, whose blood was shed,
+Paschal Victim, Paschal Bread;
+With sincerity and love
+Eat we Manna from above.
+Alleluia!
+
+Mighty Victim from the sky,
+Hell’s fierce pow’rs beneath Thee lie;
+Thou hast conquered in the fight,
+Thou hast brought us life and light;
+Alleluia!
+
+Now no more can death appall,
+Now no more the grave enthrall;
+Thou hast opened Paradise,
+And in Thee Thy saints shall rise.
+
+Paschal triumph, Easter joy,
+This alone can sin destroy;
+From sin’s death do Thou set free
+Souls reborn, O Lord, in Thee.
+
+Hymns of glory and of praise,
+Father, to Thee we raise;
+Risen Lord, all praise to Thee,
+Ever with the Spirit be.
+
+#185 Wilt Thou, O Man, Live Happily
+Wilt thou, O man, live happily,
+And dwell with God eternally,
+The ten commandments keep, for thus
+Our God Himself biddeth us.
+Kyr’ eleison!
+
+I am the Lord and God! take heed
+No other god doth thee mislead;
+Thy heart shall trust alone in Me,
+My kingdom then thou shalt be.
+
+Honor My Name in word and deed,
+And call on Me in time of need:
+Hallow the Sabbath, that I may
+Work in thy heart on that day.
+
+Obedient always, next to Me,
+To father and to mother be;
+Kill no man: even anger dread;
+Keep sacred thy marriage bed.
+
+Steal not, nor do thy neighbor wrong
+By bearing witness with false tongue;
+Thy neighbor’s wife desire thou not,
+Nor grudge him aught he hath got.
+
+#191 Hallelujah, What a Savior!
+Man of Sorrows! what a name
+For the Son of God, who came
+Ruined sinners to reclaim.
+
+Bearing shame and scoffing rude,
+In my place condemned He stood;
+Sealed my pardon with His blood.
+
+Guilty, vile, and helpless we;
+Spotless Lamb of God was He;
+“Full atonement!” can it be?
+
+Lifted up was He to die;
+“It is finished!” was His cry;
+Now in Heav’n exalted high.
+
+When He comes, our glorious King,
+All His ransomed home to bring,
+Then anew His song we’ll sing:
+
+Refrain
+Hallelujah! What a Savior!
+
+#192 I Need Thee Every Hour
+I need Thee ev’ry hour,
+Most gracious Lord;
+No tender voice like Thine
+Can peace afford.
+
+I need Thee ev’ry hour,
+Stay Thou near by;
+Temptations lose their pow’r
+When Thou art nigh.
+
+I need Thee ev’ry hour,
+In joy or pain;
+Come quickly and abide,
+Or life is vain.
+
+I need Thee ev’ry hour,
+Teach me Thy will;
+And Thy rich promises
+In me fulfill.
+
+I need Thee ev’ry hour,
+Most Holy One;
+O make me Thine indeed,
+Thou blessed Son!
+
+Refrain
+I need Thee, O I need Thee;
+Ev’ry hour I need Thee;
+O bless me now, my Savior,
+I come to Thee!
+
+#193 Jesus, King of Glory
+Jesus, King of glory,
+throned above the sky,
+Jesus, tender Savior,
+hear Thy children cry.
+Pardon our transgressions,
+cleanse us from our sin,
+By Thy Spirit help us
+heav’nly life to win.
+
+On this day of gladness,
+Bending low the knee
+In thine earthly temple,
+Lord, we worship thee;
+Celebrate thy goodness,
+Mercy, grace, and truth,
+All thy loving guidance
+Of our heedless youth.
+
+For the little children
+Who have come to thee;
+For the glad, bright spirits
+Who thy glory see;
+For the loved ones resting
+In thy dear embrace;
+For the pure and holy
+Who behold thy face,
+
+Help us ever steadfast
+in the faith to be:
+In Thy Church’s conflicts
+fighting valiantly.
+Loving Savior, strengthen
+these weak hearts of ours,
+Through Thy cross to conquer
+crafty evil powers.
+
+When the shadows lengthen,
+show us, Lord, Thy way;
+Through the darkness lead us
+to the heav’nly day;
+When our course is finished,
+ended all the strife,
+Grant us, with the faithful,
+palms and crowns of life.
+
+For thy faithful servants
+Who have entered in;
+For thy fearless soldiers
+Who have conquered sin;
+For the countless legions
+Who have followed thee,
+Heedless of the danger,
+On to victory,
+
+Refrain
+Jesus, King of glory,
+throned above the sky,
+Jesus, tender Savior,
+hear Thy children cry.
+
+#196 Lord, Enthroned in Heavenly Splendor
+Lord, enthroned in heav’nly splendor,
+First begotten from the dead,
+You alone, our strong Defender,
+Now lift up Your people’s head.
+Alleluia! Alleluia!
+Alleluia!
+Jesus, true and living Bread!
+Jesus, true and living Bread!
+
+Here our humblest homage pay we,
+Here in loving reference bow;
+Here for faith’s discernment pray we,
+Lest we fail to know You now.
+Alleluia! Alleluia!
+Alleluia!
+Thou art here, we ask not how.
+Thou art here, we ask not how.
+
+Though the lowliest form doth veil Thee
+As of old in Bethlehem,
+Here as there Thine angels hail Thee,
+Branch and Flow’r of Jesse’s stem.
+Alleluia! Alleluia!
+Alleluia!
+We in worship join with them.
+We in worship join with them.
+
+Paschal Lamb, Your offering finished
+Once for all when You were slain,
+In its fullness undiminished
+Shall forevermore remain.
+Alleluia! Alleluia!
+Alleluia!
+Cleansing souls from every stain.
+Cleansing souls from every stain.
+
+Great High Priest of our profession,
+Through the veil Thou wentest in,
+By Thy mighty intercession,
+Grace and peace for us to win.
+Alleluia! Alleluia!
+Alleluia!
+Jesus, true and living Bread!
+Jesus, true and living Bread!
+
+Life imparting heavenly Manna,
+Smitten Rock with streaming side,
+Heaven and earth with loud hosanna
+Worship You, the Lamb Who died.
+Alleluia! Alleluia!
+Alleluia!
+Risen, Ascended, Glorified!
+
+#226 Moment by Moment
+Dying with Jesus, by death reckoned mine;
+Living with Jesus, a new life divine;
+Looking to Jesus till glory doth shine,
+Moment by moment, O Lord, I am Thine.
+
+Never a trial that He is not there,
+Never a burden that He doth not bear,
+Never a sorrow that He doth not share,
+Moment by moment, I’m under His care.
+
+Never a heartache, and never a groan,
+Never a teardrop and never a moan;
+Never a danger but there on the throne,
+Moment by moment He thinks of His own.
+
+Never a weakness that He doth not feel,
+Never a sickness that He cannot heal;
+Moment by moment, in woe or in weal,
+Jesus my Savior, abides with me still.
+
+Refrain
+Moment by moment I’m kept in His love;
+Moment by moment I’ve life from above;
+Looking to Jesus till glory doth shine;
+Moment by moment, O Lord, I am Thine.
+
+#228 Nearer, My God, to Thee
+Nearer, my God, to Thee,
+nearer to Thee!
+E’en though it be a cross
+that raiseth me,
+Still all my song shall be,
+nearer, my God, to Thee.
+
+Though like the wanderer,
+the sun gone down,
+Darkness be over me,
+my rest a stone.
+Yet in my dreams I’d be
+nearer, my God to Thee.
+
+Nearer, my Lord, to thee,
+Nearer to thee!
+Who to the cross didst come,
+Dying for me!
+Strengthen my willing feet,
+Hold me in service sweet
+
+Nearer, O Comforter,
+Nearer to thee!
+Who with my loving Lord
+Dwellest with me!
+Grant me thy fellowship!
+Help me each day to keep
+
+But to be nearer still,
+Bring me, O God,
+Not by the visioned steeps
+Angels have trod.
+Here where thy cross I see,
+Jesus, I wait for thee,
+Then evermore to be
+Nearer to Thee!
+
+There in my Father’s home,
+safe and at rest,
+There in my Savior’s love,
+perfectly blest;
+Age after age to be,
+nearer my God to Thee.
+
+Refrain
+Nearer, my God, to Thee,
+Nearer to Thee!
+
+#233 Day of Wrath, O Day of Mourning
+Day of wrath, O day of mourning!
+See fulfilled the prophet’s warning,
+Heav’n and earth in ashes burning.
+
+Oh, what fear man’s bosom rendeth
+When from Heav’n the Judge descendeth
+On whose sentence all dependeth!
+
+Wondrous sound the trumpet flingeth,
+Through earth’s sepulchers it ringeth,
+All before the throne it bringeth.
+
+Death is struck and nature quaking;
+All creation is awaking,
+To its Judge an answer making.
+
+Lo, the book, exactly worded,
+Wherein all hath been recorded;
+Thence shall judgment be awarded.
+
+When the Judge His seat attaineth
+And each hidden deed arraigneth,
+Nothing unavenged remaineth.
+
+What shall I, frail man, be pleading?
+Who for me be interceding
+When the just are mercy needing?
+
+King of majesty tremendous,
+Who dost free salvation send us,
+Fount of pity, then befriend us.
+
+Think, good Jesus, my salvation
+Caused Thy wondrous incarnation;
+Leave me not to reprobation!
+
+Faint and weary Thou hast sought me,
+On the cross of suff’ring bought me;
+Shall such grace be vainly brought me?
+
+#234 The Apostle Looked and Heard a Voice
+Th'Apostle looked and heard a voice,
+He saw a Lamb as had been slain;
+As angels bowed and saints gave praise
+These words were heard in their refrain.
+"There'll be no war or foe to fight,
+No searing sun, no dread of night;
+No more distress, no more restraint,
+No more be weak, no more feel faint.
+No more be weak, no more feel faint.
+
+They sigh no more, gone are their fears,
+No crying make, shed no more tears;
+They grow not old, sense no more loss,
+Gone are their doubts and all their dross.
+There'll be no sin and no more stain,
+Unknown is sickness, gone is pain;
+The death of death, no more the hearse,
+The end of grief, the end of curse.
+The end of grief, the end of curse."
+
+These words are spoken faithfully,
+Alpha, Omega, Lord is He;
+For all is done and done for all,
+For all who come, for all who call.
+Come see His face, His hands, His feet,
+Come quench your thirst, partake the Feast,
+Come enter in while still you may,
+Then Jesus bring Eternal Day.
+Then Jesus bring Eternal Day.
+
+#261 More Love to Thee
+More love to Thee, O Christ;
+More love to Thee;
+Hear Thou the pray’r I make
+On bended knee;
+This is my earnest plea,
+More love, O Christ, to Thee,
+More love to Thee;
+More love to Thee.
+
+Once earthly joy I craved,
+Sought peace and rest;
+Now thee alone I seek,
+Give what is best;
+This all my pray’r shall be,
+More love, O Christ, to Thee,
+More love to Thee;
+More love to Thee.
+
+Then shall my latest breath,
+Whisper Thy praise,
+This be the parting cry
+My heart shall raise;
+This still its pray’r shall be,
+More love, O Christ, to Thee,
+More love to Thee;
+More love to Thee.
+
+#271 Yet Before We See Your Plans
+Yet before we see Your plans, Lord;
+While the path is still unknown
+Bless us Lord to shout Your praises,
+May Your work through us be shown.
+
+Marching round the walls of Jer'cho
+Went Your trumpeted parade.
+Celebrating Your great triumph
+E'en before it was displayed.
+
+With four armies bearing on them
+King Jehoshaphat would send
+First the band to sing your praises,
+Thus Your glory to extend.
+
+On that night before He died
+The Lord to You would raise a hymn
+He would sing Your praise and mercy
+E'en before the battle grim.
+
+And we lowly helpless few
+harassed and fettered by our sin
+More than conquerors in Christ for
+He did our salvation win.
+
+All around us Lord we see a
+World that spins and spirals down.
+While our hindered human eyes can't
+See You turning us around.
+
+In our lives and times so broken
+By our sin and willful pride
+Or just with uncertainty, Your
+Plans You often seem to hide,
+
+Refrain
+Give us faith to trust Your mercy,
+Make us confident to be
+Called and holy as Your Church who
+Shout and sing Your victory.
+
+#286 All Creatures of Our God and King
+All creatures of our God and King
+Lift up your voice and with us sing,
+Alleluia! Alleluia!
+Thou burning sun with golden beam,
+Thou silver moon with softer gleam!
+
+Thou rushing wind that art so strong
+Ye clouds that sail in Heaven along,
+O praise Him! Alleluia!
+Thou rising moon, in praise rejoice,
+Ye lights of evening, find a voice!
+
+Thou flowing water, pure and clear,
+Make music for thy Lord to hear,
+O praise Him! Alleluia!
+Thou fire so masterful and bright,
+That givest man both warmth and light.
+
+Dear mother earth, who day by day
+Unfoldest blessings on our way,
+O praise Him! Alleluia!
+The flowers and fruits that in thee grow,
+Let them His glory also show.
+
+And all ye men of tender heart,
+Forgiving others, take your part,
+O sing ye! Alleluia!
+Ye who long pain and sorrow bear,
+Praise God and on Him cast your care!
+
+And thou most kind and gentle Death,
+Waiting to hush our latest breath,
+O praise Him! Alleluia!
+Thou leadest home the child of God,
+And Christ our Lord the way hath trod.
+
+Let all things their Creator bless,
+And worship Him in humbleness,
+O praise Him! Alleluia!
+Praise, praise the Father, praise the Son,
+And praise the Spirit, Three in One!
+
+Refrain
+O praise Him! O praise Him!
+Alleluia! Alleluia!
+Alleluia!
+
+#303 Rejoice, O Pilgrim Throng
+Rejoice, O pilgrim throng!
+Rejoice, give thanks, and sing;
+Your festal banner wave on high,
+The cross of Christ your King.
+
+With all the angel choirs,
+With all the saints on earth,
+Pour out the strains of joy and bliss,
+True rapture, noblest mirth.
+
+With voice as full and strong
+As ocean’s surging praise,
+Send forth the hymns our fathers loved,
+The psalms of ancient days.
+
+Still lift your standard high,
+Still march in firm array,
+As warriors through the darkness toil,
+Till dawns the golden day.
+
+Yes, on through life’s long path,
+Still chanting as ye go;
+From youth to age, by night and day,
+In gladness and in woe.
+
+Yes onward, onward still
+With hymn, and chant and song,
+Through gate, and porch and columned aisle,
+The hallowed pathways throng.
+
+At last the march shall end;
+The wearied ones shall rest;
+The pilgrims find their Father’s house,
+Jerusalem the bless’d.
+
+Then on, ye pure in heart!
+Rejoice, give thanks and sing!
+Your festal banner wave on high,
+The cross of Christ your King.
+
+Refrain
+Rejoice, rejoice, rejoice,
+Give thanks and sing.
+
+#311 His Gifts
+It's His gift, this creation,
+all the glory we see,
+It's the gift laid out for Adam and for Eve,
+But as they turned away from His world so bright,
+It would plunge us deep into fear of the Light.
+
+It's His gift, incarnation,
+He became us to be
+All the things our fallen race could never be.
+Our nature He would take and then justify,
+To the Law's demands Christ would fully comply.
+
+It's His gift, our redemption,
+bought and paid in His blood
+All God's wrath poured out in one tremendous flood.
+The ransom paid for all in His act of Grace
+meant to bring you into His loving embrace.
+
+It's His gift, resurrection
+Raised to life so that we
+May also with Him in glory always be.
+His new life is God's promise and guarantee
+of the gift He prepares for you and for me.
+
+It's His gift, His ascension
+we await His return.
+Not alone, yet for His nearer presence yearn.
+Christ leads us to the Father and makes our home
+Where we'll sing together around His Throne.
+
+It's His gift, of His Spirit
+poured on us in His Word
+Who reminds us of all Jesus taught and did.
+His Peace was sent to Comfort and be with us
+and sustain our faith in the Lord's promises.
+
+It's His gift, our repentance
+even this is from Him!
+When His Law and Spirit move our hearts within,
+They crush our vain ambition and very thoughts,
+drive us each to God's mercy- His Kingdom is wrought!
+
+It's His gift of Baptism
+washed us clean in His Son
+placed us in His Name and took us as His own
+What comfort giv'n to us in this life-long trust
+Given faith that Christ's work is applied now to us.
+
+It's His Gift of His Table
+where He feeds us His sheep;
+Blest communion with our God forever sweet.
+His Body and His Blood poured out for us all
+Giv'n to heal our wounds and restore our soul.
+
+It's His Gift of eternal
+life spent in His embrace,
+To be with the Father and to sing His praise
+And so with God the Son who redeemed our souls
+With the Spirit together forever extolled.
+
+Refrain
+Life, life poured out on you and me
+He calls us to live and His Glory to see
+Our Lord calls us home with Him to be
+in His presence living eternally!
+
+#325 I Trust in the Blood of Calvary
+My life hasn't always been easy
+I've toiled and suffered too long
+I trust in the blood of Calv'ry
+and He will lead me home.
+
+O worship the Lamb of Calv'ry
+All grace and power are His.
+Give praise to the Lamb of Calv'ry,
+He died but now he lives!
+
+Some men try to earn their salvation
+that God provides for free,
+If we just accept His payment,
+we'll live eternally.
+
+There's pow'r in the blood of Calv'ry
+to wash away our sins!
+Be washed in the blood of Calv'ry
+and He will dwell within.
+
+Refrain
+I trust in the blood of Calv'ry
+and He who died for me!
+I trust in the blood of Calv'ry
+was blind but now I see,
+
+#339 Though in the Midst of Life We Be
+Though in midst of life we be,
+Snares of death surround us;
+Where shall we for succor flee,
+Lest our foes confound us?
+To Thee alone, our Savior.
+We mourn our grievous sin which hath
+Stirr’d the fire of Thy fierce wrath.
+Holy and gracious God!
+Holy and mighty God!
+Holy and all-merciful Savior!
+Thou eternal God!
+Save us, Lord, from sinking
+In the deep and bitter flood.
+Kyrie eleison.
+
+Whilst in midst of death we be,
+Hell’s grim jaws o’ertake us;
+Who from such distress will free.
+Who secure will make us?
+Thou only, Lord, canst do it!
+It moves Thy tender heart to see
+Our great sin and misery.
+Holy and gracious God!
+Holy and mighty God!
+Holy and all-merciful Savior!
+Thou eternal God!
+Let not hell dismay us
+With its deep and burning flood.
+Kyrie eleison.
+
+Into hell’s fierce agony
+Sin doth headlong drive us:
+Where shall we for succor flee,
+Who, O, who will hide us?
+Thou only, blessed Saviour.
+Thy precious blood was shed to win
+Peace and pardon for our sin.
+Holy and gracious God!
+Holy and mighty God!
+Holy and all-merciful Savior!
+Let us not, we pray,
+From the true faith’s comfort
+Fall in our last need away.
+Kyrie eleison.

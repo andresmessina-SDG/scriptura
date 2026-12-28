@@ -1,4 +1,4 @@
-"""Build data/hymnal/hymnal.json from the three hymnbooks in src/.
+"""Build data/hymnal/hymnal.json from the five hymnbooks in src/.
 
     python3 tools/hymnal/fetch_sources.py     # once
     python3 tools/hymnal/build_hymnal.py      # writes the data, prints a report
@@ -16,6 +16,8 @@ where the lines break and what each hymn's title, author, metre and texts are.
   * Watts: plain text, one heading per psalm or hymn, the metre and a short
     subject under it, a blank line between lines and two between stanzas.
   * Olney: Standard Ebooks' XHTML, one section per hymn and per stanza.
+  * The Lutheran and Otterbein books, and six hymns more: see hymnbooks.py.
+    A hymn the Hymnal has already is left out.
 
 Each hymn becomes one record; see `_record` for its fields.
 """
@@ -26,6 +28,8 @@ import os
 import re
 import sys
 from collections import Counter
+
+import hymnbooks
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'src')
@@ -599,6 +603,13 @@ def _person(text: str) -> tuple[str, str, str]:
     return who, year, credit
 
 
+#: Writers whose name `_person` cannot part from the credit around it.
+_AUTHORS = {'Where He Leads Me': 'Edward William Blandy',
+            'Let All Mortal Flesh Keep Silence': 'Liturgy of St James',
+            'Hallelujah, Praise Jehovah, O My Soul': 'Psalm 146',
+            "Lo, How A Rose E'er Blooming": 'Traditional German'}
+
+
 def _title_case(t: str) -> str:
     """Open Hymnal capitalises every word ("How Firm A Foundation"); a hymn
     title is sentence-styled in most hymnals' indexes but its own caps here
@@ -805,7 +816,7 @@ def open_hymnal() -> list[dict]:
             if m and not block:
                 num = int(m.group(1))
             # one has a note's held syllable marked, with no note to hold
-            block.append((w[m.end():] if m else w).replace('_', ''))
+            block.append(' '.join((w[m.end():] if m else w).replace('_', '').split()))
         # A hymn set to two strains can have the refrain written out in some
         # stanzas and not in others: it is the refrain in all of them.
         for i, (n, ls) in enumerate(numbered):
@@ -836,6 +847,8 @@ def open_hymnal() -> list[dict]:
         rights = credits.split('copyright:', 1)[1].strip() if 'copyright:' in credits else ''
         author, year, credit = _person(words.group(1)) if words else ('', '', '')
         credit = re.sub(r'\bby\s+by\b', 'by', credit)
+        if title in _AUTHORS:
+            author, credit = _AUTHORS[title], credit or words.group(1).strip().rstrip('.')
         tr = re.search(r'\b(?:[Tt]ranslation|[Tt]ranslated|[Tt]r\.)\s*(?:by\s+)?(?:composite\s+(?:of\s+)?)?'
                        r'([A-Z][^,;(\d]*?)\s*(?:[,;(]|\d|$)', credit)
         translator = tr.group(1).strip().rstrip('.').strip() if tr else ''
@@ -922,7 +935,9 @@ _WATTS_SLIPS = {'Is al] that I require.': 'Is all that I require.',
                 '[COME, Jet us join a joyful tune,': '[Come, let us join a joyful tune,',
                 'Give to {he Lord renown and power,': 'Give to the Lord renown and power,',
                 'THE heav\'ns declare thy glory, Lord,': 'The heav\'ns declare thy glory, Lord,',
-                'Isr\'el, rejoice, now Joshua* leads,': 'Isr\'el, rejoice, now Joshua leads,'}
+                'Isr\'el, rejoice, now Joshua* leads,': 'Isr\'el, rejoice, now Joshua leads,',
+                'How holy is his way !"': 'How holy is his way!"',
+                'And every pleasure dies ?': 'And every pleasure dies?'}
 
 
 def watts() -> list[dict]:
@@ -1111,8 +1126,9 @@ def _olney_hymn(el, bk: int, topic: str, book_name: str) -> dict:
                     note('stray stanza number removed', f'Olney {bk}.{num}')
                 stanzas.append(lines)
     where = f'Olney {bk}.{num}'
-    if not title and stanzas:
-        # the Gloria Patri hymns have no title: known by their first line
+    if title in ('', 'Another') and stanzas:
+        # the Gloria Patri hymns have no title, and "Another" is on the text
+        # of the hymn before it: known by their first line
         title = _first_line_title(stanzas[0][0])
         note('titled by first line', where)
     author = {'Newton': 'John Newton', 'Cowper': 'William Cowper'}.get(by, by)
@@ -1160,7 +1176,7 @@ _ELIDED = re.compile(r"(?i)(?:tis|twas|twere|twill|twould|twixt|tween|gainst|nea
                      r"mong|mongst|scape|scapes|scaped|stablished|rase|til|till|fore|round|bove|cause|er|em|stead|ve|way|st|t|m)\b")
 
 #: The scans' own slips, as the book they were typed from must have had them.
-_SLIPS = {"'All this,\" says he": '"All this," says he', "''": '"'}
+_SLIPS = {"'All this,\" says he": '"All this," says he', "''": '"', '“0 help': '“O help'}
 
 #: Where a hyphen and a space are a dash, not a word the music divides.
 _DASHES = re.compile(r'(?<=\w)\\?- (?=(?:Source|strangely|through|grace free|sweet)\b)')
@@ -1221,6 +1237,48 @@ def _set_type(h: dict) -> None:
             h[k] = _typeset(h[k])
 
 
+#: Lines the writers themselves run on this way.
+_RUNS_ON = ('All around us Lord we see a', 'Or just with uncertainty, Your',
+            'Lord now Heal Thou', 'Eternal Strength, here Thou',
+            'Toward Thy kingdom’s throne where Thou')
+
+_OPENERS = frozenset(w.capitalize() for w in _RUN_ON - {'thee', 'which'}) | {
+    'Ye', 'Thou', 'When', 'Where', 'Then', 'We', 'They'}
+
+
+def _torn_line(line: str) -> bool:
+    """Whether a printed line stops in the middle of a phrase: on "the", or
+    on a small word whose capital opens the line after it ("so strong Ye")."""
+    words = line.split()
+    return len(words) > 1 and line not in _RUNS_ON and (
+        words[-1] in ('a', 'an', 'the') or words[-1] in _OPENERS)
+
+
+def _set_lines(hymns: list[dict]) -> None:
+    """Give the hymns of lines.txt the line ends set there by hand."""
+    def words(h: dict) -> Counter:
+        text = ' '.join(l for st in h['stanzas'] + [h.get('refrain', [])] for l in st)
+        # an Alleluia the score writes out in each stanza is the refrain's
+        return Counter(w for w in text.split() if not w.startswith('Alleluia'))
+    by_id = {h['id']: h for h in hymns}
+    with open(os.path.join(HERE, 'lines.txt'), encoding='utf-8') as f:
+        parts = re.split(r'^#(\S+) .*\n', f.read(), flags=re.M)[1:]
+    for key, text in zip(parts[::2], parts[1::2]):
+        h = by_id[f'openhymnal:{key}']
+        before = words(h)
+        stanzas = [st.split('\n') for st in text.strip().split('\n\n')]
+        if stanzas[-1][0] == 'Refrain':
+            h['refrain'] = stanzas.pop()[1:]
+        h['stanzas'] = stanzas
+        if words(h) != before:
+            sys.exit(f"lines.txt changes the words of {h['id']}: "
+                     f"{(words(h) - before) + (before - words(h))}")
+    for h in hymns:
+        for line in (l for st in h['stanzas'] + [h.get('refrain', [])] for l in st):
+            if _torn_line(line):
+                note('TORN LINE', f"{h['id']}: {line}")
+
+
 def main() -> None:
     hymns = open_hymnal() + watts() + olney()
     _checked(hymns)
@@ -1229,13 +1287,22 @@ def main() -> None:
         if h['title'] == 'My Savior\'s Love':
             h['refrain'] = re.sub(r'(How marvelous!)\n', r'\1 ', '\n'.join(h['refrain'])).split('\n')
         _set_type(h)
-    print(len(hymns), 'hymns')
+    _set_lines(hymns)
+    more = []
+    for d in (*hymnbooks.lutheran(), *hymnbooks.otterbein(), *hymnbooks.songs()):
+        scripture = d.pop('scripture', '')
+        more.append(_record(**d, refs=refs_from(scripture, f"{d['book']}:{d['key']}")))
+        _set_type(more[-1])
+    hymns += hymnbooks.without_repeats(more, hymns, note)
+    print(len(hymns), 'hymns', dict(Counter(h['book'] for h in hymns)))
     for kind, items in REPORT.items():
         print(f'\n{kind}: {len(items)}')
         for it in items[:400]:
             print('  ', it)
     if REPORT.get('WORDS LOST'):
         sys.exit('words lost: not written')
+    if REPORT.get('TORN LINE'):
+        sys.exit('torn lines: not written (set them in lines.txt)')
     if '--write' in sys.argv:
         os.makedirs(os.path.dirname(OUT), exist_ok=True)
         with open(OUT, 'w', encoding='utf-8') as f:

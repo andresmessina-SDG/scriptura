@@ -15740,8 +15740,143 @@ msgstr "Олнейские гимны"
 msgid "Hymnal"
 msgstr "Сборник гимнов"
 
-msgid "Title, first line or author"
-msgstr "Название, первая строка или автор"
+msgid "Evangelical Lutheran Hymn-Book"
+msgstr "Евангелическо-лютеранский сборник гимнов"
+
+msgid "Otterbein Hymnal"
+msgstr "Сборник гимнов «Оттербейн»"
+
+msgid "Advent"
+msgstr "Адвент"
+
+msgid "Angels"
+msgstr "Ангелы"
+
+msgid "Ascension"
+msgstr "Вознесение"
+
+msgid "Baptismal Life"
+msgstr "Жизнь в крещении"
+
+msgid "Christian Home"
+msgstr "Христианский дом"
+
+msgid "Christian Warfare"
+msgstr "Духовная борьба"
+
+msgid "Christmas"
+msgstr "Рождество"
+
+msgid "Closing Songs"
+msgstr "Заключительные гимны"
+
+msgid "Communion of Saints"
+msgstr "Общение святых"
+
+msgid "Confession and Absolution"
+msgstr "Исповедь и отпущение"
+
+msgid "Confirmation"
+msgstr "Конфирмация"
+
+msgid "Consecration"
+msgstr "Посвящение"
+
+msgid "Cross and Comfort"
+msgstr "Крест и утешение"
+
+msgid "Easter"
+msgstr "Пасха"
+
+msgid "End Times"
+msgstr "Последнее время"
+
+msgid "Epiphany"
+msgstr "Богоявление"
+
+msgid "Funeral"
+msgstr "Погребение"
+
+msgid "Heaven"
+msgstr "Небеса"
+
+msgid "Invitation"
+msgstr "Призыв"
+
+msgid "Justification"
+msgstr "Оправдание"
+
+msgid "Lent"
+msgstr "Великий пост"
+
+msgid "Life"
+msgstr "Жизнь"
+
+msgid "Lord’s Supper"
+msgstr "Вечеря Господня"
+
+msgid "Missions"
+msgstr "Миссия"
+
+msgid "National Prayer"
+msgstr "Молитва о стране"
+
+msgid "New Obedience"
+msgstr "Новое послушание"
+
+msgid "New Year"
+msgstr "Новый год"
+
+msgid "Opening Songs"
+msgstr "Вступительные гимны"
+
+msgid "Praise"
+msgstr "Хвала"
+
+msgid "Prayer"
+msgstr "Молитва"
+
+msgid "Redeemer"
+msgstr "Искупитель"
+
+msgid "Reformation"
+msgstr "Реформация"
+
+msgid "Stewardship"
+msgstr "Служение дарами"
+
+msgid "Thanksgiving"
+msgstr "Благодарение"
+
+msgid "The Church"
+msgstr "Церковь"
+
+msgid "The Ministry"
+msgstr "Пасторское служение"
+
+msgid "Transfiguration"
+msgstr "Преображение"
+
+msgid "Trinity"
+msgstr "Троица"
+
+msgid "Trust"
+msgstr "Упование"
+
+msgid "Word of God"
+msgstr "Слово Божие"
+
+msgid "Title, words, author, season or passage"
+msgstr "Название, слова, автор, праздник, место"
+
+msgid "With a tune"
+msgstr "С мелодией"
+
+msgid "No hymn has “{query}”."
+msgstr "Ни в одном гимне нет «{query}»."
+
+msgid "No hymn with a tune has “{query}”."
+msgstr "Ни в одном гимне с мелодией нет «{query}»."
 
 msgid "Hymns under {letter}"
 msgstr "Гимны на {letter}"
@@ -15751,9 +15886,6 @@ msgstr "Поиск гимнов"
 
 msgid "Hymns"
 msgstr "Гимны"
-
-msgid "No hymn has “{query}” in its title, first line or author."
-msgstr "Нет гимна, в названии, первой строке или авторе которого есть «{query}»."
 
 msgid "Copy the words"
 msgstr "Копировать слова"

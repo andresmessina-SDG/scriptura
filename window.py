@@ -253,6 +253,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._modules_win: Any = None
         self._annotations_win: Any = None
         self._hymnal_win = None
+        self._hymnal_left: dict = {}     # where the reader left it
         # Adaptive layout state, driven by Adw.Breakpoints (see
         # _install_breakpoints).
         # _header_narrow: secondary controls folded into the overflow menu.
@@ -4023,6 +4024,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._hymnal_win = HymnalWindow(
             on_navigate=self._on_annotations_navigate,
             appearance=lambda: self.pane1.reading_appearance(),
+            left=self._hymnal_left,
             transient_for=self,
             modal=False,
         )

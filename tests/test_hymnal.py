@@ -14,9 +14,39 @@ def _hymn(title, book=None):
                 if h['title'] == title and (book is None or h['book'] == book))
 
 
-def test_three_books_are_all_there():
+def test_the_books_are_all_there():
     count = Counter(h['book'] for h in hymnal.hymns())
-    assert count == {'openhymnal': 346, 'watts': 722, 'olney': 348}
+    assert count == {'openhymnal': 346, 'watts': 722, 'olney': 348,
+                     'lutheran': 389, 'otterbein': 367, 'songs': 6}
+    # each of the last says which old book it is from
+    assert all(h['source'].endswith(')') for h in hymnal.hymns() if h['book'] == 'songs')
+
+
+def test_the_later_hymnals_repeat_no_hymn():
+    """What the Hymnal has already is left out of them, however it is
+    altered; "Jesus Paid It All" goes by the name it is known by."""
+    for first, times in (('Rock of Ages', 1), ('A mighty Fortress is our God', 2),
+                         ('I hear the Savior say,', 1), ('Before the throne of God above', 1)):
+        same = [h for h in hymnal.hymns() if h['first'].lower().startswith(first.lower())]
+        assert len(same) == times, first
+    paid = _hymn('Jesus Paid It All', 'otterbein')
+    assert (paid['label'], paid['author']) == ('No. 197', 'Elvina M. Hall')
+    assert hymnal.indents(paid)[0] == [0, 1, 0, 1]
+    # a translator and what was altered, in words and not the book's letters
+    credits = [h.get('credit', '') for h in hymnal.hymns() if h['book'] in ('lutheran', 'otterbein')]
+    assert not [c for c in credits if ' tr.' in c or '†' in c or c.endswith((', a', ', a.'))]
+
+
+def test_no_line_ends_in_the_middle_of_a_phrase():
+    """The Open Hymnal's words sit under notes, with no line ends; 29 of its
+    hymns the build could not cut well have theirs from lines.txt."""
+    fairest = _hymn('Beautiful Savior')
+    assert all(len(st) == len(fairest['stanzas'][0]) for st in fairest['stanzas'])
+    for h in hymnal.hymns():
+        # one is written so: "All around us Lord we see a | World that spins"
+        if h['book'] == 'openhymnal' and h['id'] != 'openhymnal:271':
+            ends = {hymnal.fold(l).split()[-1] for st in h['stanzas'] for l in st if hymnal.fold(l)}
+            assert not ends & {'the', 'a', 'an'}, h['title']
 
 
 def test_ids_are_unique_and_every_hymn_has_words():
@@ -118,6 +148,46 @@ def test_search_ignores_case_accents_and_apostrophes():
     assert hymnal.search('zzqx') == []
 
 
+def test_find_looks_past_the_names():
+    def found(query, place=None):
+        return [(h['title'], why, said) for h, why, said in hymnal.find(query, place)]
+    # titles, first lines and authors come first, as `search` has them
+    names = [h['id'] for h in hymnal.search('grace')]
+    assert [h['id'] for h, _why, _said in hymnal.find('grace')][:len(names)] == names
+    assert ('Joy to the World', 'topic', 'Christmas') in found('christmas')
+    assert ('Holy, Holy, Holy', 'tune', 'Nicaea') in found('nicaea')
+    assert ('Amazing Grace', 'words', 'That saved a wretch like me!') in found('wretch like me')
+    assert ('The Love of God', 'place', 'Romans 8:35–39') in found('romans 8', ('Romans', 8, []))
+    assert ('The Love of God', 'place', 'Romans 8:35–39') in found('zzqx', ('Romans', 8, [38]))
+    assert 'The Love of God' not in [t for t, _w, _s in found('zzqx', ('Romans', 8, [2]))]
+    # words from different places: whole, but for the one being typed
+    newton = found('newton grac')
+    assert newton[0][:2] == ('Amazing Grace', '')
+    assert ('My Soul Thirsteth for God', 'words', 'And makes a wretched thorn like me') \
+        not in found('wretch like me')
+    # words that run over a line's end
+    assert ('Amazing Grace', 'words', 'That saved a wretch like me! I once was lost, but now am found;') \
+        in found('wretch like me I once')
+    assert found('zzqx') == [] and len(found('')) == len(hymnal.hymns())
+    assert found('Assissi') == [(h['title'], '', '') for h in hymnal.search('Assissi')]
+
+
+def test_a_season_is_found_in_the_readers_language(monkeypatch):
+    monkeypatch.setattr(hymnal, '_', lambda s: {'Christmas': 'Navidad'}.get(s, s))
+    joy = [h for h, why, said in hymnal.find('navidad') if (why, said) == ('topic', 'Navidad')]
+    assert len(joy) > 30 and joy[0]['topic'] == 'CHRISTMAS'
+    assert {h['id'] for h in joy} <= {h['id'] for h, _w, _s in hymnal.find('christmas')}
+
+
+def test_every_topic_has_a_name():
+    assert {h['topic'] for h in hymnal.hymns() if h.get('topic', '').isupper()} == set(hymnal.TOPICS)
+
+
+def test_one_psalm_is_a_psalm():
+    ref = {'label': 'Ps 63:6', 'book': 'Psalms', 'chapter': 63, 'verse': 6}
+    assert hymnal.ref_text(ref) == 'Psalm 63:6'
+
+
 def test_match_span_points_at_the_shown_letters():
     text = "The Church's One Foundation"
     a, b = hymnal.match_span(text, 'found')
@@ -131,6 +201,7 @@ def test_plain_text_numbers_stanzas_and_keeps_the_notice():
     text = hymnal.plain_text(_hymn('Magnificat'))
     assert text.startswith('Magnificat\n\n1. My soul shall magnify the Lord,')
     assert 'this notice is on each copy' in text
+    assert hymnal.plain_text(_hymn('Abide with Me'), 'H. Lyte').endswith('\n\nH. Lyte\n')
 
 
 def test_the_data_file_is_compact_json():

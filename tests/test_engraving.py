@@ -351,9 +351,9 @@ def test_a_stanza_printed_short_is_sung_as_the_first_is():
     praise = _under(_hymn('All Praise to Jesus’ Hallowed Name'))[6]
     assert praise[-4:] == ['='] * 4
     assert 6 in _under(_hymn('Sing, O Sing, This Blessed Morn'))
-    # nor is one laid where a line of the music would begin in a clause's
-    # last word: "...from Him! When | His Law"
-    assert 7 not in _under(_hymn('His Gifts'))
+    # "even this is from Him! | When His Law": each line on its own notes
+    seven, first = _under(_hymn('His Gifts'))[7], hymnal.melody(_hymn('His Gifts'))['words']
+    assert seven.index('When') == first.index("It's", 1)
 
 
 def test_a_staff_opened_out_keeps_the_time_even():
