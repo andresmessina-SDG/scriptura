@@ -18429,8 +18429,8 @@ msgid "Show it on a phone"
 msgstr "Показывать на телефоне"
 
 #: pulpit.py
-msgid "The phone must be on the same Wi-Fi as this computer. If its browser warns that the page is not secure, choose to continue. Set its screen to stay on. Anyone with the code can read the slides and the notes. Closing the presentation window turns this off."
-msgstr "Телефон должен быть в той же сети Wi-Fi, что и этот компьютер. Если браузер предупредит, что страница небезопасна, выберите «Продолжить». Настройте его экран так, чтобы он не гас. Любой, у кого есть код, может читать слайды и заметки. Когда вы закроете окно презентации, это отключится."
+msgid "The phone must be on the same Wi-Fi as this computer. If its browser warns that the page is not secure, choose to continue. Set its screen to stay on. Anyone with the code can read the slides and the notes, while the presentation window is open."
+msgstr "Телефон должен быть в той же сети Wi-Fi, что и этот компьютер. Если браузер предупредит, что страница небезопасна, выберите «Продолжить». Настройте его экран так, чтобы он не гас. Любой, у кого есть код, может читать слайды и заметки, пока открыто окно презентации."
 
 #: pulpit.py
 msgid "Open this address on the phone"
@@ -18485,8 +18485,8 @@ msgid "Too many wrong codes. Ask the leader for a new one."
 msgstr "Слишком много неверных кодов. Попросите у ведущего новый."
 
 #: pulpit.py
-msgid "No connection. Trying again…"
-msgstr "Нет связи. Пробуем снова…"
+msgid "Reconnecting…"
+msgstr "Восстанавливаем связь…"
 
 #: pulpit.py
 msgid "Empty page"
@@ -18511,3 +18511,11 @@ msgstr "QR-код"
 #: pulpit.py
 msgid "Point the phone’s camera here. The code is typed in for you."
 msgstr "Наведите сюда камеру телефона. Код введётся сам."
+
+#: pulpit.py
+msgid "This computer has a new address. Scan the QR code again on the phone."
+msgstr "У компьютера новый адрес. Отсканируйте QR-код телефоном ещё раз."
+
+#: pulpit.py
+msgid "Check that this phone is on the Wi-Fi."
+msgstr "Проверьте, что телефон подключён к Wi-Fi."

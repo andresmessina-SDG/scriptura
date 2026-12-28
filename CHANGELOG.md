@@ -21,7 +21,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **More to put in an order**: a line with no slide, such as a prayer or the offering, and a countdown to the time you begin. Words of your own can be bold, a heading or a list.
 - **Layouts for slides**, chosen by how they look: a title, a section, one point, a heading with text or a list, two columns, a large number, a quotation, a picture with words beside it, or a point over its verse. The menu beside the typing line shows them all, and a form with only the lines a layout needs has its slide beside it as you type.
 - **Layout**, over an item's slides, shows your own words in each layout it can have. A passage can be centred, start with its reference, stand beside a picture, or have its second Bible under the first; a hymn or song can have two verses on a slide. One switch gives every passage, or every hymn and song, the same.
-- **Connect a phone**, such as the preacher's. From the order's menu, a phone or tablet on the same Wi-Fi can show the slide on the screen, the next one, the notes and the clock. Scan the QR code, or type the address and the code on your screen. The phone can move the slides only if you allow it.
+- **Connect a phone**, such as the preacher's. From the order's menu, a phone or tablet on the same Wi-Fi can show the slide on the screen, the next one, the notes and the clock. Scan the QR code, or type the address and the code on your screen. The phone can move the slides only if you allow it. A phone that has joined stays joined: it finds its way back by itself after a lost Wi-Fi, or a window closed by mistake.
 - **Slides from a sermon come with layouts**: a title slide, a section for each heading, and a heading with its passage under it as one slide. The list shows a small picture of each.
 - **A backup you save holds your church's own pictures**, those shown in an order of service, so they come back on another computer.
 - **Undo** (Ctrl+Z) for every change to an order.
@@ -40,6 +40,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - Dates say what they are: "died 430" where that is confirmed, and "c." where it is not. A copied quotation has the date by the writer and not by the work.
 - A comment on a longer passage names the passage, on the page and when copied, and comes after those on your own verse.
 - A new translation that names no translator is marked.
+- The computer does not go to sleep while you present.
 - Slides fade from one to the next. A switch in the look menu turns that off.
 - The leader sees which slide of how many is on the screen.
 - In an order of service, Enter on a word such as "Welcome" adds that word, and not a hymn that has it in its name.

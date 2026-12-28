@@ -1,6 +1,7 @@
 """A connected phone: who may see it, and what a press does."""
 import json
 import re
+import socket
 import zlib
 
 import pytest
@@ -94,13 +95,75 @@ def test_a_phone_moves_the_slides_only_when_let(phone, win, monkeypatch):
     assert not phone('GET', '/now', key=phone.key)[1]['turn']
 
 
-def test_it_is_off_until_turned_on_and_goes_off_with_the_window(win):
+def test_it_is_off_until_turned_on_and_forgotten_when_turned_off(win, kept):
     assert not win.pulpit.on
     win.pulpit.start('127.0.0.1')
     assert win.pulpit.on and win.pulpit.address.startswith('http://127.0.0.1:')
     code = win.pulpit.code
-    win.pulpit.stop()
+    win.pulpit.turn_off()
     assert not win.pulpit.on and win.pulpit.code != code
+    win.pulpit.come_back()
+    assert not win.pulpit.on
+
+
+@pytest.fixture
+def kept(monkeypatch):
+    """What is remembered of the phone, in place of the settings."""
+    held = {}
+    monkeypatch.setattr(pulpit.settings, 'put', held.__setitem__)
+    monkeypatch.setattr(pulpit.settings, 'get', lambda k: held.get(k, {}))
+    return held
+
+
+def test_a_phone_is_let_back_in_after_the_window_or_the_app_went(phone, win,
+                                                                 kept):
+    phone.pulpit.start('127.0.0.1')
+    phone.pulpit.allow_turning(True)
+    port = phone.pulpit.port
+    phone.pulpit.stop()             # the window closed, by mistake
+    again = pulpit.Pulpit(win)      # and opened, or the app begun again
+    again.come_back()
+    try:
+        assert (again.on, again.port, again.may_turn) == (True, port, True)
+        assert again.code == phone.pulpit.code and again.phones() == 0
+        assert again.answer('GET', '/now', 'phone', key=phone.key)[0] == 200
+        assert again.phones() == 1
+    finally:
+        again.turn_off()
+
+
+@pytest.mark.parametrize('change', [
+    {'at': 0}, {'at': 1e12}, {'host': '203.0.113.7'}, {'host': None},
+    {'port': 'x'}, {'keys': None}, {'at': 'soon'}])
+def test_it_does_not_come_back_late_or_elsewhere_or_damaged(win, kept, change):
+    win.pulpit.start('127.0.0.1')
+    win.pulpit.stop()
+    kept['present_phone'].update(change)
+    again = pulpit.Pulpit(win)
+    again.come_back()
+    assert not again.on
+
+
+def test_a_new_address_is_answered_and_the_old_one_still_is(phone, win,
+                                                            monkeypatch):
+    said = []
+    monkeypatch.setattr(win, '_say', said.append)
+    phone.pulpit.start('127.0.0.1')
+    monkeypatch.setattr(pulpit, 'here', lambda: '127.0.0.2')
+    for _look in range(5):
+        phone.pulpit.follow()                   # the old one is still ours
+    assert phone.pulpit.host == '127.0.0.1' and not said
+    monkeypatch.setattr(pulpit, '_has', lambda host: host != '127.0.0.1')
+    phone.pulpit.follow()
+    phone.pulpit.follow()                       # it may be back in a moment
+    assert phone.pulpit.host == '127.0.0.1' and not said
+    phone.pulpit.follow()
+    assert phone.pulpit.host == '127.0.0.2' and len(said) == 1
+    for host in ('127.0.0.1', '127.0.0.2'):
+        socket.create_connection((host, phone.pulpit.port), 2).close()
+    monkeypatch.setattr(pulpit, 'here', lambda: '')     # no network at all
+    phone.pulpit.follow()
+    assert phone.pulpit.on and len(said) == 1
 
 
 def test_two_at_once_take_different_ports(win):
@@ -117,7 +180,8 @@ def test_two_at_once_take_different_ports(win):
 def test_the_page_asks_nothing_of_the_world():
     page = pulpit.page()
     assert '/*WORDS*/' not in page
-    assert not re.search(r'https?://|src="|@import|url\(', page)
+    assert '/*FILM*/' not in page
+    assert not re.search(r'https?://|src="(?!data:)|@import|url\(', page)
 
 
 def test_the_qr_code_is_one_a_reader_has_read():
