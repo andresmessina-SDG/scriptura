@@ -3768,6 +3768,9 @@ button.harmony-beside:checked:hover {
 .hymnal-which.under {
     margin: 8px 0 8px calc(2.5em - 12px);
 }
+.hymnal-which.under.plain {
+    margin-left: 2.5em;
+}
 .hymnal-letters {
     margin: 10px -11px 8px calc(2.5em - 11px);
 }

@@ -15746,6 +15746,18 @@ msgstr "Евангелическо-лютеранский сборник гим�
 msgid "Otterbein Hymnal"
 msgstr "Сборник гимнов «Оттербейн»"
 
+msgid "Nuevo Himnario Evangélico"
+msgstr "Nuevo Himnario Evangélico"
+
+msgid "Cabrera, Himnario"
+msgstr "Кабрера, Himnario"
+
+msgid "Marriage"
+msgstr "Брак"
+
+msgid "Children and Youth"
+msgstr "Дети и молодёжь"
+
 msgid "Advent"
 msgstr "Адвент"
 

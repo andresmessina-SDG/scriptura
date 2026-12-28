@@ -1,7 +1,7 @@
 """hymnal.py — the Hymnal's words, and finding a hymn by name.
 
-Five public-domain books, built by `tools/hymnal/build_hymnal.py` into
-`data/hymnal/hymnal.json`:
+Public-domain books. Five in English, built by
+`tools/hymnal/build_hymnal.py` into `data/hymnal/hymnal.json`:
 
   * the Open Hymnal Project (words, tune and metre of hymns still sung);
   * Isaac Watts, The Psalms and Hymns (his Psalms of David and three books
@@ -11,11 +11,15 @@ Five public-domain books, built by `tools/hymnal/build_hymnal.py` into
     (1892), what they have that the others have not; and six hymns more,
     each from the old book it names.
 
+And in Spanish, built by `tools/hymnal/build_spanish.py` into
+`hymnal-es.json` beside it: El Nuevo Himnario Evangélico (1914), and what
+Juan B. Cabrera's Himnario of 1878 has that it has not.
+
 A hymn is known by its title and, as often, by its first line ("Amazing
 grace" is Olney's "Faith's Review and Expectation"), so `search` reads both.
 `find` looks further: the season or subject, a passage, the tune, the words.
-The words are English as the books print them; the window's chrome is
-translated.
+The English words are as the books print them; the Spanish have the accents
+of today. The window's chrome is translated.
 """
 
 from __future__ import annotations
@@ -32,7 +36,8 @@ from i18n import N_, _, book_label
 _log = logging.getLogger('scriptura.hymnal')
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_DATA_FILE = os.path.join(_HERE, 'data', 'hymnal', 'hymnal.json')
+_DATA_FILES = tuple(os.path.join(_HERE, 'data', 'hymnal', name)
+                    for name in ('hymnal.json', 'hymnal-es.json'))
 
 #: Each book's name as the list and the hymn page show it.
 BOOK_NAMES = {
@@ -41,13 +46,16 @@ BOOK_NAMES = {
     'olney': N_('Olney Hymns'),
     'lutheran': N_('Evangelical Lutheran Hymn-Book'),
     'otterbein': N_('Otterbein Hymnal'),
+    'nuevo': N_('Nuevo Himnario Evangélico'),
+    'cabrera': N_('Cabrera, Himnario'),
 }
 
-#: What the Open Hymnal files its hymns under, and the Lutheran and Otterbein
-#: books' few more, as the app shows them.
+#: What the Open Hymnal files its hymns under, and the other books' few more,
+#: as the app shows them.
 TOPICS = {
     'ADVENT': N_('Advent'), 'ANGELS': N_('Angels'), 'ASCENSION': N_('Ascension'),
     'BAPTISMAL LIFE': N_('Baptismal Life'), 'CATECHISM': N_('Catechism'),
+    'CHILDREN': N_('Children and Youth'),
     'CHRISTIAN HOME': N_('Christian Home'), 'CHRISTIAN WARFARE': N_('Christian Warfare'),
     'CHRISTMAS': N_('Christmas'), 'CLOSING SONGS': N_('Closing Songs'),
     'COMMUNION OF SAINTS': N_('Communion of Saints'),
@@ -57,7 +65,8 @@ TOPICS = {
     'EVENING': N_('Evening'), 'FUNERAL': N_('Funeral'), 'GOOD FRIDAY': N_('Good Friday'),
     'GOOD THURSDAY': N_('Maundy Thursday'), 'HEAVEN': N_('Heaven'), 'INVITATION': N_('Invitation'),
     'JUSTIFICATION': N_('Justification'), 'LENT': N_('Lent'), 'LIFE': N_('Life'),
-    "LORD'S SUPPER": N_('Lord’s Supper'), 'MISSIONS': N_('Missions'), 'MORNING': N_('Morning'),
+    "LORD'S SUPPER": N_('Lord’s Supper'), 'MARRIAGE': N_('Marriage'),
+    'MISSIONS': N_('Missions'), 'MORNING': N_('Morning'),
     'NATIONAL PRAYER': N_('National Prayer'), 'NEW OBEDIENCE': N_('New Obedience'),
     'NEW YEAR': N_('New Year'), 'OPENING SONGS': N_('Opening Songs'),
     'PALM SUNDAY': N_('Palm Sunday'), 'PENTECOST': N_('Pentecost'), 'PRAISE': N_('Praise'),
@@ -79,13 +88,13 @@ def hymns() -> tuple[dict, ...]:
     """Every hymn, in the order the list shows them: by title, ignoring
     case, a leading quote or bracket, and "A", "An" or "The"; a title that
     begins with a number comes last. Empty if the data cannot be read."""
-    try:
-        with open(_DATA_FILE, encoding='utf-8') as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        _log.exception('could not read %s', _DATA_FILE)
-        return ()
-    items = data.get('hymns', [])
+    items: list[dict] = []
+    for path in _DATA_FILES:
+        try:
+            with open(path, encoding='utf-8') as f:
+                items += json.load(f)['hymns']
+        except (OSError, ValueError):
+            _log.exception('could not read %s', path)
     for h in items:
         h['_title'] = fold(h['title'])
         h['_first'] = fold(h.get('first', ''))
@@ -118,6 +127,17 @@ def fold(text: str) -> str:
     text = _APOS_RE.sub('', text)
     text = _NON_WORD_RE.sub(' ', text)
     return text.strip()
+
+
+def language(h: dict) -> str:
+    """The language of a hymn's words, as its code."""
+    return str(h.get('lang', 'en'))
+
+
+@functools.cache
+def languages() -> tuple[str, ...]:
+    """The languages there are hymns in, English first."""
+    return tuple(sorted({language(h) for h in hymns()}, key=lambda c: (c != 'en', c)))
 
 
 def book_name(h: dict) -> str:
@@ -363,7 +383,7 @@ def ref_text(ref: dict) -> str:
 @functools.cache
 def _melodies() -> dict:
     try:
-        with open(os.path.join(os.path.dirname(_DATA_FILE), 'melodies.json'), encoding='utf-8') as f:
+        with open(os.path.join(_HERE, 'data', 'hymnal', 'melodies.json'), encoding='utf-8') as f:
             return dict(json.load(f)['melodies'])
     except (OSError, ValueError, KeyError):
         _log.exception('the melodies cannot be read')

@@ -35,7 +35,7 @@ import engraving
 import hymnal
 from a11y import set_accessible_label
 from gtk_utils import clear_children
-from i18n import C_, _, ngettext
+from i18n import C_, LANGUAGE_NAMES, _, current_language, ngettext
 
 #: How wide the index stands.
 INDEX_WIDE = 960
@@ -677,6 +677,10 @@ class HymnalWindow(Adw.Window):
         self._query = self._left.get('query', '')
         #: only the hymns with a melody
         self._tunes = bool(self._left.get('tunes'))
+        #: the language of the hymns in the list
+        self._lang: str = self._left.get('lang', current_language())
+        if self._lang not in hymnal.languages():
+            self._lang = 'en'
         #: why each hymn found was, where its row would not show it
         self._why: dict[str, tuple[str, str]] = {}
         self._rows: set[_Row] = set()
@@ -752,9 +756,19 @@ class HymnalWindow(Adw.Window):
         # the same paper, and the same running head, as a hymn's leaf
         view.add_css_class('hymn-sheet')
         bar = Adw.HeaderBar()
-        running = Gtk.Label(label=_('Hymnal'))
-        running.add_css_class('hymn-kicker')
-        bar.set_title_widget(running)
+        self._list_kicker = Gtk.Label(label=_('Hymnal'))
+        self._list_kicker.add_css_class('hymn-kicker')
+        bar.set_title_widget(self._list_kicker)
+        tongues = Gtk.Box(css_classes=['linked', 'hymn-switch'], valign=Gtk.Align.CENTER)
+        self._language_buttons: dict[str, Gtk.ToggleButton] = {}
+        for code in hymnal.languages():
+            b = Gtk.ToggleButton(label=LANGUAGE_NAMES[code], active=code == self._lang,
+                                 group=next(iter(self._language_buttons.values()), None))
+            self._language_buttons[code] = b
+            b.set_focus_on_click(False)
+            b.connect('toggled', self._on_language, code)
+            tongues.append(b)
+        bar.pack_start(tongues)
         view.add_top_bar(bar)
 
         self._search = Gtk.SearchEntry(hexpand=True)
@@ -784,6 +798,7 @@ class HymnalWindow(Adw.Window):
             which.append(b)
         self._which = Gtk.Box(spacing=16)
         self._which.add_css_class('hymnal-which')
+        self._tune_switch = which
         self._which.append(which)
         self._which.append(self._count)
         line = Gtk.Box(spacing=16)
@@ -864,6 +879,11 @@ class HymnalWindow(Adw.Window):
         self._tunes = button.get_active()
         self._refilter()
 
+    def _on_language(self, button, code):
+        if button.get_active():
+            self._lang = code
+            self._refilter()
+
     def _return(self) -> None:
         """Open where the reader left: the same hymn, or the same place in
         the list. The cursor is in the search, on what it says."""
@@ -882,13 +902,18 @@ class HymnalWindow(Adw.Window):
         on_hymn = page is not None and page.get_tag() == 'hymn'
         high = self._row_height()
         top = self._scroller.get_vadjustment().get_value()
-        self._left.update(query=self._query, tunes=self._tunes,
+        self._left.update(query=self._query, tunes=self._tunes, lang=self._lang,
                           at=round(top / high) if high else 0,
                           hymn=self._hymn['id'] if on_hymn and self._hymn else '')
 
     def _refilter(self):
         found = hymnal.find(self._query, self._passage(self._query))
-        if self._tunes:
+        # what no hymn in this language has, one in another may
+        found = [f for f in found if hymnal.language(f[0]) == self._lang] or found
+        with_tunes = self._lang in _tuneful()
+        self._tune_switch.set_visible(with_tunes)
+        (self._which.remove_css_class if with_tunes else self._which.add_css_class)('plain')
+        if self._tunes and with_tunes:
             found = [f for f in found if hymnal.melody(f[0]) is not None]
         self._results = [h for h, _kind, _said in found]
         self._why = {h['id']: (kind, said) for h, kind, said in found if said}
@@ -912,8 +937,8 @@ class HymnalWindow(Adw.Window):
         self._empty.set_visible(n == 0)
         if n == 0:
             self._empty.set_label(
-                (_('No hymn with a tune has “{query}”.') if self._tunes else _('No hymn has “{query}”.'))
-                .format(query=self._query.strip()))
+                (_('No hymn with a tune has “{query}”.') if self._tunes and with_tunes
+                 else _('No hymn has “{query}”.')).format(query=self._query.strip()))
         if n:
             self._list.scroll_to(0, Gtk.ListScrollFlags.NONE, None)
         self._scroller.get_vadjustment().set_value(0)
@@ -989,6 +1014,7 @@ class HymnalWindow(Adw.Window):
     def _set_narrow(self, narrow: bool) -> None:
         self._narrow = narrow
         self._show_letters()
+        self._list_kicker.set_visible(not narrow)     # the languages take its room
         # the choice and the count go under the search, where there is no room beside it
         parent = self._which.get_parent()
         if parent is not None:
@@ -1108,7 +1134,10 @@ class HymnalWindow(Adw.Window):
         page = Adw.NavigationPage(title=h['title'], tag='hymn', child=view)
         # the last one is still there while it slides away, and a second page
         # of its name would be refused
-        if self._nav.find_page('hymn') is not None:
+        last = self._nav.find_page('hymn')
+        if last is not None:
+            last.set_tag(None)
+        if last is not None and self._nav.get_visible_page() is last:
             self._nav.replace([self._nav.find_page('list'), page])
         else:
             self._nav.push(page)
@@ -2168,6 +2197,12 @@ def _index_line(h: dict, query: str, meta: tuple[str, str] | None = None,
     return f'{line}{_SAID}{_marked(first, query)}</i></span>' if first else line
 
 
+def _short_name(name: str) -> str:
+    """"Catherine Winkworth" as "C. Winkworth"."""
+    *given, last = name.split()
+    return ' '.join([*(g[0] + '.' for g in given), last])
+
+
 def _who(h: dict, query: str) -> str:
     """The author column as markup: who wrote the hymn, the searched name
     bold; or, where the search found the one who translated it, that one
@@ -2183,10 +2218,9 @@ def _who(h: dict, query: str) -> str:
         return _marked(shown, query)
     label = _('tr. {name}')
     if len(label.format(name=name)) > _WHO_CHARS:
-        # the given names to their letters: "Catherine Winkworth", "C. Winkworth",
-        # unless the query matched a given name (keep it so the match stays bold)
-        *given, last = name.split()
-        short = ' '.join([*(g[0] + '.' for g in given), last])
+        # the given names to their letters, unless the query matched a given
+        # name (keep it so the match stays bold)
+        short = _short_name(name)
         if hymnal.match_span(short, query) is not None:
             name = short
     head, tail = label.split('{name}', 1)
@@ -2219,8 +2253,13 @@ def _by_cached(author: str, credit: str, _lang: str) -> str:
 
 
 def _by(h: dict) -> str:
-    """Who wrote a hymn, for the index."""
+    """Who wrote a hymn, for the index; or, where its book names only the one
+    who translated it, that one."""
     import i18n
+    if h.get('translator') and not h.get('author'):
+        label = _('tr. {name}')
+        said = label.format(name=h['translator'])
+        return said if len(said) <= _WHO_CHARS else label.format(name=_short_name(h['translator']))
     return _by_cached(h.get('author', ''), h.get('credit', ''),
                       i18n.current_language())
 
@@ -2228,6 +2267,12 @@ def _by(h: dict) -> str:
 #: What stands before an author's name in some credits.
 _BEFORE_NAME = re.compile(
     r'^(Attr\w*\.?( to)?|(St|Stanzas?|Verses?)\b\.?\s*\d[\d\s,&-]*:?\s*(by)?|Verses by)\s+', re.IGNORECASE)
+
+
+@functools.cache
+def _tuneful() -> frozenset[str]:
+    """The languages with a hymn whose melody is here."""
+    return frozenset(hymnal.language(h) for h in hymnal.hymns() if hymnal.melody(h) is not None)
 
 
 @functools.cache

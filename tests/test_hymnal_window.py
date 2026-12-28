@@ -13,6 +13,8 @@ if Gdk.Display.get_default() is None:
 import hymnal
 import hymnal_window as hw
 
+ENGLISH = sum(hymnal.language(h) == 'en' for h in hymnal.hymns())
+
 
 def _pump(n=20):
     ctx = GLib.MainContext.default()
@@ -41,7 +43,7 @@ def win():
 
 
 def test_the_index_holds_every_hymn_and_the_alphabet_finds_its_place(win):
-    assert win._model.get_n_items() == len(hymnal.hymns())
+    assert win._model.get_n_items() == ENGLISH
     assert win._letters.get_visible()
     for c, at in win._letter_at.items():
         assert hw._initial(win._results[at]) == c
@@ -104,6 +106,31 @@ def test_a_hymn_opens_while_the_last_slides_away(win):
     win._nav.pop()
     win.open_hymn(hymnal.by_id('lutheran:65'))
     assert win._nav.get_visible_page().get_title() == hymnal.by_id('lutheran:65')['title']
+
+
+def test_the_list_is_of_one_language(win):
+    def shown():
+        return {hymnal.language(h) for h in win._results}
+    assert shown() == {'en'} and win._tune_switch.get_visible()
+    # what no English hymn has is looked for in the others
+    win._search.set_text('sangre')
+    win._on_search_changed(win._search)
+    assert shown() == {'es'}
+    win._search.set_text('')
+    win._on_search_changed(win._search)
+    win._language_buttons['es'].set_active(True)
+    assert shown() == {'es'}
+    assert not win._tune_switch.get_visible()       # the Spanish have the words only
+    win._language_buttons['en'].set_active(True)
+    assert shown() == {'en'}
+
+
+def test_the_list_opens_in_the_readers_language(monkeypatch):
+    monkeypatch.setattr(hw, 'current_language', lambda: 'es')
+    w = hw.HymnalWindow(on_navigate=lambda *ref: None)
+    assert {hymnal.language(h) for h in w._results} == {'es'}
+    w.close()
+    w.destroy()
 
 
 def test_only_the_hymns_with_a_tune(win):
@@ -199,10 +226,13 @@ def test_the_author_column_shows_the_name_searched():
 
 def test_no_author_is_a_fragment_of_a_credit():
     for h in hymnal.hymns():
-        who = hw._by(h)
+        who = hw._by(h).removeprefix('tr. ')
         assert not who[:1].islower(), h['id']
         assert who not in ('Attr', 'Unknown', 'St') and not re.search(r'[,;(]', who) \
             or who.startswith('Watts, '), h['id']
+    # its book names only the one who translated it
+    assert hw._by(hymnal.by_id('nuevo:75')) == 'tr. Vicente Mendoza'
+    assert hw._by(hymnal.by_id('nuevo:97')) == 'tr. J. B. Cabrera'
     assert hw._by(_by_title('Be Thou My Vision')) == 'Dallan Forgaill'
     assert hw._by(_by_title('Amazing Grace')) == 'John Newton'
     # a hymn of no known hand says so; one of two hands names the one named
@@ -235,7 +265,7 @@ def test_one_text_twice_is_told_apart_in_the_index():
 def test_punctuation_alone_is_no_search(win):
     win._search.set_text('—')
     win._on_search_changed(win._search)
-    assert win._model.get_n_items() == len(hymnal.hymns())
+    assert win._model.get_n_items() == ENGLISH
     assert 'found' not in win._count.get_label()
 
 
