@@ -1419,6 +1419,22 @@ button.menu-theme-toggle {
 .slide-live label {
     font-weight: bold;
 }
+/* The menus of layouts: small slides, and what has no layout under them. */
+.layout-page {
+    padding: 8px;
+}
+.layout-heading {
+    margin: 6px 6px 0;
+}
+.layout-page .pill-button,
+.layout-page .pill-button > button {
+    border-radius: 9999px;
+    font-weight: normal;
+}
+.layout-page menubutton.pill-button > button {
+    padding-left: 17px;
+    padding-right: 12px;
+}
 /* Floating control strip: .osd + .toolbar carry the media-overlay pill; add a
    little breathing room and keep the separators quiet. */
 .present-controls {

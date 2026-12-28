@@ -12,6 +12,7 @@ is added to it.
 import datetime
 import json
 import logging
+from functools import partial
 from typing import Any
 
 import gi
@@ -21,6 +22,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
 import content
 import hymnal
+import layout_menu
 import module_labels
 import orders
 import passage_print
@@ -68,7 +70,7 @@ class OrderWindow(Adw.Window):
     def __init__(self, control):
         super().__init__(title=_('Presentation'), default_width=1180,
                          default_height=700)
-        self.set_size_request(720, 420)
+        self.set_size_request(740, 420)
         self._control, self._show = control, control.show
         self.order_id: Any = None
         self._title = ''
@@ -173,7 +175,7 @@ class OrderWindow(Adw.Window):
                               tooltip_text=_('More to add'))
         set_accessible_label(plus, _('More to add'))
         plus.add_css_class('flat')
-        fill_on_open(plus, menu_popover(), self._add_menu)
+        fill_on_open(plus, Gtk.Popover(), self._add_menu)
         self._plus_btn = plus
         top.append(plus)
         box.append(top)
@@ -212,8 +214,20 @@ class OrderWindow(Adw.Window):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                       hexpand=True)
         box.add_css_class('order-middle')
-        self._item_title = _label('', 'title-3', ellipsize=Pango.EllipsizeMode.END)
-        box.append(self._item_title)
+        self._item_title = _label('', 'title-3', hexpand=True,
+                                  ellipsize=Pango.EllipsizeMode.END)
+        top = Gtk.Box(spacing=12)
+        top.append(self._item_title)
+        self._layout_btn = Gtk.MenuButton(
+            tooltip_text=_('Layout of these slides'), visible=False,
+            child=Adw.ButtonContent(
+                icon_name='scriptura-slide-layout-symbolic',
+                label=_('Layout')))
+        self._layout_btn.add_css_class('flat')
+        fill_on_open(self._layout_btn, Gtk.Popover(),
+                     lambda: layout_menu.change_page(self))
+        top.append(self._layout_btn)
+        box.append(top)
         self._flow = Gtk.FlowBox(
             selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
             max_children_per_line=6, column_spacing=8, row_spacing=8,
@@ -473,43 +487,30 @@ class OrderWindow(Adw.Window):
             self._show.go(at, 0)
 
     def _add_menu(self):
-        page = menu_page()
-        pop = self._plus_btn.get_popover()
-
-        def row(icon, text, act):
-            r = menu_row(icon, text)
-            r.connect('clicked', lambda _b: (pop.popdown(), act()))
-            page.append(r)
-        row('scriptura-format-text-heading-symbolic', _('Words of your own…'),
-            lambda: self._edit_text(None))
-        row('scriptura-audio-x-generic-symbolic', _('A song…'),
-            lambda: self._edit_song(None))
-        row('scriptura-image-x-generic-symbolic', _('Picture files…'),
-            self._choose_pictures)
-        row('scriptura-view-list-ordered-symbolic',
-            _('A line with no slide…'), lambda: self._edit_cue(None))
-        row('scriptura-document-open-recent-symbolic',
-            _('A countdown…'), lambda: self._edit_countdown(None))
-        page.append(menu_separator())
-        for creed_id in ('apostles', 'nicene', 'chalcedon', 'athanasian'):
-            item = {'kind': 'creed', 'creed': creed_id}
-            row('scriptura-creeds-symbolic', slide_items.title(item),
-                lambda item=item: self._add([item]))
-        row('scriptura-creeds-symbolic', _('A question of the Catechism…'),
-            lambda: self._begin_typing(_('Question') + ' '))
+        creeds: list[tuple[str, Any]] = [
+            (slide_items.title(item), partial(self._add, [item]))
+            for item in ({'kind': 'creed', 'creed': c} for c in (
+                'apostles', 'nicene', 'chalcedon', 'athanasian'))]
+        creeds.append((_('A question of the Catechism…'),
+                       lambda: self._begin_typing(_('Question') + ' ')))
+        others: list[tuple[str, Any]] = [
+            (_('Words of your own…'), lambda: self._edit_text(None)),
+            (_('A song…'), lambda: self._edit_song(None)),
+            (_('Picture files…'), self._choose_pictures),
+            (_('A creed'), creeds),
+            (_('A line with no slide…'), lambda: self._edit_cue(None)),
+            (_('A countdown…'), lambda: self._edit_countdown(None))]
         key = self._control.today_collect()
         import collects
         if key and collects.collect_for(key):
-            row('scriptura-creeds-symbolic', _('The day’s collect'),
-                lambda: self._add([{'kind': 'collect', 'key': key,
-                                    'lang': 'en'}]))
+            others.append((_('The day’s collect'), lambda: self._add(
+                [{'kind': 'collect', 'key': key, 'lang': 'en'}])))
         for text, found in (
                 (_('The day’s readings'), self._control.readings()),
                 (_('Sunday’s readings'), self._control.readings(sunday=True))):
             if found:
-                row('scriptura-user-bookmarks-symbolic', text,
-                    lambda found=found: self._add(found))
-        return page
+                others.append((text, partial(self._add, found)))
+        return layout_menu.add_page(self, others)
 
     def _begin_typing(self, text):
         self._entry.grab_focus()
@@ -704,6 +705,13 @@ class OrderWindow(Adw.Window):
         self._viewed = at
         self._commit()
 
+    def _change_several(self, changed):
+        """Edited items by their places, as one change."""
+        for at, item in changed.items():
+            self._swap_on_screen(at, item)
+            self.items[at] = item
+        self._commit()
+
     def _swap_on_screen(self, at, item):
         """An item on the screen changed: the screen keeps its place."""
         show = self._show
@@ -774,10 +782,10 @@ class OrderWindow(Adw.Window):
         self._commit()
 
     # ── Editing ──────────────────────────────────────────────────────────
-    def _dialog(self, title, body, done, verb, first):
+    def _dialog(self, title, body, done, verb, first, wide=460):
         """A small dialog with one page and one button, ready to type in
         `first`. `done()` returns False to keep it open."""
-        dialog = Adw.Dialog(title=title, content_width=460)
+        dialog = Adw.Dialog(title=title, content_width=wide)
         bar = Adw.HeaderBar(show_start_title_buttons=False,
                             show_end_title_buttons=False)
         cancel = Gtk.Button(label=_('Cancel'))
@@ -900,11 +908,13 @@ class OrderWindow(Adw.Window):
             self._add([item])
         else:
             old = self.items[at]
-            self._change(at, {**item, **{k: old[k] for k in (
-                'note', 'skip', 'every') if k in old}})
+            self._change(at, {**item, **{k: old[k] for k in orders.SAID
+                                         if k in old}})
 
     def _edit_text(self, at):
         old = self.items[at] if at is not None else {'title': '', 'words': ''}
+        if at is not None and layout_menu.fits_form(old):
+            return layout_menu.edit(self, at, old)
         group = Adw.PreferencesGroup()
         name = Adw.EntryRow(title=_('Name in the order'), activates_default=True)
         name.set_text(old['title'])
@@ -1156,6 +1166,8 @@ class OrderWindow(Adw.Window):
                     new['second'] = second
                 if new['second'] == new['module']:
                     new['second'] = ''
+                if second and new.get('layout') != 'over':
+                    new.pop('layout', None)     # one for a single Bible
                 if any(m and not sword_bridge.module_has_book(m, old['book'])
                        for m in (new['module'], new['second'])):
                     left += 1
@@ -1181,6 +1193,12 @@ class OrderWindow(Adw.Window):
         one = Adw.SwitchRow(title=_('One verse on a slide'),
                             active=old['one'])
         group.add(one)
+        point = None
+        if old.get('layout') == 'point':
+            point = Adw.EntryRow(title=_('Point'), activates_default=True,
+                                 max_length=orders.LONGEST_POINT)
+            point.set_text(old.get('point', ''))
+            group.add(point)
 
         def done():
             module, other = chosen()
@@ -1195,10 +1213,16 @@ class OrderWindow(Adw.Window):
                 ref.add_css_class('error')
                 ref.grab_focus()
                 return False
+            kept = {k: old[k] for k in (*orders.SAID, *orders.WITH_IT)
+                    if k in old}
+            if point is not None and point.get_text().strip():
+                kept['point'] = point.get_text().strip()
+            if other and other != old['second'] and kept.get(
+                    'layout') != 'over':
+                kept.pop('layout', None)    # one that shows a single Bible
             for item in new:
                 item['one'] = one.get_active()
-                item.update({k: old[k] for k in ('note', 'skip', 'every')
-                             if k in old})
+                item.update(kept)
             self._change(at, *new)
             return True
         return self._dialog(_('Passage'), [group], done, _('Save'), ref)
@@ -1252,6 +1276,8 @@ class OrderWindow(Adw.Window):
 
     def _edit_picture(self, at):
         old = self.items[at]
+        if layout_menu.fits_form(old):
+            return layout_menu.edit(self, at, old)
         group = Adw.PreferencesGroup()
         rows = {}
         for key, text in (('title', _('Name in the order')),
@@ -1807,6 +1833,7 @@ class OrderWindow(Adw.Window):
             clear_children(self._flow)
             self._thumbs, self._shown = [], None
             self._item_title.set_label('')
+            self._layout_btn.set_visible(False)
             self._then.set_label('')
             return
         made = show.built(self._viewed)
@@ -1816,6 +1843,9 @@ class OrderWindow(Adw.Window):
             self._thumbs = []
             self._item_title.set_label(
                 slide_items.title(show.items[self._viewed]))
+            self._layout_btn.set_visible(
+                bool(made.slides)
+                and layout_menu.can_change(show.items[self._viewed]))
             for page in range(min(len(made.slides), _PICTURED)):
                 self._add_thumb(made.slides[page], page)
             self._middle_scroll.get_vadjustment().set_value(0)
@@ -1916,7 +1946,7 @@ class OrderWindow(Adw.Window):
         # The menus' builders, the keys and the handlers inside would keep a
         # closed window in memory. Its own handlers are Adwaita's: left alone.
         for button in (self._orders_btn, self._more_btn, self._look_btn,
-                       self._plus_btn):
+                       self._plus_btn, self._layout_btn):
             button.set_create_popup_func(None)
         self.remove_controller(self._keys)
         self._toasts.dismiss_all()

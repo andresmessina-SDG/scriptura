@@ -47,6 +47,7 @@ imagery_browse.py
 imagery_reader.py
 interlinear_data.py
 interlinear_view.py
+layout_menu.py
 lexicon_entries.py
 lexicon_panel.py
 manuscript_find.py
@@ -75,6 +76,7 @@ search_panel.py
 sermon_delivery.py
 sermon_slides.py
 slide_items.py
+slide_layouts.py
 today_page.py
 verse_card.py
 verse_cursor.py

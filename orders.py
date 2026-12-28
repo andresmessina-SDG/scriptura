@@ -70,6 +70,19 @@ def _ints(value: Any, least: int) -> list[int]:
     return [v for v in value if type(v) is int and v >= least]
 
 
+#: The layouts each kind of item can have besides its own. `slide_layouts`
+#: says what they look like.
+LAYOUTS = {
+    'text': ('title', 'section', 'point', 'body', 'columns', 'number', 'quote'),
+    'bible': ('left', 'centred', 'top', 'over', 'picture', 'point'),
+    'hymn': ('pair',), 'song': ('pair',), 'picture': ('left', 'right')}
+#: A point over a verse is a heading, and has a heading's room.
+LONGEST_POINT = 200
+#: What the leader said of an item, which stays when its words are changed.
+SAID = ('note', 'skip', 'every', 'layout')
+#: And what a passage has besides its words: a point, a picture.
+WITH_IT = ('point', 'source', 'image', 'credit')
+
 #: The longest a slide stays before it moves on by itself, in seconds.
 MOST_SECONDS = 600
 
@@ -89,6 +102,8 @@ def clean(raw: Any) -> Item | None:
     every = raw.get('every')
     if type(every) is int and 0 < every <= MOST_SECONDS:
         item['every'] = every
+    if raw.get('layout') in LAYOUTS.get(item['kind'], ()):
+        item['layout'] = raw['layout']
     return item
 
 
@@ -99,10 +114,16 @@ def _clean_kind(raw: dict) -> Item | None:
         if (not _str(raw.get('module')) or not _str(raw.get('book'))
                 or type(chapter) is not int or chapter < 1):
             return None
-        return {'kind': kind, 'module': raw['module'],
+        item = {'kind': kind, 'module': raw['module'],
                 'second': _str(raw.get('second')), 'book': raw['book'],
                 'chapter': chapter, 'one': bool(raw.get('one')),
                 'verses': sorted(set(_ints(raw.get('verses'), 0)))}
+        if _str(raw.get('point')).strip():
+            item['point'] = raw['point'].strip()[:LONGEST_POINT]
+        if _is_picture(raw):
+            item.update(source=raw['source'], image=raw['image'],
+                        credit=_str(raw.get('credit')))
+        return item
     if kind == 'hymn' and _str(raw.get('hymn')):
         return {'kind': kind, 'hymn': raw['hymn'],
                 'stanzas': _ints(raw.get('stanzas'), 0)}
@@ -123,12 +144,16 @@ def _clean_kind(raw: dict) -> Item | None:
     if kind == 'collect' and _str(raw.get('key')):
         return {'kind': kind, 'key': raw['key'],
                 'lang': _str(raw.get('lang')) or 'en'}
-    if (kind == 'picture' and raw.get('source') in ('art', 'stone', 'file')
-            and _str(raw.get('image')) and '..' not in raw['image']
-            and not os.path.isabs(raw['image'])):
+    if kind == 'picture' and _is_picture(raw):
         return {'kind': kind, 'source': raw['source'], 'image': raw['image'],
                 **{k: _str(raw.get(k)) for k in ('title', 'caption', 'credit')}}
     return None
+
+
+def _is_picture(raw: dict) -> bool:
+    return (raw.get('source') in ('art', 'stone', 'file')
+            and bool(_str(raw.get('image'))) and '..' not in raw['image']
+            and not os.path.isabs(raw['image']))
 
 
 def _items(raw: Any) -> list[Item]:
@@ -356,14 +381,14 @@ def to_file(order: Order) -> dict[str, Any]:
     """An order to carry to another computer, its own pictures with it."""
     pictures = {}
     for item in order['items']:
-        if item['kind'] == 'picture' and item['source'] == 'file':
+        if item.get('source') == 'file':
             try:
                 with open(picture_path(item['image']), 'rb') as f:
                     pictures[item['image']] = base64.b64encode(
                         f.read()).decode('ascii')
             except OSError:
                 _log.warning('picture %s is gone', item['image'])
-    newer = any(i['kind'] in _NEWER for i in order['items'])
+    newer = any(i['kind'] in _NEWER or 'layout' in i for i in order['items'])
     return {'format': FILE_FORMAT, 'version': FILE_VERSION if newer else 1,
             'title': order['title'], 'items': order['items'],
             'pictures': pictures}
