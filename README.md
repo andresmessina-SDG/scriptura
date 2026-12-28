@@ -35,7 +35,8 @@ Website: <https://andresmessina-sdg.github.io/scriptura/>
 - **The Bible Family Tree.** Where each English Bible came from, how
   literally it translates, and one verse read across them all.
 - **Listen.** Chapters and devotionals read aloud.
-- **Present.** F5 shows a passage full screen on a projector.
+- **Present.** Put verses, hymns, pictures and your own words in an
+  order and show them on a projector, while you see what comes next.
 - **In English, Spanish and Russian.**
 
 Scriptura runs entirely on your computer. There is no telemetry,

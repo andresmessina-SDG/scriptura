@@ -38,7 +38,7 @@ WAYLAND = 'scriptura-site-0'
 SIZE = (1200, 772)
 # Shots taken in a window of their own size: Reading mode reads best narrow,
 # and some end higher, where the lines at the foot of both panes are whole.
-SIZES = {'reading-narrow': (760, 860), 'read': (1200, 734),
+SIZES = {'reading-narrow': (760, 860), 'read': (1200, 752),
          'voices': (1200, 742), 'stone': (1200, 762), 'art': (1200, 766),
          'generations': (1200, 752),
          ('ru', 'read'): (1200, 772), ('ru', 'writing'): (1200, 792)}
@@ -88,7 +88,7 @@ SHOTS = {
         'last_book': 'John', 'last_chapter': 1, 'split_pane_mode': False,
         'family_tree_view': 'family', 'family_tree_arrangement': 'family',
         'family_tree_notes': True,
-        'came_from': 'KJVA', 'scroll_year': 1964},
+        'came_from': 'KJVA', 'scroll_year': 1965},
     # Read the difference beside the Bible being read: one verse down the
     # Line, the Hebrew above it, the words each Bible changed in full ink.
     # Psalm 23:1, where "I shall not want" becomes "I lack nothing".
