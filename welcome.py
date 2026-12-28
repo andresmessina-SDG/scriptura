@@ -296,10 +296,10 @@ _DEFAULT_LANG = 'en'
 # for at run time: on first run neither the SWORD nor the eBible catalogue is
 # on disk, and fetching both to label three cards would put the network in
 # front of the first screen. The cards used to say "Small download" over
-# 60 MB — the catena pack alone is 35 — so a number, even one that drifts a
+# 60 MB — the catena pack alone was 35 — so a number, even one that drifts a
 # little as modules are re-issued, says more. `--check` finds the drift.
 _SIZES = {
-    ('catena', ''): 35_511_897,
+    ('catena', ''): 61_860_677,
     ('ebible', 'engwebp'): 2_903_449,
     ('ebible', 'spaRV1909'): 2_380_143,
     ('ebible', 'spabes'): 2_439_151,

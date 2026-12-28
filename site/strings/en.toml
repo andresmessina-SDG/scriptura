@@ -150,19 +150,25 @@ text = "The day’s reading and the church’s calendar."
 title = "Commentaries and confessions"
 text = "Matthew Henry, Calvin, the 1689 Confession and more."
 
-[teach_shot]
+[[teach_shots]]
 img = "writing"
 title = "The writing room"
 text = "Draft in plain text with headings, lists and quotations. Scripture you collect lands in the sermon with its reference, and nothing is lost when you close the window."
 alt = "A sermon on John 1 open in the writing room"
+
+[[teach_shots]]
+img = "present"
+title = "An order of service"
+text = "Put verses, hymns, pictures and your own words in an order and show them on a projector, while you see what comes next."
+alt = "An order of service with John 10 on the other screen and the sermon’s first slide to come"
 
 [[teach_rows]]
 title = "Series and dates"
 text = "Group sermons into a series and keep the days each was preached."
 
 [[teach_rows]]
-title = "Present"
-text = "Put verses, hymns and pictures in an order and show them on a projector, while you see what comes next."
+title = "Preach from your phone"
+text = "A phone on the same Wi-Fi shows what to say on each slide, and moves the slides if you allow it."
 
 [[teach_rows]]
 title = "Print and export"

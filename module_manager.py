@@ -1100,7 +1100,7 @@ class ModuleManagerWindow(Adw.Window):
         return self._pack_row(
             'pack:catena', _('Voices of the Church'), installed,
             _('How the church read each verse, from the fathers through the '
-              'Middle Ages · ~33 MB download'),
+              'Middle Ages · ~59 MB download'),
             installed is not None and catena_bridge.update_available()
             and _('A newer pack is available'),
             self._on_catena_download, self._do_catena_remove,

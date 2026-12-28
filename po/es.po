@@ -170,6 +170,10 @@ msgstr "Biblia"
 msgid "Scripture"
 msgstr "Escritura"
 
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:90
+msgid "An order of service: the reading is on the other screen, and the sermon's first slide comes next"
+msgstr "Un orden del culto: la lectura está en la otra pantalla, y sigue la primera diapositiva del sermón"
+
 #: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:86
 msgid "Study"
 msgstr "Estudio"
@@ -182,560 +186,604 @@ msgstr "SWORD"
 msgid "Lexicon"
 msgstr "Léxico"
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:90
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:94
 msgid "Devotional"
 msgstr "Devocional"
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:91
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:95
 #: module_picker.py:213 module_picker.py:217
 msgid "Commentary"
 msgstr "Comentario"
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:176
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:180
+msgid "Slides with layouts for the projector, a phone for the preacher, and a larger Hymnal."
+msgstr "Diapositivas con diseños para el proyector, un teléfono para quien predica y un Himnario más grande."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:182
+msgid "Choose a layout for each slide, or set a passage over a painting."
+msgstr "Elija un diseño para cada diapositiva, o ponga un pasaje sobre una pintura."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:183
+msgid "Connect a phone to see the slide, your notes and the clock. It can move the slides if you allow it."
+msgstr "Conecte un teléfono para ver la diapositiva, sus notas y el reloj. Puede pasar las diapositivas si usted lo permite."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:184
+msgid "Slides made from a sermon show its words on your phone, and the room does not see them."
+msgstr "Las diapositivas hechas de un sermón muestran sus palabras en el teléfono, y la sala no las ve."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:185
+msgid "If the app stops during a service, one press goes back to the same slide."
+msgstr "Si la aplicación se cierra durante el culto, un solo toque vuelve a la misma diapositiva."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:186
+msgid "Paste your church's songs into an order, and add a prayer or a countdown."
+msgstr "Pegue los cantos de su iglesia en un orden, y añada una oración o una cuenta atrás."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:187
+msgid "The Hymnal has 762 more hymns in English, and 530 in Spanish."
+msgstr "El Himnario tiene 762 himnos más en inglés, y 530 en español."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:188
+msgid "Find a hymn by season, Bible passage, tune or any of its words."
+msgstr "Busque un himno por tiempo litúrgico, pasaje bíblico, melodía o cualquiera de sus palabras."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:189
+msgid "Voices of the Church has half as many quotations again. Update it from the Module Manager."
+msgstr "Voces de la Iglesia tiene la mitad más de citas. Actualícelo en el Gestor de módulos."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:190
+msgid "Search the voices by word or writer, and press a name to see when the writer lived."
+msgstr "Busque en las voces por palabra o autor, y pulse un nombre para ver cuándo vivió."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:191
+msgid "Saving slides with a picture as a PDF no longer closes the app."
+msgstr "Guardar como PDF diapositivas con una imagen ya no cierra la aplicación."
+
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:197
 msgid "An order of service for the projector, with reading plans, bookmarks and dictionaries rebuilt."
 msgstr "Un orden del culto para el proyector, y los planes de lectura, los marcadores y los diccionarios hechos de nuevo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:178
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:199
 msgid "Put verses, hymns, creeds, pictures and your own words in an order of service, and show them one after the other."
 msgstr "Ponga versículos, himnos, credos, imágenes y textos propios en un orden del culto y muéstrelos uno tras otro."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:179
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:200
 msgid "With a second screen, you see the next slide while the room sees only the one you show."
 msgstr "Con una segunda pantalla, usted ve la diapositiva siguiente y la sala solo ve la que muestra."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:180
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:201
 msgid "A slide can hold two translations side by side, and a sermon can make its own slides."
 msgstr "Una diapositiva puede llevar dos traducciones, una al lado de la otra, y un sermón puede hacer sus propias diapositivas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:181
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:202
 msgid "Each reading plan has its own page, and you can make a plan of your own."
 msgstr "Cada plan de lectura tiene su propia página, y usted puede hacer un plan propio."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:182
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:203
 msgid "Listen on Today reads the day's chapters aloud."
 msgstr "Escuchar, en la página Hoy, lee en voz alta los capítulos del día."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:183
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:204
 msgid "Bookmarks keep pages as well as verses, can be named, and show as a ribbon in the text."
 msgstr "Los marcadores guardan páginas además de versículos, pueden llevar nombre y se ven como una cinta en el texto."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:184
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:205
 msgid "Dictionaries open as pages, and find the right article for more words."
 msgstr "Los diccionarios se abren como páginas y encuentran el artículo correcto para más palabras."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:185
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:206
 msgid "The grammar of Greek and Hebrew words is corrected, and is given in Spanish and Russian too."
 msgstr "La gramática de las palabras griegas y hebreas está corregida y se da también en español y en ruso."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:186
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:207
 msgid "Hebrew, Russian Synodal and old Reina-Valera Bibles now stand beside the right verses of other Bibles."
 msgstr "Las Biblias hebreas, la sinodal rusa y la Reina-Valera antigua quedan ahora junto a los versículos correctos de otras Biblias."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:187
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:208
 msgid "The app opens faster, and long chapters show sooner."
 msgstr "La aplicación se abre más rápido, y los capítulos largos aparecen antes."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:193
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:214
 msgid "This release brings back words that some Bibles and books were missing."
 msgstr "Esta versión recupera palabras que faltaban en algunas Biblias y libros."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:195
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:216
 msgid "Spurgeon's Morning and Evening shows every word, with the hymns he quotes."
 msgstr "Morning and Evening, de Spurgeon, muestra todas sus palabras, con los himnos que cita."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:196
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:217
 msgid "Missing words are back in the Berean Standard Bible, La Biblia de las Américas, the Nueva Biblia de las Américas and the Menge Bible."
 msgstr "Vuelven las palabras que faltaban en la Berean Standard Bible, La Biblia de las Américas, la Nueva Biblia de las Américas y la Biblia de Menge."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:197
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:218
 msgid "Bibles from eBible.org no longer show stray codes in the text. To get the clean text, press Update beside each one in the Module Manager."
 msgstr "Las Biblias de eBible.org ya no muestran códigos sueltos en el texto. Para obtener el texto limpio, pulse Actualizar junto a cada una en el Gestor de módulos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:198
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:219
 msgid "Headings in those Bibles stand above the verse, and none are left out."
 msgstr "En esas Biblias los títulos están encima del versículo, y no falta ninguno."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:199
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:220
 msgid "Short notes in commentaries are shown."
 msgstr "Se muestran las notas breves de los comentarios."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:200
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:221
 msgid "More Bibles show the Hebrew letters of Psalm 119 and Lamentations."
 msgstr "Más Biblias muestran las letras hebreas del Salmo 119 y de Lamentaciones."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:193
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:214
 msgid "The pages for art, archaeology and genealogies are rebuilt, with hundreds of new pictures."
 msgstr "Las páginas de arte, arqueología y genealogías están rehechas, con cientos de imágenes nuevas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:195
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:216
 msgid "Scripture in Art has more than 500 new pictures. To get them, press Update beside it in the Module Manager."
 msgstr "La Escritura en el arte tiene más de 500 imágenes nuevas. Para obtenerlas, pulse Actualizar junto a su nombre en el Gestor de módulos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:196
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:217
 msgid "It shows the picture closest to your verse first, and its Contents lists them all in Bible order."
 msgstr "Muestra primero la imagen más cercana a su versículo, y su Contenido las reúne todas en el orden de la Biblia."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:197
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:218
 msgid "Old photographs of the Holy Land stand at the verses that name each place."
 msgstr "Fotografías antiguas de Tierra Santa acompañan los versículos que nombran cada lugar."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:198
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:219
 msgid "Four new maps follow Paul's journeys."
 msgstr "Cuatro mapas nuevos siguen los viajes de Pablo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:199
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:220
 msgid "Engravings are drawn cleanly at every size."
 msgstr "Los grabados se ven nítidos en cualquier tamaño."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:200
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:221
 msgid "Scripture in Stone opens at the object for your chapter, and you can zoom in on its photographs."
 msgstr "La Escritura en piedra se abre en el objeto de su capítulo, y puede ampliar sus fotografías."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:201
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:222
 msgid "Links to Scripture in Stone now open the right object."
 msgstr "Los enlaces a La Escritura en piedra ahora abren el objeto correcto."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:202
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:223
 msgid "The Book of Generations opens on a map of the whole line from Adam to Jesus."
 msgstr "El libro de las generaciones se abre con un mapa de toda la línea desde Adán hasta Jesús."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:203
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:224
 msgid "Press a name in a chart to see what it means, the person's family and the verses."
 msgstr "Pulse un nombre en un gráfico para ver su significado, la familia de la persona y los versículos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:204
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:225
 msgid "The charts work from the keyboard, and you can print them."
 msgstr "Los gráficos se manejan con el teclado y se pueden imprimir."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:176
 msgid "Every page of the app looks like the page you read, and the commentaries are mended."
 msgstr "Todas las páginas de la aplicación se ven como la página que lee, y los comentarios están corregidos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:191
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:212
 msgid "All the study pages now sit on the paper you read on, where some stood on grey."
 msgstr "Todas las páginas de estudio están ahora sobre el papel en que usted lee; algunas estaban sobre gris."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:192
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:213
 msgid "Text beside the Bible looks as large as the Bible, and Bible words use your font everywhere."
 msgstr "El texto junto a la Biblia se ve tan grande como la Biblia, y las palabras bíblicas usan su letra en todas partes."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:193
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:214
 msgid "Definitions, the interlinear, notes and sermons grow with the reading size."
 msgstr "Las definiciones, el interlineal, las notas y los sermones crecen con el tamaño de lectura."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:194
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:215
 msgid "Menus share one look, work from the keyboard, and show what is on."
 msgstr "Los menús tienen un mismo aspecto, funcionan con el teclado y muestran lo que está activado."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:195
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:216
 msgid "In a reading plan, Reset progress and Catch up can be undone."
 msgstr "En un plan de lectura, Reiniciar el avance y Ponerse al día se pueden deshacer."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:196
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:217
 msgid "Clearer icons for bookmarks, tags, annotations and sharing."
 msgstr "Iconos más claros para marcadores, etiquetas, anotaciones y compartir."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:197
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:218
 msgid "Commentaries are set in clean paragraphs, and thousands of their references now open the right passage."
 msgstr "Los comentarios se leen en párrafos limpios, y miles de sus referencias abren ahora el pasaje correcto."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:198
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:219
 msgid "Young's Literal Translation shows its paragraphs, and its added words in italic."
 msgstr "La Young's Literal Translation muestra sus párrafos, y en cursiva las palabras añadidas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:199
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:220
 msgid "A page's header always comes back when you scroll up."
 msgstr "El encabezado de una página siempre vuelve al desplazarse hacia arriba."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:200
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:221
 msgid "Today turns to the new day when you leave the app open."
 msgstr "La página Hoy pasa al nuevo día si deja la aplicación abierta."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "A small fix for the Today page."
 msgstr "Una pequeña corrección para la página Hoy."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "The Today page keeps its full-size title when a long card has to scroll."
 msgstr "La página Hoy conserva el título en tamaño completo cuando una tarjeta larga tiene que desplazarse."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "Today follows your tradition: Baptist, Anglican, Roman Catholic, or Orthodox, with a faster start."
 msgstr "Hoy sigue tu tradición: bautista, anglicana, católica romana u ortodoxa, y un arranque más rápido."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
 msgid "Today is printed like a prayer book, with a card for prayer."
 msgstr "Hoy se imprime como un libro de oración, con una tarjeta para orar."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "A Baptist tradition: the 1695 catechism's question for the week, and the Confession on the Lord's Day."
 msgstr "Una tradición bautista: la pregunta de la semana del catecismo de 1695 y la Confesión en el Día del Señor."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "Anglican: Morning and Evening Prayer, with the day's psalms and lessons from the Book of Common Prayer."
 msgstr "Anglicana: Oración de la mañana y de la tarde, con los salmos y las lecciones del día del Libro de Oración Común."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "Roman: the day's Mass, with its Gospel and Epistle from the traditional Missal."
 msgstr "Romana: la Misa del día, con su Evangelio y su Epístola del Misal tradicional."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "Orthodox: the Gospel and Epistles of the Divine Liturgy, on the New or the Old Calendar."
 msgstr "Ortodoxa: el Evangelio y las Epístolas de la Divina Liturgia, en el calendario nuevo o el antiguo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "Readings from the Apocrypha, and the Douay-Rheims for the Mass, open in a Bible that holds them."
 msgstr "Las lecturas de los Apócrifos y la Biblia Douay-Rheims para la Misa se abren en una Biblia que las contenga."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "The Orthodox year names the Sundays around Nativity and Theophany."
 msgstr "El año ortodoxo nombra los domingos en torno a la Natividad y la Teofanía."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
 msgid "The Today card fits the page whole before it scrolls."
 msgstr "La tarjeta de Hoy cabe entera en la página antes de desplazarse."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:173
 msgid "The window opens about a fifth sooner."
 msgstr "La ventana se abre aproximadamente una quinta parte antes."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:174
 msgid "Scripture in Stone opens without stalling, and split panes resize in proportion."
 msgstr "La Escritura en piedra se abre sin trabarse y los paneles divididos cambian de tamaño en proporción."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "A built-in Hymnal with engraved melodies, stronger sermon tools, and faster screens across the app."
 msgstr "Un Himnario integrado con melodías grabadas, herramientas de sermones mejoradas y vistas más rápidas en toda la aplicación."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "A new Hymnal with 1,416 hymns from the Open Hymnal Project, Isaac Watts, and Olney Hymns."
 msgstr "Un nuevo Himnario con 1.416 himnos de Open Hymnal Project, Isaac Watts y Olney Hymns."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "Engraved melodies for 343 hymns, with every stanza aligned under the notes and gilt-edge page turns."
 msgstr "Melodías grabadas para 343 himnos, con cada estrofa alineada bajo las notas y paso de página por los bordes dorados."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "Search hymns by title, first line, author, or translator, with Scripture links that open in the reader."
 msgstr "Busque himnos por título, primera línea, autor o traductor, con enlaces bíblicos que se abren en el lector."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "Sermon delivery shows the series, title, and big idea up top, with a choice of elapsed time, clock, or countdown."
 msgstr "La vista de predicación muestra la serie, el título y la idea central arriba, con opción de tiempo transcurrido, reloj o cuenta regresiva."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "Duplicate an existing sermon into a fresh draft without copying its preaching dates or part number."
 msgstr "Duplique un sermón existente en un borrador nuevo sin copiar sus fechas de predicación ni el número de parte."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "Invalid Bible references in journal entries and sermons are underlined and explain what is missing."
 msgstr "Las referencias bíblicas no válidas en entradas del diario y sermones aparecen subrayadas y explican qué falta."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
 msgid "Add a selected commentary quote or a voice from Voices of the Church straight into a sermon with full attribution."
 msgstr "Añada una cita seleccionada de un comentario o una voz de Voces de la Iglesia directamente a un sermón con su atribución completa."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:173
 msgid "The Today page now fits long reading days and collects without scrolling, even after async readings arrive."
 msgstr "La página Hoy ahora ajusta los días de lectura largos y las colectas sin desplazamiento, incluso al cargarse las lecturas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:174
 msgid "Faster redraws, search, module filtering, sermon typing, and exports across every study view."
 msgstr "Redibujado, búsqueda, filtrado de módulos, escritura de sermones y exportaciones más rápidas en todas las vistas de estudio."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
 msgid "Fixed lifecycle, focus, keyboard, audio, and save-safety bugs across the whole app."
 msgstr "Se corrigieron errores de ciclo de vida, foco, teclado, audio y seguridad al guardar en toda la aplicación."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "Search inside books, notes you can open, and clearer module details."
 msgstr "Búsqueda dentro de los libros, notas que se abren y detalles de módulos más claros."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "Search a whole book with Ctrl+F, and step from match to match across its chapters."
 msgstr "Busque en todo un libro con Ctrl+F y pase de un resultado a otro entre sus capítulos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "Note numbers in a book open the note beside the text."
 msgstr "Los números de nota de un libro abren la nota junto al texto."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "A part of a book with no text of its own lists its chapters, with Owen's own chapter summaries."
 msgstr "Una parte de un libro sin texto propio muestra sus capítulos, con los resúmenes de capítulo del propio Owen."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "Books reopen at the line you left, even after a theme change."
 msgstr "Los libros se vuelven a abrir en la línea donde los dejó, incluso tras cambiar el tema."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "Long book titles no longer push the window past its edge."
 msgstr "Los títulos largos de libros ya no empujan la ventana más allá de su borde."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "A Scripture reference in a book opens the Bible in the other pane and keeps the book in view."
 msgstr "Una referencia bíblica en un libro abre la Biblia en el otro panel y mantiene el libro a la vista."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
 msgid "Press any row in Modules to read what its publisher says about it."
 msgstr "Pulse cualquier fila de Módulos para leer lo que dice de ella su editor."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:173
 msgid "The module info page is easier to read and names the language."
 msgstr "La página de información del módulo es más fácil de leer y nombra el idioma."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:174
 msgid "Module descriptions no longer show formatting codes."
 msgstr "Las descripciones de los módulos ya no muestran códigos de formato."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
 msgid "In Books & More, a search finds each classic once, and installed classics stay on their shelf."
 msgstr "En Libros y más, una búsqueda encuentra cada clásico una sola vez, y los clásicos instalados siguen en su estante."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "Sixteen classic books, verses to share as images, and pages that fit."
 msgstr "Dieciséis libros clásicos, versículos para compartir como imagen y páginas que caben."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "Sixteen Puritan and Reformed classics from Common Weal Press, in a new Classics group under Books & More."
 msgstr "Dieciséis clásicos puritanos y reformados de Common Weal Press, en un nuevo grupo Clásicos dentro de Libros y más."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "Scripture references in these books open the verse they name."
 msgstr "Las referencias bíblicas de estos libros abren el versículo que nombran."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "Share as image now shows the card before you send it."
 msgstr "Compartir como imagen ahora muestra la tarjeta antes de enviarla."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "A passage too long for one card stops at a whole verse, and the card cites only what it shows."
 msgstr "Un pasaje demasiado largo para una tarjeta se corta en un versículo completo, y la tarjeta cita solo lo que muestra."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "Cards cite the verse in your language and print the LORD in small caps."
 msgstr "Las tarjetas citan el versículo en su idioma y escriben SEÑOR en versalitas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "Copies and prints keep the LORD in capitals when small caps are on."
 msgstr "Las copias y las impresiones mantienen SEÑOR en mayúsculas cuando las versalitas están activadas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
 msgid "Over a creed, a devotional or a book, the header names that page, not the last chapter read."
 msgstr "Sobre un credo, un devocional o un libro, la cabecera nombra esa página y no el último capítulo leído."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:173
 msgid "Print, bookmark and the writing shortcuts no longer act on a page with no verses."
 msgstr "Imprimir, los marcadores y los atajos de escritura ya no actúan sobre una página sin versículos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:174
 msgid "The Creeds page fits a smaller window, and its buttons are easier to click."
 msgstr "La página de Los Credos cabe en una ventana más pequeña y sus botones son más fáciles de pulsar."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "The KJV read aloud, new study helps beside the text, and a steadier app."
 msgstr "La KJV leída en voz alta, nuevas ayudas de estudio junto al texto y una aplicación más estable."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "A new recording of the King James Version to listen to, from Deep Dive Bible."
 msgstr "Una nueva grabación de la King James Version para escuchar, de Deep Dive Bible."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "Tyndale's Open Bible Dictionary and Study Notes can be installed from the Module Manager."
 msgstr "El Diccionario bíblico y las notas de estudio Tyndale Open se pueden instalar desde el Gestor de módulos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "The cross-reference bar's title now picks its set of references and remembers your choice."
 msgstr "El título de la barra de referencias cruzadas ahora elige su conjunto de referencias y recuerda su elección."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "The bar offers the parallel passages of the United Bible Societies, and Thompson's chains when that module is installed."
 msgstr "La barra ofrece los pasajes paralelos de las Sociedades Bíblicas Unidas y las cadenas de Thompson cuando ese módulo está instalado."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "The bar can list the dictionary articles that cite a verse."
 msgstr "La barra puede mostrar los artículos de diccionario que citan un versículo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "Fixed a crash that could close the app after a word or note popped up."
 msgstr "Se corrigió un fallo que podía cerrar la aplicación después de que apareciera una palabra o una nota."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
 msgid "Memory no longer grows each time a pop-up opens and closes."
 msgstr "La memoria ya no crece cada vez que se abre y se cierra una ventana emergente."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:173
 msgid "A module that fails to load now says so, instead of showing an empty page."
 msgstr "Un módulo que no se puede cargar ahora lo dice, en lugar de mostrar una página vacía."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:174
 msgid "Module files that would write outside the library are refused."
 msgstr "Se rechazan los archivos de módulos que escribirían fuera de la biblioteca."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "Steadier pop-ups, a creeds switch, and fixes for Large Text."
 msgstr "Ventanas emergentes más estables, un interruptor para los credos y arreglos para el texto grande."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "Footnotes, notes and dictionary entries that pop up now close when the text scrolls or the chapter changes."
 msgstr "Las notas al pie, las notas y las entradas del diccionario que aparecen ahora se cierran cuando el texto se desplaza o cambia el capítulo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "A note left open across a chapter change no longer saves onto the wrong verse."
 msgstr "Una nota que queda abierta al cambiar de capítulo ya no se guarda en el versículo equivocado."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "Clicking a word no longer brings back the hidden header or moves the pop-up away from the word."
 msgstr "Al hacer clic en una palabra, ya no vuelve la cabecera oculta ni se aparta la ventana emergente de la palabra."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "A word clicked low on the page stays in view when the lexicon opens below it."
 msgstr "Si hace clic en una palabra al pie de la página, sigue a la vista cuando el léxico se abre debajo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "A new switch in Preferences shows or hides the creeds mark beside verses."
 msgstr "Un nuevo interruptor en Preferencias muestra u oculta la marca de los credos junto a los versículos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "The app no longer keeps a processor core busy after the book picker opens."
 msgstr "La aplicación ya no mantiene ocupado un núcleo del procesador después de abrir el selector de libros."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
 msgid "A search for two Strong's numbers joined by OR now finds the verses with either word."
 msgstr "Una búsqueda de dos números Strong unidos por OR ahora encuentra los versículos con cualquiera de las dos palabras."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:173
 msgid "With Large Text, the charts in the Book of Generations, the Creeds and the Bible Family Tree no longer draw labels over each other."
 msgstr "Con el texto grande, los gráficos de El libro de las generaciones, Los Credos y El árbol genealógico de la Biblia ya no ponen unas etiquetas sobre otras."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:174
 msgid "With animations turned off, the Book of Generations now shows its charts."
 msgstr "Con las animaciones desactivadas, El libro de las generaciones ahora muestra sus gráficos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:175
 msgid "Pop-up arrows stay attached near the edge of the screen."
 msgstr "Las flechas de las ventanas emergentes siguen unidas a ellas cerca del borde de la pantalla."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:157
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
 msgid "Psalm titles, paragraphs, and clearer small text."
 msgstr "Títulos de los salmos, párrafos y texto pequeño más claro."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
 msgid "Psalm titles and the Hebrew letters of Psalm 119 now appear above their verses, set as Scripture."
 msgstr "Los títulos de los salmos y las letras hebreas del Salmo 119 aparecen ahora sobre sus versículos, como parte de la Escritura."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "They also come with their verses in presentation and in exported passages."
 msgstr "También acompañan a sus versículos en la presentación y en los pasajes exportados."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
 msgid "Bibles that mark paragraphs now show them, with a small gap between."
 msgstr "Las Biblias que marcan párrafos ahora los muestran, con un pequeño espacio entre ellos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "Verse numbers, section headings and footnote letters now have more contrast, so they are easier to read on every paper."
 msgstr "Los números de versículo, los títulos de sección y las letras de las notas al pie tienen ahora más contraste y se leen mejor sobre cualquier papel."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "High contrast mode raises it further."
 msgstr "El modo de alto contraste lo aumenta aún más."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "Footnotes and your notes open at your reading size."
 msgstr "Las notas al pie y sus notas se abren al tamaño de lectura que usted eligió."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "Cross-references grow with larger reading sizes."
 msgstr "Las referencias cruzadas crecen con los tamaños de lectura grandes."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "In single-pane view, following a cross-reference adds a step you can go Back from."
 msgstr "En la vista de un panel, seguir una referencia cruzada añade un paso al que puede volver con Atrás."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "Back and Forward return to the verse you were reading."
 msgstr "Atrás y Adelante vuelven al versículo que estaba leyendo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:157
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
 msgid "The Harmony of the Gospels, and reading plans that walk you through each day."
 msgstr "La armonía de los Evangelios, y planes de lectura que lo acompañan día a día."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
 msgid "The Harmony of the Gospels sets the four Gospels side by side, event by event, after A. T. Robertson's harmony."
 msgstr "La armonía de los Evangelios pone los cuatro Evangelios lado a lado, suceso por suceso, según la armonía de A. T. Robertson."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "A switch shows the canon tables of Eusebius instead, with the passages he set together."
 msgstr "Un interruptor muestra en su lugar las tablas de cánones de Eusebio, con los pasajes que él puso juntos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
 msgid "Words whose Greek another account also uses are underlined, in Bibles with Strong's numbers."
 msgstr "Se subrayan las palabras cuyo griego usa también otro relato, en las Biblias con números de Strong."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "A band shows where each event falls in each Gospel, with threads to the same and similar events."
 msgstr "Una banda muestra dónde cae cada suceso en cada Evangelio, con hilos hacia el mismo suceso y los sucesos semejantes."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "A similar event can be set beside the accounts to compare them."
 msgstr "Un suceso semejante puede ponerse al lado de los relatos para compararlos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "Gospel parallels can be marked in the reading margin. Click a mark to read the other Gospels."
 msgstr "Los paralelos de los Evangelios pueden marcarse en el margen de lectura. Pulse una marca para leer los otros Evangelios."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "A new reading plan, Life of Christ in 40 Days, reads every account of each event in order."
 msgstr "Un nuevo plan de lectura, La vida de Cristo en 40 días, lee en orden cada relato de cada suceso."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "Reading plans can now read part of a chapter."
 msgstr "Los planes de lectura ahora pueden leer parte de un capítulo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "Opening a plan's reading lights the passage and offers the next one when you reach its end."
 msgstr "Al abrir la lectura de un plan, el pasaje se ilumina y, al llegar a su final, se ofrece el siguiente."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
 msgid "Mark the day read without leaving the text."
 msgstr "Marque el día como leído sin salir del texto."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:157
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
 msgid "Clearer parallel presentation, new reading fonts, and more reliable saves and downloads."
 msgstr "Presentación paralela más clara, nuevas fuentes de lectura y mejoras en el guardado y las descargas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
 msgid "Parallel presentation places Bible abbreviations at the outer corners and centers verse references above a divider."
 msgstr "La presentación paralela coloca las abreviaturas de las Biblias en las esquinas exteriores y centra las referencias de los versículos sobre un separador."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "Presentation keeps equivalent verses together across Bible numbering systems, including when jumping with Ctrl+L."
 msgstr "La presentación mantiene juntos los versículos equivalentes entre Biblias con distinta numeración, también al saltar con Ctrl+L."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
 msgid "Numbered psalm titles, combined verses and split psalms keep their printed references in presentation."
 msgstr "Los títulos numerados de los salmos, los versículos combinados y los salmos divididos conservan sus referencias impresas en la presentación."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "Merriweather is available in Appearance, with italic and variable weights."
 msgstr "Merriweather está disponible en Apariencia, con cursiva y grosores variables."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "UnifrakturMaguntia appears in the font list after updating from an earlier release."
 msgstr "UnifrakturMaguntia aparece en la lista de fuentes al actualizar desde una versión anterior."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "Closing the app reliably saves the final settings and reading position."
 msgstr "Al cerrar la aplicación se guardan correctamente los últimos ajustes y la posición de lectura."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "A failed eBible download or removal leaves the translation as it was."
 msgstr "Si una descarga o eliminación de eBible falla, la traducción se conserva tal como estaba."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "Psalm 9 in eBible translations numbered like the Synodal or Vulgate no longer includes Psalm 10."
 msgstr "El Salmo 9 de las traducciones de eBible con numeración sinodal o de la Vulgata ya no incluye el Salmo 10."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:171
 msgid "Match case searches keep results in the chosen case from being crowded out by other matches."
 msgstr "En las búsquedas con Distinguir mayúsculas, otras coincidencias ya no desplazan los resultados que respetan las mayúsculas y minúsculas elegidas."
 
@@ -766,394 +814,394 @@ msgstr "UnifrakturMaguntia, una fuente gótica para el alfabeto latino, está di
 msgid "The Creeds, and Scripture in Stone in its sources' words."
 msgstr "Los Credos, y La Escritura en piedra con las palabras de sus fuentes."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:159
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
 msgid "The Creeds: the Apostles', Nicene, Chalcedonian and Athanasian Creeds, each line drawn to the verses it comes from."
 msgstr "Los Credos: el de los Apóstoles, el Niceno, el de Calcedonia y el de Atanasio, cada línea unida a los versículos de los que procede."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:160
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
 msgid "Pick a line to follow its threads into the Bible, or a book to see which lines rest on it."
 msgstr "Elija una línea para seguir sus hilos hasta la Biblia, o un libro para ver qué líneas se apoyan en él."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:161
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
 msgid "Each creed sits beside its Greek or Latin original, with old English words explained."
 msgstr "Cada credo está junto a su original griego o latino, con las palabras inglesas antiguas explicadas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:162
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
 msgid "Disputed lines, and words the Bible does not use, are explained in the words of the Fathers and the confessions."
 msgstr "Las líneas discutidas, y las palabras que la Biblia no usa, se explican con las palabras de los padres y de las confesiones."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:163
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:167
 msgid "A verse a creed quotes carries a small mark that opens the creed at that line."
 msgstr "Un versículo que cita un credo lleva una pequeña marca que abre el credo en esa línea."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:164
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:168
 msgid "Scripture in Stone quotes each stone, or an old witness to it, checked word for word."
 msgstr "La Escritura en piedra cita cada piedra, o un testigo antiguo de ella, comprobado palabra por palabra."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:165
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:169
 msgid "Every verse an artifact bears on shows its text and how the two are linked."
 msgstr "Cada versículo relacionado con un objeto muestra su texto y cómo se vinculan los dos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:166
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:170
 msgid "Contested readings are marked, and the titles are set in the serif."
 msgstr "Las lecturas discutidas están marcadas, y los títulos van en letra con remates."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:172
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:176
 msgid "Spanish and Russian beyond the menus, and the Bible Family Tree in the Module Manager."
 msgstr "El español y el ruso más allá de los menús, y el árbol genealógico de la Biblia en el Gestor de módulos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:191
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:212
 msgid "In Spanish or Russian, a Strong's entry also shows how a Bible in that language renders the word."
 msgstr "En español o en ruso, una entrada de Strong también muestra cómo traduce la palabra una Biblia en esa lengua."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:192
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:213
 msgid "The places named in a verse take the names a Spanish or Russian Bible gives them."
 msgstr "Los lugares que nombra un versículo llevan los nombres que les da una Biblia en español o en ruso."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:193
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:214
 msgid "Three maps come in Spanish and two in Russian, with an update to the imagery pack."
 msgstr "Tres mapas están en español y dos en ruso, con una actualización del paquete de imágenes."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:194
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:215
 msgid "The Module Manager shows where each English Bible sits from word for word to free, and opens its card."
 msgstr "El Gestor de módulos muestra dónde se sitúa cada Biblia inglesa, de palabra por palabra a libre, y abre su ficha."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:195
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:216
 msgid "Search finds the deuterocanon: Tobit, Sirach, the Maccabees and the rest."
 msgstr "La búsqueda encuentra los deuterocanónicos: Tobías, Eclesiástico, los Macabeos y los demás."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:196
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:217
 msgid "A reading plan that ran out can begin again from today, keeping the days you read."
 msgstr "Un plan de lectura que se terminó puede empezar de nuevo desde hoy, conservando los días que leyó."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:197
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:218
 msgid "Bibles that number the Psalms like the Vulgate show the psalm the header names."
 msgstr "Las Biblias que numeran los Salmos como la Vulgata muestran el salmo que indica la cabecera."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:198
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:219
 msgid "A tip, shown once, says where the footnote switches are."
 msgstr "Un consejo, que aparece una sola vez, indica dónde están los interruptores de las notas al pie."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:199
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:220
 msgid "Scripture in Stone and the genealogy pages have their wider line spacing back."
 msgstr "La Escritura en piedra y las páginas de genealogías recuperan su interlineado más amplio."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:200
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:221
 msgid "Downloads name Scriptura, where some claimed to be a web browser."
 msgstr "Las descargas se identifican como Scriptura, donde algunas decían ser un navegador web."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:206
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:227
 msgid "A writing page that reads like a page, and a view to preach from."
 msgstr "Una página de escritura que se lee como una página, y una vista para predicar."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:208
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:229
 msgid "Writing looks like a page: Markdown symbols fold away once you leave a line."
 msgstr "La escritura parece una página: los símbolos de Markdown se ocultan en cuanto sale de una línea."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:209
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:230
 msgid "Paragraph styles and a choice of font for your journal and sermons."
 msgstr "Estilos de párrafo y una tipografía a elegir para su diario y sus sermones."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:210
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:231
 msgid "Tables in the journal and sermons, with Tab to move between cells."
 msgstr "Tablas en el diario y en los sermones, con Tab para pasar de una celda a otra."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:211
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:232
 msgid "Preach from a sermon: F5 shows it full screen in large type, with a timer."
 msgstr "Predique desde un sermón: F5 lo muestra a pantalla completa en letra grande, con un temporizador."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:212
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:233
 msgid "Pasting from a web page or word processor keeps headings, lists, bold and italic."
 msgstr "Al pegar desde una página web o un procesador de textos se conservan los encabezados, las listas, la negrita y la cursiva."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:213
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:234
 msgid "Click a verse's note number to read the note on the page."
 msgstr "Pulse el número de nota de un versículo para leer la nota en la página."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:214
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:235
 msgid "Read the difference follows the Bible beside it."
 msgstr "Leer la diferencia sigue a la Biblia que tiene al lado."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:215
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:236
 msgid "Reduce motion in GNOME Settings is now honoured."
 msgstr "Ahora se respeta el ajuste de GNOME que reduce las animaciones."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:216
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:237
 msgid "The Today page and startup open without jumps and keep your place."
 msgstr "La página Hoy y el inicio se abren sin saltos y conservan el punto donde estaba."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:217
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:238
 msgid "Esc behaves in the Annotations window, and word study counts from interlinears."
 msgstr "Esc funciona como debe en la ventana Anotaciones, y el estudio de palabras cuenta a partir de los interlineales."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:223
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:244
 msgid "The Bible Family Tree, and downloads that look after themselves."
 msgstr "El árbol genealógico de la Biblia, y descargas que se cuidan solas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:225
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:246
 msgid "The Bible Family Tree draws the English Bibles people read, and the Bibles they came from, down the page in time. Print it as a poster."
 msgstr "El árbol genealógico de la Biblia dibuja las Biblias inglesas que la gente lee, y las Biblias de las que vienen, página abajo a lo largo del tiempo. Imprímalo como cartel."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:226
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:247
 msgid "The Line places every English Bible from word for word to free. Filter it by what you have, by tradition and by era."
 msgstr "La Línea sitúa cada Biblia inglesa de palabra por palabra a libre. Fíltrela por lo que tiene, por tradición y por época."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:227
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:248
 msgid "Read the difference shows one verse in every Bible you have, with the Greek or Hebrew above it."
 msgstr "Leer la diferencia muestra un versículo en cada Biblia que tiene, con el griego o el hebreo encima."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:228
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:249
 msgid "Each English Bible has a card: where it sits on the Line, the Bibles it came from, and the source of every fact."
 msgstr "Cada Biblia inglesa tiene una ficha: dónde se sitúa en la Línea, las Biblias de las que viene y la fuente de cada dato."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:229
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:250
 msgid "Compare lists its Bibles from word for word to free, and finds the right verse in Bibles that number the Psalms differently."
 msgstr "Comparar ordena sus Biblias de palabra por palabra a libre, y encuentra el versículo correcto en Biblias que numeran los Salmos de otro modo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:230
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:251
 msgid "Downloads wait their turn, show their progress, can be cancelled, and pick up where they stopped."
 msgstr "Las descargas esperan su turno, muestran su progreso, se pueden cancelar y siguen donde se quedaron."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:231
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:252
 msgid "The Module Manager checks for updates when its lists are a week old, and a dot on the menu says when one is waiting."
 msgstr "El Gestor de módulos busca actualizaciones cuando sus listas tienen una semana, y un punto en el menú avisa cuando hay una pendiente."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:232
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:253
 msgid "Every download is checked for damage before it is installed."
 msgstr "Cada descarga se comprueba en busca de daños antes de instalarla."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:233
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:254
 msgid "The menu now holds only places, and a Preferences window holds the settings you set once."
 msgstr "El menú ahora solo contiene lugares, y una ventana de Preferencias reúne los ajustes que se fijan una vez."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:234
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:255
 msgid "Scriptura has a website, in English, Spanish and Russian."
 msgstr "Scriptura tiene un sitio web, en inglés, español y ruso."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:240
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:261
 msgid "Search the Greek and Hebrew behind the translation, and hear more of the fathers."
 msgstr "Busque en el griego y el hebreo que hay detrás de la traducción, y escuche más a los padres."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:242
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:263
 msgid "Search by the word under the translation. strong:G26 finds every verse whose Greek carries that word, and lemma: and morph: ask the same of the spelling and the grammar."
 msgstr "Busque por la palabra que hay bajo la traducción. strong:G26 encuentra cada versículo cuyo griego lleva esa palabra, y lemma: y morph: preguntan lo mismo de la grafía y de la gramática."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:243
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:264
 msgid "The occurrences beside a Strong's definition can now cover the whole Bible, not only the book you are reading."
 msgstr "Las apariciones junto a una definición de Strong ahora pueden abarcar toda la Biblia, no solo el libro que está leyendo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:244
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:265
 msgid "The historical commentaries add about 2,000 comments, most of them Origen. The Module Manager offers the new pack."
 msgstr "Los comentarios históricos suman unos 2000 comentarios, la mayoría de Orígenes. El Gestor de módulos ofrece el nuevo paquete."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:245
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:266
 msgid "Double-clicking a word in a Russian Bible finds its dictionary article far more often. Update the Russian dictionary to get this."
 msgstr "Al hacer doble clic en una palabra de una Biblia rusa se encuentra su artículo del diccionario con mucha más frecuencia. Actualice el diccionario ruso para obtenerlo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:246
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:267
 msgid "The interface font now ships with the app, so the text looks the same on every desktop."
 msgstr "La tipografía de la interfaz viene ahora con la aplicación, así que el texto se ve igual en todos los escritorios."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:247
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:268
 msgid "On desktops that put the app icon in the window bar, such as KDE, it no longer appears there."
 msgstr "En los escritorios que ponen el icono de la aplicación en la barra de la ventana, como KDE, ya no aparece allí."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:248
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:269
 msgid "Evening paper now says when your desktop has no Night Light, instead of doing nothing."
 msgstr "El papel de noche ahora avisa cuando su escritorio no tiene Luz nocturna, en lugar de no hacer nada."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:249
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:270
 msgid "The starting library cards say how much each one downloads."
 msgstr "Las tarjetas de las bibliotecas iniciales indican cuánto descarga cada una."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:250
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:271
 msgid "Where the system cannot play audio, no play button is offered."
 msgstr "Donde el sistema no puede reproducir audio, no se ofrece el botón de reproducir."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:251
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:272
 msgid "A file chooser that cannot open now says so, and the Share and Written on this chapter menus fit their rows."
 msgstr "Un selector de archivos que no puede abrirse ahora lo dice, y los menús Compartir y Escrito sobre este capítulo caben en sus filas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:257
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:278
 msgid "Your writing is kept safer, and the interlinears show more."
 msgstr "Lo que escribe está más seguro, y los interlineales muestran más."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:259
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:280
 msgid "A daily copy of your notes, journal and sermons is kept on this device. Restore keeps a copy of what it replaces."
 msgstr "Se guarda en este dispositivo una copia diaria de sus notas, su diario y sus sermones. Restaurar guarda una copia de lo que reemplaza."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:260
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:281
 msgid "Closing the app or logging out no longer loses the last sentence you typed."
 msgstr "Cerrar la aplicación o la sesión ya no hace perder la última frase que escribió."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:261
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:282
 msgid "Opening the app a second time no longer risks your notes. It brings the open window forward."
 msgstr "Abrir la aplicación por segunda vez ya no pone en riesgo sus notas. Trae al frente la ventana abierta."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:262
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:283
 msgid "Find and replace in journal entries and sermons, with Ctrl+F."
 msgstr "Buscar y reemplazar en las entradas del diario y en los sermones, con Ctrl+F."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:263
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:284
 msgid "The Greek interlinear can show the words other editions add or change."
 msgstr "El interlineal griego puede mostrar las palabras que otras ediciones añaden o cambian."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:264
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:285
 msgid "The Hebrew interlinear can show the form the scribes wrote under the form that is read."
 msgstr "El interlineal hebreo puede mostrar la forma que escribieron los escribas bajo la forma que se lee."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:265
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:286
 msgid "Type a verse reference in the GNOME search to see it and open it."
 msgstr "Escriba una referencia en la búsqueda de GNOME para ver el versículo y abrirlo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:266
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:287
 msgid "Ctrl+D bookmarks the chapter. Alt+[ and Alt+] go back and forward."
 msgstr "Ctrl+D añade el capítulo a marcadores. Alt+[ y Alt+] van atrás y adelante."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:267
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:288
 msgid "The annotations list shows the verse and updates itself."
 msgstr "La lista de anotaciones muestra el versículo y se actualiza sola."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:268
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:289
 msgid "Highlights sat one word late when footnotes were hidden. This is fixed."
 msgstr "Los resaltados quedaban una palabra más adelante cuando las notas al pie estaban ocultas. Esto está corregido."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:274
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:295
 msgid "Fixes for writing sermons."
 msgstr "Correcciones para escribir sermones."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:276
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:297
 msgid "Giving a sermon a series could close the app. This is fixed."
 msgstr "Asignar una serie a un sermón podía cerrar la aplicación. Esto está corregido."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:277
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:298
 msgid "Typing in a long sermon no longer gets slower as the text grows."
 msgstr "Escribir en un sermón largo ya no se vuelve más lento a medida que crece el texto."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:278
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:299
 msgid "Russian: the verse menu item for a new journal entry no longer reads as “add a bookmark”."
 msgstr "Ruso: la opción del menú del versículo para una nueva entrada del diario ya no dice «añadir un marcador»."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:284
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:305
 msgid "A place to write: a journal, sermons, and a new Today page."
 msgstr "Un lugar para escribir: un diario, sermones y una nueva página Hoy."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:286
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:307
 msgid "A journal. Write an entry about one passage, several, or none, and add or remove passages later."
 msgstr "Un diario. Escriba una entrada sobre un pasaje, varios o ninguno, y añada o quite pasajes después."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:287
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:308
 msgid "Sermons. Keep each sermon with its passages, its main idea, its series and the days you preached it. Print or export it on its own."
 msgstr "Sermones. Guarde cada sermón con sus pasajes, su idea principal, su serie y los días en que lo predicó. Imprímalo o expórtelo por separado."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:288
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:309
 msgid "While you write a sermon, bring in your notes, highlights, verses, cross-references and word studies on the passage."
 msgstr "Mientras escribe un sermón, traiga sus notas, resaltados, versículos, referencias cruzadas y estudios de palabras sobre el pasaje."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:289
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:310
 msgid "The Annotations window has three pages: Annotations, Journal and Sermons, each with its own search and filters."
 msgstr "La ventana Anotaciones tiene tres páginas: Anotaciones, Diario y Sermones, cada una con su propia búsqueda y sus filtros."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:290
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:311
 msgid "Room to write, with buttons for bold, italic, headings, quotes and lists, and a word count."
 msgstr "Espacio para escribir, con botones de negrita, cursiva, encabezados, citas y listas, y un recuento de palabras."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:291
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:312
 msgid "Print, export and compare translations from the new ⋮ button, or with Ctrl+P, Ctrl+E and Ctrl+Shift+C. Before, they were only in the right-click menu."
 msgstr "Imprima, exporte y compare traducciones desde el nuevo botón ⋮, o con Ctrl+P, Ctrl+E y Ctrl+Mayús+C. Antes solo estaban en el menú del botón derecho."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:292
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:313
 msgid "The Today page shows the first verse of the day's reading, on a new parchment background."
 msgstr "La página Hoy muestra el primer versículo de la lectura del día, sobre un nuevo fondo de pergamino."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:293
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:314
 msgid "Search finds your own notes and entries as well as Bible verses."
 msgstr "La búsqueda encuentra sus propias notas y entradas además de los versículos de la Biblia."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:294
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:315
 msgid "The right-click menu is shorter and grouped."
 msgstr "El menú del botón derecho es más corto y está agrupado."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:295
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:316
 msgid "Fixed: double-clicking a word said “No entry” even with dictionaries installed, and a reading plan could say it was done when it was not."
 msgstr "Corregido: al hacer doble clic en una palabra aparecía «Sin entrada» aun con diccionarios instalados, y un plan de lectura podía darse por terminado sin estarlo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:301
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:322
 msgid "Your marks now show in every translation, and many fixes."
 msgstr "Sus marcas se muestran ahora en todas las traducciones, y muchas correcciones."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:303
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:324
 msgid "Highlights, underlines, notes and tags now show in every translation, not only the one you made them in. The Study Journal is now called Annotations."
 msgstr "Los resaltados, subrayados, notas y etiquetas se muestran ahora en todas las traducciones, no solo en la que los hizo. El Diario de estudio ahora se llama Anotaciones."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:304
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:325
 msgid "Export, print and copy work for Bibles from eBible, and marks made in them land on the right verse."
 msgstr "Exportar, imprimir y copiar funcionan con las Biblias de eBible, y las marcas que se hacen en ellas caen en el versículo correcto."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:305
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:326
 msgid "Psalm numbers are right in the Clementine Vulgate and the Russian Synodal Bible from eBible."
 msgstr "Los números de los salmos son correctos en la Vulgata Clementina y en la Biblia sinodal rusa de eBible."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:306
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:327
 msgid "“Match case” no longer turns an OR search into an AND search."
 msgstr "«Distinguir mayúsculas y minúsculas» ya no convierte una búsqueda con OR en una con AND."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:307
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:328
 msgid "A link to a book your Bible does not have now tells you which book is missing, instead of doing nothing."
 msgstr "Un enlace a un libro que su Biblia no tiene ahora le dice qué libro falta, en lugar de no hacer nada."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:308
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:329
 msgid "The Orthodox Old Calendar is offered beside the New Calendar."
 msgstr "El calendario ortodoxo antiguo se ofrece junto al calendario nuevo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:309
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:330
 msgid "Russian readers get the Orthodox troparion in Church Slavonic, not in English."
 msgstr "Los lectores rusos reciben el tropario ortodoxo en eslavo eclesiástico, no en inglés."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:310
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:331
 msgid "Dates show in the app's language, not always in English."
 msgstr "Las fechas se muestran en el idioma de la aplicación, no siempre en inglés."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:311
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:332
 msgid "A stray space before commas is gone from the Today page, devotionals, cross-references, dictionaries and collects."
 msgstr "Desaparece un espacio de más antes de las comas en la página Hoy, los devocionales, las referencias cruzadas, los diccionarios y las oraciones colectas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:312
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:333
 msgid "Highlights cover the whole verse and stay beside the right text."
 msgstr "Los resaltados cubren el versículo entero y se quedan junto al texto correcto."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:318
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:339
 msgid "Two fixes for 1.6.0."
 msgstr "Dos correcciones para la 1.6.0."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:320
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:341
 msgid "The right-click menu now opens in the middle of the page on small windows."
 msgstr "En ventanas pequeñas, el menú del botón derecho ahora se abre en el centro de la página."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:321
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:342
 msgid "The Book of Generations opens at the text size you chose."
 msgstr "El libro de las generaciones se abre con el tamaño de texto que eligió."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:230
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:251
 msgid "Scriptura in Russian, and the Bible's lists of names drawn as charts."
 msgstr ""
 "Scriptura en ruso, y las listas de nombres de la Biblia dibujadas como "
 "esquemas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:232
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:253
 msgid "The app is now in Russian, with the book names Russian readers expect."
 msgstr ""
 "La aplicación ya está en ruso, con los nombres de los libros que esperan los "
 "lectores rusos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:233
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:254
 msgid ""
 "A modern Russian Bible under a free licence, and the first Russian "
 "dictionary."
 msgstr ""
 "Una Biblia rusa moderna con licencia libre, y el primer diccionario ruso."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:234
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:255
 msgid ""
 "The Book of Generations draws the Bible's family lists as charts, one to a "
 "page. Click a name to learn about the person, or a verse to read it."
@@ -1162,7 +1210,7 @@ msgstr ""
 "esquemas, una por página. Haga clic en un nombre para saber de la persona, o "
 "en un versículo para leerlo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:235
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:256
 msgid ""
 "On first run you pick your language, and the app offers Bibles, a dictionary "
 "and study tools in it."
@@ -1170,11 +1218,11 @@ msgstr ""
 "Al abrirla por primera vez usted elige su idioma, y la aplicación le ofrece "
 "Biblias, un diccionario y herramientas de estudio en él."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:236
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:257
 msgid "A Spanish dictionary, the first in any SWORD source."
 msgstr "Un diccionario en español, el primero en cualquier fuente SWORD."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:237
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:258
 msgid ""
 "Scripture in Stone is in your language, and opens at once instead of loading "
 "every photo first."
@@ -1182,7 +1230,7 @@ msgstr ""
 "La Escritura en piedra está en su idioma, y se abre enseguida en lugar de "
 "cargar antes todas las fotos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:238
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:259
 msgid ""
 "Go to a passage with book names in your own language, such as «Бытие 3» or "
 "Génesis 3."
@@ -1190,17 +1238,17 @@ msgstr ""
 "Vaya a un pasaje con los nombres de los libros en su idioma, como Génesis 3 "
 "o «Бытие 3»."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:239
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:260
 msgid "Book names on cross-references and search charts are translated."
 msgstr ""
 "Los nombres de los libros en las referencias cruzadas y en los gráficos de "
 "búsqueda están traducidos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:240
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:261
 msgid "Translated labels are no longer cut off."
 msgstr "Las etiquetas traducidas ya no se cortan."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:241
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:262
 msgid ""
 "First-run downloads are more reliable, and closing the window during one no "
 "longer leaves half a library behind."
@@ -1208,11 +1256,11 @@ msgstr ""
 "Las descargas del primer inicio son más fiables, y cerrar la ventana durante "
 "una ya no deja una biblioteca instalada a medias."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:247
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:268
 msgid "Scriptura in Spanish, and books it could not open before."
 msgstr "Scriptura en español, y libros que antes no podía abrir."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:249
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:270
 msgid ""
 "The app is now in Spanish. Pick the language on the first screen or from the "
 "menu."
@@ -1220,7 +1268,7 @@ msgstr ""
 "La aplicación ya está en español. Elija el idioma en la primera pantalla o "
 "desde el menú."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:250
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:271
 msgid ""
 "Spanish Bibles: LBLA, NBLA, the Versión Biblia Libre, and Straubinger's with "
 "its long notes."
@@ -1228,14 +1276,14 @@ msgstr ""
 "Biblias en español: LBLA, NBLA, la Versión Biblia Libre y la de Straubinger "
 "con sus extensas notas."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:251
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:272
 msgid ""
 "The whole Bible read aloud in Spanish, from La Biblia en Español Sencillo."
 msgstr ""
 "Toda la Biblia leída en voz alta en español, de La Biblia en Español "
 "Sencillo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:252
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:273
 msgid ""
 "Books such as Tobit, Judith, Sirach and Maccabees now open. Before, asking "
 "for one showed Revelation."
@@ -1243,7 +1291,7 @@ msgstr ""
 "Libros como Tobías, Judit, Eclesiástico y Macabeos ya se abren. Antes, al "
 "pedir uno se mostraba Apocalipsis."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:253
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:274
 msgid ""
 "Every dictionary you install now shows, in any language, and so do Strong's "
 "numbers in Spanish Bibles."
@@ -1251,33 +1299,33 @@ msgstr ""
 "Cada diccionario que instale aparece ya, en cualquier idioma, y también los "
 "números Strong de las Biblias en español."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:254
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:275
 msgid "Set wider spacing between letters, or use the OpenDyslexic font."
 msgstr "Aumente el espacio entre letras, o use la fuente OpenDyslexic."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:255
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:276
 msgid "The app follows the desktop's High Contrast setting."
 msgstr "La aplicación sigue el ajuste de alto contraste del escritorio."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:256
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:277
 msgid "An optional reading focus dims all but the passage you are reading."
 msgstr ""
 "Un modo de enfoque opcional atenúa todo menos el pasaje que está leyendo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:257
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:278
 msgid "Audio shows on your desktop's media controls and media keys."
 msgstr ""
 "El audio aparece en los controles multimedia y las teclas multimedia del "
 "escritorio."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:258
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:279
 msgid ""
 "The page no longer jumps when you change the theme and other display "
 "settings."
 msgstr ""
 "La página ya no salta al cambiar el tema y otros ajustes de visualización."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:266
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:287
 msgid ""
 "Listen to chapters of the Berean Standard Bible read aloud. Skip back, "
 "change the speed, and keep listening into the next chapter."
@@ -1285,7 +1333,7 @@ msgstr ""
 "Escuche capítulos de la Berean Standard Bible leídos en voz alta. Retroceda, "
 "cambie la velocidad y siga escuchando en el capítulo siguiente."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:267
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:288
 msgid ""
 "Listen to devotionals: Spurgeon's Morning and Evening, the Psalms, and Daily "
 "Strength on the Today page."
@@ -1293,19 +1341,19 @@ msgstr ""
 "Escuche devocionales: Mañana y tarde de Spurgeon, los Salmos, y Daily "
 "Strength en la página Hoy."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:268
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:289
 msgid "Export a passage as a study sheet with your notes and highlights."
 msgstr "Exporte un pasaje como hoja de estudio con sus notas y resaltados."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:269
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:290
 msgid "Save or copy a verse as an image."
 msgstr "Guarde o copie un versículo como imagen."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:270
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:291
 msgid "Print a passage as a study handout."
 msgstr "Imprima un pasaje como material de estudio."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:271
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:292
 msgid ""
 "Section headings from your Bible now show. Press [ and ] to move between "
 "sections."
@@ -1313,13 +1361,13 @@ msgstr ""
 "Ya se muestran los títulos de sección de su Biblia. Pulse [ y ] para pasar "
 "de una sección a otra."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:272
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:293
 msgid "Use the reading pane from the keyboard, with screen reader support."
 msgstr ""
 "Use el panel de lectura con el teclado, con soporte para lectores de "
 "pantalla."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:273
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:294
 msgid ""
 "Every Bible opens each chapter with a large first letter, and commentaries "
 "show their titles."
@@ -1327,15 +1375,15 @@ msgstr ""
 "Toda Biblia abre cada capítulo con una letra inicial grande, y los "
 "comentarios muestran sus títulos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:274
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:295
 msgid "More prayers from the Roman calendar, and a steadier Today page."
 msgstr "Más oraciones del calendario romano, y una página Hoy más estable."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:275
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:296
 msgid "Modules still install when CrossWire's server is down."
 msgstr "Los módulos se instalan aunque el servidor de CrossWire no funcione."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:283
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:304
 msgid ""
 "Read the Greek New Testament and the Hebrew Old Testament word by word, each "
 "word with its English meaning and grammar."
@@ -1343,7 +1391,7 @@ msgstr ""
 "Lea el Nuevo Testamento griego y el Antiguo Testamento hebreo palabra por "
 "palabra, cada una con su significado en inglés y su gramática."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:284
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:305
 msgid ""
 "A Greek lexicon pack with Abbott-Smith and Liddell-Scott-Jones. Click a "
 "verse in an entry to read it."
@@ -1351,7 +1399,7 @@ msgstr ""
 "Un paquete de léxicos griegos con Abbott-Smith y Liddell-Scott-Jones. Haga "
 "clic en un versículo de una entrada para leerlo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:285
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:306
 msgid ""
 "Press F5 to show a passage full screen on a projector, alone or beside a "
 "second translation."
@@ -1359,28 +1407,28 @@ msgstr ""
 "Pulse F5 para mostrar un pasaje a pantalla completa en un proyector, solo o "
 "junto a una segunda traducción."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:286
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:307
 msgid ""
 "Maps link to their passages, and commentaries show the places a verse names."
 msgstr ""
 "Los mapas enlazan con sus pasajes, y los comentarios muestran los lugares "
 "que nombra un versículo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:287
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:308
 msgid "Greek accents now display correctly."
 msgstr "Los acentos griegos ya se muestran correctamente."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:293
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:314
 msgid "Getting started is easier."
 msgstr "Empezar es más fácil."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:295
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:316
 msgid "A new Tips & Gestures guide in the menu lists every reading gesture."
 msgstr ""
 "Una nueva guía, Consejos y gestos, en el menú reúne todos los gestos de "
 "lectura."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:296
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:317
 msgid ""
 "One-time tips show hidden gestures when you first need them. You can turn "
 "them off."
@@ -1388,11 +1436,11 @@ msgstr ""
 "Unos consejos que aparecen una sola vez muestran gestos ocultos cuando los "
 "necesita por primera vez. Puede desactivarlos."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:302
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:323
 msgid "Choose how your reading page looks."
 msgstr "Elija cómo se ve su página de lectura."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:304
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:325
 msgid ""
 "A new Appearance panel: choose a paper colour, and the text colour follows "
 "it."
@@ -1400,20 +1448,20 @@ msgstr ""
 "Un nuevo panel de Apariencia: elija un color de papel, y el color del texto "
 "se adapta a él."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:305
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:326
 msgid "Bold and justified text are small buttons beside the font."
 msgstr ""
 "La negrita y el texto justificado son botones pequeños junto a la fuente."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:306
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:327
 msgid "Reading plans have a Today view and a month calendar."
 msgstr "Los planes de lectura tienen una vista Hoy y un calendario mensual."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:307
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:328
 msgid "Fixed faint trails left behind when scrolling."
 msgstr "Se corrigieron los rastros tenues que quedaban al desplazarse."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:322
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:343
 msgid ""
 "Scriptura's first release. Read two translations side by side, study the "
 "Hebrew and Greek behind any word, follow cross-references, and keep your "
@@ -1425,24 +1473,24 @@ msgstr ""
 "y guarde sus resaltados y notas en un solo lugar donde buscar, todo sin "
 "conexión en su propio ordenador."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:201
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:222
 msgid "Chapters read aloud, and passages you can take with you."
 msgstr "Capítulos leídos en voz alta, y pasajes que puede llevarse consigo."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:218
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:239
 msgid "The original languages, word by word."
 msgstr "Las lenguas originales, palabra por palabra."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:250
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:271
 msgid "Packaging fixes."
 msgstr "Correcciones de empaquetado."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:252
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:273
 msgid "Convert the build to meson for a cleaner Flatpak install."
 msgstr ""
 "Se pasó la compilación a meson para una instalación de Flatpak más limpia."
 
-#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:253
+#: data/io.github.andresmessina_SDG.Scriptura.metainfo.xml.in:274
 msgid "Patch SWORD's CMake to properly link libcurl (upstream bug API-263)."
 msgstr ""
 "Se parcheó el CMake de SWORD para enlazar libcurl correctamente (error "
@@ -9435,11 +9483,11 @@ msgstr "Hay un paquete más reciente disponible"
 
 #: module_manager.py:579
 msgid ""
-"How the church read each verse, from the fathers through the Middle Ages · ~33 MB "
+"How the church read each verse, from the fathers through the Middle Ages · ~59 MB "
 "download"
 msgstr ""
 "Cómo leyó la Iglesia cada versículo, de los padres a la Edad Media · "
-"descarga de ~33 MB"
+"descarga de ~59 MB"
 
 #: module_manager.py:581 module_manager.py:610 module_manager.py:640
 #: module_manager.py:671 module_manager.py:1502

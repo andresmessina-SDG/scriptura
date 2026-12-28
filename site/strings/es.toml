@@ -150,19 +150,25 @@ text = "La lectura del día y el calendario de la Iglesia."
 title = "Comentarios y confesiones"
 text = "Matthew Henry, Calvino y más, en inglés."
 
-[teach_shot]
+[[teach_shots]]
 img = "writing"
 title = "La sala de escritura"
 text = "Escriba en texto sencillo con títulos, listas y citas. La Escritura que recoja llega al sermón con su referencia, y nada se pierde al cerrar la ventana."
 alt = "Un sermón sobre Juan 1 abierto en la sala de escritura"
+
+[[teach_shots]]
+img = "present"
+title = "Un orden del culto"
+text = "Ponga versículos, himnos, imágenes y textos propios en un orden y muéstrelos en el proyector, mientras usted ve lo que sigue."
+alt = "Un orden del culto con Juan 10 en la otra pantalla y la primera diapositiva del sermón a continuación"
 
 [[teach_rows]]
 title = "Series y fechas"
 text = "Agrupe los sermones en series y guarde los días en que predicó cada uno."
 
 [[teach_rows]]
-title = "Proyectar"
-text = "Ponga versículos, himnos e imágenes en un orden y muéstrelos en el proyector, mientras usted ve lo que sigue."
+title = "Predique con el teléfono"
+text = "Un teléfono en la misma red Wi-Fi muestra qué decir en cada diapositiva, y las pasa si usted lo permite."
 
 [[teach_rows]]
 title = "Imprimir y exportar"

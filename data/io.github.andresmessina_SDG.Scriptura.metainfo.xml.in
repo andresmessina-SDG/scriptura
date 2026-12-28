@@ -86,6 +86,10 @@
       <caption>Write a sermon beside the passage, with its series, dates and verses</caption>
     </screenshot>
     <screenshot>
+      <image>https://raw.githubusercontent.com/andresmessina-SDG/scriptura/main/data/screenshots/12-order-of-service.png</image>
+      <caption>An order of service: the reading is on the other screen, and the sermon's first slide comes next</caption>
+    </screenshot>
+    <screenshot>
       <image>https://raw.githubusercontent.com/andresmessina-SDG/scriptura/main/data/screenshots/10-hymnal.png</image>
       <caption>The hymnal: Abide with Me, with its tune above the words</caption>
     </screenshot>
@@ -171,6 +175,23 @@
          Every note is translated: add each line to po/es.po and po/ru.po,
          or tests/test_translations.py fails, then rebuild the site with
          tools/build-site.py so What's new shows it in all three languages. -->
+    <release version="1.18.0" date="2026-12-28">
+      <description>
+        <p>Slides with layouts for the projector, a phone for the preacher, and a larger Hymnal.</p>
+        <ul>
+          <li>Choose a layout for each slide, or set a passage over a painting.</li>
+          <li>Connect a phone to see the slide, your notes and the clock. It can move the slides if you allow it.</li>
+          <li>Slides made from a sermon show its words on your phone, and the room does not see them.</li>
+          <li>If the app stops during a service, one press goes back to the same slide.</li>
+          <li>Paste your church's songs into an order, and add a prayer or a countdown.</li>
+          <li>The Hymnal has 762 more hymns in English, and 530 in Spanish.</li>
+          <li>Find a hymn by season, Bible passage, tune or any of its words.</li>
+          <li>Voices of the Church has half as many quotations again. Update it from the Module Manager.</li>
+          <li>Search the voices by word or writer, and press a name to see when the writer lived.</li>
+          <li>Saving slides with a picture as a PDF no longer closes the app.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.17.0" date="2026-12-27">
       <description>
         <p>An order of service for the projector, with reading plans, bookmarks and dictionaries rebuilt.</p>
