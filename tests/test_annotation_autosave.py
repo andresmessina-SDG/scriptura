@@ -309,6 +309,7 @@ def test_closing_the_main_window_flushes_the_annotations_window(monkeypatch):
         _annotations_win=types.SimpleNamespace(
             _autosave=types.SimpleNamespace(flush=lambda: flushed.append(1))),
         is_maximized=lambda: True, _current_loc=('Genesis', 1),
+        _present=types.SimpleNamespace(live=False, shutdown=lambda: None),
         pane1=types.SimpleNamespace(module='KJVA',
                                     _save_position_to_module_state=lambda: None),
         pane2=types.SimpleNamespace(module='KJVA',

@@ -6,13 +6,16 @@ that is the only screen, the leader works from it as well, so it has a strip
 of buttons at the foot and a place to type a reference, out of sight until
 asked for.
 """
+import datetime
 from typing import Any
 
 import gi
 gi.require_version('Gtk', '4.0')
-from gi.repository import Gdk, GLib, Gtk
+gi.require_version('Adw', '1')
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 import motion
+import settings
 import slides
 from a11y import set_accessible_label
 from gtk_utils import release_tree
@@ -25,6 +28,38 @@ _PREV = {Gdk.KEY_Left, Gdk.KEY_Up, Gdk.KEY_Page_Up, Gdk.KEY_KP_Page_Up,
 #: What the leader's window leaves to its own list and buttons.
 _FOR_WIDGETS = {Gdk.KEY_Down, Gdk.KEY_Up, Gdk.KEY_space, Gdk.KEY_Return,
                 Gdk.KEY_KP_Enter, Gdk.KEY_BackSpace}
+
+
+#: The controller with slides on a screen now, or None.
+_showing: Any = None
+
+
+def room_sees(control):
+    """Say which controller has slides on a screen; None when none has."""
+    global _showing
+    _showing = control
+
+
+def showing():
+    """The `Show` a room is looking at, or None."""
+    return _showing.show if _showing is not None else None
+
+
+def clicker(keyval, state):
+    """A clicker's keys, in a window that is not the leader's: the preacher
+    has the sermon or the reading page in front, and Page Down is the next
+    slide all the same. True if the key was taken."""
+    if _showing is None or state & (
+            Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK
+            | Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.SUPER_MASK):
+        return False
+    if keyval in (Gdk.KEY_Page_Down, Gdk.KEY_KP_Page_Down):
+        _showing.show.next()
+    elif keyval in (Gdk.KEY_Page_Up, Gdk.KEY_KP_Page_Up):
+        _showing.show.prev()
+    else:
+        return False
+    return True
 
 
 def turn(control, keyval, state, widgets_first=False):
@@ -75,17 +110,76 @@ def turn(control, keyval, state, widgets_first=False):
 
 class SlideArea(Gtk.Widget):
     """A slide, as wide as it is given and as tall as the screen's shape
-    makes that. `fill` takes any height too."""
+    makes that. `fill` takes any height too, and fades one slide into the
+    next."""
     __gtype_name__ = 'ScripturaSlideArea'
 
     def __init__(self, fill=False, width=0):
         super().__init__(overflow=Gtk.Overflow.HIDDEN,
                          accessible_role=Gtk.AccessibleRole.IMG)
         self._fill, self._width = fill, width
-        self._slide, self._style, self._blank = None, slides.Style(), ''
+        self._slide: Any = None
+        self._style, self._blank = slides.Style(), ''
+        self._old: Any = None       # (slide, style, blank) fading out
+        self._fade: Any = None
+        self._second_timer, self._figures = 0, ''
+        self.connect('map', lambda _w: self._mind_countdown())
+        self.connect('unmap', lambda _w: self._stop())
+
+    def _begin_fade(self, old):
+        """The screen's own slides only. A fade is not motion: it stays when
+        the desktop asks for less of that, and Adwaita leaves it out when it
+        asks for no animation."""
+        self._old = old
+        if self._fade is None:
+            self._fade = Adw.TimedAnimation.new(
+                self, 0, 1, motion.DURATION_EMPHASIZED,
+                Adw.CallbackAnimationTarget.new(self._on_fade))
+            self._fade.set_easing(motion.EASE_FADE)
+            self._fade.connect('done', self._on_faded)
+        self._fade.reset()
+        self._fade.play()
+
+    def _on_fade(self, _value):
+        self.queue_draw()
+
+    def _on_faded(self, _fade):
+        self._old = None
+        self.queue_draw()
+
+    # ── A countdown ──────────────────────────────────────────────────────
+    def _mind_countdown(self):
+        """Draw again as the seconds go, while a countdown is in sight."""
+        counting = (self._slide is not None and self._slide.until
+                    and not self._blank and self.get_mapped())
+        if counting and not self._second_timer:
+            self._second_timer = GLib.timeout_add(200, self._on_second)
+        elif not counting and self._second_timer:
+            GLib.source_remove(self._second_timer)
+            self._second_timer = 0
+
+    def _on_second(self):
+        left = slides.time_left(self._slide.until, datetime.datetime.now())
+        if left != self._figures:
+            self._figures = left
+            self.queue_draw()
+        return GLib.SOURCE_CONTINUE
+
+    def _stop(self):
+        if self._fade is not None:
+            self._fade.skip()
+        if self._second_timer:
+            GLib.source_remove(self._second_timer)
+            self._second_timer = 0
 
     def show_slide(self, slide, style, blank=''):
+        old = self._slide, self._style, self._blank
+        if (self._fill and self.get_mapped() and style == old[1]
+                and (slide is not old[0] or blank != old[2])
+                and settings.get('present_fade')):
+            self._begin_fade(old)
         self._slide, self._style, self._blank = slide, style, blank
+        self._mind_countdown()
         words = slide.words() if slide is not None and not blank else ''
         set_accessible_label(self, words or _('Blank slide'))
         self.queue_resize()
@@ -105,22 +199,38 @@ class SlideArea(Gtk.Widget):
         return tall, tall, -1, -1
 
     def do_snapshot(self, snap):
-        slides.snapshot(self._slide, snap, self.get_width(), self.get_height(),
-                        self._style, self._blank)
+        size = self.get_width(), self.get_height()
+        if self._old is not None:
+            slide, style, blank = self._old
+            snap.push_cross_fade(self._fade.get_value())
+            slides.snapshot(slide, snap, *size, style, blank)
+            snap.pop()
+        slides.snapshot(self._slide, snap, *size, self._style, self._blank)
+        if self._old is not None:
+            snap.pop()
 
 
 class RoomWindow(Gtk.Window):
-    """`alone` when there is no other screen for the leader."""
+    """`alone` when there is no other screen for the leader; `windowed` to
+    share in a call or a stream, beside the leader's."""
     #: The strip shows while the pointer is this near the bottom.
     _NEAR = 150
 
-    def __init__(self, control, alone):
-        super().__init__(title=_('Presentation'), decorated=False)
+    def __init__(self, control, alone, windowed=False):
+        super().__init__(title=_('Slides'), decorated=windowed)
         self._control, self._alone = control, alone
+        self._windowed = windowed
         self._area = SlideArea(fill=True)
-        self._area.set_cursor(Gdk.Cursor.new_from_name('none'))
         overlay = Gtk.Overlay(child=self._area)
-        self.set_child(overlay)
+        if windowed:
+            # Nothing but the slide, for whoever it is shared with: no title
+            # bar. It moves by being dragged, and has its edges to size it.
+            self.set_titlebar(Gtk.Box(visible=False))
+            self.set_default_size(1280, 720)
+            self.set_child(Gtk.WindowHandle(child=overlay))
+        else:
+            self._area.set_cursor(Gdk.Cursor.new_from_name('none'))
+            self.set_child(overlay)
         self._strip: Any = None
         self._jump: Any = None
         if alone:
@@ -135,9 +245,10 @@ class RoomWindow(Gtk.Window):
         keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         keys.connect('key-pressed', self._on_key)
         self.add_controller(keys)
-        click = Gtk.GestureClick(button=0)
-        click.connect('released', self._on_click)
-        self._area.add_controller(click)
+        if not windowed:
+            click = Gtk.GestureClick(button=0)
+            click.connect('released', self._on_click)
+            self._area.add_controller(click)
         self.connect('close-request', self._on_close)
         self._area.connect('notify::scale-factor', lambda *_a: self.refresh())
         control.show.watch(self.refresh)
@@ -170,7 +281,7 @@ class RoomWindow(Gtk.Window):
                 return True
             return False
         if keyval == Gdk.KEY_Escape:
-            self._control.end()
+            self._control.escape()
             return True
         if (keyval in (Gdk.KEY_l, Gdk.KEY_L)
                 and state & Gdk.ModifierType.CONTROL_MASK):
@@ -179,7 +290,8 @@ class RoomWindow(Gtk.Window):
             else:
                 self._control.focus_entry()
             return True
-        return turn(self._control, keyval, state)
+        return (self._control.undo_key(keyval, state)
+                or turn(self._control, keyval, state))
 
     def _on_click(self, gesture, _n, _x, _y):
         if self._jump is not None and self._jump.get_reveal_child():

@@ -27,6 +27,8 @@ import passage_print
 import settings
 import slide_items
 import slides
+import songs
+import sword_bridge
 import tasks
 from a11y import announce, set_accessible_label
 from gtk_utils import (clear_children, file_dialog_failed, free_when_closed,
@@ -75,6 +77,9 @@ class OrderWindow(Adw.Window):
         self._shown = None          # what the middle column was built from
         self._thumbs = []
         self._gone = []             # (index, item) taken out, for Undo
+        self._was: list = []        # the items as last saved
+        self._undone: list = []     # what Ctrl+Z took back, for its return
+        self._before: list = []     # the items before each change
         self._build_idle = 0
         self._filling = False
         self._shut = False
@@ -249,11 +254,22 @@ class OrderWindow(Adw.Window):
         self._blank_btn.set_tooltip_text(_('Black screen (B)'))
         self._blank_btn.connect('toggled', self._on_blank)
         row.append(self._blank_btn)
+        self._wait_btn = Gtk.ToggleButton(
+            icon_name='scriptura-image-x-generic-symbolic')
+        self._wait_btn.connect('toggled', self._on_wait)
+        row.append(self._wait_btn)
         box.append(row)
         self._verse_btn = Gtk.Button()
         self._verse_btn.connect(
             'clicked', lambda _b: self._press(self._show.next_verse))
         box.append(self._verse_btn)
+        self._note = _label('', wrap=True)
+        # A long one scrolls: it would push the window past a small screen.
+        self._note_box = Gtk.ScrolledWindow(
+            child=self._note, hscrollbar_policy=Gtk.PolicyType.NEVER,
+            propagate_natural_height=True, max_content_height=140)
+        self._note_box.add_css_class('order-note')
+        box.append(self._note_box)
         self._time = _label('', 'caption', 'dim-label', 'numeric', wrap=True)
         self._time.set_margin_top(4)
         box.append(self._time)
@@ -275,23 +291,60 @@ class OrderWindow(Adw.Window):
         else:
             self.items = order['items'] if order else []
             self._viewed = 0
-            self._show.item = self._show.page = 0
         if order:
             settings.put('present_order', order['id'])
-        if not stay:
-            self._gone = []
+        if stay:
+            self._remember()
+        else:
+            self._gone, self._before, self._undone = [], [], []
+            self._was = list(self.items)
         self._fill()
-        self._show.set_items(self.items)
+        self._show.set_items(self.items, hold=stay and self._control.live)
+        if not stay:
+            self._show.go(0, 0)
 
     def _show_reading(self, item):
         """The page being read, which is no order."""
         self.order_id, self._title = None, ''
         self.items, self._viewed, self._gone = [item], 0, []
+        self._before, self._undone, self._was = [], [], [item]
         self._fill()
 
-    def _commit(self):
+    def _remember(self):
+        """Keep the items as they were before this change, for Ctrl+Z."""
+        if self.items != self._was:     # not a dialog saved as it was
+            self._before.append(self._was)
+            self._undone = []
+        self._was = list(self.items)
+
+    def _undo(self):
+        self._go_back(self._before, self._undone)
+
+    def _redo(self):
+        self._go_back(self._undone, self._before)
+
+    def _go_back(self, taken, kept):
+        if not taken:
+            return
+        now, then = self.items, taken.pop()
+        kept.append(list(now))
+        differ = [i for i, (a, b) in enumerate(zip(now, then)) if a is not b]
+        self.items = list(then)
+        if differ:
+            self._viewed = differ[0]
+        at = self._show.item
+        if (at in differ and len(now) == len(then)
+                and not any(i is now[at] for i in then)
+                and not any(i is then[at] for i in now)):
+            self._swap_on_screen(at, then[at])  # changed, not moved
+        self._was = list(self.items)
+        self._commit(remember=False)
+
+    def _commit(self, remember=True):
         """Save the order as it stands, making one of a first item."""
         self._show.roll = None
+        if remember:
+            self._remember()
         if self.order_id is None:
             self._title = self._title or slide_items.next_sunday()
             self.order_id = orders.create(self._title, self.items)
@@ -300,7 +353,7 @@ class OrderWindow(Adw.Window):
             orders.save(self.order_id, self._title, self.items)
         self._fill()
         self._saving = True
-        self._show.set_items(self.items)
+        self._show.set_items(self.items, hold=self._control.live)
         self._saving = False
         if not self._control.live:
             if self._show.item != self._viewed:
@@ -319,29 +372,54 @@ class OrderWindow(Adw.Window):
                 'order' if self.items else 'empty')
             return
         module, second = self._control.bibles()
-        find = self._control.find_book(module)
-        name, parts = slide_items.across(text, module, second, find)
-        under = slide_items.detail(parts[0], None) if parts else ''
-        if not parts:
-            parts = slide_items.several(text, module, second, find)
-            name = ngettext('{n} passage', '{n} passages',
-                            len(parts)).format(n=len(parts))
-            under = ' · '.join(slide_items.title(p) for p in parts)
-        if parts:
-            row = Gtk.ListBoxRow()
-            row._items = parts
-            row.set_child(self._row_face(parts[0], under, name=name))
-            self._found.append(row)
-        for item in slide_items.suggest(text, module, second, find,
-                                        self._control.today_collect()):
-            row = Gtk.ListBoxRow()
-            row._items = [item]
-            own = item['kind'] == 'text'
-            row.set_child(self._row_face(
-                item, _('As your own words') if own
-                else item.get('credit') or slide_items.detail(item, None)))
-            self._found.append(row)
+        found = slide_items.passages(text, module, second,
+                                     self._control.find_book)
+        if found.items:
+            under = (' · '.join(slide_items.title(p) for p in found.items)
+                     if found.name
+                     else slide_items.detail(found.items[0], None))
+            if found.missing:
+                under = _('{bible} isn’t here. This is {other}.').format(
+                    bible=found.missing, other=slide_items.abbreviation(
+                        found.items[0]['module']))
+            self._offer(found.items, under, found.name)
+        kept = {orders.song_key(i['title']) for i in orders.songs()}
+        for item in slide_items.suggest(text, self._control.today_collect()):
+            own = item['kind'] == 'text' and item['words'] == text.strip()
+            row = self._offer(
+                [item], _('As your own words') if own
+                else _('In the order only, with no slide')
+                if item['kind'] == 'cue'
+                else item.get('credit') or slide_items.detail(item, None))
+            if item['kind'] == 'song' and orders.song_key(
+                    item['title']) in kept:
+                forget = _button('scriptura-user-trash-symbolic',
+                                 _('Forget this song'),
+                                 lambda item=item: self._forget(item))
+                forget.add_css_class('order-row-more')
+                row.get_child().append(forget)
         self._side.set_visible_child_name('found')
+
+    def _offer(self, items, under, name=''):
+        row = Gtk.ListBoxRow()
+        row._items = items
+        row.set_child(self._row_face(items[0], under, name=name))
+        self._found.append(row)
+        return row
+
+    def _forget(self, song):
+        """Leave a song out of those found by name. Orders keep theirs."""
+        orders.forget_song(song['title'])
+        self._suggest()
+        toast = Adw.Toast(title=_('Forgot {what}').format(
+            what=song['title']), use_markup=False, button_label=_('Undo'),
+            timeout=6)
+
+        def back(_toast):
+            orders.keep_song(song)
+            self._suggest()
+        toast.connect('button-clicked', back)
+        self._toasts.add_toast(toast)
 
     def _on_entry_key(self, _ctl, keyval, _code, _state):
         if keyval == Gdk.KEY_Down:
@@ -381,7 +459,9 @@ class OrderWindow(Adw.Window):
         the next step finds it. `go` shows it at once."""
         at = len(self.items)
         if self._control.live and self._show.items:
-            at = min(self._show.item + 1, at)
+            # A slide whose item is gone has its place before what comes next.
+            at = min(self._show.item + (not self._show.held
+                                        or self._show.page >= 0), at)
         self.items[at:at] = items
         self._viewed = at
         self._commit()
@@ -402,8 +482,14 @@ class OrderWindow(Adw.Window):
             page.append(r)
         row('scriptura-format-text-heading-symbolic', _('Words of your own…'),
             lambda: self._edit_text(None))
+        row('scriptura-audio-x-generic-symbolic', _('A song…'),
+            lambda: self._edit_song(None))
         row('scriptura-image-x-generic-symbolic', _('Picture files…'),
             self._choose_pictures)
+        row('scriptura-view-list-ordered-symbolic',
+            _('A line with no slide…'), lambda: self._edit_cue(None))
+        row('scriptura-document-open-recent-symbolic',
+            _('A countdown…'), lambda: self._edit_countdown(None))
         page.append(menu_separator())
         for creed_id in ('apostles', 'nicene', 'chalcedon', 'athanasian'):
             item = {'kind': 'creed', 'creed': creed_id}
@@ -432,12 +518,15 @@ class OrderWindow(Adw.Window):
 
     def _choose_pictures(self):
         dialog = Gtk.FileDialog(title=_('Choose pictures'))
+        dialog.set_filters(self._picture_filter())
+        dialog.open_multiple(self, None, self._on_pictures)
+
+    def _picture_filter(self):
         images = Gtk.FileFilter(name=_('Pictures'))
         images.add_mime_type('image/*')
         found = Gio.ListStore.new(Gtk.FileFilter)
         found.append(images)
-        dialog.set_filters(found)
-        dialog.open_multiple(self, None, self._on_pictures)
+        return found
 
     def _on_pictures(self, dialog, result):
         try:
@@ -516,6 +605,9 @@ class OrderWindow(Adw.Window):
             face.append(more)
             row.set_child(face)
             row._face = face
+            if item.get('skip'):
+                row.add_css_class('order-skipped')
+            row.set_tooltip_text(item.get('note'))
             drag = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
             drag.connect('prepare', self._on_drag_prepare)
             row.add_controller(drag)
@@ -543,7 +635,13 @@ class OrderWindow(Adw.Window):
     def _on_row_activated(self, _list, row):
         """A double click: show it. One click only looks, so that a slip does
         not change the screen."""
-        self._show.go(row.get_index(), 0)
+        self._go_to(row.get_index())
+
+    def _go_to(self, at):
+        """Show an item, if it has a slide: the room is not shown a blank for
+        a prayer."""
+        if self._show.built(at).slides:
+            self._show.go(at, 0)
 
     # ── Moving ───────────────────────────────────────────────────────────
     def _on_drag_prepare(self, source, x, y):
@@ -590,24 +688,39 @@ class OrderWindow(Adw.Window):
 
     def _put_back(self, item):
         at = next((i for i, gone in self._gone if gone is item), None)
-        if at is None:
-            return                  # another order is open now
+        if at is None or any(i is item for i in self.items):
+            return                  # another order is open, or Ctrl+Z was first
         self._gone = [g for g in self._gone if g[1] is not item]
         self.items.insert(min(at, len(self.items)), item)
         self._viewed = at
         self._commit()
 
-    def _change(self, at, item):
-        """Put an edited item in the place of the old."""
-        on_screen = self._show.item == at
-        self.items[at] = item
+    def _change(self, at, *new):
+        """Put an edited item in the place of the old; more than one when a
+        passage now runs over a chapter's end."""
+        if len(new) == 1:
+            self._swap_on_screen(at, new[0])
+        self.items[at:at + 1] = new
         self._viewed = at
-        if on_screen and self._show.items:
-            page = self._show.page
-            self._show.items[at] = item     # so the screen keeps its place
-            self._show._built[at] = None
-            self._show.page = page
         self._commit()
+
+    def _swap_on_screen(self, at, item):
+        """An item on the screen changed: the screen keeps its place."""
+        show = self._show
+        # One skipped now has no slide: the one it had stays, as if taken out.
+        if (show.item == at and show.items and not show.held
+                and not (item.get('skip') and self._control.live)):
+            page = show.page
+            show.items[at] = item
+            show._built[at] = None
+            show.page = page
+
+    def _with(self, at, **said):
+        """The item with something said of it, or no longer: 0, '' and False
+        take it away."""
+        item = {**self.items[at], **said}
+        self._change(at, {k: v for k, v in item.items()
+                          if v or k not in said})
 
     def _row_menu(self, row, anchor):
         at = row.get_index()
@@ -623,8 +736,9 @@ class OrderWindow(Adw.Window):
             page.append(r)
             return r
         edit = {'bible': self._edit_passage, 'hymn': self._edit_hymn,
-                'text': self._edit_text, 'picture': self._edit_picture
-                }.get(item['kind'])
+                'text': self._edit_text, 'picture': self._edit_picture,
+                'song': self._edit_song, 'cue': self._edit_cue,
+                'countdown': self._edit_countdown}.get(item['kind'])
         if edit:
             add('scriptura-document-edit-symbolic', _('Edit…'),
                 lambda: edit(at))
@@ -632,6 +746,15 @@ class OrderWindow(Adw.Window):
             add('scriptura-view-paged-symbolic', _('One verse on a slide'),
                 lambda: self._change(at, {**item, 'one': not item['one']}),
                 on=item['one'])
+        add('scriptura-margin-notes-symbolic', _('Note for the leader…'),
+            lambda: self._edit_note(at))
+        if item['kind'] not in ('cue', 'countdown'):
+            add('scriptura-document-open-recent-symbolic',
+                _('Move on by itself…'), lambda: self._edit_every(at),
+                on=True if item.get('every') else None)
+        add('scriptura-go-next-symbolic', _('Skip this time'),
+            lambda: self._with(at, skip=not item.get('skip')),
+            on=bool(item.get('skip')))
         add('scriptura-edit-copy-symbolic', _('Show again later'),
             lambda: self._again(item))
         if at:
@@ -692,8 +815,90 @@ class OrderWindow(Adw.Window):
             GLib.idle_add(ready, priority=GLib.PRIORITY_HIGH)
         focus.connect('enter', on_enter)
         box.add_controller(focus)
+        # What its buttons do would keep this window in memory once closed.
+        dialog.connect('closed', lambda _d: GLib.idle_add(
+            lambda: (GObject.signal_handlers_destroy(ok),
+                     GObject.signal_handlers_destroy(cancel)) and None))
         dialog.present(self)
         return dialog
+
+    def _words_box(self, text, tall=220):
+        """A place to write several lines: (its frame, the text view)."""
+        words = Gtk.TextView(
+            wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10,
+            left_margin=12, right_margin=12, accepts_tab=False)
+        words.add_css_class('order-words')
+        words.get_buffer().set_text(text)
+        frame = Gtk.ScrolledWindow(child=words, min_content_height=tall)
+        frame.add_css_class('card')
+        return frame, words
+
+    def _marks(self, words):
+        """Bold, a heading and a point of a list, for the words chosen."""
+        def bold():
+            buf = words.get_buffer()
+            chosen = buf.get_selection_bounds()
+            text = buf.get_text(*chosen, True) if chosen else ''
+            buf.begin_user_action()
+            if chosen:
+                buf.delete(*chosen)
+            # A bold stretch ends with its line, and starts after the sign
+            # of a heading or a point.
+            buf.insert_at_cursor('\n'.join(
+                slide_items.embolden(line) if chosen else '****'
+                for line in text.split('\n')))
+            buf.end_user_action()
+            if not chosen:
+                at = buf.get_iter_at_mark(buf.get_insert())
+                at.backward_chars(2)
+                buf.place_cursor(at)
+            words.grab_focus()
+
+        def begin(sign):
+            buf = words.get_buffer()
+            chosen = buf.get_selection_bounds() or (
+                buf.get_iter_at_mark(buf.get_insert()),) * 2
+            first, last = (i.get_line() for i in chosen)
+            buf.begin_user_action()
+            for n in range(first, last + 1):
+                start = buf.get_iter_at_line(n)[1]
+                end = start.copy()
+                if not end.ends_line():
+                    end.forward_to_line_end()
+                line = buf.get_text(start, end, True)
+                if not line.strip() and first != last:
+                    continue
+                buf.delete(start, end)
+                buf.insert(buf.get_iter_at_line(n)[1],
+                           slide_items.begun(line, sign))
+            buf.end_user_action()
+            words.grab_focus()
+        row = Gtk.Box(spacing=6)
+        row.append(_label(_('Words on the screen'), 'heading', hexpand=True))
+        for icon, tip, act in (
+                ('scriptura-format-text-bold-symbolic', _('Bold (Ctrl+B)'),
+                 bold),
+                ('scriptura-format-text-heading-symbolic', _('Heading'),
+                 lambda: begin('# ')),
+                ('scriptura-view-list-bullet-symbolic', _('Point of a list'),
+                 lambda: begin('- '))):
+            row.append(_button(icon, tip, act))
+        keys = Gtk.ShortcutController()
+        keys.add_shortcut(Gtk.Shortcut.new(
+            Gtk.ShortcutTrigger.parse_string('<Control>b'),
+            Gtk.CallbackAction.new(lambda *_a: bold() or True)))
+        words.add_controller(keys)
+        return row
+
+    def _keep(self, at, item):
+        """Add a new item, or put an edited one back with what was said of
+        it: its note, that it is skipped, that it moves on by itself."""
+        if at is None:
+            self._add([item])
+        else:
+            old = self.items[at]
+            self._change(at, {**item, **{k: old[k] for k in (
+                'note', 'skip', 'every') if k in old}})
 
     def _edit_text(self, at):
         old = self.items[at] if at is not None else {'title': '', 'words': ''}
@@ -701,33 +906,266 @@ class OrderWindow(Adw.Window):
         name = Adw.EntryRow(title=_('Name in the order'), activates_default=True)
         name.set_text(old['title'])
         group.add(name)
-        words = Gtk.TextView(
-            wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10,
-            left_margin=12, right_margin=12, accepts_tab=False)
-        words.add_css_class('order-words')
-        words.get_buffer().set_text(old['words'])
+        frame, words = self._words_box(old['words'])
         set_accessible_label(words, _('Words on the screen'))
-        frame = Gtk.ScrolledWindow(child=words, min_content_height=220)
-        frame.add_css_class('card')
 
         def done():
             buf = words.get_buffer()
             text = buf.get_text(*buf.get_bounds(), True).strip()
-            item = slide_items.text_item(text, name.get_text().strip())
-            if not text and not item['title']:
+            title = name.get_text().strip()
+            if not text and not title:
                 words.grab_focus()
                 return False
-            if at is None:
-                self._add([item])
+            if songs.looks_like(text):
+                self._keep_song(at, songs.read(text, title))
             else:
-                self._change(at, item)
+                self._keep(at, slide_items.text_item(text, title))
             return True
         return self._dialog(
             _('Words of your own'),
-            [group, _label(_('Words on the screen'), 'heading'), frame,
+            [group, self._marks(words), frame,
              _label(_('A blank line starts a new slide.'), 'caption',
                     'dim-label')], done,
             _('Add') if at is None else _('Save'), words)
+
+    def _keep_song(self, at, song):
+        if song.licence and not settings.get('song_licence'):
+            settings.put('song_licence', song.licence)
+        item = songs.item(song)
+        orders.keep_song(item)
+        self._keep(at, item)
+
+    def _edit_song(self, at):
+        old = self.items[at] if at is not None else {
+            'title': '', 'words': '', 'order': '', 'credit': ''}
+        group = Adw.PreferencesGroup()
+        rows = {}
+        for key, label in (('title', _('Name of the song')),
+                           ('order', _('Order sung')),
+                           ('credit', _('Who wrote it, and the copyright')),
+                           ('licence',
+                            _('Your church’s CCLI licence number'))):
+            rows[key] = Adw.EntryRow(title=label, activates_default=True)
+            rows[key].set_text(old[key] if key in old
+                               else settings.get('song_licence') or '')
+            if key != 'title':
+                group.add(rows[key])
+        rows['order'].connect('changed', lambda r: r.remove_css_class('error'))
+        first = Adw.PreferencesGroup()
+        first.add(rows['title'])
+        frame, words = self._words_box(old['words'], 260)
+        set_accessible_label(words, _('Words of the song'))
+        known = _label('', 'caption', 'dim-label', wrap=True)
+        buf = words.get_buffer()
+
+        def text():
+            return buf.get_text(*buf.get_bounds(), True).strip()
+
+        def name_parts(*_a):
+            parts = songs.parts(text())
+            known.set_label(
+                _('Paste the whole song. “Verse 1” or “Chorus” on a line by '
+                  'itself names a part, and is not shown.') if not parts else
+                _('Parts: {list}').format(list=' · '.join(
+                    f'{p.key} {p.name}' if p.name and p.name != p.key
+                    else p.key for p in parts)))
+
+        def sort_out(song):
+            """Put each thing the song said in its own line."""
+            buf.set_text(song.words)
+            for key in ('title', 'order', 'credit', 'licence'):
+                said = getattr(song, key)
+                if said:
+                    rows[key].set_text(said)
+        buf.connect('changed', name_parts)
+        buf.connect('paste-done', lambda *_a: sort_out(
+            songs.read(text(), rows['title'].get_text())))
+        name_parts()
+
+        def done():
+            if not text():
+                words.grab_focus()
+                return False
+            song = songs.read(text(), rows['title'].get_text())
+            if song.words != text():        # typed, not pasted
+                sort_out(song)
+            order = rows['order'].get_text().strip()
+            if songs.order_of(order, songs.parts(song.words)) is None:
+                rows['order'].add_css_class('error')
+                rows['order'].grab_focus()
+                return False
+            settings.put('song_licence', rows['licence'].get_text().strip())
+            self._keep_song(at, song._replace(
+                title=rows['title'].get_text().strip() or song.title,
+                order=order, credit=rows['credit'].get_text().strip()))
+            return True
+        return self._dialog(
+            _('A song'), [first, _label(_('Words of the song'), 'heading'),
+                          frame, known, group], done,
+            _('Add') if at is None else _('Save'),
+            words if at is None else rows['title'])
+
+    def _edit_cue(self, at):
+        row = Adw.EntryRow(title=_('Name in the order'), activates_default=True)
+        row.set_text(self.items[at]['title'] if at is not None else '')
+        group = Adw.PreferencesGroup(description=_(
+            'Such as a prayer or the offering: in the order and on paper, '
+            'with nothing on the screen.'))
+        group.add(row)
+
+        def done():
+            name = ' '.join(row.get_text().split())
+            if not name:
+                return False
+            self._keep(at, {'kind': 'cue', 'title': name})
+            return True
+        return self._dialog(_('A line with no slide'), [group], done,
+                            _('Add') if at is None else _('Save'), row)
+
+    def _edit_countdown(self, at):
+        now = datetime.datetime.now()
+        soon = now + datetime.timedelta(minutes=30 - now.minute % 30)
+        old = self.items[at] if at is not None else {
+            'to': f'{soon:%H:%M}', 'words': _('We begin in')}
+        group = Adw.PreferencesGroup()
+        time = Adw.EntryRow(title=_('Until, such as 10:30'),
+                            activates_default=True)
+        time.set_text(old['to'])
+        time.connect('changed', lambda r: r.remove_css_class('error'))
+        words = Adw.EntryRow(title=_('Words over it'), activates_default=True)
+        words.set_text(old['words'])
+        group.add(time)
+        group.add(words)
+
+        def done():
+            item = orders.clean({
+                'kind': 'countdown', 'words': words.get_text().strip(),
+                'to': time.get_text().strip().replace('.', ':')})
+            if item is None:
+                time.add_css_class('error')
+                time.grab_focus()
+                return False
+            self._keep(at, item)
+            return True
+        return self._dialog(_('A countdown'), [group], done,
+                            _('Add') if at is None else _('Save'), time)
+
+    def _edit_note(self, at):
+        frame, words = self._words_box(self.items[at].get('note', ''), 120)
+        set_accessible_label(words, _('Note for the leader'))
+
+        def done():
+            buf = words.get_buffer()
+            self._with(at, note=buf.get_text(*buf.get_bounds(), True).strip())
+        return self._dialog(
+            _('Note for the leader'),
+            [frame, _label(_('Only this window shows it, and the printed '
+                             'order.'), 'caption', 'dim-label', wrap=True)],
+            done, _('Save'), words)
+
+    def _edit_every(self, at):
+        item = self.items[at]
+        group = Adw.PreferencesGroup(description=_(
+            'Slides that move on by themselves go round until you press '
+            'Next. Those side by side in the order go round together.'))
+        every = Adw.SpinRow.new_with_range(0, orders.MOST_SECONDS, 1)
+        every.set_title(_('Seconds on each slide'))
+        every.set_subtitle(_('0 waits for you'))
+        every.set_value(item.get('every', 8))
+        group.add(every)
+        # A row of announcements is as many pictures, each an item.
+        first = last = at
+        while first and self.items[first - 1]['kind'] == 'picture':
+            first -= 1
+        while (last + 1 < len(self.items)
+               and self.items[last + 1]['kind'] == 'picture'):
+            last += 1
+        beside = Adw.SwitchRow(title=_('The pictures beside it too'),
+                               active=True)
+        if item['kind'] == 'picture' and last > first:
+            group.add(beside)
+        else:
+            beside.set_active(False)
+
+        def done():
+            seconds = int(every.get_value())
+            which = (range(first, last + 1) if beside.get_active() else [at])
+            if len(which) == 1:
+                self._with(at, every=seconds)
+                return
+            for i in which:
+                new = {k: v for k, v in self.items[i].items() if k != 'every'}
+                if seconds:
+                    new['every'] = seconds
+                self._swap_on_screen(i, new)
+                self.items[i] = new
+            self._commit()
+        return self._dialog(_('Move on by itself'), [group], done, _('Save'),
+                            every)
+
+    def _bible_rows(self, group, none, module, second):
+        """Two rows to choose Bibles in, under `none` where neither need be
+        chosen; returns what answers (first, second) as they stand, None for
+        `none`."""
+        names = content.text_bible_names()
+        # One that is not on this computer stays named until another is chosen.
+        for name in (module, second):
+            if name and name not in names:
+                names = [name, *names]
+        shown = [module_labels.display_name(n) for n in names]
+        lead: list[str | None] = [None] if none else []
+        firsts = [*lead, *names]
+        seconds = [*lead, '', *names]
+        first = Adw.ComboRow(
+            title=_('Bible'), enable_search=True,
+            model=Gtk.StringList.new([*([none] if none else []), *shown]))
+        other = Adw.ComboRow(
+            title=_('Second Bible'), enable_search=True,
+            model=Gtk.StringList.new([*([none] if none else []), _('None'),
+                                      *shown]))
+        for row in (first, other):
+            row.set_expression(Gtk.PropertyExpression.new(
+                Gtk.StringObject, None, 'string'))
+            row.set_search_match_mode(Gtk.StringFilterMatchMode.SUBSTRING)
+            group.add(row)
+        first.set_selected(firsts.index(module))
+        other.set_selected(seconds.index(second))
+        return lambda: (firsts[first.get_selected()],
+                        seconds[other.get_selected()])
+
+    def _edit_bibles(self):
+        """One Bible, or a second, for every passage of the order."""
+        group = Adw.PreferencesGroup(description=_(
+            'For every passage in this order. One a Bible does not have '
+            'stays as it is.'))
+        chosen = self._bible_rows(group, _('As they are'), None, None)
+
+        def done():
+            module, second = chosen()
+            left = 0
+            for i, old in enumerate(self.items):
+                if old['kind'] != 'bible':
+                    continue
+                new = dict(old)
+                if module is not None:
+                    new['module'] = module
+                if second is not None:
+                    new['second'] = second
+                if new['second'] == new['module']:
+                    new['second'] = ''
+                if any(m and not sword_bridge.module_has_book(m, old['book'])
+                       for m in (new['module'], new['second'])):
+                    left += 1
+                elif new != old:
+                    self._swap_on_screen(i, new)
+                    self.items[i] = new
+            self._commit()
+            if left:
+                self._say(ngettext('{n} passage stays as it was',
+                                   '{n} passages stay as they were',
+                                   left).format(n=left))
+        return self._dialog(_('Bibles for every passage'), [group], done,
+                            _('Save'), group)
 
     def _edit_passage(self, at):
         old = self.items[at]
@@ -736,46 +1174,29 @@ class OrderWindow(Adw.Window):
         ref.set_text(slide_items.title(old))
         ref.connect('changed', lambda r: r.remove_css_class('error'))
         group.add(ref)
-        names = content.text_bible_names()
-        # One that is not on this computer stays named until another is chosen.
-        for name in (old['module'], old['second']):
-            if name and name not in names:
-                names = [name, *names]
-        shown = [module_labels.display_name(n) for n in names]
-        first = Adw.ComboRow(title=_('Bible'),
-                             model=Gtk.StringList.new(shown),
-                             enable_search=True)
-        second = Adw.ComboRow(title=_('Second Bible'),
-                              model=Gtk.StringList.new([_('None'), *shown]),
-                              enable_search=True)
-        for row in (first, second):
-            row.set_expression(Gtk.PropertyExpression.new(
-                Gtk.StringObject, None, 'string'))
-            row.set_search_match_mode(Gtk.StringFilterMatchMode.SUBSTRING)
-            group.add(row)
-        first.set_selected(names.index(old['module']))
-        second.set_selected(names.index(old['second']) + 1
-                            if old['second'] else 0)
+        chosen = self._bible_rows(group, '', old['module'], old['second'])
         one = Adw.SwitchRow(title=_('One verse on a slide'),
                             active=old['one'])
         group.add(one)
 
         def done():
-            module = names[first.get_selected()]
-            pick = second.get_selected()
-            other = names[pick - 1] if pick else ''
-            said = slide_items.parse_reference(
-                ref.get_text(), self._control.find_book(module))
-            if said is None and ref.get_text() == slide_items.title(old):
-                said = old['book'], old['chapter'], old['verses']
-            if said is None:
+            module, other = chosen()
+            other = other if other != module else ''
+            found = slide_items.passages(ref.get_text(), module, other,
+                                         self._control.find_book)
+            new = found.items
+            if not new and ref.get_text() == slide_items.title(old):
+                new = [slide_items.bible_item(
+                    module, old['book'], old['chapter'], old['verses'], other)]
+            if not new or found.missing:
                 ref.add_css_class('error')
                 ref.grab_focus()
                 return False
-            item = slide_items.bible_item(
-                module, *said, other if other != module else '')
-            item['one'] = one.get_active()
-            self._change(at, item)
+            for item in new:
+                item['one'] = one.get_active()
+                item.update({k: old[k] for k in ('note', 'skip', 'every')
+                             if k in old})
+            self._change(at, *new)
             return True
         return self._dialog(_('Passage'), [group], done, _('Save'), ref)
 
@@ -897,6 +1318,14 @@ class OrderWindow(Adw.Window):
         idle = not self._control.live
         row('scriptura-edit-copy-symbolic', _('New order from this one'),
             self._copy_order, some and idle)
+        row('scriptura-user-bookmarks-symbolic',
+            _('Bibles for every passage…'), self._edit_bibles,
+            any(i['kind'] == 'bible' for i in self.items))
+        page.append(menu_separator())
+        row('scriptura-edit-undo-symbolic', _('Undo'), self._undo,
+            bool(self._before))
+        row('scriptura-edit-redo-symbolic', _('Redo'), self._redo,
+            bool(self._undone))
         page.append(menu_separator())
         row('scriptura-document-print-symbolic', _('Print the order…'),
             self._print, some)
@@ -1051,19 +1480,71 @@ class OrderWindow(Adw.Window):
             row.connect('notify::active', lambda r, _p, key=key:
                         control.set_look(**{key: r.get_active()}))
             group.add(row)
-        screens = control.screens()
-        if len(screens) > 1:
-            group.add(self._screen_row(screens))
+        fade = Adw.SwitchRow(title=_('Fade from slide to slide'),
+                             active=bool(settings.get('present_fade')))
+        fade.connect('notify::active', lambda r, _p: settings.put(
+            'present_fade', r.get_active()))
+        group.add(fade)
+        group.add(self._wait_row())
+        group.add(self._screen_row(control.screens()))
         box.append(group)
         return box
 
+    def _wait_row(self):
+        """The church's mark, or a welcome, for the page W shows."""
+        row = Adw.ActionRow(title=_('Picture while you wait'))
+        clear = _button('scriptura-user-trash-symbolic',
+                        _('Take the picture away'),
+                        lambda: (self._control.set_wait(''), said()))
+        choose = _button('scriptura-document-open-symbolic',
+                         _('Choose a picture'), lambda: (
+                             self._look_btn.get_popover().popdown(),
+                             self._choose_wait()))
+        row.add_suffix(clear)
+        row.add_suffix(choose)
+
+        def said():
+            has = bool(self._show.style.wait)
+            clear.set_visible(has)
+            row.set_subtitle(_('W shows it') if has
+                             else _('W shows an empty page'))
+        said()
+        return row
+
+    def _choose_wait(self):
+        dialog = Gtk.FileDialog(title=_('Choose a picture'))
+        dialog.set_filters(self._picture_filter())
+        dialog.open(self, None, self._on_wait_chosen)
+
+    def _on_wait_chosen(self, dialog, result):
+        try:
+            path = dialog.open_finish(result).get_path()
+        except GLib.Error as err:
+            if file_dialog_failed(err):
+                self._say(_('Could not open that picture'))
+            return
+        self.set_wait_file(path)
+
+    def set_wait_file(self, path):
+        try:
+            if path is None:            # not a file on this computer
+                raise OSError('no path')
+            self._control.set_wait(orders.keep_picture(path))
+        except (GLib.Error, OSError):
+            _log.exception('picture not kept')
+            self._say(_('Could not open that picture'))
+            return
+        self._say(_('W shows it while you wait'))
+
     def _screen_row(self, screens):
-        names = [screen_name(m) for m in screens]
-        picks = [None, *names, 'this']
+        names = [screen_name(m) for m in screens] if len(screens) > 1 else []
+        picks = [*([None, *names] if names else []), 'this', 'window']
+        shown = [_('The other screen'), *names] if names else []
         row = Adw.ComboRow(title=_('Show slides on'),
                            model=Gtk.StringList.new(
-                               [_('The other screen'), *names,
-                                _('This screen only')]))
+                               [*shown, _('This screen only') if names
+                                else _('The whole screen'),
+                                _('A window to share')]))
         choice = settings.get('present_screen')
         row.set_selected(picks.index(choice) if choice in picks else 0)
 
@@ -1092,6 +1573,13 @@ class OrderWindow(Adw.Window):
         if btn.get_active() != (self._show.blank == 'black'):
             self._press(lambda: self._show.toggle_blank('black'))
 
+    def _on_wait(self, btn):
+        if btn.get_active() != (self._show.blank == 'empty'):
+            self._press(lambda: self._show.toggle_blank('empty'))
+
+    def say_escape(self):
+        self._say(_('Press Esc again to end the presentation'))
+
     def _press(self, act):
         """Do what a button asks. While presenting, the keyboard goes back to
         Next: a second Space is the next slide, not the button again."""
@@ -1119,9 +1607,14 @@ class OrderWindow(Adw.Window):
             return True
         if keyval == Gdk.KEY_Escape and not typing:
             if self._control.live:
-                self._control.end()
+                self._control.escape()
             else:
                 self.close()
+            return True
+        # In the line, Ctrl+Z is for its own letters while it has some.
+        if ((not typing or (self._entry.get_text() == '' and
+                            focus.is_ancestor(self._entry)))
+                and self.undo_key(keyval, state)):
             return True
         if typing:
             return False
@@ -1140,10 +1633,23 @@ class OrderWindow(Adw.Window):
                 return True
             if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) \
                     and focus is row:
-                self._show.go(at, 0)
+                self._go_to(at)
                 return True
         return turn(self._control, keyval, state,
                     widgets_first=focus not in (None, self._next_btn))
+
+    def undo_key(self, keyval, state):
+        """Ctrl+Z and Ctrl+Shift+Z, in this window or the room's."""
+        if (not state & Gdk.ModifierType.CONTROL_MASK
+                or self.get_visible_dialog() is not None):
+            return False            # a dialog knows its item by its place
+        if keyval == Gdk.KEY_z:
+            self._undo()
+        elif keyval in (Gdk.KEY_Z, Gdk.KEY_y):
+            self._redo()
+        else:
+            return False
+        return True
 
     # ── Keeping up ───────────────────────────────────────────────────────
     def _say(self, text):
@@ -1162,7 +1668,9 @@ class OrderWindow(Adw.Window):
             else _('New order')))
         there = self._control.projector() is not None
         self._name.set_subtitle(
-            (_('On the other screen') if there else _('On this screen'))
+            (_('On the other screen') if there
+             else _('In a window') if self._control.windowed()
+             else _('On this screen'))
             if live else (_('Not showing. The other screen is ready.')
                           if there else _('Not showing')))
         self._live_btn.set_label(_('End') if live else _('Present'))
@@ -1174,21 +1682,27 @@ class OrderWindow(Adw.Window):
         (self._live_btn.remove_css_class if live else
          self._live_btn.add_css_class)('suggested-action')
         self._orders_btn.set_sensitive(not live)
-        self._now_label.set_label(_('On the screen') if live
-                                  else _('This slide'))
+        self._now_label.set_label(self._now_said())
         self._now.show_slide(show.slide, show.style, show.blank)
         coming = show.coming
         self._coming.show_slide(coming, show.style)
-        self._next_label.set_label(
-            _('Next') if coming is not None else _('Next: the end'))
+        self._next_label.set_label(self._next_said())
+        self._note.set_label(self._notes())
+        self._note_box.set_visible(bool(self._note.get_label()))
         self._blank_btn.set_active(show.blank == 'black')
+        self._wait_btn.set_active(show.blank == 'empty')
+        self._wait_btn.set_tooltip_text(
+            _('Picture while you wait (W)') if show.style.wait
+            else _('Empty page (W)'))
         self._next_btn.set_sensitive(bool(show.items))
         after = show.verse_after()
         self._verse_btn.set_visible(after is not None)
         if after is not None:
             self._verse_btn.set_label(_('Add verse {n}').format(n=after))
-        if self._at != show.item and not self._saving:
-            # The step went on to another item: follow it.
+        if (self._at != show.item and not self._saving
+                and not (show.turning and self._viewed != self._at)):
+            # The step went on to another item: follow it. Slides going round
+            # by themselves do not take the leader from another they look at.
             self._viewed = show.item
         self._at = show.item
         self._filling = True
@@ -1205,11 +1719,55 @@ class OrderWindow(Adw.Window):
     _at = -1
     _saving = False
 
+    def _now_said(self):
+        """Over the slide: where it is among those of its item."""
+        show = self._show
+        said = _('On the screen') if self._control.live else _('This slide')
+        if show.held:
+            return said + ' · ' + _('taken out')
+        count = len(show.built(show.item).slides) if show.items else 0
+        if count > 1:
+            said += ' · ' + _('{n} of {all}').format(n=show.page + 1,
+                                                     all=count)
+        return said
+
+    def _between(self):
+        """The lines with no slide that the next step passes."""
+        show = self._show
+        at = show._step(1) if show.items else None
+        # From a slide taken out of the order, the next may be a line itself.
+        first = show.item + (not show.held)
+        return [i for i in show.items[first:at[0]]
+                if i['kind'] == 'cue' and not i.get('skip')] if at else []
+
+    def _next_said(self):
+        if self._show.coming is None:
+            return _('Next: the end')
+        lines = self._between()
+        return _('Next, after {what}').format(what=', '.join(
+            slide_items.title(i) for i in lines)) if lines else _('Next')
+
+    def _notes(self):
+        """The note of what is on the screen, and of what the next step
+        comes to when that is another item."""
+        show = self._show
+        if not show.items:
+            return ''
+        here = {} if show.held else show.items[show.item]
+        said = [here['note']] if here.get('note') else []
+        at = show._step(1)
+        after = [*self._between(),
+                 *([show.items[at[0]]] if at and at[0] != show.item else [])]
+        said += [_('Next, {what}: {note}').format(
+            what=slide_items.title(i), note=i['note'])
+            for i in after if i.get('note')]
+        return '\n'.join(said)
+
     def _mark_rows(self):
         show, live = self._show, self._control.live
         i, bad = 0, 0
         while (row := self._list.get_row_at_index(i)) is not None:
-            (row.add_css_class if live and i == show.item
+            (row.add_css_class if live and i == show.item and not show.held
              else row.remove_css_class)('order-live')
             made = show._built[i] if i < len(show._built) else None
             under = row._face._under
@@ -1272,7 +1830,8 @@ class OrderWindow(Adw.Window):
         if after is not None:
             parts.append(_('Then: {what}').format(what=slide_items.title(after)))
         self._then.set_label('\n'.join(parts))
-        here = show.page if show.item == self._viewed else -1
+        here = (show.page if show.item == self._viewed and not show.held
+                else -1)
         for page, (button, _area) in enumerate(self._thumbs):
             on = page == here
             (button.add_css_class if on else button.remove_css_class)(
@@ -1319,7 +1878,29 @@ class OrderWindow(Adw.Window):
             self._time.set_label(text)
         return GLib.SOURCE_CONTINUE
 
+    def _ask_end(self):
+        dialog = Adw.AlertDialog(
+            heading=_('End the presentation?'),
+            body=_('Closing this window ends it, and the room sees the '
+                   'desktop.'))
+        dialog.add_response('keep', _('Keep Presenting'))
+        dialog.add_response('end', _('End'))
+        dialog.set_response_appearance('end',
+                                       Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response('keep')
+        dialog.set_close_response('keep')
+
+        def answered(_dialog, answer):
+            if answer == 'end':
+                self._control.end()
+                self.close()
+        dialog.connect('response', answered)
+        dialog.present(self)
+
     def _on_close(self, _w):
+        if self._control.live:
+            self._ask_end()
+            return True
         self._shut = True
         self._show.unwatch(self._refresh)
         GLib.source_remove(self._clock)
@@ -1335,5 +1916,6 @@ class OrderWindow(Adw.Window):
                        self._plus_btn):
             button.set_create_popup_func(None)
         self.remove_controller(self._keys)
+        self._toasts.dismiss_all()
         GLib.idle_add(release_tree, self._toasts)
         return False

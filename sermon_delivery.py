@@ -7,7 +7,7 @@ cues set apart from what is said. What it
 refuses: a teleprompter that scrolls on a clock and preaches the sermon for
 you. The preacher scrolls.
 
-`present_mode`'s pattern — fullscreen, chrome gone, type scaled — and not its
+`present_room`'s pattern — fullscreen, chrome gone, type scaled — and not its
 widget: `PresentView` is chapter-shaped and cannot show prose. So this is a
 window of its own, over the Annotations window, holding a read-only view of
 the text `journal_markup.for_delivery` makes from the manuscript.
@@ -26,6 +26,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 from a11y import set_accessible_label  # noqa: E402
 from i18n import _  # noqa: E402
 import journal_markup  # noqa: E402
+import present_room  # noqa: E402
 import settings  # noqa: E402
 import writing_page  # noqa: E402
 
@@ -130,9 +131,7 @@ class DeliveryWindow(Adw.Window):
             self._scroll.get_vadjustment().connect(
                 signal, lambda _a: self._sync_place())
 
-        foot = Gtk.Label(
-            label=_('↑ ↓ scroll · ← → headings · C clock · + − time left'
-                    ' · Esc leave'),
+        foot = self._foot = Gtk.Label(
             xalign=0, ellipsize=Pango.EllipsizeMode.END)
         foot.add_css_class('delivery-foot')
 
@@ -346,6 +345,9 @@ class DeliveryWindow(Adw.Window):
             adj.set_value(target)
 
     def _on_key(self, _ctl, keyval, _code, state):
+        if present_room.clicker(keyval, state):
+            self._on_tick()
+            return True
         if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
             return False
         adj = self._scroll.get_vadjustment()
@@ -405,6 +407,15 @@ class DeliveryWindow(Adw.Window):
         text, what = self._clock_text()
         self._clock.set_label(text)
         self._clock.set_tooltip_text(what)
+        show = present_room.showing()
+        if show is None:
+            said = _('↑ ↓ scroll · ← → headings · C clock · + − time left'
+                     ' · Esc leave')
+        else:
+            said = _('On the screen: {slide} · Page Up and Page Down turn '
+                     'the slides').format(slide=show.place())
+        if self._foot.get_label() != said:
+            self._foot.set_label(said)
         return GLib.SOURCE_CONTINUE
 
     def _stop_tick(self):

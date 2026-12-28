@@ -1340,6 +1340,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self.pane1.view.grab_focus()
 
     def _on_key_press(self, controller, keyval, keycode, state):
+        from present_room import clicker
+        if clicker(keyval, state):
+            return True
         # A dialog (Preferences, About, Tips, Shortcuts) lives inside this
         # window, so this CAPTURE controller saw its keys first: Escape shut
         # the Today page behind Preferences and left the dialog open, and in
@@ -3333,6 +3336,9 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         if downloads.busy() and not getattr(self, '_quit_anyway', False):
             self._ask_quit_mid_download()
             return True
+        if self._present.live and not getattr(self, '_quit_anyway', False):
+            self._ask_quit_while_presenting()
+            return True
         # Persist current session state so the next launch restores it.
         # close-request fires before destruction; return False to allow
         # the close to proceed.
@@ -3401,6 +3407,20 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
                     display, self._header_css)
             self._header_css = None
         return False
+
+    def _ask_quit_while_presenting(self):
+        dialog = Adw.AlertDialog(
+            heading=_('Quit while presenting?'),
+            body=_('Closing this window ends the presentation, and the room '
+                   'sees the desktop.'))
+        dialog.add_response('keep', _('Keep Presenting'))
+        dialog.add_response('quit', _('Quit'))
+        dialog.set_response_appearance('quit',
+                                       Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response('keep')
+        dialog.set_close_response('keep')
+        dialog.connect('response', self._on_quit_mid_download)
+        dialog.present(self)
 
     def _ask_quit_mid_download(self):
         import downloads
@@ -3939,13 +3959,14 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             (N_('First or last slide of this item'), 'accel', 'Home End'),
             (N_('A verse of this item, or a slide, by its number'), 'accel', '1...9'),
             (N_('Black screen'), 'accel', 'b period'),
-            (N_('Empty page'), 'accel', 'w'),
+            (N_('Empty page, or your picture'), 'accel', 'w'),
             (N_('The verse after'), 'accel', 'n'),
             (N_('One verse on a slide'), 'accel', 'v'),
             (N_('One Bible or both'), 'accel', 'p'),
             (N_('Larger / smaller text'), 'accel', 'plus minus'),
             (N_('Go to a passage'), 'accel', '<Ctrl>l'),
             (N_('Move an item up or down'), 'accel', '<Alt>Up <Alt>Down'),
+            (N_('Undo / redo a change to the order'), 'accel', '<Ctrl>z <Ctrl><Shift>z'),
             (N_('End the presentation'), 'accel', 'Escape'),
         ]),
         # Keys of the Annotations window, which has no dialog of its own.

@@ -10,6 +10,8 @@ because the slide is a window of its own.
 """
 import datetime
 import logging
+import os
+import time
 from dataclasses import replace
 from typing import Any
 
@@ -26,7 +28,7 @@ import sword_bridge
 import window
 from i18n import _, ngettext
 from overlays import match_book
-from present_room import RoomWindow
+from present_room import RoomWindow, room_sees
 from present_show import Show, chapter_roll
 from writing_page import WRITING_FONTS
 
@@ -46,7 +48,14 @@ def stored_style(width=1920.0):
         bold=bool(settings.get('present_bold')),
         numbers=bool(settings.get('present_numbers')),
         one_verse=bool(settings.get('present_one_verse')),
-        step=max(-9, min(step, 12)) if type(step) is int else 0, width=width)
+        step=max(-9, min(step, 12)) if type(step) is int else 0, width=width,
+        wait=_wait_path(settings.get('present_wait')))
+
+
+def _wait_path(name):
+    """The picture for the page with no words on it, while it is there."""
+    path = orders.picture_path(name) if name else ''
+    return path if path and os.path.exists(path) else ''
 
 
 def screen_name(monitor):
@@ -70,6 +79,11 @@ class PresentController:
         #: What the leader's window goes back to after a passage shown from
         #: the reading page: an order, or '' to close.
         self._after: str | None = None
+        self._esc_at = 0.0          # when Esc was pressed once
+        #: What moves the slide on by itself: its timer, and for which slide.
+        self._turn_timer: int = 0
+        self._turn_for: Any = None
+        self.show.watch(self._mind_the_time)
         monitors = win.get_display().get_monitors()
         self._screens_handler = (monitors, monitors.connect(
             'items-changed', self._on_screens))
@@ -83,11 +97,16 @@ class PresentController:
         found = self._win.get_display().get_monitors()
         return [found.get_item(i) for i in range(found.get_n_items())]
 
+    def windowed(self):
+        """Whether the slides go in a window: to share in a call, or for a
+        stream to take."""
+        return settings.get('present_screen') == 'window'
+
     def projector(self):
         """The screen for the room, or None when there is only the leader's."""
         choice = settings.get('present_screen')
         screens = self.screens()
-        if choice == 'this' or len(screens) < 2:
+        if choice in ('this', 'window') or len(screens) < 2:
             return None
         named = next((m for m in screens if screen_name(m) == choice), None)
         if named is not None:
@@ -128,26 +147,41 @@ class PresentController:
         base = self._leader if self._leader is not None else self._win
         monitor = there or (self._win.get_display().get_monitor_at_surface(
             base.get_surface()) if base.get_surface() else None)
-        if monitor is not None:
+        windowed = self.windowed()
+        if monitor is not None and not windowed:
             self._shape_to(monitor)
-        self._room = RoomWindow(self, alone=there is None)
+        self._room = RoomWindow(self, alone=there is None and not windowed,
+                                windowed=windowed)
         self._room.set_application(self._win.get_application())
         self.show.blank = ''
         self.began = datetime.datetime.now()
         if there is not None:
             self._room.fullscreen_on_monitor(there)
-        else:
+        elif not windowed:
             self._room.fullscreen()
         self._room.present()
         app = self._win.get_application()
         if app is not None:
             self._cookie = app.inhibit(
                 self._room, Gtk.ApplicationInhibitFlags.IDLE, _('Presenting'))
-        if there is not None and self._leader is not None:
-            self._leader.present()
+        room_sees(self)
+        if not self._room._alone and self._leader is not None:
             self._leader.rest_keys()
+            # A new window is given the keyboard once it is up, whatever was
+            # asked before: the leader's asks for it back then, that once. A
+            # desktop may refuse, so the room's window knows the keys too.
+            self._room.connect('notify::is-active', self._keyboard_back)
         self.show.changed()
         self._say_once()
+
+    def _keyboard_back(self, room, _pspec):
+        if room.is_active() and room is self._room and self._leader is not None:
+            room.disconnect_by_func(self._keyboard_back)
+            self._leader.present()
+
+    def undo_key(self, keyval, state):
+        return (self._leader is not None
+                and self._leader.undo_key(keyval, state))
 
     def _say_once(self):
         """How to leave, said the first time only: it covers the slide."""
@@ -158,11 +192,14 @@ class PresentController:
         self._room.say(_('Esc ends the presentation. B makes the screen '
                          'black. Buttons are at the bottom edge.'))
 
-    def end(self):
+    def end(self, moving=False):
         if not self.live:
             return
+        if not moving:
+            self.show.let_go()
         room, self._room = self._room, None
-        self.began = None
+        self.began, self._esc_at = None, 0.0
+        room_sees(None)
         if self._shape_idle:
             GLib.source_remove(self._shape_idle)
             self._shape_idle = 0
@@ -185,18 +222,49 @@ class PresentController:
         else:
             self._leader.close()
 
+    def escape(self):
+        """Esc. On the only screen it ends the show, as it does everywhere.
+        With the leader's window beside the room's, the first may be a slip,
+        and would show the room the desktop: a second one ends it."""
+        now = time.monotonic()
+        if self._room is None or self._room._alone or self._leader is None \
+                or now - self._esc_at < 4:
+            self.end()
+            return
+        self._esc_at = now
+        self._leader.say_escape()
+
+    def _mind_the_time(self):
+        """Start, or stop, the timer of a slide that moves on by itself."""
+        seconds = self.show.seconds() if self.live else 0
+        now_for = (id(self.show.slide), seconds) if seconds else None
+        if now_for == self._turn_for:
+            return
+        self._turn_for = now_for
+        if self._turn_timer:
+            GLib.source_remove(self._turn_timer)
+            self._turn_timer = 0
+        if seconds:
+            self._turn_timer = GLib.timeout_add_seconds(seconds, self._turn)
+
+    def _turn(self):
+        self._turn_timer, self._turn_for = 0, None
+        self.show.turn_by_itself()
+        return GLib.SOURCE_REMOVE
+
     def move(self):
         """Show the same slide on the screen that is right for it now: the
         projector was chosen, plugged in or pulled out."""
         began, blank = self.began, self.show.blank
         after, self._after = self._after, None
-        self.end()
+        self.end(moving=True)
         self.begin()
         self._after, self.began, self.show.blank = after, began, blank
         self.show.changed()
 
     def _on_screens(self, *_a):
-        if self.live and self._room._alone != (self.projector() is None):
+        if self.live and not self._room._windowed and (
+                self._room._alone != (self.projector() is None)):
             self.move()
 
     def shutdown(self):
@@ -222,7 +290,8 @@ class PresentController:
             self._win._toast(_('Open a Bible or a creed to present it'))
             return
         verse = self._verse_here() if item['kind'] == 'bible' else 0
-        if self.projector() is not None or self._leader is not None:
+        if (self.projector() is not None or self.windowed()
+                or self._leader is not None):
             self._after = (self._leader.order_id or ''
                            if self._leader is not None else '')
             self.open_leader()._show_reading(item)
@@ -323,14 +392,13 @@ class PresentController:
     def jump(self, text):
         """Show a typed passage at once; False if it names none."""
         module, second = self.bibles()
-        ref = slide_items.parse_reference(text, self.find_book(module))
-        if ref is None:             # one item at a time here; it runs on
-            _name, parts = slide_items.across(text, module, second,
-                                              self.find_book(module))
-            if not parts:
-                return False
-            ref = parts[0]['book'], parts[0]['chapter'], parts[0]['verses']
-        return self._present_jump(*ref, module=module, second=second)
+        found = slide_items.passages(text, module, second, self.find_book)
+        if not found.items:
+            return False
+        first = found.items[0]      # one item at a time here; it runs on
+        return self._present_jump(
+            first['book'], first['chapter'], first['verses'],
+            module=first['module'], second=first['second'])
 
     def _present_jump(self, book, chapter, verses=None, module=None,
                       second=''):
@@ -401,6 +469,11 @@ class PresentController:
 
     def nudge(self, step):
         self.set_look(step=max(-9, min(self.show.style.step + step, 12)))
+
+    def set_wait(self, name):
+        """The picture for the page with no words on it; '' for none."""
+        settings.put('present_wait', name)
+        self.show.set_style(replace(self.show.style, wait=_wait_path(name)))
 
     def next_look(self):
         names = list(slides.LOOKS)

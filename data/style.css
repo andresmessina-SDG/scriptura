@@ -1388,6 +1388,12 @@ button.menu-theme-toggle {
 .order-live {
     background-color: alpha(@accent_bg_color, 0.16);
 }
+.order-skipped {
+    opacity: 0.5;
+}
+.order-note {
+    margin-top: 6px;
+}
 .order-dialog {
     padding: 6px 18px 18px;
 }

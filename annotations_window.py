@@ -26,6 +26,7 @@ import journal_markup
 import motion
 import passage_export
 import passage_print
+import present_room
 import sermons
 import sword_bridge
 from empty_state import compact_empty_state
@@ -936,8 +937,9 @@ class AnnotationsWindow(Adw.Window):
 
         first = Gtk.EventControllerKey()
         first.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-        first.connect('key-pressed', lambda _c, keyval, _k, _s:
-                      self._escape_first(keyval))
+        first.connect('key-pressed', lambda _c, keyval, _k, state:
+                      present_room.clicker(keyval, state)
+                      or self._escape_first(keyval))
         self.add_controller(first)
 
     def _deliver_sermon(self):

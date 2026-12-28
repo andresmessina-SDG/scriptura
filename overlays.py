@@ -341,6 +341,7 @@ class OverlayManager:
 #: another's: «Ис» is Isaiah and not «Исход».
 _SHORT_NAMES = {
     'en': {
+        'songofsongs': 'Song of Solomon',
         'gn': 'Genesis', 'lv': 'Leviticus', 'nm': 'Numbers', 'nb': 'Numbers',
         'dt': 'Deuteronomy', 'jdg': 'Judges', '1sm': '1 Samuel', '2sm': '2 Samuel',
         'jb': 'Job', 'dn': 'Daniel', 'hg': 'Haggai', 'rm': 'Romans',

@@ -210,7 +210,8 @@ def test_match_book_knows_the_short_names_bibles_print(monkeypatch):
                'Esd': 'Ezra', 'Jud': 'Jude', 'Jue': 'Judges', '1 Ts': '1 Thessalonians',
                'Dn': 'Daniel', 'Jn': 'John', 'Salmo': 'Psalms'},
         'en': {'Dt': 'Deuteronomy', 'Dn': 'Daniel', 'Jud': 'Judges', 'Ez': 'Ezra',
-               'Mk': 'Mark', '1 Pt': '1 Peter', 'Ps.': 'Psalms'},
+               'Mk': 'Mark', '1 Pt': '1 Peter', 'Ps.': 'Psalms',
+               'Song of Songs': 'Song of Solomon'},
     }
     for lang, names in said.items():
         words = _po(where / f'{lang}.po') if lang != 'en' else {}
