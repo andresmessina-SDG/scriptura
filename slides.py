@@ -10,6 +10,7 @@ is divided, at the end of a sentence where it can be. Nothing ever scrolls.
 """
 from __future__ import annotations
 
+import datetime
 import functools
 import html
 import io
@@ -60,6 +61,7 @@ class Style:
     second: bool = True         # show the second Bible of an item that has one
     step: int = 0               # larger or smaller than the size that fits
     width: float = 1920.0
+    wait: str = ''              # a picture for the page with no words on it
 
     @property
     def paper(self) -> str:
@@ -122,6 +124,7 @@ class Slide:
     left: float = MARGIN
     image: str = ''             # a picture's path
     caption: str = ''
+    until: str = ''             # "10:30": counts down to it
     _placed: list[Placed] | None = field(default=None, repr=False)
 
     def placed(self) -> list[Placed]:
@@ -133,7 +136,8 @@ class Slide:
         """The slide as plain text, for a screen reader."""
         lines = [plain(line.markup) for u in self.units for col in u.cols
                  for line in col if line.level != GAP]
-        return '\n'.join([*lines, plain(self.caption), *self.foot]).strip()
+        return '\n'.join([*lines, plain(self.caption), self.until,
+                          *self.foot]).strip()
 
 
 # ── Markup ───────────────────────────────────────────────────────────────────
@@ -494,7 +498,7 @@ def _feet(slide: Slide) -> list[Placed]:
         out.append(Placed(note, MARGIN, bottom, 0.72))
         bottom -= 6.0
     font = _font(_SANS, _FOOT, Pango.Weight.NORMAL)
-    if slide.caption:
+    if slide.caption and not slide.until:
         cap = _layout(slide.caption, _font(slide.style.family, 44,
                                            Pango.Weight.MEDIUM), 44,
                       width - 2 * MARGIN, centred=True)
@@ -516,6 +520,48 @@ def _feet(slide: Slide) -> list[Placed]:
         height = layout.get_extents()[1].height / Pango.SCALE
         out.append(Placed(layout, MARGIN + i * (each + _GUTTER),
                           bottom - height, 0.72))
+    return out
+
+
+# ── A countdown ──────────────────────────────────────────────────────────────
+
+def time_left(until: str, now: datetime.datetime) -> str:
+    """"4:59" to a time of day, and "0:00" once it has come. A time that went by
+    less than four hours ago has come; one longer ago is tomorrow's."""
+    hour, minute = map(int, until.split(':'))
+    then = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    # Whole seconds, rounded up: 0:00 is not seen before the time.
+    left = -int((now - then).total_seconds() // 1) % 86400
+    if left > 20 * 3600:
+        left = 0
+    minutes, seconds = divmod(left, 60)
+    hours, minutes = divmod(minutes, 60)
+    return (f'{hours}:{minutes:02}:{seconds:02}' if hours
+            else f'{minutes}:{seconds:02}')
+
+
+def _count_down(slide: Slide, figures: str) -> list[Placed]:
+    """The words, and the time left under them, each as large as it fits."""
+    style, width = slide.style, slide.style.width - 2 * MARGIN
+    step = _STEP ** style.step
+
+    def fitted(markup: str, size: float, tall: float) -> Pango.Layout:
+        while True:
+            made = _layout(markup, _font(style.family, size,
+                                         Pango.Weight.MEDIUM), size, width,
+                           centred=True)
+            if size < 30 or made.get_extents()[1].height / Pango.SCALE <= tall:
+                return made
+            size *= 0.9
+    out = []
+    if slide.caption:
+        words = fitted(slide.caption, 84 * step, H * 0.34)
+        high = words.get_extents()[1].height / Pango.SCALE
+        out.append(Placed(words, MARGIN, H * 0.42 - high))
+    out.append(Placed(
+        fitted(f'<span font_features="tnum=1,lnum=1">{figures}</span>',
+               min(260 * step, 300), H * 0.42), MARGIN,
+        H * (0.44 if slide.caption else 0.34)))
     return out
 
 
@@ -555,6 +601,8 @@ def snapshot(slide: Slide | None, snap: Any, width: float, height: float,
     for the page with no words on it."""
     ground = '#000000' if blank == 'black' else style.paper
     snap.append_color(_rgba(ground), Graphene.Rect().init(0, 0, width, height))
+    if blank == 'empty' and style.wait:
+        _draw_waiting(snap, width, height, style.wait)
     if slide is None or blank:
         return
     by = min(width / slide.style.width, height / H)
@@ -567,12 +615,29 @@ def snapshot(slide: Slide | None, snap: Any, width: float, height: float,
         snap.append_scaled_texture(
             texture, Gsk.ScalingFilter.TRILINEAR,
             Graphene.Rect().init(*_picture_place(slide, texture)))
-    for p in slide.placed():
+    counting = (_count_down(slide, time_left(slide.until,
+                                             datetime.datetime.now()))
+                if slide.until else [])
+    for p in [*slide.placed(), *counting]:
         snap.save()
         snap.translate(Graphene.Point().init(p.x, p.y))
         snap.append_layout(p.layout, _rgba(style.ink, p.alpha))
         snap.restore()
     snap.restore()
+
+
+def _draw_waiting(snap: Any, width: float, height: float, path: str) -> None:
+    """The church's own picture, whole. A small one is not blown up to fill
+    the screen: a mark of 200 pixels would be a blur."""
+    texture = _texture(path)
+    if texture is None:
+        return
+    wide, high = texture.get_width(), texture.get_height()
+    by = min(width / wide, height / high, 2 * height / H)
+    snap.append_scaled_texture(
+        texture, Gsk.ScalingFilter.TRILINEAR, Graphene.Rect().init(
+            (width - wide * by) / 2, (height - high * by) / 2,
+            wide * by, high * by))
 
 
 def pdf(made: list[Slide]) -> bytes:
@@ -588,7 +653,8 @@ def pdf(made: list[Slide]) -> bytes:
         page.paint()
         if slide.image:
             _paint_picture(page, slide)
-        for p in slide.placed():
+        counting = _count_down(slide, slide.until) if slide.until else []
+        for p in [*slide.placed(), *counting]:
             page.move_to(p.x, p.y)
             page.set_source_rgba(ink.red, ink.green, ink.blue, p.alpha)
             PangoCairo.show_layout(page, p.layout)

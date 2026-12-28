@@ -44,6 +44,14 @@ class _Control:
     def end(self):
         self.live = False
 
+    escape = end
+
+    def windowed(self):
+        return False
+
+    def set_wait(self, name):
+        self.wait = name
+
     def readings(self, sunday=False):
         return [A, B] if sunday else []
 
@@ -304,3 +312,245 @@ def test_an_empty_order_opens_ready_to_type(win, monkeypatch):
     win._add([A])
     PresentController.open_order(here)
     assert not asked
+
+
+# ── Undo ─────────────────────────────────────────────────────────────────────
+
+def test_every_change_can_be_undone_and_done_again(win):
+    win._add([A, B])
+    win._change(0, slide_items.text_item('z'))
+    win._move(0, 1)
+    win._remove(0)
+    assert _kept(win) == ['z']
+    for want in (['b', 'z'], ['z', 'b'], ['a', 'b'], []):
+        win._undo()
+        assert _kept(win) == want
+    win._undo()
+    for want in (['a', 'b'], ['z', 'b'], ['b', 'z'], ['z']):
+        win._redo()
+        assert _kept(win) == want
+    win._undo()
+    win._add([C])
+    win._redo()                 # a new change: nothing to do again
+    assert sorted(_kept(win)) == ['b', 'c', 'z']
+
+
+def test_another_order_has_nothing_of_this_one_to_undo(win):
+    win._add([A])
+    other = orders.create('Other', [B])
+    win.show_order(other)
+    win._undo()
+    assert _kept(win) == ['b']
+
+
+def test_a_new_order_begins_empty_after_one_with_items(win):
+    win._add([A, B, C])
+    win._show.go(2, 0)
+    win._new()
+    assert win.items == [] and win._show.slide is None
+    assert win._list.get_row_at_index(0) is None
+
+
+def test_undoing_an_edit_keeps_the_screen_on_its_slide(win):
+    win._add([A, B])
+    win._control.live = True
+    win._show.go(0, 1)
+    win._change(0, slide_items.text_item('x\n\nx2'))
+    assert win._show.slide.words().strip() == 'x2'
+    win._undo()
+    assert win._show.slide.words().strip() == 'a2' and not win._show.held
+
+
+# ── While the room is looking ────────────────────────────────────────────────
+
+def test_removing_what_is_on_the_screen_leaves_it_there(win):
+    win._add([A, B, C])
+    win._control.live = True
+    win._show.go(1, 0)
+    win._remove(1)
+    assert win._show.slide.words().strip() == 'b'
+    assert 'taken out' in win._now_label.get_label()
+    win._add([slide_items.text_item('n')])
+    assert _kept(win) == ['a', 'n', 'c']
+    win._show.next()
+    assert win._show.slide.words().strip() == 'n'
+
+
+def test_skipping_what_is_on_the_screen_leaves_it_there(win):
+    win._add([A, B])
+    win._control.live = True
+    win._show.go(0, 0)
+    win._with(0, skip=True)
+    assert win._show.slide.words().strip() == 'a' and win._show.held
+    win._undo()
+    assert win._show.slide.words().strip() == 'a' and not win._show.held
+    win._with(0, skip=True)
+    win._show.next()
+    assert win._show.slide.words().strip() == 'b'
+
+
+def test_choosing_a_line_with_no_slide_does_not_blank_the_room(win):
+    win._add([A, {'kind': 'cue', 'title': 'Prayer'}])
+    win._control.live = True
+    win._show.go(0, 0)
+    win._list.emit('row-activated', win._list.get_row_at_index(1))
+    assert win._show.slide.words().strip() == 'a'
+
+
+def test_undoing_a_change_to_many_keeps_the_screen(win):
+    win._add([A, B])
+    win._control.live = True
+    win._show.go(1, 0)
+    for i, words in enumerate('xy'):
+        new = slide_items.text_item(words)
+        win._swap_on_screen(i, new)
+        win.items[i] = new
+    win._commit()
+    win._undo()
+    assert win._show.slide.words().strip() == 'b' and not win._show.held
+
+
+def test_slides_going_round_leave_the_leader_where_they_look(win):
+    win._add([{**slide_items.text_item(w), 'every': 5} for w in 'xy'] + [C])
+    win._show.go(0, 0)
+    win._show.turn_by_itself()
+    assert win._viewed == 1             # following
+    win._viewed = 2
+    win._show.turn_by_itself()
+    assert win._show.item == 0 and win._viewed == 2
+    win._show.next()
+    assert win._show.item == 2
+
+
+def test_no_undo_under_a_dialog_nor_for_a_change_that_is_none(win):
+    win._add([A, B])
+    win._change(0, dict(A))
+    dialog = win._edit_note(1)
+    assert win.undo_key(Gdk.KEY_z, Gdk.ModifierType.CONTROL_MASK) is False
+    dialog.force_close()
+    win._undo()
+    assert win.items == []
+
+
+def test_the_leader_sees_the_count_the_note_and_the_lines_between(win):
+    win._add([A, {'kind': 'cue', 'title': 'Prayer', 'note': 'Ana'}, B])
+    win._with(0, note='Stand')
+    win._show.go(0, 1)
+    assert win._now_label.get_label().endswith('2 of 2')
+    assert win._next_label.get_label() == 'Next, after Prayer'
+    assert win._note.get_label() == 'Stand\nNext, Prayer: Ana'
+
+
+# ── Editing ──────────────────────────────────────────────────────────────────
+
+def _rows(dialog, kind):
+    todo, out = [dialog], []
+    while todo:
+        w = todo.pop(0)
+        if isinstance(w, kind):
+            out.append(w)
+        child = w.get_first_child()
+        while child is not None:
+            todo.append(child)
+            child = child.get_next_sibling()
+    return out
+
+
+def test_a_passage_can_be_changed_to_run_over_a_chapter(win):
+    win._add([slide_items.bible_item('KJVA', 'John', 3, [16]), B])
+    win._with(0, note='Ana')
+    dialog = win._edit_passage(0)
+    _rows(dialog, Adw.EntryRow)[0].set_text('John 3:35-4:2')
+    dialog.get_default_widget().emit('clicked')
+    assert [(i.get('chapter'), i.get('note')) for i in win.items] == [
+        (3, 'Ana'), (4, 'Ana'), (None, None)]
+
+
+def test_one_bible_for_every_passage(win, monkeypatch):
+    monkeypatch.setattr(slide_items.content, 'text_bible_names',
+                        lambda: ['KJVA', 'ESV'])
+    monkeypatch.setattr('order_window.sword_bridge.module_has_book',
+                        lambda m, b: (m, b) != ('ESV', 'Wisdom'))
+    win._add([slide_items.bible_item('KJVA', 'John', 3, [16]), B,
+              slide_items.bible_item('KJVA', 'Wisdom', 1)])
+    dialog = win._edit_bibles()
+    first, second = _rows(dialog, Adw.ComboRow)
+    assert first.get_selected_item().get_string() == 'As they are'
+    second.set_selected(3)
+    dialog.get_default_widget().emit('clicked')
+    assert [i.get('second') for i in win.items] == ['ESV', None, '']
+
+
+def test_a_pasted_song_becomes_one_wherever_it_is_pasted(win):
+    said = 'Our Song\n\nVerse 1\na\n\nChorus\nb\n\n© 2015 Ana'
+    for edit in (win._edit_text, win._edit_song):
+        dialog = edit(None)
+        _rows(dialog, Gtk.TextView)[0].get_buffer().set_text(said)
+        dialog.get_default_widget().emit('clicked')
+        assert win.items[-1] == {
+            'kind': 'song', 'title': 'Our Song', 'order': '',
+            'words': 'Verse 1\na\n\nChorus\nb', 'credit': '© 2015 Ana'}
+    assert [i['title'] for i in orders.songs()] == ['Our Song']
+
+
+def test_a_song_is_not_saved_with_an_order_it_cannot_sing(win):
+    win._add([{'kind': 'song', 'title': 's', 'words': 'a\n\nb', 'order': '',
+               'credit': ''}])
+    dialog = win._edit_song(0)
+    order = next(r for r in _rows(dialog, Adw.EntryRow)
+                 if r.get_title() == 'Order sung')
+    order.set_text('1, C')
+    dialog.get_default_widget().emit('clicked')
+    assert order.has_css_class('error') and win.items[0]['order'] == ''
+    order.set_text('2 1 2')
+    dialog.get_default_widget().emit('clicked')
+    assert win.items[0]['order'] == '2 1 2'
+
+
+def test_pictures_side_by_side_move_on_together(win):
+    pictures = [{'kind': 'picture', 'source': 'file', 'image': f'{n}.jpg',
+                 'title': n, 'caption': '', 'credit': ''} for n in 'xy']
+    win._add([A, *pictures])
+    dialog = win._edit_every(1)
+    _rows(dialog, Adw.SpinRow)[0].set_value(12)
+    dialog.get_default_widget().emit('clicked')
+    assert [i.get('every') for i in win.items] == [None, 12, 12]
+    dialog = win._edit_every(0)
+    _rows(dialog, Adw.SpinRow)[0].set_value(0)
+    dialog.get_default_widget().emit('clicked')
+    assert 'every' not in win.items[0]
+
+
+def test_what_was_said_of_an_item_outlives_an_edit(win):
+    win._add([A])
+    win._with(0, note='Ana', skip=True)
+    dialog = win._edit_text(0)
+    _rows(dialog, Gtk.TextView)[0].get_buffer().set_text('new')
+    dialog.get_default_widget().emit('clicked')
+    assert win.items[0] == {**slide_items.text_item('new'), 'note': 'Ana',
+                            'skip': True}
+    win._with(0, skip=False, note='')
+    assert win.items[0] == slide_items.text_item('new')
+
+
+# ── Ending by mistake ────────────────────────────────────────────────────────
+
+def _controller(alone):
+    ended, said = [], []
+    here = SimpleNamespace(
+        _room=SimpleNamespace(_alone=alone), _esc_at=0.0,
+        _leader=SimpleNamespace(say_escape=lambda: said.append(1)),
+        end=lambda: ended.append(1))
+    return here, ended, said
+
+
+def test_one_esc_does_not_end_it_for_a_room_on_another_screen():
+    here, ended, said = _controller(alone=False)
+    here._esc_at = -100.0
+    PresentController.escape(here)
+    assert (ended, said) == ([], [1])
+    PresentController.escape(here)
+    assert ended == [1]
+    here, ended, _said = _controller(alone=True)
+    PresentController.escape(here)
+    assert ended == [1]

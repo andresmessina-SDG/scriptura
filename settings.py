@@ -142,6 +142,9 @@ _defaults: dict[str, Any] = {
     'present_size':       0,
     'present_screen':     None,
     'present_order':      None,
+    'present_fade':       True,
+    'present_wait':       '',
+    'song_licence':       '',
     # The Bible Family Tree's view: 'family' (the drawing, the default),
     # 'line' or 'read'; and whether the Family shows as an outline list.
     'family_tree_view':   'family',

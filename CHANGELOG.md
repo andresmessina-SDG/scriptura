@@ -17,6 +17,14 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **Previous and next verse with voices**, and on a verse that has none, the nearest that have.
 - **A line of the centuries** over the voices of a verse. Press a mark to go to its writer.
 - A writer the church condemned or cut off, such as Novatian, has a line that says so.
+- **Your church's songs in an order of service.** Paste a whole song, from SongSelect or anywhere else. Its title, the names of its parts, the order sung and the copyright are sorted out, and only the words go on the slides. A song is kept, and typing its name or some of its words finds it another Sunday.
+- **More to put in an order**: a line with no slide, such as a prayer or the offering, and a countdown to the time you begin. Words of your own can be bold, a heading or a list.
+- **Undo** (Ctrl+Z) for every change to an order.
+- **Name the Bible with the passage**: "John 3:16 ESV". "3:16b", "8:28ff" and "Genesis 1-2" are understood too, and one step changes the Bible, or adds a second, for every passage of an order.
+- **Show slides in a window**, to share in a call or stream.
+- **Slides that move on by themselves** and go round until you press Next, for announcements before the service.
+- **A note for the leader** on any item, and **Skip this time** to pass over one without taking it out.
+- **A picture of your own on W**, such as the church's mark, while the room waits.
 
 ### Changed
 - The Hymnal opens where you left it, with the cursor in the search. Esc clears a search before it closes the window.
@@ -27,6 +35,9 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - Dates say what they are: "died 430" where that is confirmed, and "c." where it is not. A copied quotation has the date by the writer and not by the work.
 - A comment on a longer passage names the passage, on the page and when copied, and comes after those on your own verse.
 - A new translation that names no translator is marked.
+- Slides fade from one to the next. A switch in the look menu turns that off.
+- The leader sees which slide of how many is on the screen.
+- In an order of service, Enter on a word such as "Welcome" adds that word, and not a hymn that has it in its name.
 
 ### Fixed
 - Letters typed as the Hymnal opened could be lost, or press a button.
@@ -38,6 +49,11 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - The Tab key stopped at the first quotation in Voices of the Church, and in Scripture in Stone. It goes on, and Ctrl+C copies what you select.
 - A new verse opened partway down the list of voices.
 - The details panel said that every quotation was in the public domain.
+- While presenting, a clicker did nothing when the sermon view or the reading page was in front.
+- Taking the item on the screen out of the order showed the room the next one. It stays until you move on.
+- Closing a window while presenting ended it at once, and so did one press of Esc with a second screen. Now a window asks, and Esc has to be pressed twice.
+- A passage could not be changed to one that runs into the next chapter.
+- "Song of Songs" finds the book where you type a reference.
 
 ## [1.17.0] — 2026-12-27
 

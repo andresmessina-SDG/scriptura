@@ -17674,9 +17674,6 @@ msgstr "Стих или куплет этого пункта либо слайд
 msgid "Black screen"
 msgstr "Чёрный экран"
 
-msgid "Empty page"
-msgstr "Пустая страница"
-
 msgid "The verse after"
 msgstr "Следующий стих"
 
@@ -17865,3 +17862,291 @@ msgstr "Святоотеческий и средневековый коммен�
 #: content.py
 msgid "Most of its translations are in the public domain; some are newer."
 msgstr "Большинство переводов — в общественном достоянии; некоторые новее."
+
+#: order_window.py
+msgid "In the order only, with no slide"
+msgstr "Только в порядке, без слайда"
+
+#: order_window.py
+msgid "Forget this song"
+msgstr "Забыть эту песню"
+
+#: order_window.py
+msgid "Forgot {what}"
+msgstr "Забыто: {what}"
+
+#: order_window.py
+msgid "A song…"
+msgstr "Песня…"
+
+#: order_window.py
+msgid "A line with no slide…"
+msgstr "Строка без слайда…"
+
+#: order_window.py
+msgid "A countdown…"
+msgstr "Обратный отсчёт…"
+
+#: order_window.py
+msgid "Note for the leader…"
+msgstr "Заметка для ведущего…"
+
+#: order_window.py
+msgid "Move on by itself…"
+msgstr "Смена по времени…"
+
+#: order_window.py
+msgid "Skip this time"
+msgstr "Пропустить в этот раз"
+
+#: order_window.py
+msgid "Point of a list"
+msgstr "Пункт списка"
+
+#: order_window.py
+msgid "Name of the song"
+msgstr "Название песни"
+
+#: order_window.py
+msgid "Order sung"
+msgstr "Порядок пения"
+
+#: order_window.py
+msgid "Who wrote it, and the copyright"
+msgstr "Автор и авторские права"
+
+#: order_window.py
+msgid "Your church’s CCLI licence number"
+msgstr "Номер лицензии CCLI вашей церкви"
+
+#: order_window.py
+msgid "Words of the song"
+msgstr "Слова песни"
+
+#: order_window.py
+msgid "Paste the whole song. “Verse 1” or “Chorus” on a line by itself names a part, and is not shown."
+msgstr "Вставьте песню целиком. «Куплет 1» или «Припев» на отдельной строке называет часть и не показывается."
+
+#: order_window.py
+msgid "Parts: {list}"
+msgstr "Части: {list}"
+
+#: order_window.py
+msgid "A song"
+msgstr "Песня"
+
+#: order_window.py
+msgid "Such as a prayer or the offering: in the order and on paper, with nothing on the screen."
+msgstr "Например, молитва или пожертвование: в порядке и на бумаге, а на экране ничего."
+
+#: order_window.py
+msgid "A line with no slide"
+msgstr "Строка без слайда"
+
+#: order_window.py
+msgid "We begin in"
+msgstr "Начнём через"
+
+#: order_window.py
+msgid "Until, such as 10:30"
+msgstr "До какого времени, например 10:30"
+
+#: order_window.py
+msgid "Words over it"
+msgstr "Слова над ним"
+
+#: order_window.py
+msgid "A countdown"
+msgstr "Обратный отсчёт"
+
+#: order_window.py
+msgid "Note for the leader"
+msgstr "Заметка для ведущего"
+
+#: order_window.py
+msgid "Only this window shows it, and the printed order."
+msgstr "Её видно только в этом окне и в напечатанном порядке."
+
+#: order_window.py
+msgid "Slides that move on by themselves go round until you press Next. Those side by side in the order go round together."
+msgstr "Слайды, которые меняются сами, идут по кругу, пока вы не нажмёте «Вперёд». Стоящие рядом в порядке идут по кругу вместе."
+
+#: order_window.py
+msgid "Seconds on each slide"
+msgstr "Секунд на каждый слайд"
+
+#: order_window.py
+msgid "0 waits for you"
+msgstr "0 — ждать вас"
+
+#: order_window.py
+msgid "The pictures beside it too"
+msgstr "И соседние картинки"
+
+#: order_window.py
+msgid "Move on by itself"
+msgstr "Смена по времени"
+
+#: order_window.py
+msgid "For every passage in this order. One a Bible does not have stays as it is."
+msgstr "Для всех отрывков этого порядка. Если отрывка в Библии нет, он останется как есть."
+
+#: order_window.py
+msgid "As they are"
+msgstr "Как есть"
+
+#: order_window.py
+msgid "Bibles for every passage"
+msgstr "Библии для всех отрывков"
+
+#: order_window.py
+msgid "Bibles for every passage…"
+msgstr "Библии для всех отрывков…"
+
+#: order_window.py
+msgid "Redo"
+msgstr "Повторить"
+
+#: order_window.py
+msgid "Fade from slide to slide"
+msgstr "Плавная смена слайдов"
+
+#: order_window.py
+msgid "Picture while you wait"
+msgstr "Картинка на время ожидания"
+
+#: order_window.py
+msgid "Take the picture away"
+msgstr "Убрать картинку"
+
+#: order_window.py
+msgid "Choose a picture"
+msgstr "Выберите картинку"
+
+#: order_window.py
+msgid "W shows it"
+msgstr "Её показывает W"
+
+#: order_window.py
+msgid "W shows an empty page"
+msgstr "W показывает пустую страницу"
+
+#: order_window.py
+msgid "W shows it while you wait"
+msgstr "W покажет её во время ожидания"
+
+#: order_window.py
+msgid "The whole screen"
+msgstr "Весь экран"
+
+#: order_window.py
+msgid "A window to share"
+msgstr "Окно для трансляции"
+
+#: order_window.py
+msgid "Press Esc again to end the presentation"
+msgstr "Нажмите Esc ещё раз, чтобы закончить показ"
+
+#: order_window.py
+msgid "In a window"
+msgstr "В окне"
+
+#: order_window.py
+msgid "Picture while you wait (W)"
+msgstr "Картинка на время ожидания (W)"
+
+#: order_window.py
+msgid "Empty page (W)"
+msgstr "Пустая страница (W)"
+
+#: order_window.py
+msgid "taken out"
+msgstr "убрано из порядка"
+
+#: order_window.py
+msgid "{n} of {all}"
+msgstr "{n} из {all}"
+
+#: order_window.py
+msgid "Next, after {what}"
+msgstr "Дальше, после: {what}"
+
+#: order_window.py
+msgid "Next, {what}: {note}"
+msgstr "Дальше, {what}: {note}"
+
+#: order_window.py
+msgid "End the presentation?"
+msgstr "Закончить показ?"
+
+#: order_window.py
+msgid "Closing this window ends it, and the room sees the desktop."
+msgstr "Если закрыть это окно, показ закончится, и зал увидит рабочий стол."
+
+#: window.py
+msgid "Keep Presenting"
+msgstr "Продолжить показ"
+
+#: present_show.py
+msgid "nothing"
+msgstr "ничего"
+
+#: sermon_delivery.py
+msgid "On the screen: {slide} · Page Up and Page Down turn the slides"
+msgstr "На экране: {slide} · Page Up и Page Down листают слайды"
+
+#: slide_items.py
+msgid "Song"
+msgstr "Песня"
+
+#: slide_items.py
+msgid "Countdown to {time}"
+msgstr "Обратный отсчёт до {time}"
+
+#: slide_items.py
+msgid "Skipped"
+msgstr "Пропущено"
+
+#: slide_items.py
+msgid "No slide"
+msgstr "Без слайда"
+
+#: slide_items.py
+msgid "Countdown"
+msgstr "Обратный отсчёт"
+
+#: slide_items.py
+msgid "{n} s each"
+msgstr "по {n} с"
+
+#: slide_items.py
+msgid "CCLI Licence {number}"
+msgstr "Лицензия CCLI {number}"
+
+#: window.py
+msgid "Quit while presenting?"
+msgstr "Выйти во время показа?"
+
+#: window.py
+msgid "Closing this window ends the presentation, and the room sees the desktop."
+msgstr "Если закрыть это окно, показ закончится, и зал увидит рабочий стол."
+
+#: window.py
+msgid "Empty page, or your picture"
+msgstr "Пустая страница или ваша картинка"
+
+#: window.py
+msgid "Undo / redo a change to the order"
+msgstr "Отменить / повторить изменение порядка"
+
+#: order_window.py
+#, python-brace-format
+msgid "{n} passage stays as it was"
+msgid_plural "{n} passages stay as they were"
+msgstr[0] "{n} отрывок остался как был"
+msgstr[1] "{n} отрывка остались как были"
+msgstr[2] "{n} отрывков остались как были"
+
+#: order_window.py
+msgid "{bible} isn’t here. This is {other}."
+msgstr "{bible} нет на этом компьютере. Это {other}."

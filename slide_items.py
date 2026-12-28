@@ -20,6 +20,7 @@ import passage_export
 import present_align
 import settings
 import slides
+import songs
 import sword_bridge
 from i18n import _, book_label, format_date, ngettext
 from page_markup import (_html_to_markup, _poetry_tokens,
@@ -44,7 +45,10 @@ _WORDS = (64.0, 100.0)
 ICONS = {
     'bible': 'scriptura-user-bookmarks-symbolic',
     'hymn': 'scriptura-audio-x-generic-symbolic',
+    'song': 'scriptura-audio-x-generic-symbolic',
     'text': 'scriptura-format-text-heading-symbolic',
+    'cue': 'scriptura-view-list-ordered-symbolic',
+    'countdown': 'scriptura-document-open-recent-symbolic',
     'creed': 'scriptura-creeds-symbolic',
     'question': 'scriptura-creeds-symbolic',
     'collect': 'scriptura-creeds-symbolic',
@@ -86,9 +90,16 @@ def title(item: Item) -> str:
         h = hymnal.by_id(item['hymn'])
         return str(h['title']) if h else _('Hymn')
     if kind == 'text':
-        first = next((line.strip() for line in item['words'].splitlines()
-                      if line.strip()), '')
-        return item['title'].strip() or first
+        return item['title'].strip() or _unmarked(_first_line(item['words']))
+    if kind == 'song':
+        if item['title'].strip():
+            return str(item['title'].strip())
+        return next((p.slides[0][0] for p in songs.parts(item['words'])),
+                    _('Song'))
+    if kind == 'cue':
+        return str(item['title'].strip())
+    if kind == 'countdown':
+        return _('Countdown to {time}').format(time=item['to'])
     if kind == 'creed':
         name = creeds.TITLES.get(item['creed'])
         return _(name).replace("'", '’') if name else _('Creed')
@@ -103,6 +114,10 @@ def title(item: Item) -> str:
 def detail(item: Item, count: int | None) -> str:
     """The line under an item's name in the leader's list."""
     kind = item['kind']
+    if item.get('skip'):
+        return _('Skipped')
+    if kind == 'cue':
+        return _('No slide')
     if kind == 'bible':
         what = abbreviation(item['module'])
         if item['second']:
@@ -111,8 +126,11 @@ def detail(item: Item, count: int | None) -> str:
     else:
         what = {'hymn': _('Hymn'), 'text': _('Text'), 'creed': _('Creed'),
                 'question': _('Catechism'), 'collect': _('Collect'),
+                'song': _('Song'), 'countdown': _('Countdown'),
                 'picture': _('Picture')}[kind]
-    if count is None or kind == 'picture':
+    if item.get('every'):
+        what += ' · ' + _('{n} s each').format(n=item['every'])
+    if count is None or kind in ('picture', 'countdown'):
         return what
     return f'{what} · ' + ngettext('{n} slide', '{n} slides',
                                    count).format(n=count)
@@ -359,17 +377,120 @@ def _groups(words: str) -> list[list[str]]:
     return [g for g in out if g]
 
 
+#: What a line of one's own may ask for: **bold**, *italic*, "# " a heading,
+#: "- " a point of a list.
+_BOLD_RE = re.compile(r'\*\*(?=\S)(.+?)(?<=\S)\*\*')
+_ITALIC_RE = re.compile(r'(?<![\w*])\*(?=[^\s*])([^*]+?)(?<=\S)\*(?![\w*])')
+_HEADING_RE = re.compile(r'^#{1,3}\s+(?=\S)')
+_POINT_RE = re.compile(r'^[-*•]\s+(?=\S)')
+
+
+def _first_line(words: str) -> str:
+    return next((x.strip() for x in words.splitlines() if x.strip()), '')
+
+
+def _unmarked(line: str) -> str:
+    """A line of one's own without the signs that say how it looks."""
+    line = _POINT_RE.sub('', _HEADING_RE.sub('', line.strip()))
+    return _ITALIC_RE.sub(r'\1', _BOLD_RE.sub(r'\1', line))
+
+
+def _sign(line: str) -> str:
+    """The "# " or "- " a line starts with, or ''."""
+    m = _HEADING_RE.match(line) or _POINT_RE.match(line)
+    return m.group() if m else ''
+
+
+def embolden(line: str) -> str:
+    """A line made bold, or plain again if it was all bold."""
+    line = line.strip()
+    sign = _sign(line)
+    words = line[len(sign):]
+    if not words:
+        return line
+    bold = _BOLD_RE.fullmatch(words)
+    return sign + (bold[1] if bold and '**' not in bold[1] else f'**{words}**')
+
+
+def begun(line: str, sign: str) -> str:
+    """A line made a heading or a point, or plain again if it was one."""
+    line = line.strip()
+    was = _sign(line)
+    return line[len(was):] if was == sign else sign + line[len(was):]
+
+
+def _marked(line: str) -> Line:
+    line = line.strip()
+    heading, point = _HEADING_RE.match(line), _POINT_RE.match(line)
+    if heading or point:
+        line = line[(heading or point).end():]  # type: ignore[union-attr]
+    markup = html.escape(line, quote=False)
+    markup = _ITALIC_RE.sub(r'<i>\1</i>', _BOLD_RE.sub(r'<b>\1</b>', markup))
+    if heading:
+        markup = f'<span size="125%" weight="bold">{markup}</span>'
+    return Line(f'•\u2002{markup}', 1) if point else Line(markup)
+
+
 def _text(item: Item, style: Style) -> Built:
     groups = _groups(item['words']) or _groups(item['title'])
     centred = all(len(g) <= _SHORT_LINES
-                  and all(len(line.strip()) <= _SHORT_LINE for line in g)
+                  and all(len(_unmarked(line)) <= _SHORT_LINE
+                          and not _POINT_RE.match(line.strip()) for line in g)
                   for g in groups)
-    units = [Unit((_plain_lines(g),), breaks=True) for g in groups]
+    units = [Unit((tuple(map(_marked, g)),), breaks=True) for g in groups]
     made = slides.make(units, style, Setting(
         *_WORDS, centred=centred, whole_lines=centred))
     for s in made:
         s.label = slides.plain(s.units[0].cols[0][0].markup)
     return Built(made)
+
+
+#: A line of a song longer than this is broken in two, or its slide would be
+#: set small enough to hold it.
+_SUNG_LINE = 44
+
+
+def _halves(line: str) -> list[str]:
+    """A long line in two, near its middle: after a comma if one is there."""
+    if len(line) <= _SUNG_LINE:
+        return [line]
+    middle = len(line) / 2
+    gaps = [m.start() for m in re.finditer(r'\s+', line)]
+    pauses = [g for g in gaps if line[g - 1] in ',;:.!?—'
+              and abs(g - middle) < len(line) / 5]
+    if not gaps:
+        return [line]
+    at = min(pauses or gaps, key=lambda g: abs(g - middle))
+    return [*_halves(line[:at]), *_halves(line[at:].strip())]
+
+
+def _song(item: Item, style: Style) -> Built:
+    known = songs.parts(item['words'])
+    sung = songs.order_of(item['order'], known) or known
+    units = [Unit((_plain_lines([half for line in lines
+                                 for half in _halves(line)]),),
+                  name=p.name or _('Verse {n}').format(n=p.verse),
+                  number=0 if i else p.verse, breaks=True)
+             for p in sung for i, lines in enumerate(p.slides)]
+    credit, licence = item['credit'].strip(), settings.get('song_licence')
+    if credit and licence:
+        credit += ' · ' + _('CCLI Licence {number}').format(number=licence)
+    made = slides.make(units, style, Setting(
+        *_SONG, centred=True, whole_lines=True, notice=credit))
+    for s in made:
+        s.label = s.units[0].name
+        s.foot = (item['title'].strip(),)
+    return Built(made)
+
+
+def _cue(_item: Item, _style: Style) -> Built:
+    return Built([])
+
+
+def _countdown(item: Item, style: Style) -> Built:
+    return Built([Slide(units=[], size=0, style=style, setting=Setting(0, 0),
+                        caption=html.escape(item['words'].strip(), quote=False),
+                        until=item['to'], label=item['to'])])
 
 
 def _creed(item: Item, style: Style) -> Built:
@@ -448,12 +569,15 @@ def _picture(item: Item, style: Style) -> Built:
 
 
 _BUILDERS: dict[str, Callable[[Item, Style], Built]] = {
+    'song': _song, 'cue': _cue, 'countdown': _countdown,
     'bible': _bible, 'hymn': _hymn, 'text': _text, 'creed': _creed,
     'question': _question, 'collect': _collect, 'picture': _picture,
 }
 
 
 def build(item: Item, style: Style) -> Built:
+    if item.get('skip'):
+        return Built([])
     return _BUILDERS[item['kind']](item, style)
 
 
@@ -469,17 +593,89 @@ def text_item(words: str, name: str = '') -> Item:
     return {'kind': 'text', 'title': name, 'words': words}
 
 
+#: Bibles people ask for by name. One that is not on this computer is said to
+#: be missing, and not taken for words to show.
+_BIBLE_NAMES = frozenset(
+    'amp asv bsb ceb cev csb drb erv esv gnb gnt hcsb jerusalem kjv lbla leb '
+    'lsb mev msg nab nabre nasb nasb95 nbla ncv net nirv niv nkjv nlt nrsv '
+    'nrsvue nvi ntv pdt rsv rv60 rva rvr rvr60 rvr95 rvr1960 rvr1995 rv1909 '
+    'tla dhh web wlc ylt'.split())
+_VERSION_RE = re.compile(r'^(.*\d[a-z]{0,2})\s*[,(]?\s*'
+                         r'([^\W\d_][\w-]*)\s*\)?$')
+
+
+def with_version(text: str) -> tuple[str, str, str]:
+    """"John 3:16 KJV" → ("John 3:16", "KJV", ""): the reference, the Bible on
+    this computer that was asked for, or the name of one that is not."""
+    m = _VERSION_RE.match(text.strip())
+    if m is None:
+        return text, '', ''
+    said = m[2].casefold()
+    names = content.text_bible_names()
+    for name in names:
+        if said in (name.casefold(), abbreviation(name).casefold()):
+            return m[1], name, ''
+    ends = [n for n in names if len(said) > 3 and n.casefold().endswith(said)]
+    if len(ends) == 1:
+        return m[1], ends[0], ''
+    return (m[1], '', m[2].upper()) if said in _BIBLE_NAMES else (text, '', '')
+
+
+_ORDINALS = ((re.compile(r'^(?:first|1st|primer[ao]?|1(?:ra|ro|er|[ªº]))\s+',
+                         re.IGNORECASE), '1 '),
+             (re.compile(r'^(?:second|2nd|segund[ao]|2(?:da|do|[ªº]))\s+',
+                         re.IGNORECASE), '2 '),
+             (re.compile(r'^(?:third|3rd|tercer[ao]?|3(?:ra|ro|er|[ªº]))\s+',
+                         re.IGNORECASE), '3 '))
+_CHAPTER_RE = re.compile(r'(?<=[^\W\d_])\s+(?:chapters?|chap\.?|ch\.|cap[ií]tulos?|'
+                         r'cap\.|глав[аы]|гл\.)\s*(?=\d)', re.IGNORECASE)
+_VERSE_WORD_RE = re.compile(r'(?<=\d)\s*,?\s*(?:verses?|vv?\.?|vers[ií]culos?|'
+                            r'стихи?|ст\.)\s*(?=\d)', re.IGNORECASE)
+_HALF_RE = re.compile(r'(?<=\d)[a-d](?=\s*(?:$|[-–—,;]))')
+
+
+def _tidy(text: str) -> str:
+    """A reference as people say it, as `parse_reference` reads it: "First
+    Corinthians chapter 13", "John 3:16b"."""
+    text = text.strip()
+    for pattern, number in _ORDINALS:
+        text = pattern.sub(number, text)
+    text = _VERSE_WORD_RE.sub(':', _CHAPTER_RE.sub(' ', text))
+    return _HALF_RE.sub('', text) if ':' in text or '.' in text else text
+
+
 _REF_RE = re.compile(
     r'^(?P<book>.+?)\s*(?P<chapter>\d+)\s*'
     r'(?:[:.,]\s*(?P<verses>\d+(?:\s*[-–—]\s*\d+)?'
     r'(?:\s*,\s*\d+(?:\s*[-–—]\s*\d+)?)*))?\s*$')
 
 
+_ON_RE = re.compile(r'^(.*\d)\s*(ff?)\.?$')
+_CHAPTERS_RE = re.compile(r'^(.*[^\W\d_.]\.?)\s*(\d+)\s*[-–—]\s*(\d+)$')
+
+
 def parse_reference(text: str, find_book: Callable[[str], str | None]
                     ) -> tuple[str, int, list[int]] | None:
     """"John 3:16-18, 21" → ('John', 3, [16, 17, 18, 21]); no verses is the
     whole chapter. `find_book` answers a typed name with the book."""
-    m = _REF_RE.match(text.strip())
+    text = _tidy(text)
+    on = _ON_RE.match(text)
+    if on:                              # "Romans 8:28ff"
+        ref = parse_reference(on[1], find_book)
+        if ref is None or not ref[2]:
+            return None
+        most = sword_bridge.verse_count(ref[0], ref[1], None)
+        end = most if len(on[2]) > 1 else min(ref[2][-1] + 1, most)
+        return ref[0], ref[1], [*ref[2], *range(ref[2][-1] + 1, end + 1)]
+    few = _CHAPTERS_RE.match(text)      # "Jude 3-5"
+    if few:
+        book = find_book(few[1].strip())
+        if book is None or sword_bridge.chapter_count(
+                book, None) != 1 or not 0 < int(few[2]) <= int(few[3]):
+            return None
+        return book, 1, list(range(int(few[2]), min(
+            int(few[3]), sword_bridge.verse_count(book, 1, None)) + 1))
+    m = _REF_RE.match(text)
     if m is None:
         return None
     book = find_book(m['book'].strip())
@@ -518,7 +714,11 @@ def across(text: str, module: str, second: str,
            find_book: Callable[[str], str | None]) -> tuple[str, list[Item]]:
     """"Isaiah 52:13-53:12": its name, and an item for each chapter. ('', [])
     for anything else."""
-    m = _ACROSS_RE.match(text.strip())
+    text = _tidy(text)
+    few = _CHAPTERS_RE.match(text)
+    if few and module:
+        return _chapters(few, module, second, find_book)
+    m = _ACROSS_RE.match(text)
     book = find_book(m[1]) if m and module else None
     if m is None or book is None:
         return '', []
@@ -539,6 +739,18 @@ def across(text: str, module: str, second: str,
     return f'{reference(book, first, [start])}–{last}:{end}', out
 
 
+def _chapters(m: re.Match, module: str, second: str,
+              find_book: Callable[[str], str | None]) -> tuple[str, list[Item]]:
+    """"Genesis 1-2": whole chapters."""
+    book, first, last = find_book(m[1].strip()), int(m[2]), int(m[3])
+    if book is None or not 0 < first < last <= min(
+            first + 9, sword_bridge.chapter_count(book, module)):
+        return '', []
+    return (f'{reference(book, first)}–{last}',
+            [bible_item(module, book, c, [], second)
+             for c in range(first, last + 1)])
+
+
 #: Between references in a list: "John 3:16; Romans 5:8, 1 John 4:9". A comma
 #: before a number is only the next verse.
 _BETWEEN_RE = re.compile(r'[;\n]+|,\s*(?=(?:[1-3]\s*)?[^\W\d_])')
@@ -554,15 +766,18 @@ def several(text: str, module: str, second: str,
     out: list[Item] = []
     book = ''
     for part in parts:
+        part, version, _missing = with_version(part)
         if not any(c.isalpha() for c in part):
             part = f'{book} {part}'     # "1 Corinthians 13:4-7; 14:1"
-        more = across(part, module, second, find_book)[1]
+        held = version or module
+        beside = '' if held == second else second
+        more = across(part, held, beside, find_book)[1]
         if not more:
             ref = parse_reference(part, find_book)
             if ref is None or not 1 <= ref[1] <= sword_bridge.chapter_count(
-                    ref[0], module):
+                    ref[0], held):
                 return []
-            more = [bible_item(module, *ref, second)]
+            more = [bible_item(held, *ref, beside)]
         named = _ACROSS_RE.match(part) or _REF_RE.match(part)
         book = named[1] if named else ''
         out += more
@@ -707,30 +922,94 @@ def pictures(text: str, most: int = 6) -> list[Item]:
             [:most]]
 
 
-def suggest(text: str, module: str, second: str,
-            find_book: Callable[[str], str | None],
-            collect: str | None = None) -> list[Item]:
-    """What a typed line could add, the likeliest first; as the reader's own
-    words, last."""
+class Passages(NamedTuple):
+    name: str = ''              # of more than one
+    items: list[Item] = []
+    missing: str = ''           # a Bible that was asked for and is not here
+
+
+def passages(text: str, module: str, second: str,
+             finder: Callable[[str], Callable[[str], str | None]]) -> Passages:
+    """What a typed line names in the Bible: one passage, one that runs over
+    chapters, or a list. `finder` answers a Bible with its book finder."""
+    asked, version, missing = with_version(text)
+    if version:
+        module, second = version, '' if second == version else second
+    if not module:
+        return Passages()
+    find = finder(module)
+    ref = parse_reference(asked, find)
+    if ref:
+        if not 1 <= ref[1] <= sword_bridge.chapter_count(ref[0], module):
+            return Passages()
+        return Passages('', [bible_item(module, *ref, second)], missing)
+    name, items = across(asked, module, second, find)
+    if not items:
+        items = several(asked, module, second, find)
+        name = ngettext('{n} passage', '{n} passages',
+                        len(items)).format(n=len(items))
+    return Passages(name, items, missing) if items else Passages()
+
+
+def _sure(said: str, *names: str) -> bool:
+    """Whether a typed line can only mean this: its whole name, or the start
+    of it in two words or more. "Welcome" is not yet "Welcome, sweet day"."""
+    said = said.removeprefix('the ')
+    return any(name == said or (' ' in said and name.startswith(said))
+               for name in (hymnal.fold(n).removeprefix('the ')
+                            for n in names))
+
+
+def _of_ones_own(said: str) -> tuple[list[Item], list[Item]]:
+    """Songs kept by name and words from other orders that a line may mean:
+    those it names for sure, and the rest."""
+    sure: list[Item] = []
+    rest: list[Item] = []
+    for item in orders.songs():
+        words = hymnal.fold(item['words'])
+        if _sure(said, item['title']) or (' ' in said and any(
+                hymnal.fold(line).startswith(said)
+                for line in item['words'].split('\n'))):
+            sure.append(item)
+        elif said in hymnal.fold(item['title']) or (' ' in said
+                                                    and said in words):
+            rest.append(item)
+    seen = set()
+    for order in orders.all_orders():
+        for item in order['items']:
+            if (item['kind'] != 'text' or item['words'] in seen
+                    or len(item['words'].split()) < 2):
+                continue
+            name = hymnal.fold(title(item))
+            if name.startswith(said) and hymnal.fold(item['words']) != said:
+                seen.add(item['words'])
+                (sure if _sure(said, title(item)) else rest).append(
+                    {k: item[k] for k in ('kind', 'title', 'words')})
+    return sure[:4], rest[:4]
+
+
+def suggest(text: str, collect: str | None = None) -> list[Item]:
+    """What a typed line could add besides a passage. First what it names for
+    sure; then the words as they stand, so that Enter on "Welcome" is not a
+    hymn that has the word; then whatever else has it."""
     text = text.strip()
     if not text:
         return []
-    out: list[Item] = []
-    ref = parse_reference(text, find_book)
-    if ref and module:
-        book, chapter, verses = ref
-        if 1 <= chapter <= sword_bridge.chapter_count(book, module):
-            out.append(bible_item(module, book, chapter, verses, second))
+    sure: list[Item] = []
+    rest: list[Item] = []
     said = hymnal.fold(text)
     if len(said) >= 3:
+        sure, rest = _of_ones_own(said)
         for creed_id in creeds.TITLES:
-            if said in hymnal.fold(title({'kind': 'creed', 'creed': creed_id})):
-                out.append({'kind': 'creed', 'creed': creed_id})
+            item = {'kind': 'creed', 'creed': creed_id}
+            if said in hymnal.fold(title(item)):
+                (sure if _sure(said, title(item)) else rest).append(item)
         if collect and hymnal.fold(_('Collect')).startswith(said):
-            out.append({'kind': 'collect', 'key': collect, 'lang': 'en'})
-        out += [{'kind': 'hymn', 'hymn': h['id'], 'stanzas': []}
-                for h in hymnal.search(text)[:6 - len(out)]]
-        out += pictures(text)
+            rest.append({'kind': 'collect', 'key': collect, 'lang': 'en'})
+        for h in hymnal.search(text)[:6]:
+            (sure if _sure(said, h['title'], h['stanzas'][0][0]) else rest
+             ).append({'kind': 'hymn', 'hymn': h['id'], 'stanzas': []})
+        rest += pictures(text)
     number = re.search(r'\d+$', said)
     words = said[:number.start()].strip() if number else said
     if number and len(words) >= 1 and any(
@@ -738,9 +1017,8 @@ def suggest(text: str, module: str, second: str,
             for w in (_('Question'), _('Catechism'))):
         import catechism
         if 1 <= int(number.group()) <= len(catechism.questions()):
-            out.append({'kind': 'question', 'n': int(number.group())})
-    out.append(text_item(text))
-    return out
+            sure.append({'kind': 'question', 'n': int(number.group())})
+    return [*sure, text_item(text), {'kind': 'cue', 'title': text}, *rest]
 
 
 def from_sermon(sermon: dict[str, Any], names: dict[str, str], module: str,
@@ -791,7 +1069,7 @@ def next_sunday(today: datetime.date | None = None) -> str:
 def as_text(name: str, items: list[Item]) -> str:
     """The order on paper, for the musicians and whoever reads."""
     out = [name, '']
-    for n, item in enumerate(items, 1):
+    for n, item in enumerate((i for i in items if not i.get('skip')), 1):
         line = f'{n}. {title(item)}'
         if item['kind'] == 'bible':
             line += f' ({detail(item, None)})'
@@ -803,5 +1081,9 @@ def as_text(name: str, items: list[Item]) -> str:
                     name=h['tune']),
                 sung and _('Verses {list}').format(list=', '.join(sung))) if x]
             line += f' ({"; ".join(more)})' if more else ''
+        elif item['kind'] == 'song' and (item['credit'] or item['order']):
+            line += f' ({"; ".join(filter(None, (item["credit"], item["order"])))})'
         out.append(line)
+        if item.get('note'):
+            out.append('   ' + ' '.join(item['note'].split()))
     return '\n'.join(out) + '\n'

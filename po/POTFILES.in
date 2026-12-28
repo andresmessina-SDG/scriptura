@@ -68,6 +68,7 @@ plan_view.py
 preferences.py
 present_mode.py
 present_room.py
+present_show.py
 reading_plans.py
 renderings.py
 search_panel.py

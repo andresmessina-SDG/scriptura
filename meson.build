@@ -160,6 +160,7 @@ py_sources = files(
   'settings.py',
   'slide_items.py',
   'slides.py',
+  'songs.py',
   'styles.py',
   'sword_bridge.py',
   'tasks.py',

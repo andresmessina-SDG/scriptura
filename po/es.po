@@ -17671,9 +17671,6 @@ msgstr "Un versículo o estrofa de este elemento, o una diapositiva, por su núm
 msgid "Black screen"
 msgstr "Pantalla negra"
 
-msgid "Empty page"
-msgstr "Página vacía"
-
 msgid "The verse after"
 msgstr "El versículo siguiente"
 
@@ -17859,3 +17856,290 @@ msgstr "Comentario patrístico y medieval vinculado a cada versículo: la iglesi
 #: content.py
 msgid "Most of its translations are in the public domain; some are newer."
 msgstr "La mayoría de sus traducciones son de dominio público; algunas son más recientes."
+
+#: order_window.py
+msgid "In the order only, with no slide"
+msgstr "Solo en el orden, sin diapositiva"
+
+#: order_window.py
+msgid "Forget this song"
+msgstr "Olvidar este canto"
+
+#: order_window.py
+msgid "Forgot {what}"
+msgstr "Olvidado: {what}"
+
+#: order_window.py
+msgid "A song…"
+msgstr "Un canto…"
+
+#: order_window.py
+msgid "A line with no slide…"
+msgstr "Una línea sin diapositiva…"
+
+#: order_window.py
+msgid "A countdown…"
+msgstr "Una cuenta atrás…"
+
+#: order_window.py
+msgid "Note for the leader…"
+msgstr "Nota para quien dirige…"
+
+#: order_window.py
+msgid "Move on by itself…"
+msgstr "Avanzar por sí solo…"
+
+#: order_window.py
+msgid "Skip this time"
+msgstr "Omitir esta vez"
+
+#: order_window.py
+msgid "Point of a list"
+msgstr "Punto de una lista"
+
+#: order_window.py
+msgid "Name of the song"
+msgstr "Nombre del canto"
+
+#: order_window.py
+msgid "Order sung"
+msgstr "Orden en que se canta"
+
+#: order_window.py
+msgid "Who wrote it, and the copyright"
+msgstr "Autor y derechos de autor"
+
+#: order_window.py
+msgid "Your church’s CCLI licence number"
+msgstr "Número de licencia CCLI de su iglesia"
+
+#: order_window.py
+msgid "Words of the song"
+msgstr "Letra del canto"
+
+#: order_window.py
+msgid "Paste the whole song. “Verse 1” or “Chorus” on a line by itself names a part, and is not shown."
+msgstr "Pegue el canto entero. «Estrofa 1» o «Coro» en una línea aparte nombra una parte y no se muestra."
+
+#: order_window.py
+msgid "Parts: {list}"
+msgstr "Partes: {list}"
+
+#: order_window.py
+msgid "A song"
+msgstr "Un canto"
+
+#: order_window.py
+msgid "Such as a prayer or the offering: in the order and on paper, with nothing on the screen."
+msgstr "Como una oración o la ofrenda: en el orden y en el papel, sin nada en pantalla."
+
+#: order_window.py
+msgid "A line with no slide"
+msgstr "Una línea sin diapositiva"
+
+#: order_window.py
+msgid "We begin in"
+msgstr "Comenzamos en"
+
+#: order_window.py
+msgid "Until, such as 10:30"
+msgstr "Hasta, por ejemplo 10:30"
+
+#: order_window.py
+msgid "Words over it"
+msgstr "Texto encima"
+
+#: order_window.py
+msgid "A countdown"
+msgstr "Una cuenta atrás"
+
+#: order_window.py
+msgid "Note for the leader"
+msgstr "Nota para quien dirige"
+
+#: order_window.py
+msgid "Only this window shows it, and the printed order."
+msgstr "Solo se ve en esta ventana y en el orden impreso."
+
+#: order_window.py
+msgid "Slides that move on by themselves go round until you press Next. Those side by side in the order go round together."
+msgstr "Las diapositivas que avanzan solas se repiten hasta que pulse Siguiente. Las que están juntas en el orden se repiten juntas."
+
+#: order_window.py
+msgid "Seconds on each slide"
+msgstr "Segundos en cada diapositiva"
+
+#: order_window.py
+msgid "0 waits for you"
+msgstr "0 le espera a usted"
+
+#: order_window.py
+msgid "The pictures beside it too"
+msgstr "También las imágenes de al lado"
+
+#: order_window.py
+msgid "Move on by itself"
+msgstr "Avanzar por sí solo"
+
+#: order_window.py
+msgid "For every passage in this order. One a Bible does not have stays as it is."
+msgstr "Para todos los pasajes de este orden. Si una Biblia no tiene un pasaje, este queda como está."
+
+#: order_window.py
+msgid "As they are"
+msgstr "Como están"
+
+#: order_window.py
+msgid "Bibles for every passage"
+msgstr "Biblias para todos los pasajes"
+
+#: order_window.py
+msgid "Bibles for every passage…"
+msgstr "Biblias para todos los pasajes…"
+
+#: order_window.py
+msgid "Redo"
+msgstr "Rehacer"
+
+#: order_window.py
+msgid "Fade from slide to slide"
+msgstr "Fundido entre diapositivas"
+
+#: order_window.py
+msgid "Picture while you wait"
+msgstr "Imagen de espera"
+
+#: order_window.py
+msgid "Take the picture away"
+msgstr "Quitar la imagen"
+
+#: order_window.py
+msgid "Choose a picture"
+msgstr "Elegir una imagen"
+
+#: order_window.py
+msgid "W shows it"
+msgstr "W la muestra"
+
+#: order_window.py
+msgid "W shows an empty page"
+msgstr "W muestra una página vacía"
+
+#: order_window.py
+msgid "W shows it while you wait"
+msgstr "W la muestra durante la espera"
+
+#: order_window.py
+msgid "The whole screen"
+msgstr "Toda la pantalla"
+
+#: order_window.py
+msgid "A window to share"
+msgstr "Una ventana para compartir"
+
+#: order_window.py
+msgid "Press Esc again to end the presentation"
+msgstr "Pulse Esc otra vez para terminar la presentación"
+
+#: order_window.py
+msgid "In a window"
+msgstr "En una ventana"
+
+#: order_window.py
+msgid "Picture while you wait (W)"
+msgstr "Imagen de espera (W)"
+
+#: order_window.py
+msgid "Empty page (W)"
+msgstr "Página vacía (W)"
+
+#: order_window.py
+msgid "taken out"
+msgstr "ya no está en el orden"
+
+#: order_window.py
+msgid "{n} of {all}"
+msgstr "{n} de {all}"
+
+#: order_window.py
+msgid "Next, after {what}"
+msgstr "Después de {what}"
+
+#: order_window.py
+msgid "Next, {what}: {note}"
+msgstr "Después, {what}: {note}"
+
+#: order_window.py
+msgid "End the presentation?"
+msgstr "¿Terminar la presentación?"
+
+#: order_window.py
+msgid "Closing this window ends it, and the room sees the desktop."
+msgstr "Al cerrar esta ventana termina, y la sala ve el escritorio."
+
+#: window.py
+msgid "Keep Presenting"
+msgstr "Seguir presentando"
+
+#: present_show.py
+msgid "nothing"
+msgstr "nada"
+
+#: sermon_delivery.py
+msgid "On the screen: {slide} · Page Up and Page Down turn the slides"
+msgstr "En pantalla: {slide} · Re Pág y Av Pág pasan las diapositivas"
+
+#: slide_items.py
+msgid "Song"
+msgstr "Canto"
+
+#: slide_items.py
+msgid "Countdown to {time}"
+msgstr "Cuenta atrás hasta las {time}"
+
+#: slide_items.py
+msgid "Skipped"
+msgstr "Omitido"
+
+#: slide_items.py
+msgid "No slide"
+msgstr "Sin diapositiva"
+
+#: slide_items.py
+msgid "Countdown"
+msgstr "Cuenta atrás"
+
+#: slide_items.py
+msgid "{n} s each"
+msgstr "{n} s cada una"
+
+#: slide_items.py
+msgid "CCLI Licence {number}"
+msgstr "Licencia CCLI {number}"
+
+#: window.py
+msgid "Quit while presenting?"
+msgstr "¿Salir durante la presentación?"
+
+#: window.py
+msgid "Closing this window ends the presentation, and the room sees the desktop."
+msgstr "Al cerrar esta ventana termina la presentación, y la sala ve el escritorio."
+
+#: window.py
+msgid "Empty page, or your picture"
+msgstr "Página vacía, o su imagen"
+
+#: window.py
+msgid "Undo / redo a change to the order"
+msgstr "Deshacer / rehacer un cambio en el orden"
+
+#: order_window.py
+#, python-brace-format
+msgid "{n} passage stays as it was"
+msgid_plural "{n} passages stay as they were"
+msgstr[0] "{n} pasaje queda como estaba"
+msgstr[1] "{n} pasajes quedan como estaban"
+
+#: order_window.py
+msgid "{bible} isn’t here. This is {other}."
+msgstr "{bible} no está en este equipo. Esta es {other}."

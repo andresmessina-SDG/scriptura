@@ -6,6 +6,9 @@ creed. Only words of the reader's own are kept here whole. So an order takes
 a few lines on the disk, and a hymn mended in the app is mended in every
 order that sings it.
 
+Songs of the reader's own are kept a second time, by name, so that next month's
+order can find one when this month's has been deleted.
+
 Verses are in **app space** (KJV numbering), as the sermons' anchors are.
 
 A picture of the reader's own is copied into the app's folder, because the
@@ -17,6 +20,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import uuid
 from datetime import datetime
 from typing import Any, Callable
@@ -27,8 +31,14 @@ ORDERS_FILE: str = paths.orders_path()
 _log = logging.getLogger('scriptura.orders')
 
 SCHEMA_VERSION = 1
+#: Kinds that came later: a file with one is not for an older Scriptura, which
+#: would leave them out and say nothing.
+_NEWER = {'song', 'cue', 'countdown'}
+FILE_VERSION = 2
 #: What an order saved to a file says it is.
 FILE_FORMAT = 'scriptura-order'
+
+_TIME_RE = re.compile(r'([01]?\d|2[0-3]):[0-5]\d')
 
 Item = dict[str, Any]
 Order = dict[str, Any]
@@ -60,10 +70,29 @@ def _ints(value: Any, least: int) -> list[int]:
     return [v for v in value if type(v) is int and v >= least]
 
 
+#: The longest a slide stays before it moves on by itself, in seconds.
+MOST_SECONDS = 600
+
+
 def clean(raw: Any) -> Item | None:
     """One stored item, or None if it cannot be shown."""
     if not isinstance(raw, dict):
         return None
+    item = _clean_kind(raw)
+    if item is None:
+        return None
+    # What any item may have, kept only where it says something.
+    if _str(raw.get('note')).strip():
+        item['note'] = raw['note'].strip()
+    if raw.get('skip') is True:
+        item['skip'] = True
+    every = raw.get('every')
+    if type(every) is int and 0 < every <= MOST_SECONDS:
+        item['every'] = every
+    return item
+
+
+def _clean_kind(raw: dict) -> Item | None:
     kind = raw.get('kind')
     if kind == 'bible':
         chapter = raw.get('chapter')
@@ -80,6 +109,13 @@ def clean(raw: Any) -> Item | None:
     if kind == 'text' and (_str(raw.get('title')) or _str(raw.get('words'))):
         return {'kind': kind, 'title': _str(raw.get('title')),
                 'words': _str(raw.get('words'))}
+    if kind == 'song' and _str(raw.get('words')).strip():
+        return {'kind': kind, **{k: _str(raw.get(k)) for k in
+                                 ('title', 'words', 'order', 'credit')}}
+    if kind == 'cue' and _str(raw.get('title')).strip():
+        return {'kind': kind, 'title': raw['title']}
+    if kind == 'countdown' and _TIME_RE.fullmatch(_str(raw.get('to'))):
+        return {'kind': kind, 'to': raw['to'], 'words': _str(raw.get('words'))}
     if kind == 'creed' and _str(raw.get('creed')):
         return {'kind': kind, 'creed': raw['creed']}
     if kind == 'question' and type(raw.get('n')) is int:
@@ -113,7 +149,12 @@ def _order(order_id: str, raw: Any) -> Order | None:
 # ── Load / save ──────────────────────────────────────────────────────────────
 
 def _empty() -> Store:
-    return {'version': SCHEMA_VERSION, 'orders': {}}
+    return {'version': SCHEMA_VERSION, 'orders': {}, 'songs': {}}
+
+
+def _stores(data: dict) -> Store:
+    return {name: data[name] if isinstance(data.get(name), dict) else {}
+            for name in ('orders', 'songs')}
 
 
 def _load() -> Store:
@@ -139,10 +180,9 @@ def _load() -> Store:
         _load_failed = True
         paths.quarantine_unreadable(ORDERS_FILE)
     else:
-        stored = data.get('orders')
         ver = data.get('version')
         _cache = {'version': ver if type(ver) is int else SCHEMA_VERSION,
-                  'orders': stored if isinstance(stored, dict) else {}}
+                  **_stores(data)}
     return _cache
 
 
@@ -236,6 +276,38 @@ def restore(order: Order) -> bool:
     return _save(data)
 
 
+# ── Songs of the reader's own ────────────────────────────────────────────────
+
+def song_key(title: str) -> str:
+    """What a song is kept under: its name, however it is typed."""
+    return ' '.join(title.casefold().split())
+
+
+def songs() -> list[Item]:
+    """Every song kept, by name."""
+    found = [i for i in map(clean, _load()['songs'].values())
+             if i is not None and i['kind'] == 'song']
+    return sorted(found, key=lambda i: song_key(i['title']))
+
+
+def keep_song(item: Item, replace: bool = True) -> None:
+    """Remember a song by its name, in place of the one that had it. What
+    belongs to one service (its note, its order's place) is not the song's."""
+    key = song_key(item['title'])
+    data = _load()
+    if not key or (key in data['songs'] and not replace):
+        return
+    data['songs'][key] = {k: item[k] for k in
+                          ('kind', 'title', 'words', 'order', 'credit')}
+    _save(data)
+
+
+def forget_song(title: str) -> None:
+    data = _load()
+    if data['songs'].pop(song_key(title), None) is not None:
+        _save(data)
+
+
 # ── Pictures of the reader's own ─────────────────────────────────────────────
 
 #: The longest side kept. A photograph from a phone is far wider than any
@@ -291,7 +363,8 @@ def to_file(order: Order) -> dict[str, Any]:
                         f.read()).decode('ascii')
             except OSError:
                 _log.warning('picture %s is gone', item['image'])
-    return {'format': FILE_FORMAT, 'version': SCHEMA_VERSION,
+    newer = any(i['kind'] in _NEWER for i in order['items'])
+    return {'format': FILE_FORMAT, 'version': FILE_VERSION if newer else 1,
             'title': order['title'], 'items': order['items'],
             'pictures': pictures}
 
@@ -301,7 +374,7 @@ def from_file(doc: Any) -> str:
     a file that is not one."""
     if not isinstance(doc, dict) or doc.get('format') != FILE_FORMAT:
         raise ValueError('not an order of service')
-    if type(doc.get('version')) is not int or doc['version'] > SCHEMA_VERSION:
+    if type(doc.get('version')) is not int or doc['version'] > FILE_VERSION:
         raise ValueError('made by a newer version of Scriptura')
     items = _items(doc.get('items'))
     pictures = doc.get('pictures')
@@ -311,6 +384,9 @@ def from_file(doc: Any) -> str:
         if item.get('source') == 'file' and isinstance(blob, str):
             ext = 'png' if item['image'].endswith('.png') else 'jpg'
             item['image'] = _keep(base64.b64decode(blob, validate=True), ext)
+    for item in items:
+        if item['kind'] == 'song':
+            keep_song(item, replace=False)
     return create(_str(doc.get('title')), items)
 
 
@@ -322,6 +398,8 @@ def export_raw() -> Store:
 
 
 def replace_all(data: Any) -> bool:
-    stored = data.get('orders') if isinstance(data, dict) else None
+    kept = data if isinstance(data, dict) else {}
+    if 'songs' not in kept:     # a backup from before songs says nothing of them
+        kept = {**kept, 'songs': _load()['songs']}
     return _save({'version': SCHEMA_VERSION,
-                  'orders': stored if isinstance(stored, dict) else {}})
+                  **_stores(kept)})

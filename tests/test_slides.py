@@ -1,5 +1,6 @@
 """Setting words on slides: nothing is lost, nothing runs off the edge, and
 the leader's + and − always do something."""
+import datetime
 import re
 import zlib
 from dataclasses import replace
@@ -8,6 +9,7 @@ import pytest
 
 import content
 import hymnal
+import orders
 import slide_items
 import slides
 import sword_bridge
@@ -141,10 +143,23 @@ def test_a_typed_reference(typed, want):
         typed, lambda name: BOOKS.get(name.casefold())) == want
 
 
-def test_what_is_typed_can_always_be_added_as_it_stands():
-    found = slide_items.suggest('Amazing Grace', '', '', lambda _n: None)
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    monkeypatch.setattr(orders, 'ORDERS_FILE', str(tmp_path / 'orders.json'))
+    monkeypatch.setattr(orders, '_cache', None)
+
+
+def test_what_is_typed_can_always_be_added_as_it_stands(store):
+    found = slide_items.suggest('Amazing Grace')
     assert found[0]['kind'] == 'hymn'
-    assert found[-1] == slide_items.text_item('Amazing Grace')
+    assert slide_items.text_item('Amazing Grace') in found
+
+
+@pytest.mark.parametrize('typed', ['Welcome', 'Offering', 'Sermon', 'Prayer'])
+def test_enter_on_a_common_word_adds_the_word_and_not_a_hymn(store, typed):
+    first, second = slide_items.suggest(typed)[:2]
+    assert first == slide_items.text_item(typed)
+    assert second == {'kind': 'cue', 'title': typed}
 
 
 def test_a_sermon_gives_its_passages_in_order():
@@ -396,3 +411,129 @@ def test_a_verse_presented_from_the_page_opens_its_slide(bible):
     first = [s.units[0].verse for s in slide_items.build(
         {**item, 'from': 12}, STYLE).slides]
     assert 12 in first
+
+
+# ── What people type ─────────────────────────────────────────────────────────
+
+def _find(_module):
+    names = {'john': 'John', 'jude': 'Jude', 'genesis': 'Genesis',
+             'romans': 'Romans', '1 corinthians': 'I Corinthians'}
+    return lambda said: names.get(said.casefold())
+
+
+@pytest.mark.parametrize('typed,want', [
+    ('John 3:16b', [('John', 3, [16])]),
+    ('Romans 8:38f', [('Romans', 8, [38, 39])]),
+    ('Romans 8:36ff', [('Romans', 8, [36, 37, 38, 39])]),
+    ('Genesis 1-2', [('Genesis', 1, []), ('Genesis', 2, [])]),
+    ('Jude 3-5', [('Jude', 1, [3, 4, 5])]),
+    ('First Corinthians chapter 13', [('I Corinthians', 13, [])]),
+    ('John 3 verse 16', [('John', 3, [16])]),
+    ('John 3v16', [('John', 3, [16])]),
+    ('John 3:35-4:2', [('John', 3, [35, 36]), ('John', 4, [1, 2])]),
+    ('Welcome', []), ('Room 101', []),
+])
+def test_a_reference_as_people_say_it(typed, want):
+    found = slide_items.passages(typed, 'KJVA', '', _find)
+    assert [(i['book'], i['chapter'], i['verses']) for i in found.items] == want
+
+
+def test_a_bible_named_with_the_passage(monkeypatch):
+    monkeypatch.setattr(content, 'text_bible_names',
+                        lambda: ['KJVA', 'ESV', 'SpaRV1909'])
+
+    def said(typed):
+        found = slide_items.passages(typed, 'KJVA', 'ESV', _find)
+        return ([(i['module'], i['second']) for i in found.items],
+                found.missing)
+    assert said('John 3:16 ESV') == ([('ESV', '')], '')
+    assert said('John 3:16 (rv1909)') == ([('SpaRV1909', 'ESV')], '')
+    # One that is not here: the passage all the same, and its name to say so.
+    assert said('John 3:16 NIV') == ([('KJVA', 'ESV')], 'NIV')
+    assert said('John 3:16 ESV; Romans 5:8') == (
+        [('ESV', ''), ('KJVA', 'ESV')], '')
+    assert said('John 3:16 please') == ([], '')
+
+
+# ── One's own words ──────────────────────────────────────────────────────────
+
+def test_ones_own_words_can_be_bold_a_heading_or_a_list():
+    made = slide_items.build(slide_items.text_item(
+        '# News\n- Potluck on *Saturday*\n- 5 * 3 * 2 & more'), Style()).slides
+    lines = made[0].units[0].cols[0]
+    assert 'weight="bold"' in lines[0].markup and lines[1].level == 1
+    assert '<i>Saturday</i>' in lines[1].markup
+    assert '5 * 3 * 2 &amp; more' in lines[2].markup
+    assert not made[0].setting.centred
+    answer = slide_items.text_item('Leader: Give thanks.\n**People: Amen.**')
+    made = slide_items.build(answer, Style()).slides
+    assert '<b>People: Amen.</b>' in made[0].units[0].cols[0][1].markup
+    assert slide_items.title(slide_items.text_item('**News**')) == 'News'
+
+
+@pytest.mark.parametrize('line,bold', [
+    ('x', '**x**'), ('**x**', 'x'), ('# News', '# **News**'),
+    ('- a', '- **a**'), ('- **a**', '- a'), ('', '')])
+def test_bold_and_back(line, bold):
+    assert slide_items.embolden(line) == bold
+
+
+@pytest.mark.parametrize('line,sign,now', [
+    ('x', '- ', '- x'), ('- x', '- ', 'x'), ('# x', '- ', '- x'), ('', '- ', '- ')])
+def test_a_point_and_back(line, sign, now):
+    assert slide_items.begun(line, sign) == now
+
+
+def test_what_has_no_slide_is_in_the_order_and_on_paper():
+    cue = orders.clean({'kind': 'cue', 'title': 'Prayer', 'note': 'Ana'})
+    gone = {**slide_items.text_item('x y'), 'skip': True}
+    assert slide_items.build(cue, Style()) == slide_items.Built([])
+    assert slide_items.build(gone, Style()) == slide_items.Built([])
+    assert slide_items.as_text('Sunday', [gone, cue]) == (
+        'Sunday\n\n1. Prayer\n   Ana\n')
+
+
+def test_only_what_is_known_is_kept_of_an_item():
+    kept = orders.clean({'kind': 'text', 'title': '', 'words': 'a', 'note': ' ',
+                         'skip': 'yes', 'every': 9999, 'other': 1})
+    assert kept == slide_items.text_item('a')
+    assert orders.clean({'kind': 'countdown', 'to': '25:00'}) is None
+
+
+# ── A countdown ──────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('now,left', [
+    ('10:25:00', '5:00'), ('10:29:59', '0:01'), ('10:30:00', '0:00'),
+    ('10:45:00', '0:00'), ('09:00:00', '1:30:00'), ('21:00:00', '13:30:00'),
+])
+def test_the_time_left(now, left):
+    at = datetime.datetime.fromisoformat(f'2026-12-27 {now}')
+    assert slides.time_left('10:30', at) == left
+    # Between two seconds it shows the one that is not over.
+    half = at + datetime.timedelta(milliseconds=-500)
+    if now == '10:30:00':
+        assert slides.time_left('10:30', half) == '0:01'
+
+
+def test_a_countdown_is_drawn_and_printed():
+    made = slide_items.build({'kind': 'countdown', 'to': '10:30',
+                              'words': 'We begin in'}, Style()).slides
+    assert made[0].words() == 'We begin in\n10:30'
+    for look in slides.LOOKS:
+        placed = slides._count_down(replace(made[0], style=Style(look=look)),
+                                    '13:30:00')
+        assert all(p.layout.get_line_count() == 1 for p in placed)
+        assert placed[0].y >= 0 and placed[1].y > placed[0].y
+    assert slides.pdf(made).startswith(b'%PDF')
+
+
+def test_a_countdown_stays_on_the_slide_at_any_size():
+    made = slide_items.build(
+        {'kind': 'countdown', 'to': '10:30', 'words': 'The baptism of our new '
+         'members and the Supper of the Lord begin in'}, Style()).slides[0]
+    for width in (1440.0, 1920.0):
+        for step in (-9, 0, 12):
+            words, figures = slides._count_down(
+                replace(made, style=Style(step=step, width=width)), '13:30:00')
+            assert words.y >= 0 and figures.layout.get_line_count() == 1
+            assert (figures.y + figures.layout.get_pixel_size()[1]) <= slides.H

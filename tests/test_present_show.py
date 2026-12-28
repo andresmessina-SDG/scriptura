@@ -1,4 +1,7 @@
 """Going through an order: the step, the black screen, the verse after."""
+from dataclasses import replace
+from types import SimpleNamespace
+
 import pytest
 from gi.repository import Gdk
 
@@ -181,3 +184,125 @@ def test_a_number_is_dropped_when_the_slide_moves_first():
     assert _on(show) == 's7'
     control.digit(9)
     assert _on(show) == 's9'
+
+
+# ── A slide whose item is taken out ──────────────────────────────────────────
+
+def _item(words, **said):
+    return {**slide_items.text_item(words), **said}
+
+
+def _words(show):
+    return show.slide.words().strip() if show.slide else None
+
+
+def test_taking_out_what_is_on_the_screen_does_not_change_it():
+    show = Show(Style())
+    a, b, c = (_item(x) for x in 'abc')
+    show.set_items([a, b, c])
+    show.go(1, 0)
+    show.set_items([a, c], hold=True)
+    assert (_words(show), show.held, show.coming.words().strip()) == (
+        'b', True, 'c')
+    new = _item('n')
+    show.set_items([a, new, c], hold=True)      # added while it is held
+    assert _words(show) == 'b'
+    show.next()
+    assert (_words(show), show.held) == ('n', False)
+    show.go(1, 0)
+    show.set_items([a, c], hold=True)
+    show.prev()
+    assert _words(show) == 'a'
+
+
+def test_the_last_one_taken_out_stays_too_and_can_come_back():
+    show = Show(Style())
+    a, b = _item('a'), _item('b\n\nb2')
+    show.set_items([a, b])
+    show.go(1, 1)
+    show.set_items([a], hold=True)
+    assert _words(show) == 'b2' and show.coming is None
+    show.set_style(replace(show.style, look='night'))
+    assert _words(show) == 'b2'
+    show.set_items([a, b], hold=True)
+    assert (show.item, show.page, show.held) == (1, 1, False)
+    show.set_items([], hold=True)
+    assert _words(show) == 'b2'
+    show.next()
+    assert _words(show) == 'b2'
+    show.set_items([a], hold=True)
+    show.next()
+    assert _words(show) == 'a'
+
+
+def test_a_slide_taken_out_is_gone_when_the_presentation_ends():
+    show = Show(Style())
+    a, b = _item('a'), _item('b')
+    show.set_items([a, b])
+    show.go(1, 0)
+    show.set_items([a], hold=True)
+    show.let_go()
+    assert (_words(show), show.held) == ('a', False)
+
+
+def test_without_a_room_the_next_item_takes_the_place():
+    show = Show(Style())
+    a, b = _item('a'), _item('b')
+    show.set_items([a, b])
+    show.set_items([b])
+    assert _words(show) == 'b' and not show.held
+
+
+# ── Moving on by themselves ──────────────────────────────────────────────────
+
+def test_slides_go_round_by_themselves_until_next_is_pressed():
+    show = Show(Style())
+    show.set_items([_item('w'), _item('a\n\na2', every=5), _item('b', every=9),
+                    _item('end')])
+    assert show.seconds() == 0
+    show.next()
+    seen = []
+    for _ in range(4):
+        seen.append((_words(show), show.seconds()))
+        show.turn_by_itself()
+    assert seen == [('a', 5), ('a2', 5), ('b', 9), ('a', 5)]
+    assert show.coming.words().strip() == 'end'
+    show.toggle_blank('black')
+    assert show.seconds() == 0
+    show.next()
+    assert _words(show) == 'end'
+
+
+def test_one_slide_alone_has_nowhere_to_go():
+    show = Show(Style())
+    show.set_items([_item('a', every=5)])
+    assert show.seconds() == 0
+    show.set_items([_item('a', every=5), _item('b', every=5, skip=True)])
+    assert show.seconds() == 0
+
+
+def test_a_skipped_item_and_a_line_are_passed_over():
+    show = Show(Style())
+    show.set_items([_item('a'), {'kind': 'cue', 'title': 'Prayer'},
+                    _item('b', skip=True), _item('c')])
+    show.next()
+    assert _words(show) == 'c'
+
+
+# ── A clicker, in another window ─────────────────────────────────────────────
+
+def test_a_clicker_turns_the_slides_from_another_window(show):
+    shift = Gdk.ModifierType.SHIFT_MASK
+    none = Gdk.ModifierType(0)
+    assert not present_room.clicker(Gdk.KEY_Page_Down, none)
+    present_room.room_sees(SimpleNamespace(show=show))
+    try:
+        before = show.item, show.page
+        assert present_room.clicker(Gdk.KEY_Page_Down, none)
+        assert (show.item, show.page) != before
+        assert present_room.clicker(Gdk.KEY_Page_Up, none)
+        assert (show.item, show.page) == before
+        assert not present_room.clicker(Gdk.KEY_Page_Down, shift)
+        assert not present_room.clicker(Gdk.KEY_Down, none)
+    finally:
+        present_room.room_sees(None)
