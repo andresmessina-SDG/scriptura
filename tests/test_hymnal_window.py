@@ -106,11 +106,6 @@ def test_a_hymn_opens_while_the_last_slides_away(win):
     assert win._nav.get_visible_page().get_title() == hymnal.by_id('lutheran:65')['title']
 
 
-def test_a_psalm_is_found_by_the_name_its_rows_have(win, monkeypatch):
-    monkeypatch.setattr(hw, '_', lambda s: {'Psalm': 'Псалом'}.get(s, s))
-    assert win._passage('псалом 23') == ('Psalms', 23, [])
-
-
 def test_only_the_hymns_with_a_tune(win):
     win._on_tunes(hw.Gtk.ToggleButton(active=True))
     assert len(win._results) == 343 and win._count.get_label() == '343 hymns'

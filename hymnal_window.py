@@ -927,14 +927,8 @@ class HymnalWindow(Adw.Window):
         import slide_items
         import window
         from overlays import match_book
-
-        def book(said: str) -> str | None:
-            # the rows name one psalm so, and the book may go by another name
-            if hymnal.fold(said) == hymnal.fold(_('Psalm')):
-                return 'Psalms'
-            found: str | None = match_book(said.lower().replace(' ', ''), window.BOOKS)
-            return found
-        return slide_items.parse_reference(query, book)
+        return slide_items.parse_reference(
+            query, lambda said: match_book(said.lower().replace(' ', ''), window.BOOKS))
 
     def _searching(self) -> bool:
         return bool(hymnal.fold(self._query))

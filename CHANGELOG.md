@@ -33,6 +33,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - A copied hymn left out who translated it.
 - A hymn chosen right after going back to the Hymnal's list did not open.
 - Twelve Olney hymns were listed as "Another". They now go by their first line.
+- The short names of the books work where you type a reference. In Russian «Ин 3:16» went to Joshua, «Ис 53» to Exodus, and «Мф» and «1 Кор» nowhere; in Spanish «Mc», «Lc», «Hch» and «Stg» found nothing.
 - The Tab key stopped at the first quotation in Voices of the Church, and in Scripture in Stone. It goes on, and Ctrl+C copies what you select.
 - A new verse opened partway down the list of voices.
 - The details panel said that every quotation was in the public domain.

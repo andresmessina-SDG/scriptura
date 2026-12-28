@@ -190,3 +190,41 @@ def test_parse_jump_contains_never_outranks_an_exact_name(monkeypatch):
     m = _mgr()
     assert m._parse_jump('Иов')[0] == 'Job'
     assert m._parse_jump('Job')[0] == 'Job'
+
+
+def test_match_book_knows_the_short_names_bibles_print(monkeypatch):
+    """«Ин 3:16» went to Joshua, whose name has those letters, «Ис» to
+    Exodus, and «1 Кор» nowhere, because the shown name begins «1-е»."""
+    import pathlib
+
+    import overlays
+    import window
+    where = pathlib.Path(__file__).parent.parent / 'po'
+    said = {
+        'ru': {'Ин': 'John', 'Мф.': 'Matthew', 'Мк': 'Mark', 'Лк': 'Luke', 'Ис': 'Isaiah',
+               'Исх': 'Exodus', '1 Кор': '1 Corinthians', '1-е Кор': '1 Corinthians',
+               '1 Коринфянам': '1 Corinthians', '3 Цар': '1 Kings', '2 Ин': '2 John',
+               'Псалом': 'Psalms', 'Иоанна': 'John', 'Иак': 'James', 'Нав': 'Joshua',
+               'Флп': 'Philippians', 'Флм': 'Philemon', 'Иуд': 'Jude'},
+        'es': {'Mc': 'Mark', 'Lc': 'Luke', 'Hch': 'Acts', 'Stg': 'James', 'Ez': 'Ezekiel',
+               'Esd': 'Ezra', 'Jud': 'Jude', 'Jue': 'Judges', '1 Ts': '1 Thessalonians',
+               'Dn': 'Daniel', 'Jn': 'John', 'Salmo': 'Psalms'},
+        'en': {'Dt': 'Deuteronomy', 'Dn': 'Daniel', 'Jud': 'Judges', 'Ez': 'Ezra',
+               'Mk': 'Mark', '1 Pt': '1 Peter', 'Ps.': 'Psalms'},
+    }
+    for lang, names in said.items():
+        words = _po(where / f'{lang}.po') if lang != 'en' else {}
+        monkeypatch.setattr(overlays, 'current_language', lambda lang=lang: lang)
+        monkeypatch.setattr(overlays, 'book_label', lambda n, words=words: words.get(n, n))
+        for name, book in names.items():
+            query = name.lower().replace(' ', '')
+            assert overlays.match_book(query, window.BOOKS) == book, (lang, name)
+        # and every book by the name the picker shows
+        for b in window.BOOKS:
+            assert overlays.match_book(
+                words.get(b, b).lower().replace(' ', ''), window.BOOKS) == b, (lang, b)
+
+
+def _po(path):
+    import re
+    return dict(re.findall(r'(?<!")\nmsgid "([^"]+)"\nmsgstr "([^"]+)"', path.read_text('utf-8')))

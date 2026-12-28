@@ -24,7 +24,7 @@ import content
 import crossref_sources
 import sword_bridge
 import window
-from i18n import _, book_label
+from i18n import _, book_label, current_language
 
 # A passage ("John 3:16-18") opens at its first verse.
 _JUMP_RE = re.compile(
@@ -337,6 +337,33 @@ class OverlayManager:
             self._exit_reading_revealer.set_reveal_child(False)
 
 
+#: The short names Bibles print that do not begin the book's name, or begin
+#: another's: «Ис» is Isaiah and not «Исход».
+_SHORT_NAMES = {
+    'en': {
+        'gn': 'Genesis', 'lv': 'Leviticus', 'nm': 'Numbers', 'nb': 'Numbers',
+        'dt': 'Deuteronomy', 'jdg': 'Judges', '1sm': '1 Samuel', '2sm': '2 Samuel',
+        'jb': 'Job', 'dn': 'Daniel', 'hg': 'Haggai', 'rm': 'Romans',
+        '1pt': '1 Peter', '2pt': '2 Peter', 'rv': 'Revelation',
+    },
+    'es': {
+        'gn': 'Genesis', 'lv': 'Leviticus', 'nm': 'Numbers', 'dt': 'Deuteronomy',
+        'rt': 'Ruth', 'ct': 'Song of Solomon', 'cnt': 'Song of Solomon',
+        'jr': 'Jeremiah', 'lm': 'Lamentations', 'ez': 'Ezekiel', 'dn': 'Daniel',
+        'ag': 'Haggai', 'mc': 'Mark', 'lc': 'Luke', 'hch': 'Acts', 'rm': 'Romans',
+        'gl': 'Galatians', 'flp': 'Philippians', '1ts': '1 Thessalonians',
+        '2ts': '2 Thessalonians', '1tm': '1 Timothy', '2tm': '2 Timothy',
+        'tt': 'Titus', 'flm': 'Philemon', 'stg': 'James', 'jud': 'Jude', 'jds': 'Jude',
+    },
+    'ru': {
+        'ис': 'Isaiah', 'псалом': 'Psalms', 'псалмы': 'Psalms',
+        'мф': 'Matthew', 'мк': 'Mark', 'лк': 'Luke', 'ин': 'John',
+        'флп': 'Philippians', 'флм': 'Philemon',
+        '1ин': '1 John', '2ин': '2 John', '3ин': '3 John', 'иуд': 'Jude',
+    },
+}
+
+
 def match_book(query, books):
     """The book in `books` that `query` names, or None. `query` is lowered
     with its spaces taken out. Shared by the jump bar and the desktop search
@@ -350,8 +377,10 @@ def match_book(query, books):
     # Built once rather than per pass: three passes over ~80 books was
     # 240 translations of the same names to answer one keystroke.
     def norm(name):
-        return name.lower().replace(' ', '')
+        # «1-е Коринфянам» is typed «1 Коринфянам» too, and «Мф.» with its stop
+        return re.sub(r'^(\d)-[ея]', r'\1', name.lower().replace(' ', '').rstrip('.'))
 
+    query = norm(query)
     candidates = []
     for b in books:
         shown = book_label(b)
@@ -361,6 +390,9 @@ def match_book(query, books):
     for b, eng, loc in candidates:
         if query == eng or query == loc:
             return b
+    short = _SHORT_NAMES.get(current_language(), {}).get(query)
+    if short in books:
+        return short
     for b, eng, loc in candidates:
         if eng.startswith(query) or (loc and loc.startswith(query)):
             return b
@@ -371,7 +403,7 @@ def match_book(query, books):
     for b, _eng, loc in candidates:
         if loc and query in loc:
             return b
-    full = crossref_sources._CROSS_REF_ABBREVS.get(query)
+    full = crossref_sources._CROSS_REF_ABBREVS.get(query) or _SHORT_NAMES['en'].get(query)
     if full and full in books:
         return full
     return None
