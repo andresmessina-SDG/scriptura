@@ -141,14 +141,15 @@ def test_languages_say_the_same_things():
         assert set(other['demo']) == set(en['demo']), lang
         for key in ('shots', 'claims', 'credits_html', 'rows', 'teach_rows'):
             assert other[key], (lang, key)
-        assert [s['img'] for s in other['shots']] == [s['img'] for s in en['shots']]
+        for key in ('shots', 'teach_shots'):
+            assert [s['img'] for s in other[key]] == [s['img'] for s in en[key]]
 
 
 def test_every_screenshot_exists_in_light_and_dark():
     """The page shows the dark shot on a dark paper, so both must be there."""
     for lang in build_site.LANGS:
         s = _strings(lang)
-        for shot in s['shots'] + [s['teach_shot']]:
+        for shot in s['shots'] + s['teach_shots']:
             for name in (shot['img'], shot['img'] + '-dark'):
                 assert os.path.exists(os.path.join(
                     DOCS, 'assets', 'img', lang, name + '.webp')), (lang, name)

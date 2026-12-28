@@ -587,7 +587,8 @@ FONTS = [
 # Phone-sized crops of two screenshots: the part that matters, at a size a
 # phone can read. (left, top, right, bottom) in the window, which
 # tools/render-site-shots.py draws at two pixels to a point.
-PHONE_CROPS = {'voices': (600, 80, 1200, 742), 'writing': (425, 257, 1095, 702)}
+PHONE_CROPS = {'voices': (600, 80, 1200, None), 'writing': (425, 257, 1095, 702),
+               'present': (600, 48, 1200, 530)}
 
 
 def build_assets():
@@ -651,7 +652,9 @@ def cut_phone_shots():
         for name, box in PHONE_CROPS.items():
             for dark in ('', '-dark'):
                 img = os.path.join(DOCS, 'assets', 'img', lang, name + dark + '.webp')
-                Image.open(img).crop([2 * v for v in box]).save(
+                im = Image.open(img)
+                left, top, right, foot = (2 * v if v else im.height for v in box)
+                im.crop((left, top, right, foot)).save(
                     os.path.join(DOCS, 'assets', 'img', lang, f'{name}-phone{dark}.webp'),
                     quality=82, method=6)
 
@@ -907,7 +910,7 @@ def render(lang, page='home'):
             f'</picture></button><div class="band-text"><h3>{esc(sh["title"])}</h3>'
             f'<p>{esc(sh["text"])}</p></div></article>')
     values['bands'] = '\n'.join(band(sh) for sh in s['shots'])
-    values['teach_band'] = band(s['teach_shot'])
+    values['teach_bands'] = '\n'.join(band(sh) for sh in s['teach_shots'])
     values['teach_rows'] = '\n'.join(
         f'<div class="row"><h3>{esc(r["title"])}</h3><p>{esc(r["text"])}</p></div>'
         for r in s['teach_rows'])

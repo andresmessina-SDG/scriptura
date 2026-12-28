@@ -6,6 +6,8 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+## [1.18.0] — 2026-12-28
+
 ### Added
 - **The Hymnal has 762 more hymns**, 2,178 in all: 389 from the Evangelical Lutheran Hymn-Book (1927), 367 from The Otterbein Hymnal (1892), and six well-known ones, such as "Onward, Christian Soldiers" and "Before the Throne of God Above", each from an old printing. They have words and no tune.
 - **The Hymnal in Spanish**: 530 hymns from El Nuevo Himnario Evangélico (1914) and the Spanish Christian Church's Himnario (1878), among them "Castillo fuerte es nuestro Dios" and "¡Noche de paz, noche de amor!". Choose English or Español above the list; the app opens in its own language. They have words and no tune, and the accents of today's spelling.
@@ -67,6 +69,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - Closing a window while presenting ended it at once, and so did one press of Esc with a second screen. Now a window asks, and Esc has to be pressed twice.
 - A passage could not be changed to one that runs into the next chapter.
 - "Song of Songs" finds the book where you type a reference.
+- On GNOME's newest toolkit, chosen rows, tags and outlines could be black or grey instead of the accent colour.
 
 ## [1.17.0] — 2026-12-27
 

@@ -37,6 +37,7 @@ Website: <https://andresmessina-sdg.github.io/scriptura/>
 - **Listen.** Chapters and devotionals read aloud.
 - **Present.** Put verses, hymns, pictures and your own words in an
   order and show them on a projector, while you see what comes next.
+  A phone can show the preacher what to say.
 - **In English, Spanish and Russian.**
 
 Scriptura runs entirely on your computer. There is no telemetry,
@@ -57,6 +58,8 @@ Preferences. Your study is your own.
 | _Sermon writing_ | _Hymnal_ |
 | ![The Book of Generations: the whole line from Adam to Jesus on one map](data/screenshots/11-book-of-generations.png) | ![Psalm 23 in reading mode, dark](data/screenshots/07-reading-mode-dark.png) |
 | _The Book of Generations_ | _Reading mode (dark)_ |
+
+![An order of service: John 10 on the other screen, and the sermon's first slide to come](data/screenshots/12-order-of-service.png)
 
 ---
 

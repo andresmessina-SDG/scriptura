@@ -40,7 +40,8 @@ SIZE = (1200, 772)
 # and some end higher, where the lines at the foot of both panes are whole.
 SIZES = {'reading-narrow': (760, 860), 'read': (1200, 752),
          'voices': (1200, 742), 'stone': (1200, 762), 'art': (1200, 766),
-         'generations': (1200, 752),
+         'generations': (1200, 752), 'present': (1200, 700),
+         ('es', 'voices'): (1200, 768), ('ru', 'voices'): (1200, 746),
          ('ru', 'read'): (1200, 772), ('ru', 'writing'): (1200, 792)}
 # Pixels to a point: a picture stays sharp on a dense screen.
 SCALE = 2
@@ -80,6 +81,11 @@ SHOTS = {
         'pane1_module': BIBLE[lang], 'pane2_module': READING[lang],
         'last_book': 'John', 'last_chapter': 1, 'split_pane_mode': True,
         'sermon': True},
+    # An order of service while the room looks at it, on a second screen: the
+    # end of the reading, and the sermon's first slide to come.
+    'present': lambda lang: {
+        'pane1_module': BIBLE[lang], 'last_book': 'John', 'last_chapter': 10,
+        'order': ORDER[lang]},
     # The Bible Family Tree, full width: the Family by family, with the root
     # folded so the Bibles people read fill the page. The KJV is marked as the
     # Bible being read.
@@ -117,7 +123,7 @@ STORE_SHOTS = {
         'pane1_module': 'BookOfGenerations', 'pane2_module': BIBLE[lang],
         'last_book': 'John', 'last_chapter': 1, 'split_pane_mode': False},
 }
-# File: the shot, and light or dark. The first ten names are in the
+# File: the shot, and light or dark. The first eleven names are in the
 # metainfo of versions already out, so each keeps its subject.
 STORE = {
     '01-read-the-difference': ('read', 'light'),
@@ -131,6 +137,7 @@ STORE = {
     '09-scripture-in-stone': ('stone', 'light'),
     '10-hymnal': ('hymn', 'light'),
     '11-book-of-generations': ('generations', 'light'),
+    '12-order-of-service': ('present', 'light'),
 }
 # Every shot in the app's light and dark: the page shows the one that
 # matches the reader's paper.
@@ -193,6 +200,20 @@ SERMON = {
            'Евангелие от Иоанна'),
 }
 
+# The service it is shown in: its name, a welcome, a hymn (None for the
+# Apostles' Creed, as the Hymnal has none in Russian), the name of the
+# painting, a prayer, and what the leader is to remember.
+ORDER = {
+    'en': ('Sunday Morning', 'Welcome\nWe are glad you are here',
+           'openhymnal:267', 'The Good Shepherd\nJohn 10', 'Prayer',
+           'Pause before the sermon.'),
+    'es': ('Culto del domingo', 'Bienvenidos\nNos alegra que estén aquí',
+           'nuevo:179', 'El Buen Pastor\nJuan 10', 'Oración',
+           'Una pausa antes del sermón.'),
+    'ru': ('Воскресное богослужение', 'Добро пожаловать\nМы рады вам',
+           None, 'Добрый Пастырь\nИоанна 10', 'Молитва',
+           'Пауза перед проповедью.'),
+}
 
 # The rest of that series, to fill the list: each opens with its verse in the
 # language's open Bible.
@@ -322,7 +343,8 @@ def run_one(lang: str, shot: str, scheme: str, sword: Path,
         sermon = spec.pop('sermon', False)
         came_from = spec.pop('came_from', '')
         scroll_year = spec.pop('scroll_year', 0)
-        stage = {k: spec.pop(k) for k in ('top_verse', 'date', 'artifact', 'hymn')
+        stage = {k: spec.pop(k) for k in ('top_verse', 'date', 'artifact', 'hymn',
+                                         'order')
                  if k in spec}
         if sermon:
             _seed_sermon(data_home, lang)
@@ -344,7 +366,8 @@ def run_one(lang: str, shot: str, scheme: str, sword: Path,
         env.pop('DISPLAY', None)
         mutter = subprocess.Popen(
             ['mutter', '--headless', '--wayland', f'--wayland-display={WAYLAND}',
-             '--virtual-monitor', '%dx%d' % tuple(v + 600 for v in size)],
+             '--virtual-monitor', '%dx%d' % tuple(v + 600 for v in size),
+             *(('--virtual-monitor', '1920x1080') if 'order' in stage else ())],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             sock = Path(env['XDG_RUNTIME_DIR'], WAYLAND)
@@ -384,7 +407,13 @@ def driver() -> int:
             @classmethod
             def today(cls):
                 return cls.fromisoformat(stage['date'])
-        datetime.date = Day
+
+        class Morning(datetime.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls.fromisoformat(stage['date'] + 'T09:00').astimezone(tz) \
+                    if tz else cls.fromisoformat(stage['date'] + 'T09:00')
+        datetime.date, datetime.datetime = Day, Morning
     result: list[str] = []
 
     def shoot(win):
@@ -452,6 +481,37 @@ def driver() -> int:
             target['win'].open_hymn(next(h for h in hymnal.hymns()
                                          if h['title'] == stage['hymn']))
 
+    def order(win):
+        if 'order' in stage:
+            import orders
+            import slide_items as items
+            name, welcome, hymn, painting, prayer, note = stage['order']
+            bible = win.pane1.module
+            leader = target['win'] = win._present.open_order(orders.create(name, [
+                {**items.text_item(welcome), 'layout': 'title'},
+                {'kind': 'hymn', 'hymn': hymn, 'stanzas': []} if hymn
+                else {'kind': 'creed', 'creed': 'apostles'},
+                {**items.bible_item(bible, 'John', 10, list(range(11, 19))),
+                 'note': note},
+                {**items.pictures('Good Shepherd')[0], 'layout': 'behind',
+                 'title': painting.split('\n')[0], 'caption': painting},
+                {'kind': 'cue', 'title': prayer},
+                items.bible_item(bible, 'Psalms', 23)]))
+            leader.set_default_size(*size)
+            win._present.begin()
+
+    def reading(win):
+        if 'order' in stage:
+            import datetime
+            win._present.show.go(2, 99)     # the last slide of the reading
+            leader = target['win']
+            leader.present()
+            win._present.began = (datetime.datetime.now()
+                                  - datetime.timedelta(minutes=24))
+            since = leader._clock_said()[1]
+            leader._clock_said = lambda: ('10:24', since)
+            leader._tick()
+
     def scroll(win):
         # The Family opens at 1611; the Bibles most people read are after
         # 1950, so a picture of it starts lower down.
@@ -480,7 +540,7 @@ def driver() -> int:
     steps.append(scroll)
     # Twice: the entries above it are drawn on the first, and move it down.
     steps.extend([artifact, lambda win: None, artifact, place])
-    steps.append(sermon)
+    steps.extend([order, lambda win: None, reading, sermon])
     steps.extend([lambda win: None] * 3)
     steps.append(unfocus)
     steps.extend([lambda win: None] * 3)     # let panes, catena and layout settle

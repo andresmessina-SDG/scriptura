@@ -45,8 +45,9 @@
  */
 
 /* Accent as TEXT is var(--accent-color), GNOME's own darker (in dark, lighter)
- * cut of the accent; @accent_color is the fill's blue, 3.4:1 as words on paper.
- * Fills, borders and rings keep @accent_color.
+ * cut of the accent; @accent_bg_color is the fill's blue, 3.4:1 as words on paper.
+ * Fills, borders and rings keep @accent_bg_color. (@accent_color is black in
+ * libadwaita 1.10 where the desktop names no accent.)
  */
 
 /* ── Design law (ratified — change these only deliberately) ──────────────
@@ -56,7 +57,7 @@
  *                                           see-also (Stone chips, artifact
  *                                           marker, catena source links)
  *   No third chrome colour may be added without an equally clear semantic.
- *   Do NOT "fix" clay to @accent_color — the blue-goes-to-Bible vs
+ *   Do NOT "fix" clay to @accent_bg_color — the blue-goes-to-Bible vs
  *   clay-leaves-surface distinction is wayfinding, not decoration. The
  *   highlighter palette is content, not chrome, and stays fixed.
  *   ONE sanctioned exception (2026-07-20): the Today page's primary action
@@ -554,8 +555,8 @@ separator.nav-divider { background-color: alpha(@borders, 0.3); }
     border-radius: 4px;
     border: 1px solid alpha(@borders, 0.6);
 }
-.hl-swatch:hover { border-color: @accent_color; }
-.hl-swatch.selected { border: 2px solid @accent_color; }
+.hl-swatch:hover { border-color: @accent_bg_color; }
+.hl-swatch.selected { border: 2px solid @accent_bg_color; }
 .hl-swatch-yellow { background-color: #d4be62; }
 .hl-swatch-green  { background-color: #8db58a; }
 .hl-swatch-blue   { background-color: #7fa3c1; }
@@ -597,7 +598,7 @@ button.hl-clear:disabled { border-color: alpha(@borders, 0.35); }
     background-color: alpha(@window_fg_color, 0.04);
 }
 .journal-list > row:selected {
-    background-color: alpha(@accent_color, 0.14);
+    background-color: alpha(@accent_bg_color, 0.14);
     color: @window_fg_color;
 }
 .journal-del { opacity: 0; transition: opacity 100ms; }
@@ -888,14 +889,14 @@ textview.delivery-text > text {
     padding: 5px 8px;
     min-height: 0;
     border-radius: 10px;
-    background-color: alpha(@accent_color, 0.13);
+    background-color: alpha(@accent_bg_color, 0.13);
     color: var(--accent-color);
     font-size: smaller;
     border: none;
     box-shadow: none;
 }
 .tag-chip:hover {
-    background-color: alpha(@accent_color, 0.22);
+    background-color: alpha(@accent_bg_color, 0.22);
 }
 /* On a selected row the tint lies on a tint: paper under it instead. */
 .journal-list > row:selected .tag-chip {
@@ -1066,7 +1067,7 @@ button.scriptura-fnote-toggle {
 .module-tabs button:checked {
     background: transparent;
     color: var(--accent-color);
-    border-bottom-color: @accent_color;
+    border-bottom-color: @accent_bg_color;
 }
 
 .module-section-header {
@@ -1761,11 +1762,11 @@ button.paper-swatch {
     font-weight: 600;
 }
 button.paper-swatch:hover {
-    box-shadow: 0 0 0 2px alpha(@accent_color, 0.5);
+    box-shadow: 0 0 0 2px alpha(@accent_bg_color, 0.5);
 }
 button.paper-swatch.selected {
     border-color: transparent;
-    box-shadow: 0 0 0 2px @accent_color;
+    box-shadow: 0 0 0 2px @accent_bg_color;
 }
 /* The Custom chip wears a dashed ring — the universal "editable / pick your
    own" cue — so it never passes for a preset swatch. Kept (accent-tinted) even
@@ -1774,10 +1775,10 @@ button.paper-swatch.custom-swatch {
     border: 1.5px dashed alpha(@window_fg_color, 0.5);
 }
 button.paper-swatch.custom-swatch:hover {
-    border-color: @accent_color;
+    border-color: @accent_bg_color;
 }
 button.paper-swatch.custom-swatch.selected {
-    border-color: @accent_color;
+    border-color: @accent_bg_color;
 }
 
 /* Custom-colour mini-picker (popover off the Custom chip): a live preview of
@@ -2154,7 +2155,7 @@ button.catena-copy {
 /* ── First-run welcome ───────────────────────────────────────────────── */
 
 .welcome-card-recommended {
-    border: 2px solid @accent_color;
+    border: 2px solid @accent_bg_color;
 }
 /* The Tips glyph on the welcome page. Without the disc it is a pale
    rounded square immediately left of a label — an unchecked checkbox to
@@ -2336,7 +2337,7 @@ button.stone-photo:hover {
     border-radius: 10px;
 }
 .stone-plate.stone-flash {
-    background: alpha(@accent_color, 0.13);
+    background: alpha(@accent_bg_color, 0.13);
     transition: none;
 }
 .stone-title {
