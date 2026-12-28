@@ -305,12 +305,19 @@ def test_a_saved_backup_carries_the_churchs_own_pictures(isolated,
         {'kind': 'bible', 'module': 'KJVA', 'second': '', 'book': 'John',
          'chapter': 3, 'verses': [16], 'one': False, 'layout': 'picture',
          'source': 'file', 'image': beside, 'credit': ''}])
+    mark = orders._keep(b'the mark', 'png')
+    kept = {'present_wait': mark}
+    monkeypatch.setattr(backup.settings, 'get', kept.get)
+    monkeypatch.setattr(backup.settings, 'put', kept.__setitem__)
     assert 'pictures' not in backup.collect()       # the daily copy
     doc = json.loads(json.dumps(backup.collect(pictures=True)))
+    kept['present_wait'] = ''
     monkeypatch.setattr(paths, 'order_pictures_dir', lambda: str(there))
     assert backup.restore(backup.validate(doc)) == []
     assert (there / name).read_bytes() == b'a picture'
     assert (there / beside).read_bytes() == b'another'
+    assert (there / mark).read_bytes() == b'the mark'
+    assert kept == {'present_wait': mark}
     assert [i['image'] for i in orders.get('o1')['items']] == [name, beside]
 
 
@@ -322,6 +329,8 @@ def test_a_picture_that_could_not_be_kept_is_said(isolated, monkeypatch):
     assert [p.read_bytes() for p in isolated.glob('*.jpg')] == [b'hello']
     with pytest.raises(ValueError):
         backup.validate({**doc, 'pictures': {'y.jpg': 5}})
+    with pytest.raises(ValueError):
+        backup.validate({**doc, 'present_wait': 5})
 
 
 def test_a_v3_file_round_trips_a_sermon(isolated):

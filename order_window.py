@@ -71,7 +71,7 @@ class OrderWindow(Adw.Window):
     def __init__(self, control):
         super().__init__(title=_('Presentation'), default_width=1180,
                          default_height=700)
-        self.set_size_request(740, 420)
+        self.set_size_request(740, 460)
         self._control, self._show = control, control.show
         self.order_id: Any = None
         self._title = ''
@@ -105,15 +105,26 @@ class OrderWindow(Adw.Window):
         columns.append(self._left)
         columns.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         columns.append(self._build_middle())
-        columns.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+        self._right_rule = Gtk.Separator(
+            orientation=Gtk.Orientation.VERTICAL)
+        columns.append(self._right_rule)
         columns.append(self._right)
         view.set_content(columns)
 
-        narrow = Adw.Breakpoint.new(
-            Adw.BreakpointCondition.parse('max-width: 980sp'))
-        narrow.add_setter(self._left, 'width-request', 220)
-        narrow.add_setter(self._right, 'width-request', 220)
-        self.add_breakpoint(narrow)
+        # In a small window the slides at the side give way, never the buttons
+        # under them. Only the last of these that fits is in force.
+        coming = (self._next_label, self._coming)
+        for size, left, hidden in (
+                ('max-width: 980sp or max-height: 640sp', 220, ()),
+                ('max-height: 540sp', 220, coming),
+                # Only large text comes to this one.
+                ('max-height: 400sp', 200, (*coming, self._now))):
+            small = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(size))
+            small.add_setter(self._left, 'width-request', left)
+            small.add_setter(self._right, 'width-request', 220)
+            for w in hidden:
+                small.add_setter(w, 'visible', False)
+            self.add_breakpoint(small)
 
         keys = Gtk.EventControllerKey()
         keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
@@ -174,7 +185,7 @@ class OrderWindow(Adw.Window):
         down.connect('key-pressed', self._on_entry_key)
         self._entry.add_controller(down)
         top.append(self._entry)
-        plus = Gtk.MenuButton(icon_name='scriptura-pan-down-symbolic',
+        plus = Gtk.MenuButton(icon_name='scriptura-plus-symbolic',
                               tooltip_text=_('More to add'))
         set_accessible_label(plus, _('More to add'))
         plus.add_css_class('flat')
@@ -233,7 +244,7 @@ class OrderWindow(Adw.Window):
         box.append(top)
         self._flow = Gtk.FlowBox(
             selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-            max_children_per_line=6, column_spacing=8, row_spacing=8,
+            column_spacing=8, row_spacing=8,
             valign=Gtk.Align.START)
         self._flow.set_focusable(False)
         set_accessible_label(self._flow, _('Slides'))
@@ -244,6 +255,10 @@ class OrderWindow(Adw.Window):
         self._middle_scroll = Gtk.ScrolledWindow(
             child=inner, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         box.append(self._middle_scroll)
+        # What an order can begin with, while there is nothing in it.
+        self._start = Adw.Bin(vexpand=True)
+        self._start_style = None
+        box.append(self._start)
         return box
 
     def _build_right(self):
@@ -263,16 +278,19 @@ class OrderWindow(Adw.Window):
                        lambda: self._press(self._show.prev))
         back.remove_css_class('flat')
         row.append(back)
+        # The one button pressed all through a service.
         self._next_btn = Gtk.Button(label=_('Next'), hexpand=True)
+        self._next_btn.add_css_class('order-next')
         self._next_btn.connect('clicked', lambda _b: self._show.next())
         self._next_btn.set_tooltip_text(_('Next slide'))
         row.append(self._next_btn)
+        box.append(row)
+        row = Gtk.Box(spacing=6, homogeneous=True)
         self._blank_btn = Gtk.ToggleButton(label=_('Black'))
         self._blank_btn.set_tooltip_text(_('Black screen (B)'))
         self._blank_btn.connect('toggled', self._on_blank)
         row.append(self._blank_btn)
-        self._wait_btn = Gtk.ToggleButton(
-            icon_name='scriptura-image-x-generic-symbolic')
+        self._wait_btn = Gtk.ToggleButton()
         self._wait_btn.connect('toggled', self._on_wait)
         row.append(self._wait_btn)
         box.append(row)
@@ -280,16 +298,21 @@ class OrderWindow(Adw.Window):
         self._verse_btn.connect(
             'clicked', lambda _b: self._press(self._show.next_verse))
         box.append(self._verse_btn)
-        self._note = _label('', wrap=True)
+        self._note = _label('', wrap=True, valign=Gtk.Align.START)
         # A long one scrolls: it would push the window past a small screen.
         self._note_box = Gtk.ScrolledWindow(
             child=self._note, hscrollbar_policy=Gtk.PolicyType.NEVER,
-            propagate_natural_height=True, max_content_height=140)
+            vexpand=True)
         self._note_box.add_css_class('order-note')
         box.append(self._note_box)
-        self._time = _label('', 'caption', 'dim-label', 'numeric', wrap=True)
-        self._time.set_margin_top(4)
-        box.append(self._time)
+        # Always in the same corner, to be found at a glance.
+        self._time = _label('', 'title-2', 'numeric')
+        self._since = _label('', 'caption', 'dim-label', 'numeric', wrap=True,
+                             hexpand=True)
+        self._clock_row = Gtk.Box(spacing=10, valign=Gtk.Align.END)
+        self._clock_row.append(self._time)
+        self._clock_row.append(self._since)
+        box.append(self._clock_row)
         return box
 
     # ── Which order ──────────────────────────────────────────────────────
@@ -489,7 +512,7 @@ class OrderWindow(Adw.Window):
         if go:
             self._show.go(at, 0)
 
-    def _add_menu(self):
+    def _add_menu(self, start=False):
         creeds: list[tuple[str, Any]] = [
             (slide_items.title(item), partial(self._add, [item]))
             for item in ({'kind': 'creed', 'creed': c} for c in (
@@ -513,7 +536,7 @@ class OrderWindow(Adw.Window):
                 (_('Sunday’s readings'), self._control.readings(sunday=True))):
             if found:
                 others.append((text, partial(self._add, found)))
-        return layout_menu.add_page(self, others)
+        return layout_menu.add_page(self, others, start)
 
     def _begin_typing(self, text):
         self._entry.grab_focus()
@@ -1069,15 +1092,24 @@ class OrderWindow(Adw.Window):
     def _edit_note(self, at):
         frame, words = self._words_box(self.items[at].get('note', ''), 120)
         set_accessible_label(words, _('Note for the leader'))
+        body = [frame, _label(
+            _('Shown in this window, on a connected phone and in the '
+              'printed order.'), 'caption', 'dim-label', wrap=True)]
+        boxes = {'note': words}
+        if self.items[at].get('sermon'):
+            more, preached = self._words_box(self.items[at]['sermon'], 200)
+            name = _('Words of the sermon')
+            set_accessible_label(preached, name)
+            body += [_label(name, 'heading'), more]
+            boxes['sermon'] = preached
 
         def done():
-            buf = words.get_buffer()
-            self._with(at, note=buf.get_text(*buf.get_bounds(), True).strip())
-        return self._dialog(
-            _('Note for the leader'),
-            [frame, _label(_('Only this window shows it, and the printed '
-                             'order.'), 'caption', 'dim-label', wrap=True)],
-            done, _('Save'), words)
+            self._with(at, **{
+                what: box.get_buffer().get_text(
+                    *box.get_buffer().get_bounds(), True).strip()
+                for what, box in boxes.items()})
+        return self._dialog(_('Note for the leader'), body, done, _('Save'),
+                            words)
 
     def _edit_every(self, at):
         item = self.items[at]
@@ -1423,8 +1455,36 @@ class OrderWindow(Adw.Window):
             self._say(_('Could not print the order'))
 
     def _save_file(self):
+        """Save the order to give or carry away. A sermon in it goes along
+        only if that is what the leader wants."""
+        if not any(i.get('sermon') for i in self.items):
+            self._save_order(self.items)
+            return None
+        dialog = Adw.AlertDialog(
+            heading=_('Save the sermon’s words too?'),
+            body=_('This order holds the words of a sermon. Anyone you give '
+                   'the file to could read them.'))
+        dialog.add_response('cancel', _('Cancel'))
+        dialog.add_response('with', _('With the Words'))
+        dialog.add_response('without', _('Without the Words'))
+        dialog.set_response_appearance('without',
+                                       Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response('without')
+        dialog.set_close_response('cancel')
+
+        def answered(_dialog, answer):
+            if answer == 'with':
+                self._save_order(self.items)
+            elif answer == 'without':
+                self._save_order([{k: v for k, v in i.items()
+                                   if k != 'sermon'} for i in self.items])
+        dialog.connect('response', answered)
+        dialog.present(self)
+        return dialog
+
+    def _save_order(self, items):
         self._save(_('Save the order'), '.json', lambda: json.dumps(
-            orders.to_file({'title': self._title, 'items': self.items}),
+            orders.to_file({'title': self._title, 'items': items}),
             ensure_ascii=False, indent=1).encode())
 
     def _save_pdf(self):
@@ -1486,13 +1546,7 @@ class OrderWindow(Adw.Window):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                       width_request=320)
         box.add_css_class('order-look')
-        looks = Adw.ToggleGroup(homogeneous=True)
-        for name, text in (('paper', _('Paper')), ('night', _('Night')),
-                           ('plain', _('Plain'))):
-            looks.add(Adw.Toggle(name=name, label=text))
-        looks.set_active_name(style.look)
-        looks.connect('notify::active-name', lambda g, _p: control.set_look(
-            look=g.get_active_name()))
+        looks = layout_menu.look_grid(self)
         set_accessible_label(looks, _('Look'))
         box.append(looks)
         group = Adw.PreferencesGroup()
@@ -1503,10 +1557,19 @@ class OrderWindow(Adw.Window):
             family=WRITING_FONTS[r.get_selected()]))
         group.add(face)
         size = Adw.ActionRow(title=_('Text size'))
+        now = Gtk.Label(width_chars=5)
+        now.add_css_class('numeric')
+
+        def nudge(by):
+            if by:
+                control.nudge(by)
+            now.set_label(f'{slides.STEP ** self._show.style.step:.0%}')
+        nudge(0)
         size.add_suffix(_button('scriptura-zoom-out-symbolic',
-                                _('Smaller text'), lambda: control.nudge(-1)))
+                                _('Smaller text'), lambda: nudge(-1)))
+        size.add_suffix(now)
         size.add_suffix(_button('scriptura-zoom-in-symbolic',
-                                _('Larger text'), lambda: control.nudge(1)))
+                                _('Larger text'), lambda: nudge(1)))
         group.add(size)
         for key, text in (('bold', _('Bold')),
                           ('numbers', _('Verse numbers')),
@@ -1717,15 +1780,33 @@ class OrderWindow(Adw.Window):
         (self._live_btn.remove_css_class if live else
          self._live_btn.add_css_class)('suggested-action')
         self._orders_btn.set_sensitive(not live)
-        self._now_label.set_label(self._now_said())
+        blank = live and show.blank
+        # Nothing else in this window says that the room sees no words.
+        self._now_label.set_label(
+            self._now_said() if not blank
+            else _('The screen is black') if blank == 'black'
+            else _('The waiting picture is on the screen') if show.style.wait
+            else _('The screen is empty'))
+        (self._now_label.add_css_class if blank
+         else self._now_label.remove_css_class)('warning')
+        (self._next_btn.add_css_class if live
+         else self._next_btn.remove_css_class)('suggested-action')
+        for w in (self._right, self._right_rule):
+            w.set_visible(live or bool(self.items))
         self._now.show_slide(show.slide, show.style, show.blank)
         coming = show.coming
         self._coming.show_slide(coming, show.style)
         self._next_label.set_label(self._next_said())
-        self._note.set_label(self._notes())
-        self._note_box.set_visible(bool(self._note.get_label()))
+        note = '\n\n'.join(filter(None, (self._notes(), self._sermon())))
+        if note != self._note.get_label():
+            self._note.set_label(note)
+            self._note_box.get_vadjustment().set_value(0)
+        self._note_box.set_visible(bool(note))
+        self._clock_row.set_vexpand(not note)
         self._blank_btn.set_active(show.blank == 'black')
         self._wait_btn.set_active(show.blank == 'empty')
+        self._wait_btn.set_label(_('Picture') if show.style.wait
+                                 else _('Empty'))
         self._wait_btn.set_tooltip_text(
             _('Picture while you wait (W)') if show.style.wait
             else _('Empty page (W)'))
@@ -1798,6 +1879,12 @@ class OrderWindow(Adw.Window):
             for i in after if i.get('note')]
         return '\n'.join(said)
 
+    def _sermon(self):
+        """What is preached while this is on the screen."""
+        show = self._show
+        return ('' if show.held or not show.items
+                else show.items[show.item].get('sermon', ''))
+
     def _mark_rows(self):
         show, live = self._show, self._control.live
         i, bad = 0, 0
@@ -1841,7 +1928,9 @@ class OrderWindow(Adw.Window):
             self._item_title.set_label('')
             self._layout_btn.set_visible(False)
             self._then.set_label('')
+            self._show_start(not self.items)
             return
+        self._show_start(False)
         made = show.built(self._viewed)
         if self._shown is not made:
             self._shown = made
@@ -1852,6 +1941,10 @@ class OrderWindow(Adw.Window):
             self._layout_btn.set_visible(
                 bool(made.slides)
                 and layout_menu.can_change(show.items[self._viewed]))
+            # Few slides are shown large, many so that they can be taken in.
+            many = len(made.slides)
+            self._flow.set_max_children_per_line(
+                2 if many < 3 else 3 if many < 10 else 4 if many < 17 else 6)
             for page in range(min(len(made.slides), _PICTURED)):
                 self._add_thumb(made.slides[page], page)
             self._middle_scroll.get_vadjustment().set_value(0)
@@ -1879,13 +1972,26 @@ class OrderWindow(Adw.Window):
                 GLib.idle_add(self._scroll_to, button)
             (button.add_css_class if on else button.remove_css_class)('seen')
 
+    def _show_start(self, on):
+        """The slides to begin with, where those of an item would be."""
+        style = self._show.style if on else None
+        if style != self._start_style:
+            self._start_style = style
+            self._start.set_child(self._add_menu(start=True) if on else None)
+        self._start.set_visible(on)
+        self._middle_scroll.set_visible(not on)
+        if on:
+            self._item_title.set_label(_('Begin with a slide'))
+
     def _add_thumb(self, slide, page):
         area = SlideArea(width=_THUMB)
         area.show_slide(slide, slide.style)
         area.add_css_class('slide-frame')
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.append(area)
-        box.append(_label(slide.label, 'caption', max_width_chars=1,
+        # “verses 11–13” stands alone here.
+        box.append(_label(slide.label[:1].upper() + slide.label[1:],
+                          'caption', max_width_chars=1,
                           ellipsize=Pango.EllipsizeMode.END))
         button = Gtk.Button(child=box)
         button.add_css_class('flat')
@@ -1906,19 +2012,17 @@ class OrderWindow(Adw.Window):
 
     def _clock_said(self):
         now = datetime.datetime.now()
-        text = f'{now:%H:%M}'
         gone = (int((now - self._control.began).total_seconds() // 60)
                 if self._control.began is not None else 0)
-        if gone:
-            text += ' · ' + ngettext('{n} minute since you began',
-                                     '{n} minutes since you began',
-                                     gone).format(n=gone)
-        return text
+        return f'{now:%H:%M}', (ngettext(
+            '{n} minute since you began', '{n} minutes since you began',
+            gone).format(n=gone) if gone else '')
 
     def _tick(self):
-        text = self._clock_said()
-        if self._time.get_label() != text:
-            self._time.set_label(text)
+        for label, text in zip((self._time, self._since), self._clock_said()):
+            if label.get_label() != text:
+                label.set_label(text)
+        self._since.set_visible(bool(self._since.get_label()))
         return GLib.SOURCE_CONTINUE
 
     def _ask_end(self):

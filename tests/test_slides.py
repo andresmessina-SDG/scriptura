@@ -191,6 +191,63 @@ def test_a_heading_takes_the_passage_right_after_it(body, kinds):
     assert [orders.clean(i) for i in got] == got
 
 
+
+SERMON = """Good morning.
+
+# He leads
+Think of a *shepherd*.
+- He goes first
+
+In John 10:3 he calls, and in John 10:9 he feeds.
+So come.
+# He stays
+Amen."""
+
+
+def _sermon_items(body=SERMON):
+    return slide_items.from_sermon(
+        {'title': 'The Shepherd', 'idea': '', 'anchors': [], 'body': body},
+        {'John': 'John'}, 'KJVA')
+
+
+def test_a_sermons_words_go_with_what_shows_while_they_are_said():
+    got = _sermon_items()
+    named = 'In John 10:3 he calls, and in John 10:9 he feeds.'
+    assert [i.get('sermon') for i in got] == [
+        'Good morning.', 'Think of a shepherd.\n• He goes first', named,
+        f'{named}\nSo come.', 'Amen.']
+    assert [orders.clean(i) for i in got] == got
+
+
+def test_words_before_anything_to_show_are_not_lost():
+    got = slide_items.from_sermon(
+        {'title': '', 'idea': '', 'anchors': [],
+         'body': 'Hello.\n\n|a|b|\n|-|-|\n|c|d|\n# One\nTwo.'}, {}, '')
+    assert [i['sermon'] for i in got] == ['Hello.\n\na\tb\nc\td\nTwo.']
+
+
+def test_a_slide_left_out_leaves_its_words_to_the_one_before():
+    got = _sermon_items()
+    named = 'In John 10:3 he calls, and in John 10:9 he feeds.'
+
+    def said(*picked, words=True):
+        return [i.get('sermon') for i in slide_items.chosen(
+            got, [n in picked for n in range(5)], words)]
+    assert said(0, 1, 2) == [
+        'Good morning.', 'Think of a shepherd.\n• He goes first',
+        f'{named}\n\nSo come.\n\nHe stays\nAmen.']
+    assert said(4) == [
+        'Good morning.\n\nHe leads\nThink of a shepherd.\n• He goes first'
+        f'\n\n{named}\n\nSo come.\n\nAmen.']
+    assert said(0, 4, words=False) == [None, None]
+    assert said() == []
+    assert got[0]['sermon'] == 'Good morning.'      # what was offered stays
+
+
+def test_the_printed_order_does_not_hold_the_sermon():
+    assert 'Amen' not in slide_items.as_text('Sunday', _sermon_items())
+
+
 def test_a_new_order_is_named_for_the_coming_sunday():
     import datetime
     from i18n import format_date

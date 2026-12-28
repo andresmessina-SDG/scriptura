@@ -34,6 +34,9 @@ from writing_page import WRITING_FONTS
 
 _log = logging.getLogger('scriptura.present')
 
+#: How long after its last slide a service that was cut short is offered again.
+_CARRY_ON_WITHIN = 3 * 3600
+
 _LOOK_KEYS = {'look': 'present_look', 'family': 'present_font',
               'bold': 'present_bold', 'numbers': 'present_numbers',
               'one_verse': 'present_one_verse', 'step': 'present_size'}
@@ -73,7 +76,8 @@ class PresentController:
         self._leader: Any = None
         self._cookie = 0
         self._shape_idle = 0
-        self.began = None           # when, while presenting
+        #: When, while presenting.
+        self.began: datetime.datetime | None = None
         #: A number being typed, the place it was begun at, and its timer.
         self.typed, self._typed_at, self._typed_idle = 0, None, 0
         #: What the leader's window goes back to after a passage shown from
@@ -84,6 +88,8 @@ class PresentController:
         self._turn_timer: int = 0
         self._turn_for: Any = None
         self.show.watch(self._mind_the_time)
+        self.show.watch(self._keep_place)
+        self._offered: Any = None   # the toast that offers to carry on
         monitors = win.get_display().get_monitors()
         self._screens_handler = (monitors, monitors.connect(
             'items-changed', self._on_screens))
@@ -155,6 +161,8 @@ class PresentController:
         self._room.set_application(self._win.get_application())
         self.show.blank = ''
         self.began = datetime.datetime.now()
+        if self._offered is not None:
+            self._offered.dismiss()
         if there is not None:
             self._room.fullscreen_on_monitor(there)
         elif not windowed:
@@ -198,6 +206,7 @@ class PresentController:
             return
         if not moving:
             self.show.let_go()
+            settings.put('present_place', {})
         room, self._room = self._room, None
         self.began, self._esc_at = None, 0.0
         room_sees(None)
@@ -234,6 +243,50 @@ class PresentController:
             return
         self._esc_at = now
         self._leader.say_escape()
+
+    # ── A service cut short ──────────────────────────────────────────────
+    def _keep_place(self):
+        """Note where the service is, in case the app or the computer goes."""
+        order = self._leader.order_id if self._leader is not None else None
+        if self.began is None or order is None or self.show.held:
+            return
+        settings.put('present_place', {
+            'order': order, 'item': self.show.item,
+            'page': max(0, self.show.page), 'at': time.time(),
+            'began': self.began.timestamp()})
+
+    def offer_to_carry_on(self):
+        """At a start: the last service did not end, so one press goes back
+        to its slide, on its screen."""
+        was = settings.get('present_place')
+        try:
+            soon = 0 <= time.time() - was['at'] < _CARRY_ON_WITHIN
+            order = orders.get(was['order'])
+            place = int(was['item']), int(was['page'])
+            began = datetime.datetime.fromtimestamp(was['began'])
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            return                      # nothing was cut short
+        if not soon or order is None or self.live:
+            return
+
+        def carry_on(_toast):
+            self.open_order(order['id'])
+            self.show.go(*place)
+            self.begin()
+            self.began = began
+            self.show.changed()
+
+        def dismissed(_toast):
+            self._offered = None
+            if not self.live:
+                settings.put('present_place', {})
+        self._offered = Adw.Toast(
+            title=_('“{order}” was cut short').format(order=order['title']),
+            use_markup=False, timeout=0, button_label=_('Carry On'),
+            priority=Adw.ToastPriority.HIGH)
+        self._offered.connect('button-clicked', carry_on)
+        self._offered.connect('dismissed', dismissed)
+        self._win._add_toast(self._offered)
 
     def _mind_the_time(self):
         """Start, or stop, the timer of a slide that moves on by itself."""
@@ -275,6 +328,8 @@ class PresentController:
         self.end()
         if self._leader is not None:
             self._leader.close()
+        # The window has saved by now, and this service was not cut short.
+        settings.flush()
 
     # ── From the reading page ────────────────────────────────────────────
     def _toggle_present_mode(self):
@@ -506,6 +561,7 @@ class PresentController:
         """A backup was restored: read the open order again."""
         if self._leader is not None and self._leader.order_id is not None:
             self._leader.show_order(self._leader.order_id, stay=True)
+        self.set_wait(settings.get('present_wait'))
 
     def leader_closed(self):
         self.end()

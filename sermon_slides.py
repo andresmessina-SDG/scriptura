@@ -27,6 +27,11 @@ def offer(root, sermon):
     dialog = Adw.Dialog(title=_('Slides from this sermon'), content_width=460,
                         content_height=560)
     checks: list[Gtk.CheckButton] = []
+    words = Adw.SwitchRow(
+        title=_('Keep the sermon’s words with the slides'),
+        subtitle=_('In your window and on a connected phone. The room does '
+                   'not see them.'),
+        active=True, visible=any(i.get('sermon') for i in items))
     group = Adw.PreferencesGroup(
         description=_('Untick what you do not want. The sermon stays as it '
                       'is.'))
@@ -62,9 +67,10 @@ def offer(root, sermon):
 
     def add(_b):
         dialog.close()
-        reading.add_to_order([i for i, c in zip(items, checks)
-                              if c.get_active()],
-                             root._toast_overlay.add_toast)
+        reading.add_to_order(
+            slide_items.chosen(items, [c.get_active() for c in checks],
+                               words.get_active()),
+            root._toast_overlay.add_toast)
     ok.connect('clicked', add)
     cancel = Gtk.Button(label=_('Cancel'))
     cancel.connect('clicked', lambda _b: dialog.close())
@@ -74,9 +80,11 @@ def offer(root, sermon):
     bar.pack_end(ok)
     view = Adw.ToolbarView()
     view.add_top_bar(bar)
-    box = Gtk.Box()
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
     box.add_css_class('order-dialog')
-    group.set_hexpand(True)
+    over = Adw.PreferencesGroup(visible=words.get_visible())
+    over.add(words)
+    box.append(over)
     box.append(group)
     view.set_content(Gtk.ScrolledWindow(
         child=box, hscrollbar_policy=Gtk.PolicyType.NEVER))

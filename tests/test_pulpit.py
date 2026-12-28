@@ -1,4 +1,5 @@
 """A connected phone: who may see it, and what a press does."""
+import datetime
 import json
 import re
 import socket
@@ -38,7 +39,11 @@ def _live(win, monkeypatch, on=True):
 def test_a_phone_sees_the_slides_the_notes_and_the_clock(phone, win):
     status, now = phone('GET', '/now', key=phone.key)
     assert status == 200 and now['notes'].startswith('Smile')
-    assert re.match(r'\d\d:\d\d', now['clock'])
+    assert re.fullmatch(r'\d\d:\d\d', now['clock'])
+    win._control.began = (datetime.datetime.now()
+                          - datetime.timedelta(minutes=5, seconds=5))
+    later = phone('GET', '/now', key=phone.key)[1]['clock']
+    assert re.fullmatch(r'\d\d:\d\d · 5 minutes since you began', later)
     assert now['slide'] != now['coming']
     for name in (now['slide'], now['coming']):
         status, blob = phone('GET', f'/slide/{name}', key=phone.key)

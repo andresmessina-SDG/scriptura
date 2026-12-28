@@ -1,4 +1,5 @@
 """The leader's window: every change is kept, and the screen stays put."""
+import datetime
 from types import SimpleNamespace
 
 import pytest
@@ -533,6 +534,113 @@ def test_what_was_said_of_an_item_outlives_an_edit(win):
     assert win.items[0] == slide_items.text_item('new')
 
 
+def test_the_sermons_words_are_beside_the_slide_and_can_be_changed(win):
+    win._add([{**A, 'note': 'Stand', 'sermon': 'He leads.'}, B])
+    assert win._note.get_label() == 'Stand\n\nHe leads.'
+    dialog = win._edit_note(0)
+    boxes = _rows(dialog, Gtk.TextView)
+    boxes[1].get_buffer().set_text('He stays.')
+    dialog.get_default_widget().emit('clicked')
+    assert win.items[0]['sermon'] == 'He stays.'
+    assert win.items[0]['note'] == 'Stand'
+    win._show.go(1, 0)
+    assert win._sermon() == '' and not win._note_box.get_visible()
+    assert len(_rows(win._edit_note(1), Gtk.TextView)) == 1
+
+
+def test_a_saved_order_has_the_sermon_only_when_asked(win, monkeypatch):
+    saved = []
+    monkeypatch.setattr(win, '_save',
+                        lambda _t, _e, make: saved.append(make().decode()))
+    win._add([A])
+    assert win._save_file() is None and len(saved) == 1     # no sermon in it
+    win._add([{**B, 'note': 'Stand', 'sermon': 'He leads.'}])
+    for answer, there in (('cancel', None), ('without', False),
+                          ('with', True)):
+        saved.clear()
+        dialog = win._save_file()
+        assert dialog.get_default_response() == 'without'
+        dialog.emit('response', answer)
+        dialog.force_close()
+        assert [('He leads.' in s, 'Stand' in s) for s in saved] == (
+            [] if there is None else [(there, True)])
+    assert win.items[1]['sermon'] == 'He leads.'
+
+
+# ── A service cut short ──────────────────────────────────────────────────────
+
+@pytest.fixture
+def cut_short(tmp_path, monkeypatch):
+    """A controller as it is at a start, and what is remembered."""
+    monkeypatch.setattr(orders, 'ORDERS_FILE', str(tmp_path / 'orders.json'))
+    monkeypatch.setattr(orders, '_cache', None)
+    kept = {}
+    monkeypatch.setattr(settings, 'put', kept.__setitem__)
+    monkeypatch.setattr(settings, 'get', lambda k: kept.get(k, {}))
+    show = Show(Style())
+    show.set_items([A, B])
+    here = SimpleNamespace(
+        show=show, live=True, _offered=None, toasts=[], did=[],
+        began=datetime.datetime(2026, 12, 27, 10),
+        _leader=SimpleNamespace(order_id=orders.create('Sunday', [A, B])))
+    here._win = SimpleNamespace(_add_toast=here.toasts.append)
+    here.open_order = lambda order: here.did.append(order)
+
+    def begin():
+        here.live, here.began = True, None
+    here.begin = begin
+    return here, kept
+
+
+def test_a_service_cut_short_goes_on_at_its_slide(cut_short):
+    here, kept = cut_short
+    here.show.go(0, 1)
+    PresentController._keep_place(here)
+    here.live, here.began = False, None         # the app went, and is back
+    here.show.go(0, 0)
+    PresentController.offer_to_carry_on(here)
+    toast, = here.toasts
+    assert toast.get_title() == '“Sunday” was cut short'
+    toast.emit('button-clicked')
+    assert here.live and here.did == [here._leader.order_id]
+    assert (here.show.item, here.show.page) == (0, 1)
+    assert here.began == datetime.datetime(2026, 12, 27, 10)
+    toast.emit('dismissed')
+    assert kept['present_place']
+
+
+def test_an_offer_sent_away_does_not_come_again(cut_short):
+    here, kept = cut_short
+    PresentController._keep_place(here)
+    here.live = False
+    PresentController.offer_to_carry_on(here)
+    here.toasts.pop().emit('dismissed')
+    assert kept['present_place'] == {}
+    PresentController.offer_to_carry_on(here)
+    assert here.toasts == []
+
+
+@pytest.mark.parametrize('change', [
+    {'at': 0}, {'at': 1e12}, {'order': 'gone'}, {'item': None},
+    {'began': 'x'}, {'began': 1e300}, {'at': None}])
+def test_nothing_is_offered_late_or_of_what_is_gone(cut_short, change):
+    here, kept = cut_short
+    PresentController._keep_place(here)
+    kept['present_place'].update(change)
+    here.live = False
+    PresentController.offer_to_carry_on(here)
+    assert here.toasts == []
+
+
+def test_only_an_order_on_the_screen_is_remembered(cut_short):
+    here, kept = cut_short
+    began, here.began = here.began, None
+    PresentController._keep_place(here)
+    here.began, here._leader.order_id = began, None     # the page being read
+    PresentController._keep_place(here)
+    assert kept == {}
+
+
 # ── Ending by mistake ────────────────────────────────────────────────────────
 
 def _controller(alone):
@@ -554,3 +662,42 @@ def test_one_esc_does_not_end_it_for_a_room_on_another_screen():
     here, ended, _said = _controller(alone=True)
     PresentController.escape(here)
     assert ended == [1]
+
+
+# ── The window itself ────────────────────────────────────────────────────────
+
+def test_an_empty_order_offers_the_slides_to_begin_with(win):
+    win.items = []
+    win._commit()
+    assert win._start.get_visible() and win._start.get_child() is not None
+    assert not win._middle_scroll.get_visible()
+    assert not win._right.get_visible()         # two blank slides say nothing
+    win._add([slide_items.text_item('Welcome')])
+    assert not win._start.get_visible() and win._start.get_child() is None
+    assert win._middle_scroll.get_visible() and win._right.get_visible()
+
+
+def test_the_window_says_when_the_room_sees_no_words(win):
+    win._add([slide_items.text_item('Welcome')])
+    win._show.toggle_blank('black')
+    assert not win._now_label.has_css_class('warning')      # nobody sees it
+    win._control.live = True
+    win._refresh()
+    assert win._now_label.get_label() == 'The screen is black'
+    assert win._now_said().startswith('On the screen')      # for the phone
+    assert win._now_label.has_css_class('warning')
+    win._show.toggle_blank('empty')
+    assert win._now_label.get_label() == 'The screen is empty'
+    win._show.toggle_blank('empty')
+    assert win._now_label.get_label().startswith('On the screen')
+    assert not win._now_label.has_css_class('warning')
+
+
+def test_the_time_since_the_start_is_under_the_clock(win):
+    win._control.began = None
+    assert win._clock_said()[1] == ''
+    win._control.began = (datetime.datetime.now()
+                          - datetime.timedelta(minutes=23, seconds=5))
+    win._tick()
+    assert win._since.get_label() == '23 minutes since you began'
+    assert win._since.get_visible() and ':' in win._time.get_label()

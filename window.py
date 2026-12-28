@@ -316,6 +316,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         # silent loss). Deferred to idle so the window has time to lay out
         # and the toast overlay is alive.
         GLib.idle_add(self._warn_on_load_failures)
+        GLib.idle_add(self._present.offer_to_carry_on)
         # Build the cross-reference index ahead of time on a background thread,
         # so the first verse click is instant. Parsing the 8MB OpenBible TSV is
         # ~1.3s of pure-Python (GIL-held) work the first time — paid here at
