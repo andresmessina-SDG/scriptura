@@ -99,7 +99,8 @@ install_subdir('lectionary', install_dir: pkgdatadir / 'data')
 install_subdir('harmony', install_dir: pkgdatadir / 'data')
 
 # The Hymnal: Open Hymnal, Watts's Psalms and Hymns and Olney Hymns, words
-# only. Built by tools/hymnal/build_hymnal.py; read by hymnal.py.
+# only. Built by tools/hymnal/build_hymnal.py (hymnal-es.json, the Spanish
+# hymns, by build_spanish.py); read by hymnal.py.
 install_subdir('hymnal', install_dir: pkgdatadir / 'data')
 
 # Parallel passages for the cross-reference panel (UBS, CC BY-SA 4.0, see

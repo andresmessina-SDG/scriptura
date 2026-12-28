@@ -1,6 +1,7 @@
 """The Hymnal's data and search: the built book, read without a screen."""
 import json
 import os
+import re
 from collections import Counter
 
 import hymnal
@@ -15,11 +16,34 @@ def _hymn(title, book=None):
 
 
 def test_the_books_are_all_there():
-    count = Counter(h['book'] for h in hymnal.hymns())
+    count = Counter(h['book'] for h in hymnal.hymns() if hymnal.language(h) == 'en')
     assert count == {'openhymnal': 346, 'watts': 722, 'olney': 348,
                      'lutheran': 389, 'otterbein': 367, 'songs': 6}
     # each of the last says which old book it is from
     assert all(h['source'].endswith(')') for h in hymnal.hymns() if h['book'] == 'songs')
+
+
+def test_the_spanish_books_repeat_no_hymn():
+    spanish = [h for h in hymnal.hymns() if hymnal.language(h) == 'es']
+    assert {h['book'] for h in spanish} == {'nuevo', 'cabrera'}
+    assert hymnal.languages() == ('en', 'es')
+    # two may open with one line ("Amémonos, hermanos"); no two are one hymn
+    firsts = Counter(hymnal.fold(' '.join(h['stanzas'][0][:3])) for h in spanish)
+    assert not [f for f, n in firsts.items() if n > 1]
+    titles = Counter(hymnal.fold(h['title']) for h in spanish)
+    assert not [t for t, n in titles.items() if n > 1]
+    assert all(h['label'] and h['topic'] in hymnal.TOPICS for h in spanish)
+
+
+def test_the_spanish_words_have_the_accents_of_today():
+    """The books print "corazon", "piés" and "á"; the build brings each
+    word's accent to today's rule and changes no word."""
+    words = {w for h in hymnal.hymns() if hymnal.language(h) == 'es'
+             for st in (*h['stanzas'], h.get('refrain', [])) for l in st
+             for w in re.findall(r'\w+', l.lower())}
+    assert {'corazón', 'pies', 'fe', 'jesús'} <= words
+    assert not words & {'corazon', 'piés', 'fé', 'jesus', 'á', 'ó', 'fué', 'dió', 'vió', 'tí'}
+    assert not [w for w in words if any(c.isdigit() for c in w)]
 
 
 def test_the_later_hymnals_repeat_no_hymn():
@@ -205,11 +229,12 @@ def test_plain_text_numbers_stanzas_and_keeps_the_notice():
 
 
 def test_the_data_file_is_compact_json():
-    path = os.path.join(ROOT, 'data', 'hymnal', 'hymnal.json')
-    with open(path, encoding='utf-8') as f:
-        data = json.load(f)
-    assert data['version'] == 1
-    assert os.path.getsize(path) < 3_000_000
+    for name in ('hymnal.json', 'hymnal-es.json'):
+        path = os.path.join(ROOT, 'data', 'hymnal', name)
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        assert data['version'] == 1
+        assert os.path.getsize(path) < 3_000_000
 
 
 def test_every_reference_is_in_the_bible():

@@ -283,7 +283,9 @@ def test_hymnal_filter_sort_order_matches_search():
         for q in ('', 'amazing', 'watts', 'zzqx', ''):
             w._search.set_text(q)
             w._on_search_changed(w._search)
-            expected_ids = [h['id'] for h, _why, _said in hymnal.find(q)]
+            # the hymns of the language chosen
+            expected_ids = [h['id'] for h, _why, _said in hymnal.find(q)
+                            if hymnal.language(h) == w._lang]
             got_ids = [w._model.get_item(i).hymn['id']
                        for i in range(w._model.get_n_items())]
             assert got_ids == expected_ids

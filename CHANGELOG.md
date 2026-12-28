@@ -8,6 +8,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ### Added
 - **The Hymnal has 762 more hymns**, 2,178 in all: 389 from the Evangelical Lutheran Hymn-Book (1927), 367 from The Otterbein Hymnal (1892), and six well-known ones, such as "Onward, Christian Soldiers" and "Before the Throne of God Above", each from an old printing. They have words and no tune.
+- **The Hymnal in Spanish**: 530 hymns from El Nuevo Himnario Evangélico (1914) and the Spanish Christian Church's Himnario (1878), among them "Castillo fuerte es nuestro Dios" and "¡Noche de paz, noche de amor!". Choose English or Español above the list; the app opens in its own language. They have words and no tune, and the accents of today's spelling.
 - **The Hymnal's search looks further**: a season or subject (Christmas), a Bible passage (Romans 8), a tune (Nicaea), any words of a hymn (wretch like me), or words from different places (newton grace). Each row says why it was found.
 - **With a tune**, beside the count, lists only the hymns with a melody.
 - **Voices of the Church can be searched**, by words, by writer, or both. A result opens the verse with that voice first.
