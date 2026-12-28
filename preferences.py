@@ -189,7 +189,8 @@ def _study_data_page(win):
         title=_('Study Data'), icon_name='scriptura-document-save-symbolic')
     g = _group()
     g.set_description(_('Notes, highlights, journal entries, sermons, '
-                        'bookmarks and plan progress, in one file.'))
+                        'bookmarks, plan progress and orders of service '
+                        'with their pictures, in one file.'))
     for icon, label, handler in (
             ('scriptura-document-save-symbolic', _('Back Up…'),
              win._on_backup_clicked),

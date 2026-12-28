@@ -146,6 +146,8 @@ py_sources = files(
   'present_align.py',
   'present_mode.py',
   'present_room.py',
+  'pulpit.py',
+  'qr.py',
   'present_show.py',
   'reading_plans.py',
   'renderings.py',

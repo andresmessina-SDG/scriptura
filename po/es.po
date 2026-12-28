@@ -12240,8 +12240,8 @@ msgid "Reading Aids"
 msgstr "Ayudas de lectura"
 
 #: preferences.py
-msgid "Notes, highlights, journal entries, sermons, bookmarks and plan progress, in one file."
-msgstr "Notas, resaltados, entradas del diario, sermones, marcadores y progreso del plan, en un solo archivo."
+msgid "Notes, highlights, journal entries, sermons, bookmarks, plan progress and orders of service with their pictures, in one file."
+msgstr "Notas, resaltados, entradas del diario, sermones, marcadores, progreso del plan y órdenes del culto con sus imágenes, en un solo archivo."
 
 #: preferences.py window.py
 msgid "Preferences"
@@ -18404,3 +18404,102 @@ msgstr "Un credo"
 #: layout_menu.py
 msgid "Notices"
 msgstr "Avisos"
+
+#: order_window.py
+msgid "Connect a phone…"
+msgstr "Conectar un teléfono…"
+
+#: pulpit.py
+msgid "Connect a phone"
+msgstr "Conectar un teléfono"
+
+#: pulpit.py
+msgid "A page on a phone or tablet with the slide on the screen, the next one, your notes and the clock."
+msgstr "Una página en un teléfono o una tableta con la diapositiva en pantalla, la siguiente, sus notas y la hora."
+
+#: pulpit.py
+msgid "Show it on a phone"
+msgstr "Mostrarla en un teléfono"
+
+#: pulpit.py
+msgid "The phone must be on the same Wi-Fi as this computer. If its browser warns that the page is not secure, choose to continue. Set its screen to stay on. Anyone with the code can read the slides and the notes. Closing the presentation window turns this off."
+msgstr "El teléfono debe estar en la misma red wifi que esta computadora. Si el navegador avisa que la página no es segura, elija continuar. Configure su pantalla para que no se apague. Quien tenga el código puede leer las diapositivas y las notas. Al cerrar la ventana de presentación, esto se desactiva."
+
+#: pulpit.py
+msgid "Open this address on the phone"
+msgstr "Abra esta dirección en el teléfono"
+
+#: pulpit.py
+msgid "And type this code"
+msgstr "Y escriba este código"
+
+#: pulpit.py
+msgid "New Code"
+msgstr "Código nuevo"
+
+#: pulpit.py
+msgid "Sends away the phones that are on now"
+msgstr "Desconecta los teléfonos conectados ahora"
+
+#: pulpit.py
+msgid "Let the phone move the slides"
+msgstr "Permitir que el teléfono cambie las diapositivas"
+
+#: pulpit.py
+msgid "No phone is on"
+msgstr "Ningún teléfono conectado"
+
+#: pulpit.py
+msgid "A phone has joined"
+msgstr "Se conectó un teléfono"
+
+#: pulpit.py
+msgid "This computer is not on a network"
+msgstr "Esta computadora no está en una red"
+
+#: pulpit.py
+msgid "Could not open the page for the phone"
+msgstr "No se pudo abrir la página para el teléfono"
+
+#: pulpit.py
+msgid "Code"
+msgstr "Código"
+
+#: pulpit.py
+msgid "Type the code on the leader’s screen."
+msgstr "Escriba el código que aparece en la pantalla de quien dirige."
+
+#: pulpit.py
+msgid "That is not the code."
+msgstr "Ese no es el código."
+
+#: pulpit.py
+msgid "Too many wrong codes. Ask the leader for a new one."
+msgstr "Demasiados códigos erróneos. Pida uno nuevo a quien dirige."
+
+#: pulpit.py
+msgid "No connection. Trying again…"
+msgstr "Sin conexión. Intentando de nuevo…"
+
+#: pulpit.py
+msgid "Empty page"
+msgstr "Página en blanco"
+
+#: pulpit.py
+#, python-brace-format
+msgid "{n} phone is on"
+msgid_plural "{n} phones are on"
+msgstr[0] "{n} teléfono conectado"
+msgstr[1] "{n} teléfonos conectados"
+
+#: pulpit.py
+msgid "Show a QR code"
+msgstr "Mostrar un código QR"
+
+#: pulpit.py
+msgid "QR code"
+msgstr "Código QR"
+
+#: pulpit.py
+msgid "Point the phone’s camera here. The code is typed in for you."
+msgstr "Apunte aquí la cámara del teléfono. El código se escribe solo."

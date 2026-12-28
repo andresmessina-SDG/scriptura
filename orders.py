@@ -377,10 +377,10 @@ def _keep(blob: bytes, ext: str) -> str:
 
 # ── To and from a file ───────────────────────────────────────────────────────
 
-def to_file(order: Order) -> dict[str, Any]:
-    """An order to carry to another computer, its own pictures with it."""
-    pictures = {}
-    for item in order['items']:
+def _pictures_in(items: list[Item]) -> dict[str, str]:
+    """The reader's own pictures that some items show, as text for a file."""
+    pictures: dict[str, str] = {}
+    for item in items:
         if item.get('source') == 'file':
             try:
                 with open(picture_path(item['image']), 'rb') as f:
@@ -388,10 +388,15 @@ def to_file(order: Order) -> dict[str, Any]:
                         f.read()).decode('ascii')
             except OSError:
                 _log.warning('picture %s is gone', item['image'])
+    return pictures
+
+
+def to_file(order: Order) -> dict[str, Any]:
+    """An order to carry to another computer, its own pictures with it."""
     newer = any(i['kind'] in _NEWER or 'layout' in i for i in order['items'])
     return {'format': FILE_FORMAT, 'version': FILE_VERSION if newer else 1,
             'title': order['title'], 'items': order['items'],
-            'pictures': pictures}
+            'pictures': _pictures_in(order['items'])}
 
 
 def from_file(doc: Any) -> str:
@@ -420,6 +425,27 @@ def from_file(doc: Any) -> str:
 def export_raw() -> Store:
     """The whole store, for study-data backup. Treat as read-only."""
     return _load()
+
+
+def export_pictures() -> dict[str, str]:
+    """The reader's own pictures in every order, for a backup that may go to
+    another computer."""
+    return _pictures_in([item for order in _load()['orders'].values()
+                         for item in order['items']])
+
+
+def restore_pictures(pictures: dict[str, str]) -> bool:
+    """Keep the pictures of a backup. One is named for what is in it, so one
+    that is here already is left alone."""
+    kept = True
+    for name, blob in pictures.items():
+        try:
+            _keep(base64.b64decode(blob, validate=True),
+                  'png' if name.endswith('.png') else 'jpg')
+        except (OSError, ValueError):
+            _log.exception('a picture of the backup was not kept')
+            kept = False
+    return kept
 
 
 def replace_all(data: Any) -> bool:

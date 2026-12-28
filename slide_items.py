@@ -1045,13 +1045,17 @@ def suggest(text: str, collect: str | None = None) -> list[Item]:
 def from_sermon(sermon: dict[str, Any], names: dict[str, str], module: str,
                 second: str = '') -> list[Item]:
     """What a sermon has to show: its title, its one sentence, its headings
-    and the passages it names, in the order it comes to them."""
+    and the passages it names, in the order it comes to them. A heading with
+    its passage beside it or on the next line is a point over a verse."""
     import journal_markup
     out: list[Item] = []
-    lead = [sermon['title'].strip()]
-    out += [text_item(w) for w in lead if w]
+    if sermon['title'].strip():
+        under = [reference(a['book'], a['chapter'], a['verses'])
+                 for a in sermon['anchors'][:1]]
+        out.append({**text_item('\n'.join([sermon['title'].strip(), *under])),
+                    'layout': 'title'})
     if sermon['idea'].strip():
-        out.append(text_item(sermon['idea'].strip()))
+        out.append({**text_item(sermon['idea'].strip()), 'layout': 'point'})
     if not module:
         names = {}
     seen: set[tuple] = set()
@@ -1060,13 +1064,19 @@ def from_sermon(sermon: dict[str, Any], names: dict[str, str], module: str,
         key = (book, chapter, tuple(verses))
         if key not in seen:
             seen.add(key)
-            out.append(bible_item(module, book, chapter, verses, second))
+            item = bible_item(module, book, chapter, verses, second)
+            if waiting and verses and out[-1] is waiting[-1]:
+                item.update(layout='point', point=out.pop()['words'])
+            out.append(item)
+    waiting: list[Item] = []        # a heading whose passage may come yet
     for a in sermon['anchors'] if module else []:
         passage(a['book'], a['chapter'], a['verses'])
     for line in sermon['body'].splitlines():
         heading = re.match(r'#{1,3}\s+(.+)', line)
         if heading:
-            out.append(text_item(journal_markup.preview(heading[1]).strip()))
+            said = journal_markup.preview(heading[1]).strip()
+            out.append({**text_item(said), 'layout': 'section'})
+            waiting = out[-1:] if len(said) <= orders.LONGEST_POINT else []
         for _start, end, book, chapter, verse in \
                 journal_markup.reference_spans(line, names):
             verses = [verse] if verse else []
@@ -1074,6 +1084,8 @@ def from_sermon(sermon: dict[str, Any], names: dict[str, str], module: str,
             if verse and tail and verse < int(tail[1]) <= verse + 176:
                 verses = list(range(verse, int(tail[1]) + 1))
             passage(book, chapter, verses)
+        if not heading and line.strip():
+            waiting = []
     return out
 
 
