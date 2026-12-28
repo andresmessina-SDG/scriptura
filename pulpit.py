@@ -6,6 +6,12 @@ Off until the leader turns it on, and off again when their window closes. A
 phone gets nothing without the code on the leader's screen; five wrong ones
 and that phone is refused until there is a new code. The page is plain HTTP, so
 it holds nothing but what the room is about to see and the leader's notes.
+
+Somebody may be preaching from it, so it has to last. A phone that has joined
+stays joined: over a lost Wi-Fi, a new address, a window closed by mistake,
+an app begun again. It asks twice a second, says nothing of a short silence,
+and sends a press again until it is answered; the place sent with it keeps
+one from counting twice.
 """
 from __future__ import annotations
 
@@ -25,6 +31,7 @@ gi.require_version('Soup', '3.0')
 from gi.repository import Adw, Gio, GLib, Gtk, Soup
 
 import qr
+import settings
 import slides
 from a11y import set_accessible_label
 from i18n import _, current_language, ngettext
@@ -39,13 +46,15 @@ _TRIES = 5
 _WIDE = 1200
 #: A phone that has not asked for this long is gone, in seconds.
 _GONE = 6
+#: How long after it was last used the page comes back by itself.
+_BACK_WITHIN = 6 * 3600
 
 _HEADERS = {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy':
         "default-src 'none'; style-src 'unsafe-inline'; script-src "
-        "'unsafe-inline'; img-src blob:; connect-src 'self'; "
+        "'unsafe-inline'; img-src blob:; media-src data:; connect-src 'self'; "
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}
 
 
@@ -60,13 +69,29 @@ def here() -> str:
             return ''
 
 
+def _has(host: str) -> bool:
+    """Whether an address is still this computer's."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.bind((host, 0))
+            return True
+        except OSError:
+            return False
+
+
 class Pulpit:
     def __init__(self, leader: Any):
         self._leader = leader
         self._server: Any = None
         self.host, self.port = '', 0
+        self._hosts: set[str] = set()
+        self._watch = 0             # the timer that minds the address
+        self._astray = 0            # how many looks it has been gone for
         self.may_turn = False
-        self.new_code()
+        self.code = ''
+        self._phones: dict[str, float] = {}     # its key: when it last asked
+        self._wrong: dict[str, int] = {}        # an address: its wrong codes
+        self._fresh()
         #: Slides drawn lately: (slide, what its countdown says, name, PNG).
         self._drawn: list[tuple[Any, str, str, bytes]] = []
 
@@ -79,10 +104,11 @@ class Pulpit:
     def address(self) -> str:
         return f'http://{self.host}:{self.port}'
 
-    def start(self, host: str) -> None:
-        """Answer phones at this address only. Raises GLib.Error."""
+    def start(self, host: str, before: int = PORT) -> None:
+        """Answer phones at this address only, and at the port they knew if
+        it is to be had. Raises GLib.Error."""
         server = Soup.Server()
-        for port in (PORT, 0):
+        for port in (before, PORT, 0):
             try:
                 server.listen(Gio.InetSocketAddress.new_from_string(host, port),
                               Soup.ServerListenOptions(0))
@@ -96,21 +122,88 @@ class Pulpit:
         server.add_handler(None, self._on_asked)
         self._server = server
         self.host, self.port = host, server.get_uris()[0].get_port()
+        self._hosts = {host}
+        self._astray = 0
+        self._watch = GLib.timeout_add_seconds(2, self.follow)
+        self._remember()
 
     def stop(self) -> None:
+        """The leader's window is closing: the page goes, and comes back with
+        the window if that is soon."""
         if self._server is None:
             return
+        self._remember()
+        GLib.source_remove(self._watch)
         self._server.disconnect()
         self._server.remove_handler('/')
         self._server = None
         self._drawn = []
-        self.new_code()
+
+    def turn_off(self) -> None:
+        """The leader wants no phones: those that know the way in lose it."""
+        self.stop()
+        self._fresh()
+        settings.put('present_phone', {})
+
+    def _remember(self) -> None:
+        settings.put('present_phone', {
+            'code': self.code, 'keys': list(self._phones), 'host': self.host,
+            'port': self.port, 'turn': self.may_turn, 'at': time.time()})
+
+    def come_back(self) -> None:
+        """Be as it was, if the window was closed with the page on, or the
+        app went, and this computer is still in the same place. The phones
+        find it again by themselves."""
+        was = settings.get('present_phone')
+        try:
+            soon = 0 <= time.time() - was['at'] < _BACK_WITHIN
+            if not soon or not _has(was['host']):
+                return
+            self.code, self.may_turn = str(was['code']), was['turn'] is True
+            self._phones = {str(key): float('-inf') for key in was['keys']}
+            self.start(was['host'], int(was['port']))
+        except (KeyError, TypeError, ValueError):
+            return                      # nothing kept, or nothing of ours
+        except GLib.Error:
+            _log.exception('the page for the phone did not come back')
+
+    def follow(self) -> Any:
+        """Answer at this computer's new address too, if it has moved. The
+        old one is kept: an address that comes back is answered at once, and
+        most do in a moment, so one look without it is not enough. The
+        desktop's own word of a change does not always come."""
+        host = here()
+        self._astray = 0 if _has(self.host) else self._astray + 1
+        if not host or host == self.host or self._astray < 3:
+            return GLib.SOURCE_CONTINUE
+        if host not in self._hosts:
+            try:
+                self._server.listen(
+                    Gio.InetSocketAddress.new_from_string(host, self.port),
+                    Soup.ServerListenOptions(0))
+            except GLib.Error:
+                _log.exception('could not answer at the new address')
+                return GLib.SOURCE_CONTINUE
+            self._hosts.add(host)
+        self.host, self._astray = host, 0
+        self._remember()
+        if self._phones:
+            self._leader._say(_('This computer has a new address. Scan the '
+                                'QR code again on the phone.'))
+        return GLib.SOURCE_CONTINUE
+
+    def allow_turning(self, allow: bool) -> None:
+        self.may_turn = allow
+        self._remember()
 
     def new_code(self) -> None:
         """Send every phone away, and let them come back with a new code."""
+        self._fresh()
+        self._remember()
+
+    def _fresh(self) -> None:
         self.code = f'{secrets.randbelow(10 ** 6):06d}'
-        self._phones: dict[str, float] = {}     # its key: when it last asked
-        self._wrong: dict[str, int] = {}
+        self._phones, self._wrong = {}, {}
 
     def phones(self) -> int:
         now = time.monotonic()
@@ -167,6 +260,7 @@ class Pulpit:
             return _json(403, {})
         key = secrets.token_urlsafe(24)
         self._phones[key] = time.monotonic()
+        self._remember()
         self._leader._say(_('A phone has joined'))
         return _json(200, {'key': key})
 
@@ -219,8 +313,8 @@ def dialog(win: Any) -> Any:
     told = Adw.PreferencesGroup(description=_(
         'The phone must be on the same Wi-Fi as this computer. If its browser '
         'warns that the page is not secure, choose to continue. Set its screen '
-        'to stay on. Anyone with the code can read the slides and the notes. '
-        'Closing the presentation window turns this off.'))
+        'to stay on. Anyone with the code can read the slides and the notes, '
+        'while the presentation window is open.'))
     address = Adw.ActionRow(title=_('Open this address on the phone'),
                             subtitle_selectable=True, use_markup=False)
     scan = Gtk.MenuButton(icon_name='scriptura-qr-symbolic',
@@ -258,7 +352,7 @@ def dialog(win: Any) -> Any:
         if on.get_active() == pulpit.on:
             return
         if not on.get_active():
-            pulpit.stop()
+            pulpit.turn_off()
         else:
             wrong = _start(win)
             on.set_subtitle(wrong)
@@ -267,13 +361,8 @@ def dialog(win: Any) -> Any:
         show()
 
     def turned(*_a):
-        pulpit.may_turn = turn.get_active()
+        pulpit.allow_turning(turn.get_active())
 
-    if pulpit.on and here() not in ('', pulpit.host):
-        # This computer has moved to another network since.
-        pulpit.stop()
-        on.set_subtitle(_start(win))
-        on.set_active(pulpit.on)
     handlers = [(on, on.connect('notify::active', switched)),
                 (turn, turn.connect('notify::active', turned)),
                 (renew, renew.connect('clicked', lambda _b: (
@@ -349,12 +438,32 @@ def page() -> str:
             'ask': _('Type the code on the leader’s screen.'),
             'wrong': _('That is not the code.'),
             'many': _('Too many wrong codes. Ask the leader for a new one.'),
-            'lost': _('No connection. Trying again…'),
+            'lost': _('Reconnecting…'),
+            'wifi': _('Check that this phone is on the Wi-Fi.'),
             'back': _('Back'), 'next': _('Next'), 'notes': _('Notes'),
             'title': _('Presentation')}
     words = json.dumps(said, ensure_ascii=False).replace('<', '\\u003c')
-    return _PAGE.replace('/*WORDS*/', words)
+    return _PAGE.replace('/*WORDS*/', words).replace('/*FILM*/', _FILM)
 
+
+#: Ten seconds of black, 16 by 16, with no sound.
+_FILM = (
+    'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALwEU2bdLpN'
+    'u4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1Os'
+    'ggLa7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+    'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrX'
+    'sYMPQkBNgIxMYXZmNjMuMS4xMDNXQYxMYXZmNjMuMS4xMDNEiYhAw4gAAAAAABZUrmvXrgEA'
+    'AAAAAABO14EBc8WIQ2PF4fDQm8OcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4Q7msoA4JCw'
+    'gRC6gRCagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVS'
+    'RIeMTGF2ZjYzLjEuMTAzc3PVY8CLY8WIQ2PF4fDQm8NnyKBFo4dFTkNPREVSRIeTTGF2YzYz'
+    'LjEuMTAzIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MTAuMDAwMDAwMDAwAB9DtnVA'
+    'r+eBAKOjgQAAgBACAJ0BKhAAEAAARwiFhYiZhIgCAgAMDWAA/v+rUICjmYED6ACxAQABEBAA'
+    'GAAwP/QMAAAA/v+rUICjmYEH0ACxAQABEBAAGAAwP/QMAAAA/v+rUICjmYELuACxAQABEBAA'
+    'GAAwP/QMAAAA/v+rUICjmYEPoACxAQABEBAAGAAwP/QMAAAA/v+rUICjmYETiACxAQABEBAA'
+    'GAAwP/QMAAAA/v+rUIAfQ7Z17+eCF3CjmYEAAACxAQABEBAAGAAwP/QMAAAA/v+rUICjmIED'
+    '6ACRAQABEBAUYADA/9AwAAD+/6tQgKOZgQfQALEBAAEQEAAYADA/9AwAAAD+/6tQgKOZgQu4'
+    'ALEBAAEQEAAYADA/9AwAAAD+/6tQgBxTu2uRu4+zgQC3iveBAfGCAbHwgQM='
+)
 
 _PAGE = '''<!DOCTYPE html>
 <html>
@@ -400,7 +509,11 @@ button:disabled { opacity: .45; }
 #top { display: flex; justify-content: space-between; gap: 16px;
        padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
        color: var(--quiet); font-variant-numeric: tabular-nums; }
-#lost { background: var(--bad); color: var(--page); padding: 8px 16px; }
+#wifi { color: var(--quiet); padding: 0 16px 8px; }
+/* Seen by nobody: a page that plays a film keeps the screen on, and one over
+   plain HTTP has no other way to ask. It has to be as large as the page. */
+#wake { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0;
+        object-fit: fill; z-index: -1; pointer-events: none; }
 #all { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
        padding: 0 16px 16px; display: grid; gap: 16px; align-content: start; }
 .slide { width: 100%; display: block; border-radius: 8px;
@@ -433,8 +546,10 @@ h2 { font-size: clamp(15px, 2vw, 18px); font-weight: 600; color: var(--quiet);
   <button class="main" id="open"></button>
 </form>
 <main id="view" hidden>
+  <video id="wake" muted loop playsinline aria-hidden="true"
+         src="data:video/webm;base64,/*FILM*/"></video>
   <div id="top"><span id="said"></span><span id="clock"></span></div>
-  <div id="lost" role="alert" hidden></div>
+  <p id="wifi" hidden></p>
   <div id="all">
     <section id="first"><img class="slide" id="slide" alt="" hidden>
       <div id="blank" hidden></div></section>
@@ -454,27 +569,54 @@ document.title = words.title;
 $('ask').textContent = words.ask;
 $('code').placeholder = words.code;
 $('open').textContent = words.open;
-$('lost').textContent = words.lost;
+$('wifi').textContent = words.wifi;
 $('notesname').textContent = words.notes;
 $('back').textContent = words.back;
 $('next').textContent = words.next;
 
-let key = sessionStorage.getItem('key') || '', place = '', timer = 0, turn = 0;
-function patience() {
+// Kept after the tab is closed, so that opening the address again is enough.
+const kept = {
+  get() { try { return localStorage.getItem('key') || ''; } catch { return ''; } },
+  set(key) { try { localStorage.setItem('key', key); } catch { } }};
+let key = kept.get(), place = '', timer = 0, turn = 0, pressing = false;
+let heard = Date.now();     // when the computer last answered
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+function ask(path, method, headers) {
   const stop = new AbortController();
-  setTimeout(() => stop.abort(), 4000);
-  return stop.signal;
+  const patience = setTimeout(() => stop.abort(), 2500);
+  return fetch(path, {method, headers, cache: 'no-store', signal: stop.signal})
+    .finally(() => clearTimeout(patience));
 }
-const ask = (path, method, headers) => fetch(path, {
-  method, headers, cache: 'no-store', signal: patience()});
 
 function joining(bad) {
   key = '';
-  sessionStorage.removeItem('key');
+  kept.set('');
   clearTimeout(timer);
+  turn++;
+  $('wake').pause();
   $('view').hidden = true;
   $('join').hidden = false;
   $('bad').textContent = bad || '';
+}
+
+// Slides seen lately. The next one is here before it is wanted.
+const drawn = new Map();
+async function load(name) {
+  let url = drawn.get(name);
+  if (!url) {
+    const got = await ask('/slide/' + name, 'GET', {'X-Key': key});
+    if (!got.ok) throw 0;
+    url = URL.createObjectURL(await got.blob());
+  }
+  drawn.delete(name);
+  drawn.set(name, url);
+  for (const [old, gone] of drawn) {
+    if (drawn.size <= 8) break;
+    drawn.delete(old);
+    URL.revokeObjectURL(gone);
+  }
+  return url;
 }
 
 async function picture(img, name) {
@@ -482,19 +624,17 @@ async function picture(img, name) {
   img.dataset.name = name;
   if (!name) { img.hidden = true; return; }
   try {
-    const got = await ask('/slide/' + name, 'GET', {'X-Key': key});
-    if (!got.ok) throw 0;
-    const url = URL.createObjectURL(await got.blob());
-    if (img.dataset.name !== name) { URL.revokeObjectURL(url); return; }
-    if (img.src) URL.revokeObjectURL(img.src);
+    const url = await load(name);
+    if (img.dataset.name !== name) return;
     img.src = url;
     img.hidden = false;
   } catch { if (img.dataset.name === name) img.dataset.name = ''; }
 }
 
+let said = '';
 function draw(now) {
   place = now.place;
-  $('said').textContent = now.said;
+  said = now.said;
   $('clock').textContent = now.clock;
   $('blank').hidden = !now.blank;
   $('blank').textContent = now.blank;
@@ -507,30 +647,44 @@ function draw(now) {
   picture($('coming'), now.coming);
 }
 
-// One question at a time. An answer to an older one is not drawn.
-async function look(path = '/now', method = 'GET') {
+// A short silence is nobody's business: the slide and the notes are still here.
+function mind() {
+  const silent = Date.now() - heard;
+  $('said').textContent = silent > 4000 ? words.lost : said;
+  if (silent > 4000)        // the phone's own clock goes on
+    $('clock').textContent = new Date().toTimeString().slice(0, 5);
+  $('wifi').hidden = silent < 20000;
+}
+setInterval(mind, 500);
+
+// One question at a time. An answer to an older one is not drawn. Returns
+// whether there was an answer.
+async function look(path = '/now', method = 'GET', at = place) {
   clearTimeout(timer);
   const mine = ++turn;
-  let wait = 600;
+  let answered = false;
   try {
-    const got = await ask(path, method, {'X-Key': key, 'X-Place': place});
-    if (mine !== turn) return;
-    if (got.status === 401) { joining(); return; }
+    const got = await ask(path, method, {'X-Key': key, 'X-Place': at});
+    if (mine !== turn) return true;
+    if (got.status === 401) { joining(); return true; }
     if (!got.ok) throw 0;
     draw(await got.json());
-    $('lost').hidden = true;
-  } catch {
-    if (mine !== turn) return;
-    $('lost').hidden = false;
-    wait = 1500;
-  }
-  if (mine === turn) timer = setTimeout(look, wait);
+    heard = Date.now();
+    mind();
+    answered = true;
+  } catch { }
+  if (mine === turn) timer = setTimeout(look, answered ? 500 : 400);
+  return answered;
 }
 
+// A press is sent until it is answered. The place it was made at goes with
+// it, so one that did arrive is not done again.
 async function press(path) {
-  $('back').disabled = $('next').disabled = true;
-  await look(path, 'POST');
-  $('back').disabled = $('next').disabled = false;
+  if (pressing) return;
+  pressing = true;
+  const at = place, until = Date.now() + 5000;
+  while (!await look(path, 'POST', at) && Date.now() < until) await sleep(200);
+  pressing = false;
 }
 $('back').onclick = () => press('/back');
 $('next').onclick = () => press('/next');
@@ -543,7 +697,7 @@ async function join() {
     if (got.status === 429) { $('bad').textContent = words.many; return; }
     if (!got.ok) { $('bad').textContent = words.wrong; $('code').select(); return; }
     key = (await got.json()).key;
-    sessionStorage.setItem('key', key);
+    kept.set(key);
     $('code').value = '';
     start();
   } catch { $('bad').textContent = words.lost; }
@@ -553,10 +707,17 @@ $('join').onsubmit = event => { event.preventDefault(); join(); };
 function start() {
   $('join').hidden = true;
   $('view').hidden = false;
-  look();
+  wake();
 }
-document.addEventListener('visibilitychange',
-                          () => { if (key && !document.hidden) look(); });
+// Back from a dark screen, another app or a lost Wi-Fi: ask at once.
+function wake() {
+  if (!key || document.hidden) return;
+  heard = Date.now();
+  $('wake').play().catch(() => { });
+  if (!pressing) look();
+}
+document.addEventListener('visibilitychange', wake);
+for (const back of ['pageshow', 'online', 'focus']) addEventListener(back, wake);
 
 // The code a scanned address brings.
 function scanned() {

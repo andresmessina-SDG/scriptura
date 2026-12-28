@@ -144,6 +144,9 @@ _defaults: dict[str, Any] = {
     'present_order':      None,
     'present_fade':       True,
     'present_wait':       '',
+    # A phone connected to the presentation, so that it is let back in when
+    # the window or the app was closed by mistake: `pulpit` says for how long.
+    'present_phone':      {},
     'song_licence':       '',
     # The Bible Family Tree's view: 'family' (the drawing, the default),
     # 'line' or 'read'; and whether the Family shows as an outline list.

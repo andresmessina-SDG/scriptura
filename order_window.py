@@ -127,6 +127,7 @@ class OrderWindow(Adw.Window):
         self._clock = GLib.timeout_add_seconds(5, self._tick)
         self.connect('close-request', self._on_close)
         self._refresh()
+        self.pulpit.come_back()
 
     # ── Building ─────────────────────────────────────────────────────────
     def _build_header(self):

@@ -18422,8 +18422,8 @@ msgid "Show it on a phone"
 msgstr "Mostrarla en un teléfono"
 
 #: pulpit.py
-msgid "The phone must be on the same Wi-Fi as this computer. If its browser warns that the page is not secure, choose to continue. Set its screen to stay on. Anyone with the code can read the slides and the notes. Closing the presentation window turns this off."
-msgstr "El teléfono debe estar en la misma red wifi que esta computadora. Si el navegador avisa que la página no es segura, elija continuar. Configure su pantalla para que no se apague. Quien tenga el código puede leer las diapositivas y las notas. Al cerrar la ventana de presentación, esto se desactiva."
+msgid "The phone must be on the same Wi-Fi as this computer. If its browser warns that the page is not secure, choose to continue. Set its screen to stay on. Anyone with the code can read the slides and the notes, while the presentation window is open."
+msgstr "El teléfono debe estar en la misma red wifi que esta computadora. Si el navegador avisa que la página no es segura, elija continuar. Configure su pantalla para que no se apague. Quien tenga el código puede leer las diapositivas y las notas mientras la ventana de presentación esté abierta."
 
 #: pulpit.py
 msgid "Open this address on the phone"
@@ -18478,8 +18478,8 @@ msgid "Too many wrong codes. Ask the leader for a new one."
 msgstr "Demasiados códigos erróneos. Pida uno nuevo a quien dirige."
 
 #: pulpit.py
-msgid "No connection. Trying again…"
-msgstr "Sin conexión. Intentando de nuevo…"
+msgid "Reconnecting…"
+msgstr "Reconectando…"
 
 #: pulpit.py
 msgid "Empty page"
@@ -18503,3 +18503,11 @@ msgstr "Código QR"
 #: pulpit.py
 msgid "Point the phone’s camera here. The code is typed in for you."
 msgstr "Apunte aquí la cámara del teléfono. El código se escribe solo."
+
+#: pulpit.py
+msgid "This computer has a new address. Scan the QR code again on the phone."
+msgstr "Esta computadora tiene una dirección nueva. Vuelva a escanear el código QR con el teléfono."
+
+#: pulpit.py
+msgid "Check that this phone is on the Wi-Fi."
+msgstr "Compruebe que este teléfono esté en la red wifi."

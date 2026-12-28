@@ -163,7 +163,8 @@ class PresentController:
         app = self._win.get_application()
         if app is not None:
             self._cookie = app.inhibit(
-                self._room, Gtk.ApplicationInhibitFlags.IDLE, _('Presenting'))
+                self._room, Gtk.ApplicationInhibitFlags.IDLE
+                | Gtk.ApplicationInhibitFlags.SUSPEND, _('Presenting'))
         room_sees(self)
         if not self._room._alone and self._leader is not None:
             self._leader.rest_keys()
