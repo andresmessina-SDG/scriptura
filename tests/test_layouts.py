@@ -337,3 +337,12 @@ def test_a_form_changes_the_name_in_the_order_and_a_credit(win, picture):
     assert form.made() == side
     form.rows['credit'].set_text('Me')
     assert form.made()['credit'] == 'Me'
+
+
+def test_a_closed_window_drops_the_menu_with_a_menu_inside(win):
+    """Its inner button would keep the whole window in memory."""
+    popover = win._plus_btn.get_popover()
+    popover.set_child(win._add_menu())
+    assert win._on_close(None) is False
+    assert popover.get_child() is None
+    win.disconnect_by_func(win._on_close)       # the fixture closes it too

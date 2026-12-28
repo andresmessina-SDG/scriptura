@@ -168,9 +168,27 @@ def test_a_sermon_gives_its_passages_in_order():
          'anchors': [{'book': 'Psalms', 'chapter': 23, 'verses': []}],
          'body': '# He leads\nSee John 10:11-12 and John 10:11-12.'},
         {'John': 'John'}, 'KJVA')
-    assert [i['kind'] for i in got] == ['text', 'text', 'bible', 'text',
-                                        'bible']
-    assert got[-1]['verses'] == [11, 12]
+    assert [(i['kind'], i.get('layout')) for i in got] == [
+        ('text', 'title'), ('text', 'point'), ('bible', None),
+        ('bible', 'point')]
+    assert got[0]['words'] == 'The Shepherd\nPsalm 23'
+    assert got[-1]['verses'] == [11, 12] and got[-1]['point'] == 'He leads'
+
+
+@pytest.mark.parametrize('body, kinds', [
+    ('# He leads (John 10:3)', ['point']),
+    ('# He leads\n\nJohn 10:3, and John 10:9', ['point', None]),
+    ('# He leads\nFirst, a story.\nJohn 10:3', ['section', None]),
+    ('# He leads\nRead John 10 at home', ['section', None]),    # a chapter
+    ('# He leads\n# He feeds\nJohn 10:9', ['section', 'point']),
+    ('# ' + 'word ' * 50 + '\nJohn 10:9', ['section', None]),
+    ('John 10:9', [None])])
+def test_a_heading_takes_the_passage_right_after_it(body, kinds):
+    got = slide_items.from_sermon(
+        {'title': '', 'idea': '', 'anchors': [], 'body': body},
+        {'John': 'John'}, 'KJVA')
+    assert [i.get('layout') for i in got] == kinds
+    assert [orders.clean(i) for i in got] == got
 
 
 def test_a_new_order_is_named_for_the_coming_sunday():

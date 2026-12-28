@@ -2051,7 +2051,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             return
         try:
             with open(gfile.get_path(), 'w', encoding='utf-8') as f:
-                json.dump(backup.collect(), f, indent=2, ensure_ascii=False)
+                json.dump(backup.collect(pictures=True), f, indent=2, ensure_ascii=False)
         except Exception:
             _log.exception('backup failed')
             self._toast(_('Could not write the backup file'))

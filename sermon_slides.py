@@ -7,6 +7,7 @@ from gi.repository import Adw, Gtk
 
 import slide_items
 from i18n import _, ngettext
+from present_room import SlideArea
 
 
 def offer(root, sermon):
@@ -36,10 +37,21 @@ def offer(root, sermon):
         n = sum(c.get_active() for c in checks)
         ok.set_label(ngettext('Add {n} item', 'Add {n} items', n).format(n=n))
         ok.set_sensitive(n > 0)
+    style = reading._present.show.style
     for item in items:
-        row = Adw.ActionRow(title=slide_items.title(item), use_markup=False,
-                            subtitle=slide_items.detail(item, None))
+        made = slide_items.build(item, style).slides
+        row = Adw.ActionRow(title=item.get('point') or slide_items.title(item),
+                            use_markup=False,
+                            subtitle=slide_items.title(item)
+                            if item.get('point')
+                            else slide_items.detail(item, len(made)))
         row.set_title_lines(2)
+        if made:
+            face = SlideArea(width=128)
+            face.set_valign(Gtk.Align.CENTER)
+            face.add_css_class('slide-frame')
+            face.show_slide(made[0], style)
+            row.add_suffix(face)
         check = Gtk.CheckButton(active=True, valign=Gtk.Align.CENTER)
         check.connect('toggled', count)
         row.add_prefix(check)

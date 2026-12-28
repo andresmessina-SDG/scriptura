@@ -1397,6 +1397,12 @@ button.menu-theme-toggle {
 .order-dialog {
     padding: 6px 18px 18px;
 }
+
+/* The address and code a phone is given: read out across a room. */
+.pulpit-row .subtitle {
+    font-size: 1.35em;
+    font-feature-settings: "tnum";
+}
 .order-look {
     padding: 12px;
 }

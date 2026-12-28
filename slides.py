@@ -843,24 +843,41 @@ def pdf(made: list[Slide]) -> bytes:
         file.set_size(slide.style.width / 2, H / 2)
         page = cairo.Context(file)
         page.scale(0.5, 0.5)
-        ground, ink = _rgba(slide.style.paper), _rgba(slide.style.ink)
-        page.set_source_rgb(ground.red, ground.green, ground.blue)
-        page.paint()
-        if slide.image:
-            held.append(_paint_picture(page, slide))
-        counting = _count_down(slide, slide.until) if slide.until else []
-        placed = [*slide.placed(), *counting]
-        page.set_source_rgba(ink.red, ink.green, ink.blue, 0.35)
-        for x, y, w, h in slide.rules:
-            page.rectangle(x, y, w, h)
-            page.fill()
-        for p in placed:
-            page.move_to(p.x, p.y)
-            page.set_source_rgba(ink.red, ink.green, ink.blue, p.alpha)
-            PangoCairo.show_layout(page, p.layout)
+        held.append(_paint(page, slide, slide.until))
         page.show_page()
     file.finish()
     return out.getvalue()
+
+
+def png(slide: Slide, wide: int, figures: str = '') -> bytes:
+    """A slide as a picture, `figures` being what a countdown says."""
+    by = wide / slide.style.width
+    made = cairo.ImageSurface(cairo.FORMAT_RGB24, wide, round(H * by))
+    page = cairo.Context(made)
+    page.scale(by, by)
+    _paint(page, slide, figures)
+    out = io.BytesIO()
+    made.write_to_png(out)
+    return out.getvalue()
+
+
+def _paint(page: Any, slide: Slide, figures: str) -> cairo.Surface | None:
+    """Paint a slide; returns its picture's surface, for `pdf` to keep."""
+    ground, ink = _rgba(slide.style.paper), _rgba(slide.style.ink)
+    page.set_source_rgb(ground.red, ground.green, ground.blue)
+    page.paint()
+    picture = _paint_picture(page, slide) if slide.image else None
+    counting = _count_down(slide, figures) if slide.until else []
+    placed = [*slide.placed(), *counting]
+    page.set_source_rgba(ink.red, ink.green, ink.blue, 0.35)
+    for x, y, w, h in slide.rules:
+        page.rectangle(x, y, w, h)
+        page.fill()
+    for p in placed:
+        page.move_to(p.x, p.y)
+        page.set_source_rgba(ink.red, ink.green, ink.blue, p.alpha)
+        PangoCairo.show_layout(page, p.layout)
+    return picture
 
 
 def _paint_picture(page: Any, slide: Slide) -> cairo.Surface | None:

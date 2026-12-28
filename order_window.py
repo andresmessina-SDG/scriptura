@@ -26,6 +26,7 @@ import layout_menu
 import module_labels
 import orders
 import passage_print
+import pulpit
 import settings
 import slide_items
 import slides
@@ -86,6 +87,7 @@ class OrderWindow(Adw.Window):
         self._filling = False
         self._shut = False
         self._left_at = None        # the place a change to the order left
+        self.pulpit = pulpit.Pulpit(self)
 
         self._toasts = Adw.ToastOverlay()
         self.set_content(self._toasts)
@@ -1365,6 +1367,9 @@ class OrderWindow(Adw.Window):
         row('scriptura-view-paged-symbolic', _('Save the slides as a PDF…'),
             self._save_pdf, some)
         page.append(menu_separator())
+        row('scriptura-phone-symbolic', _('Connect a phone…'),
+            lambda: pulpit.dialog(self))
+        page.append(menu_separator())
         row('scriptura-user-trash-symbolic', _('Delete this order'),
             self._delete, kept and idle)
         return page
@@ -1898,7 +1903,7 @@ class OrderWindow(Adw.Window):
             adj.clamp_page(box.get_y() - 8, box.get_y() + box.get_height() + 8)
         return GLib.SOURCE_REMOVE
 
-    def _tick(self):
+    def _clock_said(self):
         now = datetime.datetime.now()
         text = f'{now:%H:%M}'
         gone = (int((now - self._control.began).total_seconds() // 60)
@@ -1907,6 +1912,10 @@ class OrderWindow(Adw.Window):
             text += ' · ' + ngettext('{n} minute since you began',
                                      '{n} minutes since you began',
                                      gone).format(n=gone)
+        return text
+
+    def _tick(self):
+        text = self._clock_said()
         if self._time.get_label() != text:
             self._time.set_label(text)
         return GLib.SOURCE_CONTINUE
@@ -1943,11 +1952,14 @@ class OrderWindow(Adw.Window):
         model, handler = self._screens_handler
         model.disconnect(handler)
         self._control.leader_closed()
+        self.pulpit.stop()
         # The menus' builders, the keys and the handlers inside would keep a
         # closed window in memory. Its own handlers are Adwaita's: left alone.
         for button in (self._orders_btn, self._more_btn, self._look_btn,
                        self._plus_btn, self._layout_btn):
             button.set_create_popup_func(None)
+            if button.get_popover() is not None:
+                button.get_popover().set_child(None)    # it has a menu inside
         self.remove_controller(self._keys)
         self._toasts.dismiss_all()
         GLib.idle_add(release_tree, self._toasts)

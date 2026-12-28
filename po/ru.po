@@ -12180,8 +12180,8 @@ msgid "Reading Aids"
 msgstr "Помощь в чтении"
 
 #: preferences.py
-msgid "Notes, highlights, journal entries, sermons, bookmarks and plan progress, in one file."
-msgstr "Заметки, выделения, записи дневника, проповеди, закладки и прогресс плана — в одном файле."
+msgid "Notes, highlights, journal entries, sermons, bookmarks, plan progress and orders of service with their pictures, in one file."
+msgstr "Заметки, выделения, записи дневника, проповеди, закладки, прогресс плана и порядки служения с их картинками — в одном файле."
 
 #: preferences.py window.py
 msgid "Preferences"
@@ -18411,3 +18411,103 @@ msgstr "Символ веры"
 #: layout_menu.py
 msgid "Notices"
 msgstr "Объявления"
+
+#: order_window.py
+msgid "Connect a phone…"
+msgstr "Подключить телефон…"
+
+#: pulpit.py
+msgid "Connect a phone"
+msgstr "Подключить телефон"
+
+#: pulpit.py
+msgid "A page on a phone or tablet with the slide on the screen, the next one, your notes and the clock."
+msgstr "Страница на телефоне или планшете: слайд на экране, следующий слайд, ваши заметки и часы."
+
+#: pulpit.py
+msgid "Show it on a phone"
+msgstr "Показывать на телефоне"
+
+#: pulpit.py
+msgid "The phone must be on the same Wi-Fi as this computer. If its browser warns that the page is not secure, choose to continue. Set its screen to stay on. Anyone with the code can read the slides and the notes. Closing the presentation window turns this off."
+msgstr "Телефон должен быть в той же сети Wi-Fi, что и этот компьютер. Если браузер предупредит, что страница небезопасна, выберите «Продолжить». Настройте его экран так, чтобы он не гас. Любой, у кого есть код, может читать слайды и заметки. Когда вы закроете окно презентации, это отключится."
+
+#: pulpit.py
+msgid "Open this address on the phone"
+msgstr "Откройте этот адрес на телефоне"
+
+#: pulpit.py
+msgid "And type this code"
+msgstr "И введите этот код"
+
+#: pulpit.py
+msgid "New Code"
+msgstr "Новый код"
+
+#: pulpit.py
+msgid "Sends away the phones that are on now"
+msgstr "Отключает подключённые сейчас телефоны"
+
+#: pulpit.py
+msgid "Let the phone move the slides"
+msgstr "Разрешить телефону переключать слайды"
+
+#: pulpit.py
+msgid "No phone is on"
+msgstr "Нет подключённых телефонов"
+
+#: pulpit.py
+msgid "A phone has joined"
+msgstr "Телефон подключился"
+
+#: pulpit.py
+msgid "This computer is not on a network"
+msgstr "Компьютер не подключён к сети"
+
+#: pulpit.py
+msgid "Could not open the page for the phone"
+msgstr "Не удалось открыть страницу для телефона"
+
+#: pulpit.py
+msgid "Code"
+msgstr "Код"
+
+#: pulpit.py
+msgid "Type the code on the leader’s screen."
+msgstr "Введите код с экрана ведущего."
+
+#: pulpit.py
+msgid "That is not the code."
+msgstr "Код неверный."
+
+#: pulpit.py
+msgid "Too many wrong codes. Ask the leader for a new one."
+msgstr "Слишком много неверных кодов. Попросите у ведущего новый."
+
+#: pulpit.py
+msgid "No connection. Trying again…"
+msgstr "Нет связи. Пробуем снова…"
+
+#: pulpit.py
+msgid "Empty page"
+msgstr "Пустая страница"
+
+#: pulpit.py
+#, python-brace-format
+msgid "{n} phone is on"
+msgid_plural "{n} phones are on"
+msgstr[0] "Подключён {n} телефон"
+msgstr[1] "Подключено {n} телефона"
+msgstr[2] "Подключено {n} телефонов"
+
+#: pulpit.py
+msgid "Show a QR code"
+msgstr "Показать QR-код"
+
+#: pulpit.py
+msgid "QR code"
+msgstr "QR-код"
+
+#: pulpit.py
+msgid "Point the phone’s camera here. The code is typed in for you."
+msgstr "Наведите сюда камеру телефона. Код введётся сам."

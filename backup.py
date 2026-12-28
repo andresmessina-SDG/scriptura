@@ -14,9 +14,11 @@ answer, so we don't pretend to do it. The window confirms with the
 incoming counts before calling restore().
 
 VERSION 2 added the journal, VERSION 3 the sermons, VERSION 4 bookmarks of
-pages that are not in the Bible, VERSION 5 the orders of service (the
-pictures of the reader's own in them stay on this computer). An older file restores with that section
-empty, which is exactly right — it was written by a
+pages that are not in the Bible, VERSION 5 the orders of service, VERSION 6
+the layouts of their slides and the reader's own pictures in them. Only a
+backup the reader saves has the pictures: the daily copy stays on this device,
+where they are already, and fourteen of each would be a waste. An older file
+restores with that section empty, which is exactly right — it was written by a
 Scriptura that had none. The bump is for the other direction: validate()
 refuses a payload from a newer version, so an older Scriptura declines the
 file rather than silently dropping the writing in it.
@@ -40,22 +42,23 @@ from typing import Any
 import paths
 
 FORMAT = 'scriptura-study-data'
-VERSION = 5
+VERSION = 6
 DAILY_KEEP = 14
 _DAILY_PREFIX = 'scriptura-study-data-'
 
 _log = logging.getLogger('scriptura.backup')
 
 
-def collect() -> dict[str, Any]:
-    """The full backup document, ready for json.dump."""
+def collect(pictures: bool = False) -> dict[str, Any]:
+    """The full backup document, ready for json.dump. With `pictures`, those
+    of the reader's own that the orders of service show."""
     import annotations
     import bookmarks
     import journal
     import orders
     import reading_plans
     import sermons
-    return {
+    doc = {
         'format': FORMAT,
         'version': VERSION,
         'exported': datetime.date.today().isoformat(),
@@ -66,6 +69,9 @@ def collect() -> dict[str, Any]:
         'reading_plans': reading_plans.export_raw(),
         'orders': orders.export_raw(),
     }
+    if pictures:
+        doc['pictures'] = orders.export_pictures()
+    return doc
 
 
 def validate(payload: Any) -> dict[str, Any]:
@@ -78,9 +84,13 @@ def validate(payload: Any) -> dict[str, Any]:
         raise ValueError('made by a newer version of Scriptura')
     for key, typ in (('annotations', dict), ('journal', dict),
                      ('sermons', dict), ('bookmarks', list),
-                     ('reading_plans', dict), ('orders', dict)):
+                     ('reading_plans', dict), ('orders', dict),
+                     ('pictures', dict)):
         if not isinstance(payload.get(key, typ()), typ):
             raise ValueError('file is damaged')
+    if not all(isinstance(blob, str)
+               for blob in payload.get('pictures', {}).values()):
+        raise ValueError('file is damaged')
     # The reading-plan inner shapes are consumed without further checks
     # (get_active does start_dates.get(...)), so a damaged section must be
     # rejected here rather than crash the plan UI after a restore.
@@ -160,13 +170,14 @@ def restore(payload: dict[str, Any]) -> list[str]:
     import reading_plans
     import sermons
     safety_copy()
+    pictures = orders.restore_pictures(payload.get('pictures', {}))
     return [key for key, ok in (
         ('annotations', annotations.replace_all(payload.get('annotations', {}))),
         ('journal', journal.replace_all(payload.get('journal', {}))),
         ('sermons', sermons.replace_all(payload.get('sermons', {}))),
         ('bookmarks', bookmarks.replace_all(payload.get('bookmarks', []))),
         ('reading_plans', reading_plans.replace_all(payload.get('reading_plans', {}))),
-        ('orders', orders.replace_all(payload.get('orders', {}))),
+        ('orders', orders.replace_all(payload.get('orders', {})) and pictures),
     ) if not ok]
 
 

@@ -622,11 +622,11 @@ def edit(win, at, item, sample=None, name=''):
                          _('Add') if at is None else _('Save'), form.first,
                          wide=820)
     dialog._form = form
-    _let_go_when_closed(dialog, form.handlers)
+    let_go_when_closed(dialog, form.handlers)
     return dialog
 
 
-def _let_go_when_closed(dialog, handlers):
+def let_go_when_closed(dialog, handlers):
     """What a form does as one types would keep it in memory."""
     def let_go():
         for widget, handler in handlers:
@@ -680,7 +680,7 @@ def choose_picture(win, done, found=()):
     dialog: Any = win._dialog(_('Picture'), [pane],
                               lambda: _choose_file(win, done), _('A file…'),
                               entry, wide=640)
-    _let_go_when_closed(dialog, handlers)
+    let_go_when_closed(dialog, handlers)
     dialog.connect('closed', lambda _d: clear_children(flow))
     fill()
     dialog._entry = entry

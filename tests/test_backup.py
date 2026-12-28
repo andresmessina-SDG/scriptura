@@ -291,6 +291,39 @@ def test_the_orders_of_service_round_trip(isolated):
     assert orders.get('o1')['items'] == [{'kind': 'creed', 'creed': 'nicene'}]
 
 
+def test_a_saved_backup_carries_the_churchs_own_pictures(isolated,
+                                                         monkeypatch):
+    here, there = isolated / 'here', isolated / 'there'
+    here.mkdir()
+    there.mkdir()
+    monkeypatch.setattr(paths, 'order_pictures_dir', lambda: str(here))
+    name = orders._keep(b'a picture', 'jpg')
+    beside = orders._keep(b'another', 'png')
+    orders.save('o1', 'Sunday', [
+        {'kind': 'picture', 'source': 'file', 'image': name, 'title': 'Hall',
+         'caption': '', 'credit': ''},
+        {'kind': 'bible', 'module': 'KJVA', 'second': '', 'book': 'John',
+         'chapter': 3, 'verses': [16], 'one': False, 'layout': 'picture',
+         'source': 'file', 'image': beside, 'credit': ''}])
+    assert 'pictures' not in backup.collect()       # the daily copy
+    doc = json.loads(json.dumps(backup.collect(pictures=True)))
+    monkeypatch.setattr(paths, 'order_pictures_dir', lambda: str(there))
+    assert backup.restore(backup.validate(doc)) == []
+    assert (there / name).read_bytes() == b'a picture'
+    assert (there / beside).read_bytes() == b'another'
+    assert [i['image'] for i in orders.get('o1')['items']] == [name, beside]
+
+
+def test_a_picture_that_could_not_be_kept_is_said(isolated, monkeypatch):
+    monkeypatch.setattr(paths, 'order_pictures_dir', lambda: str(isolated))
+    doc = {'format': backup.FORMAT, 'version': 6,
+           'pictures': {'../../x.png': 'not base64!', 'y.jpg': 'aGVsbG8='}}
+    assert backup.restore(backup.validate(doc)) == ['orders']
+    assert [p.read_bytes() for p in isolated.glob('*.jpg')] == [b'hello']
+    with pytest.raises(ValueError):
+        backup.validate({**doc, 'pictures': {'y.jpg': 5}})
+
+
 def test_a_v3_file_round_trips_a_sermon(isolated):
     _populate()
     doc = json.loads(json.dumps(backup.collect()))
