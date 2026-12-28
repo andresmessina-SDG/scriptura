@@ -11,23 +11,34 @@ each holding one or more `[[commentary]]` entries.
 We keep only public-domain authors — those whose year is before the U.S.
 public-domain cutoff (default 1928) — because the upstream LICENSE's
 public-domain dedication explicitly does NOT cover the modern fair-use
-excerpts, and we redistribute this as a bundled pack. Apocryphal books
-the app can't navigate to are dropped. The output is a compact SQLite
-file with one denormalised `quotes` table plus a `pack_meta` table.
+excerpts, and we redistribute this as a bundled pack. For the same reason
+a quotation with no link to where it is from is dropped, unless it is a
+Bible passage (those are all King James text). Books the app can't open are
+dropped. The output is a compact SQLite file with one denormalised `quotes` table plus a
+`pack_meta` table.
+
+With --writings, a checkout of the sister Writings-Database, each quotation
+from a page that says a machine translated it, or that gives a new
+translation and names no translator, is marked so (the `translation`
+column) and the reader is told.
 
 Usage:
-    build_catena_pack.py <commentaries-db-dir> <output.db> [--cutoff YEAR]
+    build_catena_pack.py <commentaries-db-dir> <output.db>
+        [--writings DIR] [--cutoff YEAR]
 """
 
 import argparse
+import html
 import os
 import re
 import sqlite3
 import subprocess
 import tomllib
+import urllib.parse
 from datetime import timezone, datetime
 
-# Canonical book names the app navigates by (Protestant 66).
+# The books the app opens: the 66, and those of the KJV Apocrypha that
+# upstream has commentary on.
 CANON = {
     'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua',
     'Judges', 'Ruth', '1 Samuel', '2 Samuel', '1 Kings', '2 Kings',
@@ -41,6 +52,9 @@ CANON = {
     '2 Thessalonians', '1 Timothy', '2 Timothy', 'Titus', 'Philemon',
     'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John',
     'Jude', 'Revelation',
+    'Tobit', 'Judith', 'Additions to Esther', 'Wisdom', 'Sirach', 'Baruch',
+    'Prayer of Azariah', 'Susanna', 'Bel and the Dragon', '1 Maccabees',
+    '2 Maccabees',
 }
 
 # HCF book spellings that differ from the app's canonical names.
@@ -71,16 +85,76 @@ CATEGORY_ORDER = [
 ]
 UNCATEGORIZED = 'Uncategorized'
 
-# Curated attribution corrections applied at build time, for a folder
-# upstream has not fixed: {folder: {author, year, category}}.
-#
-# Empty since 2026-09-22, and that is the good outcome. Its one entry sent
-# the 52 "Theodore Stratelates" fragments to Theodore of Heraclea, the
-# Eastern exegete, because the martyr-general of that name wrote nothing;
-# upstream took the same correction as a PR and renamed the folder, so
-# matching on the old name now corrects nothing. The machinery stays for
-# the next one, which is cheaper than rediscovering it.
-AUTHOR_CORRECTIONS: dict[str, dict] = {}
+# Attributions upstream has wrong, by folder: {folder: {author, year, category,
+# wiki}}, each field optional.
+AUTHOR_CORRECTIONS: dict[str, dict] = {
+    # The Remigius of the Catena Aurea is "a Monk of Auxerre in the ixth
+    # century" (Newman's preface to it), not the bishop who baptized Clovis.
+    # Upstream issue #29.
+    'Remigius of Rheims': {
+        'author': 'Remigius of Auxerre', 'year': 908,
+        'wiki': 'https://en.wikipedia.org/wiki/Remigius_of_Auxerre'},
+    # Gathered at Laon early in the twelfth century; 1274 is Aquinas's death.
+    'Glossa Ordinaria': {'year': 1120},
+    'Gregory the Dialogist': {'author': 'Gregory the Great'},
+    # Its one quotation is from Panarion 75, which is against Aerius, a
+    # presbyter still living when Epiphanius wrote it.
+    'Arius': {
+        'author': 'Aerius of Sebaste', 'year': 375,
+        'wiki': 'https://en.wikipedia.org/wiki/Aerius_of_Sebaste'},
+}
+
+# A work under a father's name that its own title says is not his:
+# (folder, the title's first words) -> the author it is filed under.
+_PSEUDO_TITLE = re.compile(
+    r'^(?:(Epistles?) of )?Pseudo-(Ignatius|Tertullian|Cyprian) (.+)$')
+_PSEUDO_FOLDERS = {'Ignatius of Antioch', 'Tertullian', 'Cyprian'}
+
+# Files upstream has under the wrong verse or the wrong father, by its own
+# issue #52, each read against the text: the place it belongs to, or None to
+# drop a copy whose true author's own folder has the passage.
+FILE_CORRECTIONS: dict[tuple[str, str, str], tuple[str, str] | None] = {
+    ('Bede', 'Luke 8_6', '"And some fell on rocky ground'): ('Luke', '8_13'),
+    ('Basil of Caesarea', 'Luke 16_22', '(In Esai. 5.) Hell is'): None,
+    ('Theophylact of Ohrid', 'Luke 1_40', 'Learn also, O virgins'): None,
+    ('Cyril of Alexandria', 'Luke 19_32-34', 'Those men who were'): None,
+}
+
+# A word in the Catena Aurea with the letter of a lost footnote run into it:
+# "keeping it, Christ loved himq." Read one by one: a rule would take
+# "hastenings" and "Jerusalemb" alike.
+STRAY_LETTERS = {w: w[:-1] for w in """
+    Aaronh Abrahame Ahazg Babylonn Baptisme Bloodc Bodya Buty Catholicx Christc
+    Christe Davidy Elijahc Faustusa Godm Gospela Heavenb Hebrewa Hereticsb Himf
+    Himq Holyd Jerusalemb Johnq Lordi Lordr Marye Navec Origena Origenf Racheli
+    Rahabr Thise Virgind allb anothera attainedd baptismb baptisme baptismg
+    bitternessz bodyb booksi breakingd brethrena bridea builtr burntx chrismb
+    committedh confirmatione crimed deniedb devilso drinkb drinkg easta exampleg
+    firem foundh highd hime himq hourd incensec isq labouringh languaget leti
+    lifetimeu loftya meritsh naturesa notr oathc oned possiblel preachingb
+    presencea readingc readl religiono resurrectiond revelationa righteousnessu
+    rootse sayp scarleta senseso separatec servantu sicknessess sinsc sinsd
+    spirita supposeb synagoguek teethk thata thea thingsb thisa thusb treeg
+    uncleannessa understandingc vesselk virginitya virginq watera willingo
+    worksa writesu yearss""".split()}
+_STRAY_RE = re.compile(r'\b(?:' + '|'.join(STRAY_LETTERS) + r')\b')
+
+# Oecumenius on Acts is partly a chain of other men's comments, each closed
+# with its writer's name in capitals: "[CHRYSOSTOM]".
+_CHAIN_TAG = re.compile(r'\s*\[([A-Z][A-Z ,.]+)\]\s*$')
+_CHAIN_NAMES = {
+    'CHRYSOSTOM': 'John Chrysostom', 'AMMONIUS': 'Ammonius of Alexandria',
+    'EUSEBIUS': 'Eusebius', 'CYRIL': 'Cyril', 'DIDYMUS': 'Didymus the Blind',
+    'JOSEPHUS': 'Josephus', 'THEODORE OF HERACLEA': 'Theodore of Heraclea',
+    'ISIDORE': 'Isidore', 'LETTER FROM ISIDORE': 'Isidore',
+    'ORIGEN': 'Origen', 'SEVERUS': 'Severus of Antioch',
+    'APOLLINARIS OF LAODICEA': 'Apollinaris of Laodicea',
+    'HESYCHIUS OF JERUSALEM': 'Hesychius of Jerusalem',
+    'SEVERIAN OF GABALA': 'Severian of Gabala', 'EVAGRIUS': 'Evagrius',
+    'SEVERUS THE HOLY ARCHBISHOP OF ANTIOCH': 'Severus of Antioch',
+    'SEVERUS THE ARCHBISHOP OF ANTIOCH': 'Severus of Antioch',
+    'OF SAINT EPIPHANIUS, BISHOP OF CYPRUS,': 'Epiphanius of Salamis',
+}
 
 # Words kept lowercase when title-casing an ALL-CAPS source title.
 _TITLE_SMALL_WORDS = {'a', 'an', 'and', 'at', 'by', 'for', 'from', 'in',
@@ -119,12 +193,19 @@ def clean_source_title(title, author):
     the author's name dropped ("Irenaeus Against Heresies Book 3" under an
     Irenaeus eyebrow -> "Against Heresies Book 3"). Formerly the reader's
     _display_title + _source_title, now applied at build time."""
-    title = tame_title((title or '').strip())
+    title = (title or '').strip()
     if author and title.lower().startswith(author.lower()):
         rest = title[len(author):].lstrip(' ,:;-–—')
         if rest:
-            title = rest[0].upper() + rest[1:]
-    return title or None
+            title = rest
+    # What is left of "Ambrosiaster's Commentary on Romans" and "Apostolic
+    # Constitutions (Book VII), Section 2".
+    title = re.sub(r"^['’]s ", '', title)
+    title = re.sub(r'^\((Book [IVXL]+)\),? ', r'\1, ', title)
+    # One title begins with the end of the quotation before it.
+    title = re.sub(r'^[a-z].{100,}\.(?=FRAGMENT \d+$)', '', title, flags=re.S)
+    title = tame_title(title)
+    return title[:1].upper() + title[1:] or None
 
 
 def clean_suffix(suffix):
@@ -157,6 +238,69 @@ def parse_location(loc):
     start_ch = int(first['ch'])
     end_ch = int(last['ch']) if last['ch'] is not None else start_ch
     return encode(start_ch, int(first['v'])), encode(end_ch, int(last['v']))
+
+
+def app_place(book, start, end):
+    """Upstream files Susanna and Bel as Daniel 13 and 14, and the Greek
+    chapters of Esther after the Hebrew ones. The app has each as a book."""
+    if book == 'Daniel' and start >= encode(13, 0):
+        if start >= encode(14, 0):
+            shift, book = 13, 'Bel and the Dragon'
+        else:
+            shift, book = 12, 'Susanna'
+        return book, start - encode(shift, 0), end - encode(shift, 0)
+    if book == 'Esther' and start >= encode(10, 4):
+        return 'Additions to Esther', start, end
+    return book, start, end
+
+
+# What a page of Writings-Database says of its translation. It names no one,
+# or it says a machine made it or revised it.
+UNNAMED, MACHINE = 1, 2
+_MACHINE = re.compile(
+    r'(?:translat\w+|revised|made)\s+(?:\w+\s+){0,4}(?:by|with|via|using|through)'
+    r'\s+(?:\w+\s+)?(?:ChatGPT|Claude|GPT|AI\b|Google Translate|DeepL)'
+    r'|ChatGPT|\bAI[- ]translat|[Mm]achine.translat')
+_RELEASED = re.compile(
+    r'(?:This|The) (?:new )?(?:English )?translation (?:is|was|has been)'
+    r'(?: hereby)? (?:released|dedicated|placed)')
+_NAMED = re.compile(r'[Tt]ranslated (?:\w+ ){0,4}by [A-Z]')
+
+
+def translation_of(page):
+    """How `page`, the HTML of a work, says it was translated: UNNAMED,
+    MACHINE, or 0 for a page that names a translator or says nothing."""
+    head = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', page[:12000]))
+    if _MACHINE.search(head):
+        return MACHINE
+    m = _RELEASED.search(head)
+    # A list of the other English translations names their translators.
+    if m and not _NAMED.search(head[:m.start()].split(
+            'Other English translation')[0]):
+        return UNNAMED
+    return 0
+
+
+class Writings:
+    """The pages a quotation's source_url points to, in a local checkout."""
+
+    def __init__(self, folder):
+        self._folder = folder
+        self._seen = {}
+
+    def translation(self, url):
+        if not self._folder or 'historicalchristian.faith' not in (url or ''):
+            return 0
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        path = urllib.parse.unquote((query.get('file') or [''])[0])
+        if path not in self._seen:
+            whole = os.path.realpath(os.path.join(self._folder, path))
+            root = os.path.realpath(self._folder) + os.sep
+            self._seen[path] = 0
+            if whole.startswith(root) and os.path.isfile(whole):
+                with open(whole, encoding='utf-8', errors='replace') as f:
+                    self._seen[path] = translation_of(f.read())
+        return self._seen[path]
 
 
 def era_for(year):
@@ -204,7 +348,8 @@ def git_commit(repo_dir):
         return ''
 
 
-def build(src_dir, out_path, cutoff):
+def build(src_dir, out_path, cutoff, writings=None):
+    pages = Writings(writings)
     conn = sqlite3.connect(out_path)
     conn.executescript("""
         DROP TABLE IF EXISTS quotes;
@@ -222,7 +367,8 @@ def build(src_dir, out_path, cutoff):
             source_title  TEXT,
             source_url    TEXT,
             wiki_url      TEXT,
-            text          TEXT NOT NULL
+            text          TEXT NOT NULL,
+            translation   INTEGER NOT NULL
         );
         CREATE TABLE pack_meta (key TEXT PRIMARY KEY, value TEXT);
     """)
@@ -231,16 +377,61 @@ def build(src_dir, out_path, cutoff):
         'authors_kept': 0, 'authors_dropped': [], 'authors_no_year': 0,
         'quotes': 0, 'files_skipped_apocrypha': 0, 'files_bad_name': [],
         'unmatched_books': set(), 'era_counts': {}, 'category_counts': {},
-        'dupes_dropped': 0, 'corrected': [],
+        'dupes_dropped': 0, 'corrected': [], 'no_source': 0,
+        'no_source_authors': set(), 'files_corrected': 0,
+        'translation_counts': {},
     }
     rows = []
     seen = set()  # (book, loc_start, loc_end, author, text) — drop exact dups
+
+    def add(place, text, c, author, year, category, condemned, wiki,
+            correction):
+        title = clean_source_title(c.get('source_title'), author)
+        suffix = clean_suffix(c.get('append_to_author_name'))
+        if c.get('time') is not None and not (correction
+                                              and 'year' in correction):
+            try:
+                year = int(c['time'])
+            except (TypeError, ValueError):
+                pass
+        pseudo = (_PSEUDO_TITLE.match(title or '')
+                  if author in _PSEUDO_FOLDERS else None)
+        if pseudo:
+            author = f'Pseudo-{pseudo[2]}'
+            title = tame_title(
+                f'{pseudo[1]} {pseudo[3]}' if pseudo[1] else pseudo[3])
+            year, category, wiki = UNKNOWN_YEAR, 'Pseudonymous Works', ''
+        if suffix and 'Aquinas' in suffix:
+            text = _STRAY_RE.sub(lambda m: STRAY_LETTERS[m[0]], text)
+        tag = (_CHAIN_TAG.search(text) if author == 'Oecumenius' else None)
+        who = tag and _CHAIN_NAMES.get(tag[1].split(' FROM THE')[0])
+        if tag and who and not suffix:
+            text = text[:tag.start()]
+            suffix = f'(quoting {who})'
+        if '&#' in text or '&amp;' in text:
+            text = html.unescape(text)
+        key = (*place, author, text)
+        if key in seen:          # exact duplicate — same voice, place
+            stats['dupes_dropped'] += 1
+            return
+        seen.add(key)
+        translation = pages.translation(c.get('source_url'))
+        era = era_for(year)
+        for name, value in (('era_counts', era), ('category_counts', category),
+                            ('translation_counts', translation)):
+            stats[name][value] = stats[name].get(value, 0) + 1
+        rows.append((*place, author, suffix, year, era, category,
+                     int(condemned), title, c.get('source_url') or None,
+                     wiki or None, text, translation))
+        stats['quotes'] += 1
 
     for entry in sorted(os.scandir(src_dir), key=lambda e: e.name):
         # `.git` and `.github` are directories too, and counting them as
         # authors is what made this tool report two authors with no year
         # when every author folder has one.
-        if not entry.is_dir() or entry.name.startswith('.'):
+        # `Summary` holds upstream's own AI-written digests, not a father's.
+        if (not entry.is_dir() or entry.name.startswith('.')
+                or entry.name == 'Summary'):
             continue
         default_year, wiki, category, condemned = read_metadata(entry.path)
         author = entry.name
@@ -249,6 +440,7 @@ def build(src_dir, out_path, cutoff):
             author = correction.get('author', author)
             default_year = correction.get('year', default_year)
             category = correction.get('category', category)
+            wiki = correction.get('wiki', wiki)
             stats['corrected'].append((entry.name, author))
         if default_year is None:
             stats['authors_no_year'] += 1
@@ -288,41 +480,32 @@ def build(src_dir, out_path, cutoff):
                 text = (c.get('quote') or '').strip()
                 if not text:
                     continue
-                dkey = (book, loc_start, loc_end, author, text)
-                if dkey in seen:          # exact duplicate — same voice, place
-                    stats['dupes_dropped'] += 1
+                if (not c.get('source_url')
+                        and category != 'Canonical Scriptures'):
+                    stats['no_source'] += 1
+                    stats['no_source_authors'].add(author)
                     continue
-                seen.add(dkey)
-                year = c.get('time', default_year)
-                try:
-                    year = int(year) if year is not None else None
-                except (TypeError, ValueError):
-                    year = default_year
-                if correction and 'year' in correction:
-                    year = correction['year']   # the corrected figure's date
-                era = era_for(year)
-                stats['era_counts'][era] = stats['era_counts'].get(era, 0) + 1
-                stats['category_counts'][category] = \
-                    stats['category_counts'].get(category, 0) + 1
-                rows.append((
-                    book, loc_start, loc_end, author,
-                    clean_suffix(c.get('append_to_author_name')),
-                    year, era, category, int(condemned),
-                    clean_source_title(c.get('source_title'), author),
-                    c.get('source_url') or None,
-                    wiki or None, text,
-                ))
-                stats['quotes'] += 1
+                place = (book, loc_start, loc_end)
+                for (folder, file, opens), to in FILE_CORRECTIONS.items():
+                    if (folder == entry.name and file == fn[:-len('.toml')]
+                            and text.startswith(opens)):
+                        stats['files_corrected'] += 1
+                        place = (to[0], *parse_location(to[1])) if to else None
+                        break
+                if place is None:
+                    continue
+                add(app_place(*place), text, c, author, default_year,
+                    category, condemned, wiki, correction)
 
     conn.executemany(
         'INSERT INTO quotes (book, loc_start, loc_end, author, author_suffix, '
         'year, era, category, condemned, source_title, source_url, wiki_url, '
-        'text) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', rows)
+        'text, translation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', rows)
     conn.execute(
         'CREATE INDEX idx_quotes_book_loc ON quotes (book, loc_start, loc_end)')
 
     meta = {
-        'schema': '2',
+        'schema': '3',
         'built': datetime.now(timezone.utc).strftime('%Y-%m-%d'),
         'source': 'HistoricalChristianFaith/Commentaries-Database',
         'source_commit': git_commit(src_dir),
@@ -344,12 +527,15 @@ def main(argv=None):
     ap.add_argument('out_path', help='output .db path')
     ap.add_argument('--cutoff', type=int, default=1928,
                     help='drop authors whose year is >= this (default 1928)')
+    ap.add_argument('--writings', metavar='DIR',
+                    help='Writings-Database checkout, to mark new and machine '
+                         'translations')
     args = ap.parse_args(argv)
 
     if not os.path.isdir(args.src_dir):
         ap.error(f'not a directory: {args.src_dir}')
 
-    stats = build(args.src_dir, args.out_path, args.cutoff)
+    stats = build(args.src_dir, args.out_path, args.cutoff, args.writings)
 
     size_mb = os.path.getsize(args.out_path) / (1 << 20)
     print(f'Built {args.out_path}  ({size_mb:.1f} MB)')
@@ -361,6 +547,11 @@ def main(argv=None):
     print(f'  authors w/o year: {stats["authors_no_year"]}')
     print(f'  quotes:          {stats["quotes"]}')
     print(f'  exact dupes dropped: {stats["dupes_dropped"]}')
+    print(f'  no link, dropped:  {stats["no_source"]}')
+    print(f'  files corrected: {stats["files_corrected"]} '
+          f'of {len(FILE_CORRECTIONS)}')
+    print(f'  translations: {stats["translation_counts"]} '
+          '(1 no translator named, 2 by machine)')
     for orig, fixed in stats['corrected']:
         print(f'  attribution fixed: {orig!r} -> {fixed!r}')
     print(f'  apocrypha files skipped: {stats["files_skipped_apocrypha"]} '

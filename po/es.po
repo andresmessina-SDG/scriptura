@@ -4250,18 +4250,6 @@ msgstr "Obras seudónimas"
 msgid "Writings under a father's name not their own."
 msgstr "Escritos publicados bajo el nombre de un padre que no los escribió."
 
-#: catena_reader.py:128 catena_reader.py:129
-msgid "Filter by author"
-msgstr "Filtrar por autor"
-
-#: catena_reader.py:135
-msgid "Filter by author…"
-msgstr "Filtrar por autor…"
-
-#: catena_reader.py:149
-msgid "Filter by tradition"
-msgstr "Filtrar por tradición"
-
 #: catena_reader.py:167
 msgid "Historical commentary"
 msgstr "Comentario histórico"
@@ -4289,44 +4277,9 @@ msgid_plural "{n} voices"
 msgstr[0] "{n} voz"
 msgstr[1] "{n} voces"
 
-#: catena_reader.py:275
-msgid "No historical commentary on this verse"
-msgstr "No hay comentario histórico sobre este versículo"
-
-#: catena_reader.py:276
-msgid ""
-"Try a neighbouring verse, or a passage the fathers wrote about more often."
-msgstr ""
-"Pruebe con un versículo vecino o con un pasaje sobre el que los padres "
-"escribieran más."
-
-#: catena_reader.py:282
-msgid "No voices match this filter"
-msgstr "Ninguna voz coincide con este filtro"
-
-#: catena_reader.py:283
-msgid "Clear the author filter or choose a different tradition."
-msgstr "Quite el filtro de autor o elija otra tradición."
-
-#: catena_reader.py:296
-#, python-brace-format
-msgid "Show all {n} voice"
-msgid_plural "Show all {n} voices"
-msgstr[0] "Mostrar {n} voz"
-msgstr[1] "Mostrar las {n} voces"
-
 #: catena_reader.py:310 module_picker.py:212
 msgid "All"
 msgstr "Todos"
-
-#: catena_reader.py:336
-msgid "Places"
-msgstr "Lugares"
-
-#: catena_reader.py:347 catena_reader.py:349
-#, python-brace-format
-msgid "About {place}"
-msgstr "Acerca de {place}"
 
 #: catena_reader.py:442 catena_reader.py:443
 msgid "Copy quote"
@@ -4926,22 +4879,10 @@ msgstr "Domingo de los Padres del Primer Concilio"
 msgid "The Sunday of All Saints"
 msgstr "El Domingo de Todos los Santos"
 
-#: content.py:70
-msgid ""
-"Patristic, medieval, and Reformation commentary keyed to each verse — the "
-"church reading Scripture across the centuries."
-msgstr ""
-"Comentario patrístico, medieval y de la Reforma ligado a cada versículo: la "
-"Iglesia leyendo la Escritura a lo largo de los siglos."
-
 #: content.py:74
 #, python-brace-format
 msgid "{n} quotations"
 msgstr "{n} citas"
-
-#: content.py:75
-msgid "Public domain (compiled from public-domain sources)"
-msgstr "Dominio público (recopilado de fuentes en dominio público)"
 
 #: content.py:76
 msgid "Compiled from the HistoricalChristianFaith Commentaries Database."
@@ -17597,3 +17538,180 @@ msgstr "Una Biblia o las dos"
 
 msgid "Move an item up or down"
 msgstr "Subir o bajar un elemento"
+
+#: catena_reader.py
+msgid "His teaching was condemned at Carthage in 418 and at the Council of Ephesus in 431."
+msgstr "Su enseñanza fue condenada en Cartago en 418 y en el Concilio de Éfeso en 431."
+
+#: catena_reader.py
+msgid "Removed as bishop for defending Pelagius; the Council of Ephesus confirmed it in 431."
+msgstr "Depuesto como obispo por defender a Pelagio; el Concilio de Éfeso lo confirmó en 431."
+
+#: catena_reader.py
+msgid "His teaching was condemned at the Council of Constantinople in 381."
+msgstr "Su enseñanza fue condenada en el Concilio de Constantinopla en 381."
+
+#: catena_reader.py
+msgid "Set himself up as a rival bishop of Rome, and was cut off by a council there in 251."
+msgstr "Se erigió en obispo rival de Roma, y un concilio celebrado allí lo excomulgó en 251."
+
+#: catena_reader.py
+msgid "Left the church and taught against marriage, as Irenaeus reports."
+msgstr "Dejó la iglesia y enseñó contra el matrimonio, según relata Ireneo."
+
+#: catena_reader.py
+msgid "A Gnostic of the school of Valentinus. Origen wrote to answer him."
+msgstr "Gnóstico de la escuela de Valentín. Orígenes escribió para responderle."
+
+#: catena_reader.py
+msgid "A presbyter who left the church. Epiphanius quotes him to answer him."
+msgstr "Presbítero que dejó la iglesia. Epifanio lo cita para responderle."
+
+#: catena_reader.py
+msgid "A Gnostic teacher. Irenaeus wrote Against Heresies to answer his school."
+msgstr "Maestro gnóstico. Ireneo escribió Contra las herejías para responder a su escuela."
+
+#: catena_reader.py
+msgid "Condemned after his death by the Council of Constantinople in 553."
+msgstr "Condenado después de su muerte por el Concilio de Constantinopla en 553."
+
+#: catena_reader.py
+msgid "Search the voices"
+msgstr "Buscar en las voces"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "No voices from {tradition} on this verse."
+msgstr "Ninguna voz de {tradition} sobre este versículo."
+
+#: catena_reader.py
+msgid "Show all traditions"
+msgstr "Mostrar todas las tradiciones"
+
+#: catena_reader.py
+msgid "All writers"
+msgstr "Todos los autores"
+
+#: catena_reader.py
+msgid "No voices on this verse."
+msgstr "Ninguna voz sobre este versículo."
+
+#: catena_reader.py
+msgid "The nearest:"
+msgstr "Las más cercanas:"
+
+#: catena_reader.py
+msgid "Previous verse with voices"
+msgstr "Versículo anterior con voces"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "Previous verse with voices, {ref}"
+msgstr "Versículo anterior con voces, {ref}"
+
+#: catena_reader.py
+msgid "Next verse with voices"
+msgstr "Versículo siguiente con voces"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "Next verse with voices, {ref}"
+msgstr "Versículo siguiente con voces, {ref}"
+
+#: catena_reader.py
+msgid "Places: "
+msgstr "Lugares: "
+
+#: catena_reader.py
+#, python-brace-format
+msgid "About {name}"
+msgstr "Acerca de {name}"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "{n} more from {writer}"
+msgid_plural "{n} more from {writer}"
+msgstr[0] "{n} más de {writer}"
+msgstr[1] "{n} más de {writer}"
+
+#: catena_reader.py
+msgid "Read more on Wikipedia"
+msgstr "Leer más en Wikipedia"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "{n} quotation on {book}"
+msgid_plural "All {n} quotations on {book}"
+msgstr[0] "{n} cita sobre {book}"
+msgstr[1] "Las {n} citas sobre {book}"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "The writers lived between {first} and {last}"
+msgstr "Los autores vivieron entre {first} y {last}"
+
+#: catena_reader.py
+msgid "in Aquinas’s Catena Aurea"
+msgstr "en la Catena Aurea de Tomás de Aquino"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "on {passage}"
+msgstr "sobre {passage}"
+
+#: catena_reader.py
+msgid "new translation, no translator named"
+msgstr "traducción nueva, sin traductor indicado"
+
+#: catena_reader.py
+msgid "translated or revised by machine"
+msgstr "traducido o revisado por máquina"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "died {year}"
+msgstr "m. {year}"
+
+#: catena_search.py
+msgid "Words, or a phrase in quotation marks"
+msgstr "Palabras, o una frase entre comillas"
+
+#: catena_search.py
+msgid "Voices found"
+msgstr "Voces encontradas"
+
+#: catena_search.py
+#, python-brace-format
+msgid "On {book}"
+msgstr "Sobre {book}"
+
+#: catena_search.py
+msgid "Search the whole Bible"
+msgstr "Buscar en toda la Biblia"
+
+#: catena_search.py
+msgid "Find a writer"
+msgstr "Buscar un autor"
+
+#: catena_search.py
+#, python-brace-format
+msgid "{n} quotation"
+msgid_plural "{n} quotations"
+msgstr[0] "{n} cita"
+msgstr[1] "{n} citas"
+
+#: catena_search.py
+msgid "No voices found"
+msgstr "No se encontraron voces"
+
+#: catena_search.py
+msgid "Show more"
+msgstr "Mostrar más"
+
+#: content.py
+msgid "Patristic and medieval commentary keyed to each verse — the church reading Scripture across the centuries."
+msgstr "Comentario patrístico y medieval vinculado a cada versículo: la iglesia leyendo la Escritura a lo largo de los siglos."
+
+#: content.py
+msgid "Most of its translations are in the public domain; some are newer."
+msgstr "La mayoría de sus traducciones son de dominio público; algunas son más recientes."

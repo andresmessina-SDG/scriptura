@@ -35,7 +35,7 @@ import archaeology_bridge
 from archaeology_charts import PlacesMap, Timeline
 from archaeology_layout import CardLayout, PhotoLayout, VerseLayout
 import family_read
-from gtk_utils import image_size, links_label
+from gtk_utils import ReadingLabel, image_size, links_label
 from imagery_reader import ZoomViewer, order_button, zoom_buttons
 import module_labels
 import motion
@@ -331,15 +331,10 @@ class ArchaeologyReader:
         return c
 
     def _label(self, text, css, selectable=False, xalign=0):
-        lbl = Gtk.Label(label=curl_quotes(text), xalign=xalign, wrap=True)
+        lbl = (ReadingLabel if selectable else Gtk.Label)(
+            label=curl_quotes(text), xalign=xalign, wrap=True)
         lbl.add_css_class(css)
         if selectable:
-            lbl.set_selectable(True)
-            # A selectable label shows a blinking text caret only while it has
-            # focus; making it non-focusable removes the "editable field" look
-            # (the caret) while mouse drag-select and right-click Copy still
-            # work. This is read-only prose — there's nothing to type into.
-            lbl.set_focusable(False)
             gesture = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
             gesture.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
             gesture.connect('pressed', self._on_label_secondary, lbl)
@@ -862,7 +857,8 @@ class ArchaeologyReader:
         """The photo credit line — a link to the source (the Commons file page,
         which carries the full attribution and licence) when one is recorded,
         so a reader can click through to verify or learn more."""
-        lbl = Gtk.Label(xalign=0, wrap=True)
+        lbl = (Gtk.Label if entry.get('source') else ReadingLabel)(
+            xalign=0, wrap=True)
         lbl.add_css_class('stone-small')
         lbl.add_css_class('stone-credit')
         if entry.get('source'):
@@ -874,8 +870,6 @@ class ArchaeologyReader:
                            '</span></a>')   # opens in browser
         else:
             lbl.set_text(entry['credit'])
-            lbl.set_selectable(True)
-            lbl.set_focusable(False)
         return lbl
 
     def _open_ref(self, ref):

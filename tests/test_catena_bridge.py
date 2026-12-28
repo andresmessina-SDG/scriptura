@@ -60,7 +60,7 @@ def test_lookup_single_verse(pack):
     res = catena_bridge.lookup('John', 3, 16)
     assert len(res) == 1
     assert res[0]['author'] == 'Augustine of Hippo'
-    assert res[0]['era'] == 'Nicene & Post-Nicene'
+    assert (res[0]['start'], res[0]['end']) == (_enc(3, 16), _enc(3, 16))
     assert res[0]['text'] == 'For God so loved'
 
 
@@ -90,6 +90,7 @@ def test_lookup_tolerates_schema1_pack_without_category(pack):
     res = catena_bridge.lookup('John', 3, 16)
     assert len(res) == 1
     assert res[0]['category'] == ''
+    assert res[0]['translation'] == 0
 
 
 def test_lookup_range_containment(pack):
@@ -198,3 +199,55 @@ def test_lookup_verses_matches_single_lookup_and_handles_ranges(pack):
     for v, entries in batch:
         assert entries == catena_bridge.lookup('John', 3, v)
     assert catena_bridge.lookup_verses('John', 3, []) == []
+
+
+# ── moving and searching ────────────────────────────────────────────────────
+
+def test_the_nearest_verses_with_voices(pack):
+    _seed(str(pack), [
+        _q('John', 1, 50, 'A', 200, ''),
+        # On past the end of chapter 1, which has 51 verses.
+        _q('John', 1, 51, 'B', 200, '', end=_enc(2, 2)),
+        # A verse the chapter does not have is no place to go.
+        _q('John', 2, 90, 'C', 200, ''),
+        _q('Tobit', 4, 5, 'D', 200, ''),
+    ])
+    near = catena_bridge.neighbours
+    assert near('John', 1, 1) == (None, (1, 50))
+    assert near('John', 1, 51) == ((1, 50), (2, 1))
+    assert near('John', 3, 16) == ((2, 2), None)
+    assert near('Tobit', 4, 1) == (None, (4, 5))
+    assert near('Mark', 1, 1) == (None, None)
+
+
+def test_search_finds_words_in_any_order_from_their_beginning(pack):
+    _seed(str(pack), [
+        _q('Romans', 1, 1, 'Augustine', 430, '', text='Money and the love of it'),
+        _q('Genesis', 1, 1, 'Jerome', 420, '', text='the love of money'),
+        _q('John', 1, 1, 'Jerome', 420, '', text='Beloved, money'),
+        _q('Mark', 1, 1, 'Jerome', 420, '', text='God’s\nmercy, 100% sure'),
+    ])
+
+    def found(*args, **kw):
+        return [(book, e['author']) for book, e in catena_bridge.fetch(
+            catena_bridge.search(*args, **kw))]
+    # In the order of the Bible, and "beloved" is not "love".
+    assert found('love money') == [('Genesis', 'Jerome'), ('Romans', 'Augustine')]
+    assert found('"love of money"') == [('Genesis', 'Jerome')]
+    assert found('love', author='Augustine') == [('Romans', 'Augustine')]
+    assert found('', author='Jerome', book='John') == [('John', 'Jerome')]
+    assert found("God's") == [('Mark', 'Jerome')]
+    assert found('"God’s mercy"') == [('Mark', 'Jerome')]
+    assert found('100% sure') == [('Mark', 'Jerome')]
+    assert found('1_0') == [] and found('') == [] and found('a b') == []
+    assert catena_bridge.count_of('Jerome', 'Mark') == 1
+    assert catena_bridge.writers() == [('Augustine', 1), ('Jerome', 3)]
+
+
+def test_a_result_shows_the_words_together_where_they_are():
+    from catena_search import snippet
+    text = 'Love is a word. ' + 'x ' * 100 + 'The love of money & gain.'
+    out = snippet(text, ['love', 'of', 'money'])
+    assert out.startswith('…') and '&amp; gain' in out
+    assert '<b>love</b> <b>of</b> <b>money</b>' in out
+    assert snippet('Grace.', []) == 'Grace.'

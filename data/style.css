@@ -1919,149 +1919,205 @@ box.mini-swatch {
 }
 
 /* ── Voices of the Church (catena) pane ──────────────────────────────── */
+/* One column: the verse, the facts about it, then the voices by tradition and
+   by writer. Structure is the app's sans, the traditions the house serif, and
+   every quotation EB Garamond. The sizes are for the default reading size;
+   styles.reading_size_css sets the title and the quotations for others. */
 
 .catena-header {
-    padding: 10px 16px 6px 16px;
+    padding: 10px 21px 4px 30px;    /* the last button's glyph on the edge */
 }
-.catena-chips {
-    padding: 0 16px 8px 16px;
+.catena-title {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
+    font-size: 1.9em;
+    font-weight: 600;
 }
-.catena-list {
-    padding: 4px 16px 40px 16px;
+.catena-page {
+    padding: 0 30px 48px;
 }
-/* Tradition divider — a quiet kicker, not a headline: a faint hairline, then
-   small tracked ink over a dim one-line serif deck. Blue stays off it (colour
-   belongs to the tappable chips and Read more), and it reads smaller than the
-   quote so the voice itself, not its section label, is the loudest thing in
-   the column. The rule marks the section boundary the kicker alone was too
-   quiet to signal. */
+.catena-small,
+.catena-filter,
+.catena-condemned,
+.catena-name,
+button.catena-more {
+    font-family: 'Adwaita Sans', 'Inter', sans-serif;
+    font-size: 0.8em;
+}
+.catena-small,
+.catena-condemned,
+.catena-search-status {
+    color: alpha(@window_fg_color, 0.78);
+}
+/* Quiet menus: which traditions, which writers. Their words, not their
+   buttons, stand on the column's edge. */
+.catena-page .catena-filter {
+    margin-left: -8px;
+}
+.catena-filter > button,
+button.catena-filter {
+    min-height: 24px;
+    padding: 2px 8px;
+    font-weight: 600;
+}
+.catena-places {
+    margin-top: 4px;
+}
+/* Clay: leaves the current surface; inked, as small text needs 4.5:1. */
+.catena-places link,
+.catena-card-link link,
+.catena-quote link:hover,
+.catena-source link:hover {
+    color: color-mix(in srgb, #a9744f 72%, @window_fg_color);
+}
+.catena-strip {
+    margin-top: 12px;
+}
+/* A tradition: a rule and room above it, but none over the first. */
 .catena-era {
-    margin: 22px 0 2px;
-    padding-top: 16px;
+    margin-top: 44px;
+    padding-top: 26px;
     border-top: 1px solid alpha(@window_fg_color, 0.12);
 }
-/* No rule above the first tradition in the column — a hairline right under the
-   filter chips would read as fencing them off, not as a section break. */
-.catena-list > .catena-era:first-child {
-    margin-top: 8px;
-    padding-top: 0;
+.catena-era:first-child {
+    margin-top: 0;
+    padding-top: 18px;
     border-top: none;
 }
 .catena-era-title {
-    font-family: 'Roboto', 'Adwaita Sans', 'Inter', sans-serif;
-    font-size: 0.85em;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: @window_fg_color;
-    opacity: 0.75;
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
+    font-size: 1.2em;
+    font-weight: 600;
 }
 .catena-era-deck {
     font-family: 'EB Garamond', 'Newsreader', 'Noto Serif', 'Source Serif 4',
                  'Georgia', serif;
     font-style: italic;
-    font-size: 0.92em;
-    opacity: 0.7;
+    font-size: 1em;
     line-height: 1.10;   /* ~1.44em on EB Garamond */
-    margin-top: 2px;
+    color: alpha(@window_fg_color, 0.78);
 }
-/* One voice — no card box: voices sit on the window background, separated
-   by vertical rhythm alone (a catena reads as one continuous document). */
-.catena-voice {
-    margin: 14px 0;
+/* A writer, and what he says: more room between two writers than between two
+   voices of one. */
+.catena-writer {
+    margin-top: 36px;
 }
-/* Author eyebrow — the voice's name in UI sans, bold, normal case (a name,
-   not a tracked all-caps label), with the year riding after a middle dot;
-   tabular figures so the chronology aligns as you scroll. */
-.catena-eyebrow {
-    font-family: 'Roboto', 'Adwaita Sans', 'Inter', sans-serif;
-    font-size: 0.95em;
+.catena-era + .catena-writer {
+    margin-top: 20px;
+}
+.catena-writer .catena-voice ~ .catena-voice {
+    margin-top: 24px;
+}
+button.catena-name {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 3px 0;    /* 25px tall with it: 2.5.8 asks 24 */
+    min-height: 0;
+    font-size: 0.88em;
     font-weight: 700;
-    font-feature-settings: "tnum";
-}
-/* Source title — itself the link: quiet gray at rest, clay on hover (the
-   Stone photo-credit treatment; GtkLabel links are `link` CSS nodes, and
-   Pango owns the underline, suppressed in the reader's markup). */
-.catena-source {
-    font-family: 'Roboto', 'Adwaita Sans', 'Inter', sans-serif;
-    font-size: 0.9em;
-    opacity: 0.65;
-}
-.catena-source link {
     color: @window_fg_color;
 }
-.catena-source link:hover {
-    color: #a9744f;          /* clay, matching the artifact marker */
+button.catena-name:hover {
+    text-decoration: underline;
 }
-/* The reading voice — the loudest thing in each entry: the same serif as the
-   Stone captions and glossary, a touch tighter than before so a long quote
-   reads as one calm block rather than a wide-spaced ladder. */
+.catena-source link {
+    color: inherit;
+}
+/* The quotation. A reference in it opens its verse, and a touch of clay says
+   so. */
 .catena-quote {
     font-family: 'EB Garamond', 'Newsreader', 'Noto Serif', 'Source Serif 4',
                  'Georgia', serif;
     font-size: 1.16em;
     line-height: 1.14;   /* ~1.50em on EB Garamond */
+    margin-top: 6px;
 }
-/* Read more / Show less — typographic, not button chrome. */
-button.catena-more {
+.catena-quote link {
+    color: color-mix(in srgb, #a9744f 40%, @window_fg_color);
+}
+.catena-none {
     font-family: 'EB Garamond', 'Newsreader', 'Noto Serif', 'Source Serif 4',
                  'Georgia', serif;
+    font-size: 1.16em;
+    margin-top: 14px;
+}
+/* Read more, Show less, the rest of a writer: words, not button chrome. */
+button.catena-more {
     background-image: none;
     background-color: transparent;
     border: none;
     box-shadow: none;
-    /* Vertical only: 2px clears the 24px hit floor (25px measured, was 21)
-       while the horizontal 0 keeps the link flush with the prose it sits
-       under — growing it sideways would shift the text beside it. */
-    padding: 2px 0;
+    /* Vertical only: the horizontal 0 keeps the words flush with the prose
+       they sit under. */
+    padding: 4px 0;
     min-height: 0;
+    font-weight: 400;
     color: var(--accent-color);
-    font-size: 1.02em;
 }
-button.catena-more:hover  { color: color-mix(in srgb, var(--accent-color) 80%, black); }
-button.catena-more:active { color: color-mix(in srgb, var(--accent-color) 70%, black); }
-/* The per-voice copy action stays a whisper until pointed at. */
+button.catena-more:hover {
+    text-decoration: underline;
+}
+button.catena-rest {
+    margin-top: 10px;
+}
+/* A voice's buttons come with the pointer or the keyboard, and stay once a
+   finger has touched the page. */
 button.catena-copy {
     min-height: 0;
     min-width: 0;
-    /* 4px clears the 24px hit floor on both axes (24x24, was 20x20); the
-       glyph is unchanged and the button is transparent at rest, so only
-       the hover disc grows. */
     padding: 4px;
-    opacity: 0.45;
+    opacity: 0;
 }
-button.catena-copy:hover { opacity: 1; }
-/* Era filter chips — the app's one outline-chip vocabulary (see .xref-chip):
-   transparent at rest, tinted border, filled only while active. */
-button.catena-chip {
-    min-height: 0;
-    /* 3px vertical clears the 24px hit floor (24px measured, was 22). The
-       border is visible at rest, so the capsule grows 2px with it. */
-    padding: 3px 12px;
-    border-radius: 999px;
-    font-size: 0.9em;
+.catena-voice:hover button.catena-copy,
+.catena-voice:focus-within button.catena-copy,
+.catena-touched button.catena-copy {
+    opacity: 0.8;
+}
+.catena-voice button.catena-copy:hover,
+.catena-voice button.catena-copy:focus-visible {
+    opacity: 1;
+}
+/* Words to read and copy show no text cursor: nothing is typed there. */
+.reading-label {
+    caret-color: transparent;
+}
+/* A writer's card. */
+.catena-card {
+    padding: 10px 12px 8px;
+}
+.catena-card-name {
+    font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Georgia', serif;
+    font-size: 1.3em;
+    font-weight: 600;
+}
+.catena-card button {
+    margin: 4px -8px 0;
+    padding: 4px 8px;
+}
+/* The search over every voice. */
+.catena-search-head {
+    padding: 6px 30px 8px;
+}
+.catena-search-head .catena-filter,
+.catena-search-status {
+    font-size: 1em;
+}
+.catena-results {
+    background: none;
+    padding: 0 22px 40px;
+}
+.catena-results > row {
+    padding: 10px 8px;
+    border-radius: 8px;
+}
+.catena-result {
+    font-family: 'EB Garamond', 'Newsreader', 'Noto Serif', 'Source Serif 4',
+                 'Georgia', serif;
+    font-size: 1.25em;
+    line-height: 1.10;   /* ~1.44em on EB Garamond */
+}
+.catena-results-more {
     color: var(--accent-color);
-    border: 1px solid alpha(@accent_color, 0.5);
-    background-image: none;
-    background-color: transparent;
-    box-shadow: none;
-}
-button.catena-chip:hover  { background-color: alpha(@window_fg_color, 0.06); }
-button.catena-chip:active { background-color: alpha(@window_fg_color, 0.10); }
-button.catena-chip:checked {
-    background-color: @accent_bg_color;
-    color: @accent_fg_color;
-    border-color: transparent;
-}
-/* Place chips — clay, the house colour for cross-links that leave the
-   current surface (Stone's see-also chips), so the row reads apart from
-   the accent filter chips above it. */
-button.catena-chip-place {
-    color: #a9744f;
-    border-color: alpha(#a9744f, 0.55);
-}
-.catena-meta {
-    /* dim caption bits (the Places chip-row lead) */
-    opacity: 0.7;
 }
 
 /* ── First-run welcome ───────────────────────────────────────────────── */

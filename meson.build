@@ -51,6 +51,7 @@ py_sources = files(
   'bookmarks.py',
   'catena_bridge.py',
   'catena_reader.py',
+  'catena_search.py',
   'catechism.py',
   'chapter_page.py',
   'church_year.py',

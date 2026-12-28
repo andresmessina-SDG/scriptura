@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!--
+    The Sermons leaf in outline with a plus in it: put this in the sermon.
+    Drawn for this app; fill-only (#222) so GTK4 recolors it.
+  -->
+  <g fill="#222">
+    <path fill-rule="evenodd" d="M4 0 H12 A3 3 0 0 1 15 3 V13 A3 3 0 0 1 12 16 H4 A3 3 0 0 1 1 13 V3 A3 3 0 0 1 4 0 Z M4 2 A1 1 0 0 0 3 3 V13 A1 1 0 0 0 4 14 H12 A1 1 0 0 0 13 13 V3 A1 1 0 0 0 12 2 Z"/>
+    <path d="M7 5 H9 V7 H11 V9 H9 V11 H7 V9 H5 V7 H7 Z"/>
+  </g>
+</svg>

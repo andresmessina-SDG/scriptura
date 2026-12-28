@@ -114,3 +114,88 @@ def test_a_dot_directory_is_not_an_author(tmp_path):
     stats = bcp.build(str(tmp_path), str(tmp_path / 'out.db'), 1928)
     assert stats['authors_no_year'] == 0
     assert stats['authors_kept'] == 1
+
+
+def _father(root, name, files, year=400, category='Western & Medieval Theology'):
+    folder = root / name
+    folder.mkdir()
+    (folder / 'metadata.toml').write_text(
+        f"default_year={year}\nfather_category='{category}'\n")
+    for place, body in files.items():
+        (folder / f'{place}.toml').write_text(f'[[commentary]]\n{body}\n')
+
+
+def _rows(db, columns):
+    import sqlite3
+    conn = sqlite3.connect(db)
+    try:
+        return conn.execute(
+            f'SELECT {columns} FROM quotes ORDER BY author, book').fetchall()
+    finally:
+        conn.close()
+
+
+_URL = "source_url='https://historicalchristian.faith/x'"
+
+
+def test_a_quotation_with_no_link_is_kept_only_from_the_bible(tmp_path):
+    src, out = tmp_path / 'src', tmp_path / 'out.db'
+    src.mkdir()
+    _father(src, 'Acts', {'Psalms 16_10': "quote='Thou wilt not leave.'"},
+            category='Canonical Scriptures')
+    _father(src, 'Pelagius', {'Romans 5_12': "quote='x'\nsource_title='ON ROMANS'"})
+    _father(src, 'Jerome', {
+        'Romans 5_12': f"quote='With one.'\n{_URL}"})
+    _father(src, 'Summary', {'Romans 5_12': f"quote='x'\n{_URL}"})
+    stats = bcp.build(str(src), str(out), 1928)
+    assert _rows(out, 'author') == [('Acts',), ('Jerome',)]
+    assert stats['no_source'] == 1
+
+
+def test_books_the_app_has_apart_take_their_own_numbers():
+    e = bcp.encode
+    assert bcp.app_place('Daniel', e(13, 5), e(13, 9)) == (
+        'Susanna', e(1, 5), e(1, 9))
+    assert bcp.app_place('Daniel', e(14, 2), e(14, 2)) == (
+        'Bel and the Dragon', e(1, 2), e(1, 2))
+    assert bcp.app_place('Daniel', e(12, 1), e(12, 1))[0] == 'Daniel'
+    assert bcp.app_place('Esther', e(10, 4), e(10, 4))[0] == 'Additions to Esther'
+    assert bcp.app_place('Esther', e(10, 3), e(10, 3))[0] == 'Esther'
+
+
+def test_a_page_that_names_no_translator_is_marked(tmp_path):
+    free = '<p>This translation is released into the public domain.</p>'
+    assert bcp.translation_of('<h1>On Prayer</h1>') == 0
+    assert bcp.translation_of(free) == bcp.UNNAMED
+    assert bcp.translation_of('<p>Translated by J. Smith</p>' + free) == 0
+    assert bcp.translation_of('Machine translation') == bcp.MACHINE
+    # The page is read from the clone, by the file its link names, and never
+    # from outside it.
+    (tmp_path / 'secret.html').write_text('Machine translation')
+    clone = tmp_path / 'clone'
+    clone.mkdir()
+    (clone / 'a.html').write_text('Machine translation')
+    pages = bcp.Writings(str(clone))
+    url = 'https://historicalchristian.faith/by_father.php?file='
+    assert pages.translation(url + 'a.html') == bcp.MACHINE
+    assert pages.translation(url + '../secret.html') == 0
+    assert pages.translation('https://example.org/?file=a.html') == 0
+    assert pages.translation(None) == 0
+
+
+def test_wrong_names_are_put_right(tmp_path):
+    src, out = tmp_path / 'src', tmp_path / 'out.db'
+    src.mkdir()
+    body = f"quote='Loved himq.'\n{_URL}\n" \
+           "append_to_author_name='(as quoted by Aquinas, AD 1274)'"
+    _father(src, 'Remigius of Rheims', {'Matthew 1_1': body}, year=533)
+    _father(src, 'Arius', {
+        '2 Maccabees 12_39': f"quote='Why?'\n{_URL}"})
+    _father(src, 'Oecumenius', {
+        'Acts 1_1': f"quote='He speaks. [CHRYSOSTOM]'\n{_URL}"})
+    bcp.build(str(src), str(out), 1928)
+    assert _rows(out, 'author, author_suffix, text') == [
+        ('Aerius of Sebaste', None, 'Why?'),
+        ('Oecumenius', '(quoting John Chrysostom)', 'He speaks.'),
+        ('Remigius of Auxerre', '(as quoted by Aquinas, AD 1274)',
+         'Loved him.')]

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build data/author_names/{es,ru}.tsv: the name a Spanish or Russian reader
-knows each Voices of the Church author by.
+knows each Voices of the Church author by; and data/author_names/died.tsv:
+the year each one died.
 
     tools/build_author_names.py --catena PATH/catena.db [--cache FILE]
 
@@ -15,7 +16,12 @@ such a form is given the label of the one pack author whose name it is (in
 any case), ends with, or begins as "FORM of …", and is left out when that is
 not exactly one.
 
-The fetched labels are cached (--cache, in the temp dir by default) so a
+The pack's year for an author is "often the year of death" by its source's own
+account. died.tsv holds the authors whose Wikidata item gives a year of death
+within six years of it, so the app can say "died 430" of them and "c. 200" of
+the rest. The year is the pack's where Wikidata has it too, else Wikidata's.
+
+What is fetched is cached (--cache, in the temp dir by default) so a
 rebuild needs no network.
 """
 import argparse
@@ -25,6 +31,8 @@ import re
 import sqlite3
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -33,7 +41,7 @@ OUT = os.path.join(ROOT, 'data', 'author_names')
 LANGS = ('es', 'ru')
 WIKIPEDIA = 'https://en.wikipedia.org/w/api.php'
 WIKIDATA = 'https://www.wikidata.org/w/api.php'
-AGENT = 'Scriptura build tool (https://github.com/andresmessina-SDG/scriptura)'
+AGENT = 'author-names-build'
 
 #: Authors whose Wikidata item is labelled in English by another spelling or
 #: title of the same person, read and kept by hand. Any other item whose
@@ -52,6 +60,7 @@ SAME_PERSON = {
 #: Labels read by hand on 2026-10-01 and kept out: each is the wrong language,
 #: names someone else as well, or drops what tells two authors apart.
 REJECT = {
+    'Abercius': {'es', 'ru'},                  # the inscription, not the man
     'Council of Carthage of 411': {'es'},      # plural, and no year
     'Council of Carthage of 419': {'es'},
     'Lateran Council of 649': {'es', 'ru'},    # no year: there are several
@@ -82,14 +91,21 @@ def _title(url):
 def _get(url, params):
     req = urllib.request.Request(f'{url}?{urllib.parse.urlencode(params)}',
                                  headers={'User-Agent': AGENT})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    for _try in range(6):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            time.sleep(min(60, int(e.headers.get('Retry-After') or 20)))
+    raise SystemExit('Wikimedia keeps answering "too many requests"')
 
 
 def _fetch(titles):
-    """enwiki title → {lang: label}. Wikipedia resolves the title, redirects
-    and all, to its Wikidata item; Wikidata's own title lookup misses pages
-    the pack names by a redirect ("Pope Clement I")."""
+    """enwiki title → {lang: label, 'died': [year]}. Wikipedia resolves the
+    title, redirects and all, to its Wikidata item; Wikidata's own title
+    lookup misses pages the pack names by a redirect ("Pope Clement I")."""
     item = {}
     for i in range(0, len(titles), 50):
         batch = titles[i:i + 50]
@@ -107,17 +123,41 @@ def _fetch(titles):
                 seen = hops[seen]
             if by_title.get(seen):
                 item[t] = by_title[seen]
-    labels = {}
+        time.sleep(2)
+    labels: dict[str, dict] = {}
     ids = sorted(set(item.values()))
-    for i in range(0, len(ids), 50):
+    for i in range(0, len(ids), 25):
         data = _get(WIKIDATA, {
-            'action': 'wbgetentities', 'ids': '|'.join(ids[i:i + 50]),
-            'props': 'labels', 'languages': '|'.join(('en',) + LANGS),
+            'action': 'wbgetentities', 'ids': '|'.join(ids[i:i + 25]),
+            'props': 'labels|claims', 'languages': '|'.join(('en', 'mul') + LANGS),
             'format': 'json'})
         for qid, ent in data.get('entities', {}).items():
             labels[qid] = {k: v['value']
                            for k, v in ent.get('labels', {}).items()}
+            # A name that is the same in most languages stands once, as "mul".
+            if 'mul' in labels[qid]:
+                labels[qid].setdefault('en', labels[qid].pop('mul'))
+            labels[qid]['died'] = _years(ent.get('claims', {}).get('P570', []))
+        time.sleep(3)
     return {t: labels.get(q, {}) for t, q in item.items()}
+
+
+def _years(claims):
+    """The years a Wikidata date claim gives, where it is sure of the year:
+    not one marked "circa" (P1480)."""
+    times = [c['mainsnak'].get('datavalue', {}).get('value') for c in claims
+             if c['rank'] != 'deprecated'
+             and 'P1480' not in c.get('qualifiers', {})]
+    return [int(t['time'][:t['time'].index('-', 1)]) for t in times
+            if t and t['precision'] >= 9]
+
+
+def _death(year, died):
+    """The year of death to print, or None where the pack's is no such year."""
+    if year in died:
+        return year
+    near = [d for d in died if year and abs(d - year) <= 6]
+    return min(near, key=lambda d: abs(d - year)) if near else None
 
 
 def _clean(label):
@@ -129,24 +169,39 @@ def _clean(label):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--catena', required=True)
+    ap.add_argument('--catena', required=True, nargs='+',
+                    help='the pack, and any older one still in use')
     ap.add_argument('--cache', default=os.path.join(
         tempfile.gettempdir(), 'scriptura-author-labels.json'))
     args = ap.parse_args()
 
-    conn = sqlite3.connect(f'file:{args.catena}?mode=ro', uri=True)
-    authors = dict(conn.execute(
-        "SELECT author, MIN(wiki_url) FROM quotes "
-        "WHERE wiki_url IS NOT NULL AND wiki_url != '' GROUP BY author"))
-    suffixes = [s for (s,) in conn.execute(
-        'SELECT DISTINCT author_suffix FROM quotes '
-        'WHERE author_suffix IS NOT NULL')]
+    authors: dict[str, str] = {}
+    suffixes: set[str] = set()
+    year_of: dict[str, int] = {}
+    for pack in args.catena:        # the first named has the last word
+        conn = sqlite3.connect(f'file:{pack}?mode=ro', uri=True)
+        for a, u in conn.execute(
+                "SELECT author, MIN(wiki_url) FROM quotes "
+                "WHERE wiki_url != '' GROUP BY author"):
+            authors.setdefault(a, u)
+        suffixes.update(s for (s,) in conn.execute(
+            'SELECT DISTINCT author_suffix FROM quotes '
+            'WHERE author_suffix IS NOT NULL'))
+        # An author whose work comes to us through Aquinas may be dated by
+        # him: an author's own books first.
+        for own in ('WHERE author_suffix IS NULL', ''):
+            for a, y in conn.execute(
+                    f'SELECT author, MIN(year) FROM quotes {own} '
+                    'GROUP BY author'):
+                year_of.setdefault(a, y)
 
+    labels = {}
     if os.path.exists(args.cache):
         with open(args.cache, encoding='utf-8') as f:
             labels = json.load(f)
-    else:
-        labels = _fetch(sorted({_title(u) for u in authors.values()}))
+    want = {_title(u) for u in authors.values()} - set(labels)
+    if want:
+        labels.update(dict.fromkeys(want, {}), **_fetch(sorted(want)))
         with open(args.cache, 'w', encoding='utf-8') as f:
             json.dump(labels, f, ensure_ascii=False, indent=1)
 
@@ -158,10 +213,11 @@ def main():
     import sword_bridge
     books = set(sword_bridge._ALL_BOOKS) | set(sword_bridge.DEUTEROCANON)
     names = {}
+    deaths = {}
     for a, u in authors.items():
         if a in books:
             continue
-        lab = labels.get(_title(u), {})
+        lab = dict(labels.get(_title(u), {}))
         if lab and a not in SAME_PERSON and not words(a) & words(lab.get('en', '')):
             print(f'{a}: page labelled {lab.get("en")!r}, not used',
                   file=sys.stderr)
@@ -170,12 +226,16 @@ def main():
         # labelled as the real one: Pseudo-Athanasius as Athanasius.
         if a.startswith('Pseudo-'):
             lab = {k: v for k, v in lab.items()
-                   if k == 'en' or re.search('seudo|севдо', v, re.I)}
+                   if k == 'en' or k != 'died' and re.search('seudo|севдо', v, re.I)}
+        year = _death(year_of.get(a), lab.pop('died', []))
+        # One man's death does not date a work under his name, or two men's.
+        if year and not a.startswith('Pseudo-') and ' and ' not in a:
+            deaths[a] = year
         lab = {k: _clean(v) for k, v in lab.items()
                if k not in REJECT.get(a, ())}
         names[a] = lab
     short = set()
-    for s in suffixes:
+    for s in sorted(suffixes):
         m = SUFFIX.match(s)
         if m and m.group(1) not in names:
             short.add(m.group(1))
@@ -190,6 +250,13 @@ def main():
                   file=sys.stderr)
 
     os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, 'died.tsv'), 'w', encoding='utf-8') as f:
+        f.write('# The year each Voices of the Church author died, by Wikidata '
+                '(CC0), where the\n# pack\'s own year is that year. Built by '
+                'tools/build_author_names.py; do not edit.\n')
+        for a in sorted(deaths):
+            f.write(f'{a}\t{deaths[a]}\n')
+    print(f'{len(deaths)} years of death', file=sys.stderr)
     for lang in LANGS:
         rows = sorted((a, lab[lang]) for a, lab in names.items()
                       if lab.get(lang) and lab[lang] != a)

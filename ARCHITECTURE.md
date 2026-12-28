@@ -93,7 +93,8 @@ scriptura/
 +-- page_markup.py        # A verse's source markup → Pango markup: tags, footnote letters, poetry, drop cap
 +-- inks.py               # Paper and ink colours and their contrast; theme_ink
 +-- commentary_text.py    # A commentary note's markup → tidied paragraphs, links and note markers (no GTK)
-+-- catena_reader.py      # CatenaReader — verse-synced commentary card view (pane subsystem)
++-- catena_reader.py      # CatenaReader — verse-synced commentary page (pane subsystem)
++-- catena_search.py      # the search over every voice, shown in that page
 +-- imagery_reader.py     # ImageryReader — Art/Where tabs, enlarged view, zoom viewer
 +-- imagery_browse.py     # its small pictures and its Contents page
 +-- archaeology_reader.py # ArchaeologyReader — Scripture in Stone bundled gallery
@@ -743,19 +744,33 @@ and `_is_genbook`) showing how the church read each verse across time.
   only public-domain authors (those before a 1928 cutoff — the upstream's
   fair-use excerpts aren't ours to redistribute), normalises book names,
   derives a church-history era from each author's year, and writes one
-  denormalised `quotes` table (verse keys encoded as
+  denormalised `quotes` table (schema 3; `translation` marks a new
+  translation with no translator named, or one a machine made, read from a
+  clone of the project's Writings-Database; verse keys encoded as
   `chapter*1_000_000 + verse`, so a range row's `[loc_start, loc_end]`
-  span surfaces on every verse it covers) plus a `pack_meta` table. It's
-  hosted gzipped (~31 MB) on GitHub Releases and downloaded on demand —
+  span surfaces on every verse it covers) plus a `pack_meta` table. A
+  quotation with no link to its source is left out, unless it is a Bible
+  passage. Corrections to upstream are tables at the head of the builder. It's
+  hosted gzipped on GitHub Releases and downloaded on demand —
   never bundled in the Flatpak.
 - **`catena_bridge.py`** is the read layer: a read-only thread-local
   connection (reopened via a generation counter when the pack is
   installed/removed), `lookup(book, ch, v)` returning `CatenaEntry`
-  dicts oldest-first, install-state, `pack_info()`, and
-  `download_and_install()` (stream gz → gunzip → atomic rename).
+  dicts oldest-first, `neighbours()` (the nearest verses with voices),
+  `search()`/`fetch()`, install-state, `pack_info()`, and
+  `download_and_install()` (stream gz → gunzip → atomic rename). It reads
+  the older schemas too, until the reader updates the pack.
+- **`data/author_names/`** holds the writers' names in Spanish and Russian
+  and `died.tsv`, the confirmed years of death, both from Wikidata by
+  `tools/build_author_names.py`. The page prints "died 430" only from that
+  table; the pack's own year is otherwise "c.".
 - **`catena_reader.py`** (`CatenaReader`) is the pane subsystem,
-  mirroring `genbook_reader`'s shape: chronological cards grouped by era,
-  a per-author filter, lazy quote previews. The pane hosts it in a
+  mirroring `genbook_reader`'s shape: voices by tradition and then by
+  writer, each writer named once with the rest of his voices folded under
+  the first (`arrange`), menus of traditions and writers, a line of the
+  centuries, a card for each writer. `QuoteLabel` links the references in a
+  quotation, except Psalms 9 to 147, whose numbering the sources mix.
+  `catena_search.py` is built when first opened. The pane hosts the page in a
   `Gtk.Stack` that flips between the flowing reading view and the card
   view; it follows the partnered Bible pane via `load_reference` /
   `select_verse`.
@@ -806,7 +821,7 @@ narrative **art**, **maps**, and **photos of the places** named in the verse.
   Bible's order, by book, kind or artist. `Smooth` is the paintable every
   larger picture goes through: it resamples to the exact size on screen,
   since the graphics card's own scaling turns engraved lines into waves.
-- **Catena cross-link:** the catena pane shows outline chips for the
+- **Catena cross-link:** the catena pane shows links for the
   places named in the verse under commentary (`imagery_bridge.places_for`,
   silent when the pack isn't installed); clicking opens a small place
   dialog (`imagery_reader.present_place_dialog`) — photo, identification,
