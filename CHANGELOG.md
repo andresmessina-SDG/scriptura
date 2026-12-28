@@ -19,6 +19,8 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - A writer the church condemned or cut off, such as Novatian, has a line that says so.
 - **Your church's songs in an order of service.** Paste a whole song, from SongSelect or anywhere else. Its title, the names of its parts, the order sung and the copyright are sorted out, and only the words go on the slides. A song is kept, and typing its name or some of its words finds it another Sunday.
 - **More to put in an order**: a line with no slide, such as a prayer or the offering, and a countdown to the time you begin. Words of your own can be bold, a heading or a list.
+- **Layouts for slides**, chosen by how they look: a title, a section, one point, a heading with text or a list, two columns, a large number, a quotation, a picture with words beside it, or a point over its verse. The menu beside the typing line shows them all, and a form with only the lines a layout needs has its slide beside it as you type.
+- **Layout**, over an item's slides, shows your own words in each layout it can have. A passage can be centred, start with its reference, stand beside a picture, or have its second Bible under the first; a hymn or song can have two verses on a slide. One switch gives every passage, or every hymn and song, the same.
 - **Undo** (Ctrl+Z) for every change to an order.
 - **Name the Bible with the passage**: "John 3:16 ESV". "3:16b", "8:28ff" and "Genesis 1-2" are understood too, and one step changes the Bible, or adds a second, for every passage of an order.
 - **Show slides in a window**, to share in a call or stream.
@@ -40,6 +42,7 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - In an order of service, Enter on a word such as "Welcome" adds that word, and not a hymn that has it in its name.
 
 ### Fixed
+- Saving slides with a picture as a PDF could close the app.
 - Letters typed as the Hymnal opened could be lost, or press a button.
 - 29 hymns had lines that broke in the middle of a phrase.
 - A copied hymn left out who translated it.

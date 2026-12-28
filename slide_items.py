@@ -19,6 +19,7 @@ import orders
 import passage_export
 import present_align
 import settings
+import slide_layouts
 import slides
 import songs
 import sword_bridge
@@ -59,6 +60,7 @@ ICONS = {
 class Built(NamedTuple):
     slides: list[Slide]
     problem: str = ''
+    unlaid: bool = False        # the words do not fit the layout asked for
 
 
 # ── Names ────────────────────────────────────────────────────────────────────
@@ -120,7 +122,7 @@ def detail(item: Item, count: int | None) -> str:
         return _('No slide')
     if kind == 'bible':
         what = abbreviation(item['module'])
-        if item['second']:
+        if slide_layouts.two_bibles(item):
             what = _('{a} and {b}').format(a=what,
                                            b=abbreviation(item['second']))
     else:
@@ -259,10 +261,11 @@ def _missing(module: str) -> str:
 
 def _bible(item: Item, style: Style) -> Built:
     names = [item['module']]
-    if item['second'] and style.second:
+    two = slide_layouts.two_bibles(item)
+    if two and style.second:
         names.append(item['second'])
     installed = content.text_bible_names()
-    for name in (item['module'], item['second']):
+    for name in (item['module'], item['second'] if two else ''):
         if name and name not in installed:
             return Built([], _missing(name))
     book, chapter = item['book'], item['chapter']
@@ -298,9 +301,14 @@ def _bible(item: Item, style: Style) -> Built:
             refs=tuple(f[2] if f else () for f in found), verse=v,
             # F5 on a verse: it opens its slide, not the verse before it.
             breaks=v == item.get('from')))
-    base, most = _BIBLE if len(cols) == 1 else _TWO_BIBLES
-    made = slides.make(units, style, Setting(base, most))
+    setting, more = slide_layouts.passage(
+        item, style, picture_file(item) if item.get('image') else '',
+        len(cols)) or (
+            Setting(*(_BIBLE if len(cols) == 1 else _TWO_BIBLES)), {})
+    made = slides.make(units, style, setting)
     for s in made:
+        for name, value in more.items():
+            setattr(s, name, value)
         per = [[r for u in s.units for r in u.refs[c]]
                for c in range(len(cols))]
         s.foot = tuple(_reference_foot(refs, name)
@@ -353,12 +361,19 @@ def _hymn(item: Item, style: Style) -> Built:
         if refrain:
             unit(refrain, _('Refrain'))
     by = h.get('author') or h.get('credit') or ''
-    made = slides.make(units, style, Setting(
-        *_SONG, centred=True, whole_lines=True, notice=h.get('notice') or ''))
+    made = _sung(item, units, style, h.get('notice') or '')
     for s in made:
         s.label = s.units[0].name
         s.foot = (f'{h["title"]} · {by}' if by else h['title'],)
     return Built(made)
+
+
+def _sung(item: Item, units: list[Unit], style: Style,
+          notice: str) -> list[Slide]:
+    if item.get('layout') == 'pair':
+        return slide_layouts.sung(units, style, notice)
+    return slides.make(units, style, Setting(
+        *_SONG, centred=True, whole_lines=True, notice=notice))
 
 
 #: A text no wider or longer than this is set in the middle, as a song or a
@@ -433,6 +448,11 @@ def _marked(line: str) -> Line:
 
 def _text(item: Item, style: Style) -> Built:
     groups = _groups(item['words']) or _groups(item['title'])
+    if item.get('layout'):
+        laid = slide_layouts.text(item['layout'], groups, style)
+        if laid:
+            return Built(laid)
+        return _text(item | {'layout': ''}, style)._replace(unlaid=True)
     centred = all(len(g) <= _SHORT_LINES
                   and all(len(_unmarked(line)) <= _SHORT_LINE
                           and not _POINT_RE.match(line.strip()) for line in g)
@@ -475,8 +495,7 @@ def _song(item: Item, style: Style) -> Built:
     credit, licence = item['credit'].strip(), settings.get('song_licence')
     if credit and licence:
         credit += ' · ' + _('CCLI Licence {number}').format(number=licence)
-    made = slides.make(units, style, Setting(
-        *_SONG, centred=True, whole_lines=True, notice=credit))
+    made = _sung(item, units, style, credit)
     for s in made:
         s.label = s.units[0].name
         s.foot = (item['title'].strip(),)
@@ -562,6 +581,8 @@ def _picture(item: Item, style: Style) -> Built:
         return Built([], _('Scripture in Art isn’t on this computer')
                      if item['source'] == 'art'
                      else _('This picture isn’t on this computer'))
+    if item.get('layout'):
+        return Built(slide_layouts.picture(item, style, path))
     return Built([Slide(units=[], size=0, style=style, setting=Setting(0, 0),
                         image=path, foot=(item['credit'],),
                         caption=html.escape(item['caption'], quote=False),

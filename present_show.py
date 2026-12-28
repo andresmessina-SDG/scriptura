@@ -281,7 +281,7 @@ class Show:
         made = self.built(self.item).slides
         for page, slide in enumerate(made):
             for u in slide.units:
-                if n == u.number or u.refs and any(
+                if n in (u.number, u.also) or u.refs and any(
                         r[2] == n for r in u.refs[0]):
                     return page
         return n - 1 if n <= len(made) else None

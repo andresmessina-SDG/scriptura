@@ -18150,3 +18150,264 @@ msgstr[2] "{n} отрывков остались как были"
 #: order_window.py
 msgid "{bible} isn’t here. This is {other}."
 msgstr "{bible} нет на этом компьютере. Это {other}."
+
+#: layout_menu.py
+msgid "Prayer on Wednesday"
+msgstr "Молитва в среду"
+
+#: layout_menu.py
+msgid "Youth on Friday"
+msgstr "Молодёжь в пятницу"
+
+#: layout_menu.py
+msgid "A meal on Sunday"
+msgstr "Обед в воскресенье"
+
+#: slide_layouts.py
+msgid "Title slide"
+msgstr "Титульный слайд"
+
+#: layout_menu.py
+msgid "The Gospel of John"
+msgstr "Евангелие от Иоанна"
+
+#: layout_menu.py
+msgid "A series for the new year"
+msgstr "Проповеди к новому году"
+
+#: slide_layouts.py
+msgid "Section"
+msgstr "Раздел"
+
+#: layout_menu.py
+msgid "The Bread of Life"
+msgstr "Хлеб жизни"
+
+#: layout_menu.py
+msgid "John 6"
+msgstr "Иоанна 6"
+
+#: slide_layouts.py
+msgid "One point"
+msgstr "Одна мысль"
+
+#: layout_menu.py
+msgid "Jesus gives what bread cannot"
+msgstr "Иисус даёт то, чего не даст хлеб"
+
+#: slide_layouts.py
+msgid "Heading and text"
+msgstr "Заголовок и текст"
+
+#: layout_menu.py
+msgid "We meet on Wednesday to pray for the city."
+msgstr "В среду собираемся молиться о городе."
+
+#: layout_menu.py
+msgid "Heading and list"
+msgstr "Заголовок и список"
+
+#: slide_layouts.py
+msgid "Two columns"
+msgstr "Две колонки"
+
+#: layout_menu.py
+msgid "Ways to serve"
+msgstr "Как послужить"
+
+#: layout_menu.py
+msgid "Welcome people"
+msgstr "Встречать людей"
+
+#: layout_menu.py
+msgid "Make coffee"
+msgstr "Варить кофе"
+
+#: layout_menu.py
+msgid "Teach children"
+msgstr "Учить детей"
+
+#: layout_menu.py
+msgid "Visit the sick"
+msgstr "Посещать больных"
+
+#: slide_layouts.py
+msgid "Large number"
+msgstr "Крупное число"
+
+#: layout_menu.py
+msgid "Prayer in the hall"
+msgstr "Молитва в зале"
+
+#: slide_layouts.py
+msgid "Quotation"
+msgstr "Цитата"
+
+#: layout_menu.py
+msgid "Our heart is restless, until it repose in Thee."
+msgstr "Не знает покоя сердце наше, пока не успокоится в Тебе."
+
+#: layout_menu.py
+msgid "Augustine"
+msgstr "Августин"
+
+#: layout_menu.py
+msgid "The Good Shepherd"
+msgstr "Добрый Пастырь"
+
+#: layout_menu.py
+msgid "He knows his own by name."
+msgstr "Он знает Своих по имени."
+
+#: slide_layouts.py
+msgid "Picture left"
+msgstr "Картинка слева"
+
+#: slide_layouts.py
+msgid "Picture right"
+msgstr "Картинка справа"
+
+#: slide_layouts.py
+msgid "Point and verse"
+msgstr "Мысль и стих"
+
+#: layout_menu.py
+msgid "God gave first"
+msgstr "Бог дал первым"
+
+#: layout_menu.py
+#, python-brace-format
+msgid "{name}, chosen"
+msgstr "{name}, выбрано"
+
+#: layout_menu.py
+msgid "Or add"
+msgstr "Или добавьте"
+
+#: layout_menu.py
+msgid "Your point here"
+msgstr "Здесь ваша мысль"
+
+#: layout_menu.py
+msgid "Use for every passage in this order"
+msgstr "Для всех отрывков этого порядка"
+
+#: layout_menu.py
+msgid "Use for every hymn and song in this order"
+msgstr "Для всех гимнов и песен этого порядка"
+
+#: layout_menu.py
+msgid "Another picture…"
+msgstr "Другая картинка…"
+
+#: layout_menu.py
+msgid "Each line is a point of a list"
+msgstr "Каждая строка — пункт списка"
+
+#: layout_menu.py
+msgid "An example, until you write your own."
+msgstr "Это пример, пока вы не напишете своё."
+
+#: layout_menu.py
+msgid "Too much for this layout, so it is shown without it."
+msgstr "Для этого макета слишком много слов, поэтому слайд показан без него."
+
+#: layout_menu.py
+msgid "Number"
+msgstr "Число"
+
+#: layout_menu.py
+msgid "Line under it"
+msgstr "Строка под ним"
+
+#: layout_menu.py
+msgid "Point"
+msgstr "Мысль"
+
+#: layout_menu.py
+msgid "Who said it"
+msgstr "Кто это сказал"
+
+#: layout_menu.py
+msgid "First column"
+msgstr "Первая колонка"
+
+#: layout_menu.py
+msgid "Second column"
+msgstr "Вторая колонка"
+
+#: layout_menu.py
+msgid "Change…"
+msgstr "Заменить…"
+
+#: layout_menu.py
+msgid "Words beside the picture"
+msgstr "Слова рядом с картинкой"
+
+#: layout_menu.py
+msgid "A name or an artist"
+msgstr "Название или художник"
+
+#: layout_menu.py
+msgid "Find a picture"
+msgstr "Найти картинку"
+
+#: layout_menu.py
+msgid "No picture by that name."
+msgstr "Нет картинки с таким названием."
+
+#: order_window.py
+msgid "Type a name, such as Good Shepherd, or choose a file of your own."
+msgstr "Введите название, например Good Shepherd, или выберите свой файл."
+
+#: layout_menu.py
+msgid "A file…"
+msgstr "Файл…"
+
+#: slide_layouts.py
+msgid "Simple"
+msgstr "Простой"
+
+#: slide_layouts.py
+msgid "Left"
+msgstr "Слева"
+
+#: slide_layouts.py
+msgid "Centred"
+msgstr "По центру"
+
+#: slide_layouts.py
+msgid "Reference first"
+msgstr "Сначала ссылка"
+
+#: slide_layouts.py
+msgid "Side by side"
+msgstr "Рядом"
+
+#: slide_layouts.py
+msgid "One over the other"
+msgstr "Один над другим"
+
+#: slide_layouts.py
+msgid "With a picture"
+msgstr "С картинкой"
+
+#: slide_layouts.py
+msgid "Two verses"
+msgstr "Два куплета"
+
+#: order_window.py
+msgid "Layout of these slides"
+msgstr "Макет этих слайдов"
+
+#: order_window.py
+msgid "Layout"
+msgstr "Макет"
+
+#: order_window.py
+msgid "A creed"
+msgstr "Символ веры"
+
+#: layout_menu.py
+msgid "Notices"
+msgstr "Объявления"

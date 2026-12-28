@@ -18143,3 +18143,264 @@ msgstr[1] "{n} pasajes quedan como estaban"
 #: order_window.py
 msgid "{bible} isn’t here. This is {other}."
 msgstr "{bible} no está en este equipo. Esta es {other}."
+
+#: layout_menu.py
+msgid "Prayer on Wednesday"
+msgstr "Oración el miércoles"
+
+#: layout_menu.py
+msgid "Youth on Friday"
+msgstr "Jóvenes el viernes"
+
+#: layout_menu.py
+msgid "A meal on Sunday"
+msgstr "Comida el domingo"
+
+#: slide_layouts.py
+msgid "Title slide"
+msgstr "Portada"
+
+#: layout_menu.py
+msgid "The Gospel of John"
+msgstr "El Evangelio de Juan"
+
+#: layout_menu.py
+msgid "A series for the new year"
+msgstr "Una serie para el año nuevo"
+
+#: slide_layouts.py
+msgid "Section"
+msgstr "Sección"
+
+#: layout_menu.py
+msgid "The Bread of Life"
+msgstr "El pan de vida"
+
+#: layout_menu.py
+msgid "John 6"
+msgstr "Juan 6"
+
+#: slide_layouts.py
+msgid "One point"
+msgstr "Una idea"
+
+#: layout_menu.py
+msgid "Jesus gives what bread cannot"
+msgstr "Jesús da lo que el pan no puede dar"
+
+#: slide_layouts.py
+msgid "Heading and text"
+msgstr "Encabezado y texto"
+
+#: layout_menu.py
+msgid "We meet on Wednesday to pray for the city."
+msgstr "Nos reunimos el miércoles para orar por la ciudad."
+
+#: layout_menu.py
+msgid "Heading and list"
+msgstr "Encabezado y lista"
+
+#: slide_layouts.py
+msgid "Two columns"
+msgstr "Dos columnas"
+
+#: layout_menu.py
+msgid "Ways to serve"
+msgstr "Maneras de servir"
+
+#: layout_menu.py
+msgid "Welcome people"
+msgstr "Recibir a la gente"
+
+#: layout_menu.py
+msgid "Make coffee"
+msgstr "Preparar café"
+
+#: layout_menu.py
+msgid "Teach children"
+msgstr "Enseñar a los niños"
+
+#: layout_menu.py
+msgid "Visit the sick"
+msgstr "Visitar a los enfermos"
+
+#: slide_layouts.py
+msgid "Large number"
+msgstr "Número grande"
+
+#: layout_menu.py
+msgid "Prayer in the hall"
+msgstr "Oración en el salón"
+
+#: slide_layouts.py
+msgid "Quotation"
+msgstr "Cita"
+
+#: layout_menu.py
+msgid "Our heart is restless, until it repose in Thee."
+msgstr "Inquieto está nuestro corazón, hasta que descanse en ti."
+
+#: layout_menu.py
+msgid "Augustine"
+msgstr "Agustín"
+
+#: layout_menu.py
+msgid "The Good Shepherd"
+msgstr "El Buen Pastor"
+
+#: layout_menu.py
+msgid "He knows his own by name."
+msgstr "Conoce a los suyos por su nombre."
+
+#: slide_layouts.py
+msgid "Picture left"
+msgstr "Imagen a la izquierda"
+
+#: slide_layouts.py
+msgid "Picture right"
+msgstr "Imagen a la derecha"
+
+#: slide_layouts.py
+msgid "Point and verse"
+msgstr "Idea y versículo"
+
+#: layout_menu.py
+msgid "God gave first"
+msgstr "Dios dio primero"
+
+#: layout_menu.py
+#, python-brace-format
+msgid "{name}, chosen"
+msgstr "{name}, elegido"
+
+#: layout_menu.py
+msgid "Or add"
+msgstr "O añada"
+
+#: layout_menu.py
+msgid "Your point here"
+msgstr "Aquí va su idea"
+
+#: layout_menu.py
+msgid "Use for every passage in this order"
+msgstr "Usar en todos los pasajes de este orden"
+
+#: layout_menu.py
+msgid "Use for every hymn and song in this order"
+msgstr "Usar en todos los himnos y cantos de este orden"
+
+#: layout_menu.py
+msgid "Another picture…"
+msgstr "Otra imagen…"
+
+#: layout_menu.py
+msgid "Each line is a point of a list"
+msgstr "Cada línea es un punto de una lista"
+
+#: layout_menu.py
+msgid "An example, until you write your own."
+msgstr "Un ejemplo, hasta que escriba lo suyo."
+
+#: layout_menu.py
+msgid "Too much for this layout, so it is shown without it."
+msgstr "Es demasiado para este diseño, así que se muestra sin él."
+
+#: layout_menu.py
+msgid "Number"
+msgstr "Número"
+
+#: layout_menu.py
+msgid "Line under it"
+msgstr "Línea de abajo"
+
+#: layout_menu.py
+msgid "Point"
+msgstr "Idea"
+
+#: layout_menu.py
+msgid "Who said it"
+msgstr "Quién lo dijo"
+
+#: layout_menu.py
+msgid "First column"
+msgstr "Primera columna"
+
+#: layout_menu.py
+msgid "Second column"
+msgstr "Segunda columna"
+
+#: layout_menu.py
+msgid "Change…"
+msgstr "Cambiar…"
+
+#: layout_menu.py
+msgid "Words beside the picture"
+msgstr "Palabras junto a la imagen"
+
+#: layout_menu.py
+msgid "A name or an artist"
+msgstr "Un nombre o un artista"
+
+#: layout_menu.py
+msgid "Find a picture"
+msgstr "Buscar una imagen"
+
+#: layout_menu.py
+msgid "No picture by that name."
+msgstr "No hay ninguna imagen con ese nombre."
+
+#: order_window.py
+msgid "Type a name, such as Good Shepherd, or choose a file of your own."
+msgstr "Escriba un nombre, como Good Shepherd, o elija un archivo propio."
+
+#: layout_menu.py
+msgid "A file…"
+msgstr "Un archivo…"
+
+#: slide_layouts.py
+msgid "Simple"
+msgstr "Sencillo"
+
+#: slide_layouts.py
+msgid "Left"
+msgstr "A la izquierda"
+
+#: slide_layouts.py
+msgid "Centred"
+msgstr "Centrado"
+
+#: slide_layouts.py
+msgid "Reference first"
+msgstr "Primero la referencia"
+
+#: slide_layouts.py
+msgid "Side by side"
+msgstr "Lado a lado"
+
+#: slide_layouts.py
+msgid "One over the other"
+msgstr "Uno sobre otro"
+
+#: slide_layouts.py
+msgid "With a picture"
+msgstr "Con una imagen"
+
+#: slide_layouts.py
+msgid "Two verses"
+msgstr "Dos estrofas"
+
+#: order_window.py
+msgid "Layout of these slides"
+msgstr "Diseño de estas diapositivas"
+
+#: order_window.py
+msgid "Layout"
+msgstr "Diseño"
+
+#: order_window.py
+msgid "A creed"
+msgstr "Un credo"
+
+#: layout_menu.py
+msgid "Notices"
+msgstr "Avisos"
