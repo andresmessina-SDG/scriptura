@@ -815,10 +815,13 @@ class OrderWindow(Adw.Window):
             GLib.idle_add(ready, priority=GLib.PRIORITY_HIGH)
         focus.connect('enter', on_enter)
         box.add_controller(focus)
-        # What its buttons do would keep this window in memory once closed.
-        dialog.connect('closed', lambda _d: GLib.idle_add(
-            lambda: (GObject.signal_handlers_destroy(ok),
-                     GObject.signal_handlers_destroy(cancel)) and None))
+
+        def let_go():
+            # What its buttons do would keep this window in memory.
+            GObject.signal_handlers_destroy(ok)
+            GObject.signal_handlers_destroy(cancel)
+            return GLib.SOURCE_REMOVE
+        dialog.connect('closed', lambda _d: GLib.idle_add(let_go))
         dialog.present(self)
         return dialog
 
