@@ -272,10 +272,12 @@ def test_a_voice_of_the_church_is_signed_by_the_one_who_said_it(
     reader = catena_reader.CatenaReader.__new__(catena_reader.CatenaReader)
     reader._book, reader._chapter, reader._verse = 'John', 3, 16
     entry = {'author': 'Augustine of Hippo', 'author_suffix': '',
-             'year': 416, 'source_title': 'Tractates on John'}
+             'year': 416, 'source_title': 'Tractates on John',
+             'start': 3_000_016, 'end': 3_000_021}
     reader._on_collect(_Btn(), entry, 'God so loved\n\nthe world.')
     (sermon_id, text, anchor), = landed
     assert sermon_id == 's1'
     assert text == '> God so loved the world. ' + reader._citation(entry)
-    assert 'Augustine' in text and text.endswith('on John 3:16')
+    assert 'Augustine' in text and text.endswith(
+        '(died 430), Tractates on John, on John 3:16–21')
     assert anchor == {'book': 'John', 'chapter': 3, 'verses': [16]}

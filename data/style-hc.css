@@ -88,12 +88,15 @@ box.mini-swatch,
     border-color: alpha(@window_fg_color, 0.55);
 }
 
-/* ── Accent-tinted outlines ──────────────────────────────────────────────── */
-/* This keeps its accent rather than going grey with the rest: at full
-   strength the accent measures 5.84:1 light and 10.01:1 dark, so the tint
-   costs nothing here and the two-accent law stays intact. */
-button.catena-chip {
-    border-color: @accent_color;
+/* ── Voices of the Church ────────────────────────────────────────────────── */
+.catena-small,
+.catena-condemned,
+.catena-search-status,
+.catena-era-deck {
+    color: alpha(@window_fg_color, 0.9);
+}
+button.catena-copy {
+    opacity: 1;
 }
 
 /* ── The Bible Family Tree ───────────────────────────────────────────────── */

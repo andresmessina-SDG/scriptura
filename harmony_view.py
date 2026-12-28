@@ -41,7 +41,7 @@ import motion
 from creeds_view import (THREAD_MS, _MARK, _THREAD, _bezier_length, _label,
                          _quotation, _swatch, _vbox)
 from family_card import high_contrast, lift
-from gtk_utils import clear_children
+from gtk_utils import ReadingLabel, clear_children
 from i18n import _, book_label, ngettext, N_
 from page_markup import curl_quotes
 from pane_content import reading_module
@@ -1311,11 +1311,10 @@ class HarmonyPage:
                 away.connect('clicked', lambda _b: self._set_beside(None))
                 self._away_btn = away
                 box.append(away)
-        text = _PassageText(xalign=0, yalign=0, wrap=True, use_markup=True)
+        text = _PassageText(xalign=0, yalign=0, use_markup=True)
         text.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         text.set_markup(_markup(verses, shared))
         text.add_css_class('harmony-text')
-        text.set_selectable(True)
         box.append(text)
         # Where each verse begins in the text, to find the reader's place by.
         # A passage set beside is not the section's own.
@@ -1541,7 +1540,7 @@ class HarmonyPage:
 
 # ── helpers ──────────────────────────────────────────────────────────────
 
-class _PassageText(Gtk.Label):
+class _PassageText(ReadingLabel):
     """An account's words: a wrapping label that does not ask Pango its
     width.
 
@@ -1556,21 +1555,6 @@ class _PassageText(Gtk.Label):
         if orientation == Gtk.Orientation.HORIZONTAL:
             return 0, 0, -1, -1
         return Gtk.Label.do_measure(self, orientation, for_size)
-
-    def do_focus(self, _direction):
-        """Tab passes over it: there is nothing here to press."""
-        return False
-
-    def do_grab_focus(self):
-        """A click takes the focus, for Ctrl+C, and the page stays: it would
-        scroll to the head of a passage longer than the window."""
-        view = self.get_ancestor(Gtk.Viewport)
-        if view is not None:
-            view.set_scroll_to_focus(False)
-        took = Gtk.Label.do_grab_focus(self)
-        if view is not None:
-            view.set_scroll_to_focus(True)
-        return took
 
 
 def _span_key(span: dict) -> tuple:

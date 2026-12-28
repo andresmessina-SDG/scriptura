@@ -6,6 +6,26 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+### Added
+- **Voices of the Church can be searched**, by words, by writer, or both. A result opens the verse with that voice first.
+- **A card for each writer**: press a name to see when the writer lived, in which tradition, a link to read more, and the rest of what the writer says on this book.
+- **Verse references inside a quotation open the verse**, and show it when you pause on one.
+- **Previous and next verse with voices**, and on a verse that has none, the nearest that have.
+- **A line of the centuries** over the voices of a verse. Press a mark to go to its writer.
+- A writer the church condemned or cut off, such as Novatian, has a line that says so.
+
+### Changed
+- **The Voices data has grown by half**, to 127,770 quotations, and covers Tobit, Wisdom, Sirach, Maccabees and the other extra books. Update it from the Module Manager. About 9,500 quotations with no link to where the English came from are left out, and with them all of Pelagius.
+- **The Voices page is redrawn.** Each writer is named once, with further voices folded under the first, so every tradition shows from the start. Two menus take the place of the rows of pills, and the tradition you choose stays as you move from verse to verse.
+- Dates say what they are: "died 430" where that is confirmed, and "c." where it is not. A copied quotation has the date by the writer and not by the work.
+- A comment on a longer passage names the passage, on the page and when copied, and comes after those on your own verse.
+- A new translation that names no translator is marked.
+
+### Fixed
+- The Tab key stopped at the first quotation in Voices of the Church, and in Scripture in Stone. It goes on, and Ctrl+C copies what you select.
+- A new verse opened partway down the list of voices.
+- The details panel said that every quotation was in the public domain.
+
 ## [1.17.0] — 2026-12-27
 
 ### Added

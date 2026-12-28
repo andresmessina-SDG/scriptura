@@ -12,10 +12,12 @@ passage-level entries (e.g. the John 7:53-8:11 pericope) surface on each
 verse they cover.
 """
 
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
+import functools
 import gzip
 import logging
 import os
+import re
 import shutil
 import sqlite3
 import threading
@@ -23,6 +25,7 @@ import zlib
 from typing import Callable, TypedDict
 
 import paths
+import sword_bridge
 import transfer
 from i18n import _
 
@@ -36,8 +39,8 @@ MODULE_KEY = 'Historical Commentaries'
 # release asset, and LATEST_BUILT to that pack's pack_meta 'built' date, so an
 # installed-but-older pack surfaces an "update available" nudge (update_available).
 PACK_URL = ('https://github.com/andresmessina-SDG/scriptura/releases/'
-            'download/catena-pack-v4/catena.db.gz')
-LATEST_BUILT = '2026-09-22'
+            'download/catena-pack-v5/catena.db.gz')
+LATEST_BUILT = '2026-12-28'
 
 # Mirrors the build script's sentinel for "date unknown".
 _UNKNOWN_YEAR = 9999
@@ -49,6 +52,28 @@ _AUTHOR_NAMES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                  'data', 'author_names')
 _author_names: dict[str, dict[str, str]] = {}
 _author_names_lock = threading.Lock()
+
+
+@functools.lru_cache(maxsize=1)
+def _deaths() -> dict[str, int]:
+    out: dict[str, int] = {}
+    try:
+        with open(os.path.join(_AUTHOR_NAMES_DIR, 'died.tsv'),
+                  encoding='utf-8') as f:
+            for line in f:
+                if not line.startswith('#'):
+                    name, year = line.rstrip('\n').split('\t')
+                    out[name] = int(year)
+    except OSError:
+        pass
+    return out
+
+
+def died(name: str) -> int | None:
+    """The year `name` died, where that is confirmed. The pack's own year is
+    mostly this and sometimes only about when he wrote, and does not say
+    which; tools/build_author_names.py checks it."""
+    return _deaths().get(name)
 
 
 def author_name(name: str, lang: str) -> str:
@@ -71,15 +96,26 @@ def author_name(name: str, lang: str) -> str:
 
 
 class CatenaEntry(TypedDict):
+    id: int
+    #: The passage the quotation is about: verse keys, as `encode` makes them.
+    start: int
+    end: int
     author: str
     author_suffix: str | None
     year: int | None
-    era: str
     category: str
     source_title: str | None
     source_url: str | None
     wiki_url: str | None
     text: str
+    #: What its source says of the English: 0 nothing amiss, or one of these.
+    translation: int
+
+
+#: No translator named, on a page that says the translation is new.
+NEW_TRANSLATION = 1
+#: Translated or revised by machine, by the page's own account.
+MACHINE_TRANSLATION = 2
 
 
 # ── connection (thread-local, read-only) ───────────────────────────────────────
@@ -116,24 +152,32 @@ def _db() -> sqlite3.Connection | None:
         return None
     _conn_local.conn = conn
     _conn_local.gen = gen
-    _conn_local.has_category = None   # recomputed lazily for this connection
+    _conn_local.columns = None        # recomputed lazily for this connection
     _conn_local.installed = None      # recomputed lazily for this connection
     return conn
 
 
-def _has_category(conn: sqlite3.Connection) -> bool:
-    """Whether the installed pack carries the schema-2 `category` column,
-    cached for the life of this thread-local connection."""
-    cached = getattr(_conn_local, 'has_category', None)
-    if cached is not None:
-        return bool(cached)
-    try:
-        cols = {r[1] for r in conn.execute('PRAGMA table_info(quotes)')}
-    except sqlite3.Error:
-        cols = set()
-    has = 'category' in cols
-    _conn_local.has_category = has
-    return has
+def _columns(conn: sqlite3.Connection) -> str:
+    """The SELECT list `_entry` reads. `category` came with schema 2 and
+    `translation` with schema 3; an older pack goes without until the reader
+    updates it. Cached for the life of this thread-local connection."""
+    cached = getattr(_conn_local, 'columns', None)
+    if cached is None:
+        have = {r[1] for r in conn.execute('PRAGMA table_info(quotes)')}
+        cached = ', '.join(
+            ['rowid', 'loc_start', 'loc_end', 'author', 'author_suffix',
+             'year', 'category' if 'category' in have else "''",
+             'source_title', 'source_url', 'wiki_url', 'text',
+             'translation' if 'translation' in have else '0'])
+        _conn_local.columns = cached
+    return str(cached)
+
+
+def _entry(r: tuple) -> CatenaEntry:
+    return CatenaEntry(
+        id=r[0], start=r[1], end=r[2], author=r[3], author_suffix=r[4],
+        year=r[5], category=r[6] or '', source_title=r[7], source_url=r[8],
+        wiki_url=r[9], text=r[10], translation=r[11])
 
 
 def _reset() -> None:
@@ -198,32 +242,32 @@ def _encode(chapter: int, verse: int) -> int:
     return chapter * 1_000_000 + verse
 
 
+def place_of(key: int) -> tuple[int, int]:
+    """(chapter, verse) of an entry's `start` or `end`."""
+    return divmod(key, 1_000_000)
+
+
+def generation() -> int:
+    """Goes up when the pack is replaced or removed."""
+    return _generation
+
+
 def lookup(book: str, chapter: int, verse: int) -> list[CatenaEntry]:
     """Commentary entries on a verse, oldest first (unknown dates last)."""
     conn = _db()
     if conn is None:
         return []
     key = _encode(chapter, verse)
-    # `category` arrives with schema 2; an older installed pack lacks the
-    # column, so fall back to selecting a NULL for it until the user updates.
-    cat_col = 'category' if _has_category(conn) else 'NULL AS category'
     try:
         rows = conn.execute(
-            f'SELECT author, author_suffix, year, era, {cat_col}, source_title, '
-            'source_url, wiki_url, text FROM quotes '
+            f'SELECT {_columns(conn)} FROM quotes '
             'WHERE book = ? AND loc_start <= ? AND loc_end >= ? '
             'ORDER BY (year IS NULL OR year = ?), year, author',
             (book, key, key, _UNKNOWN_YEAR)).fetchall()
     except sqlite3.Error:
         _log.exception('catena lookup failed for %s %s:%s', book, chapter, verse)
         return []
-    return [
-        CatenaEntry(
-            author=r[0], author_suffix=r[1], year=r[2], era=r[3],
-            category=r[4] or '', source_title=r[5], source_url=r[6],
-            wiki_url=r[7], text=r[8])
-        for r in rows
-    ]
+    return [_entry(r) for r in rows]
 
 
 _lookup_one = lookup
@@ -244,11 +288,9 @@ def lookup_verses(book: str, chapter: int,
     unique_sorted = sorted(set(verses))
     keys = [_encode(chapter, v) for v in unique_sorted]
     lo, hi = keys[0], keys[-1]
-    cat_col = 'category' if _has_category(conn) else 'NULL AS category'
     try:
         rows = conn.execute(
-            f'SELECT loc_start, loc_end, author, author_suffix, year, era, '
-            f'{cat_col}, source_title, source_url, wiki_url, text FROM quotes '
+            f'SELECT {_columns(conn)} FROM quotes '
             'WHERE book = ? AND loc_start <= ? AND loc_end >= ? '
             'ORDER BY (year IS NULL OR year = ?), year, author',
             (book, hi, lo, _UNKNOWN_YEAR)).fetchall()
@@ -257,16 +299,141 @@ def lookup_verses(book: str, chapter: int,
         return []
     buckets: dict[int, list[CatenaEntry]] = {}
     for r in rows:
-        start_k, end_k = r[0], r[1]
-        entry = CatenaEntry(
-            author=r[2], author_suffix=r[3], year=r[4], era=r[5],
-            category=r[6] or '', source_title=r[7], source_url=r[8],
-            wiki_url=r[9], text=r[10])
-        i = bisect_left(keys, start_k)
-        while i < len(keys) and keys[i] <= end_k:
+        entry = _entry(r)
+        i = bisect_left(keys, entry['start'])
+        while i < len(keys) and keys[i] <= entry['end']:
             buckets.setdefault(unique_sorted[i], []).append(entry)
             i += 1
     return [(v, buckets[v]) for v in verses if v in buckets]
+
+
+@functools.lru_cache(maxsize=4)
+def _voiced(book: str, _pack: int) -> list[int]:
+    """Every verse of `book` that some quotation is about, in order."""
+    conn = _db()
+    if conn is None:
+        return []
+    try:
+        spans = conn.execute(
+            'SELECT DISTINCT loc_start, loc_end FROM quotes WHERE book = ?',
+            (book,)).fetchall()
+    except sqlite3.Error:
+        _log.exception('catena verses of %s failed', book)
+        return []
+    known = book in sword_bridge._ALL_BOOKS
+    last = functools.lru_cache(None)(
+        lambda ch: sword_bridge.verse_count(book, ch))
+    chapters = sword_bridge.chapter_count(book) if known else 0
+    out: set[int] = set()
+    for start, end in spans:
+        (ch, v), (end_ch, end_v) = place_of(start), place_of(end)
+        for c in range(ch, end_ch + 1):
+            # Outside the 66 no table here says where a chapter ends, so a
+            # quotation on two chapters counts for the verses it names.
+            to = end_v if c == end_ch else last(c) if known else v
+            if known:
+                to = min(to, last(c) if c <= chapters else 0)
+            out.update(_encode(c, n) for n in range(v if c == ch else 1, to + 1))
+    return sorted(out)
+
+
+def neighbours(book: str, chapter: int, verse: int
+               ) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:
+    """The nearest verses with voices before and after this one, in `book`."""
+    verses = _voiced(book, _generation)
+    key = _encode(chapter, verse)
+    before, after = bisect_left(verses, key), bisect_right(verses, key)
+    return (place_of(verses[before - 1]) if before else None,
+            place_of(verses[after]) if after < len(verses) else None)
+
+
+# ── search ──────────────────────────────────────────────────────────────────
+
+def writers() -> list[tuple[str, int]]:
+    """(author, how many quotations), by name."""
+    conn = _db()
+    if conn is None:
+        return []
+    return conn.execute('SELECT author, COUNT(*) FROM quotes '
+                        'GROUP BY author ORDER BY author').fetchall()
+
+
+def count_of(author: str, book: str) -> int:
+    """How many quotations of `author` are about `book`."""
+    conn = _db()
+    if conn is None:
+        return 0
+    return int(conn.execute(
+        'SELECT COUNT(*) FROM quotes WHERE book = ? AND author = ?',
+        (book, author)).fetchone()[0])
+
+
+def words_of(query: str) -> list[str]:
+    """What a query looks for: each word, or a phrase in quotation marks. A
+    lone letter begins some word of nearly every quotation, and says nothing."""
+    out = []
+    for i, part in enumerate(
+            query.replace('“', '"').replace('”', '"').split('"')):
+        out += [' '.join(part.split())] if i % 2 else part.split()
+    return [w for w in out if len(w) > 1]
+
+
+def begins_word(word: str) -> str:
+    """A pattern for `word`, or a phrase, where a word begins: whichever
+    apostrophe, and over the end of a line."""
+    lead = r'\b' if word[:1].isalnum() else ''
+    return lead + r'\s+'.join(re.sub("['’]", "['’]", re.escape(w))
+                              for w in word.split())
+
+
+def search(query: str, author: str | None = None,
+           book: str | None = None) -> list[int]:
+    """The ids of the quotations that hold every word of `query`, or a word
+    that begins so, in any order; in the order of the Bible."""
+    conn = _db()
+    if conn is None:
+        return []
+    where, args = [], []
+    # LIKE is quick and finds "beloved" for "love"; what it finds is few, and
+    # is read again for the beginnings of words.
+    conn.create_function('REGEXP', 2, lambda pattern, text: bool(
+        re.search(pattern, text, re.I)), deterministic=True)
+    for word in words_of(query):
+        begins = begins_word(word)
+        # Upstream has both straight and curled apostrophes: either will do.
+        for mark in ('\\', '%', '_'):
+            word = word.replace(mark, '\\' + mark)
+        for mark in "'’":
+            word = word.replace(mark, '_')
+        word = word.replace(' ', '%')
+        where.append("text LIKE ? ESCAPE '\\'")
+        args.append(f'%{word}%')
+        where.append('text REGEXP ?')
+        args.append(begins)
+    for column, value in (('author', author), ('book', book)):
+        if value:
+            where.append(f'{column} = ?')
+            args.append(value)
+    if not where:
+        return []
+    order = {b: i for i, b in enumerate(
+        sword_bridge._ALL_BOOKS + sword_bridge.DEUTEROCANON)}
+    rows = conn.execute('SELECT rowid, book, loc_start FROM quotes WHERE '
+                        + ' AND '.join(where), args).fetchall()
+    rows.sort(key=lambda r: (order.get(r[1], len(order)), r[2]))
+    return [r[0] for r in rows]
+
+
+def fetch(ids: list[int]) -> list[tuple[str, CatenaEntry]]:
+    """(book, entry) of each id, in the order given."""
+    conn = _db()
+    if conn is None or not ids:
+        return []
+    rows = conn.execute(
+        f'SELECT book, {_columns(conn)} FROM quotes WHERE rowid IN '
+        f'({",".join("?" * len(ids))})', ids).fetchall()
+    found = {r[1]: (r[0], _entry(r[1:])) for r in rows}
+    return [found[i] for i in ids if i in found]
 
 
 def download_and_install(on_progress: Callable[[int, int], None] | None = None,

@@ -14,6 +14,7 @@ bible_family.py
 bookmark_view.py
 catena_bridge.py
 catena_reader.py
+catena_search.py
 chapter_page.py
 church_year.py
 content.py

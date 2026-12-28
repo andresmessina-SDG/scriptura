@@ -83,12 +83,13 @@ def readable_module_names() -> list[str]:
 def _catena_info(name: str) -> dict:
     meta = catena_bridge.pack_info()
     return {
-        'description': _('Patristic, medieval, and Reformation commentary '
-                         'keyed to each verse — the church reading '
-                         'Scripture across the centuries.'),
+        'description': _('Patristic and medieval commentary keyed to each '
+                         'verse — the church reading Scripture across the '
+                         'centuries.'),
         'version': meta.get('built', ''),
         'type': _('{n} quotations').format(n=meta.get('quote_count', '?')),
-        'license': _('Public domain (compiled from public-domain sources)'),
+        'license': _('Most of its translations are in the public domain; '
+                     'some are newer.'),
         'about': _('Compiled from the HistoricalChristianFaith '
                    'Commentaries Database.'),
     }

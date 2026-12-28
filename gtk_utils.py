@@ -284,6 +284,33 @@ def text_scale(widget: Gtk.Widget) -> float:
     return dpi / 96.0 if dpi > 0 else 1.0
 
 
+class ReadingLabel(Gtk.Label):
+    """Words to read, drag over and copy, that are no field: Tab passes over
+    them, and a click takes the focus only so that Ctrl+C has them.
+
+    `set_focusable(False)` looks like the way to say so and is a trap: a
+    selectable label answers that it took the focus whether or not it could,
+    and Tab stops there for good."""
+
+    def __init__(self, **props):
+        super().__init__(**{'selectable': True, 'wrap': True, **props})
+        self.add_css_class('reading-label')     # no text cursor
+
+    def do_focus(self, _direction):
+        return False
+
+    def do_grab_focus(self):
+        """The page stays: it would scroll to the head of a text longer than
+        the window."""
+        view = self.get_ancestor(Gtk.Viewport)
+        if view is not None:
+            view.set_scroll_to_focus(False)
+        took = Gtk.Label.do_grab_focus(self)
+        if view is not None:
+            view.set_scroll_to_focus(True)
+        return took
+
+
 def links_label(links: list[tuple[str, str]], follow: Callable[[str], object],
                 css: str, lead: str = '', tail: str = '') -> Gtk.Label:
     """Names that go somewhere, set as a line of text: `links` is (where,

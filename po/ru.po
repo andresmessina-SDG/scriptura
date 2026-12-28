@@ -4203,18 +4203,6 @@ msgstr "Псевдонимные сочинения"
 msgid "Writings under a father's name not their own."
 msgstr "Писания под именем отца, которому они не принадлежат."
 
-#: catena_reader.py:128 catena_reader.py:129
-msgid "Filter by author"
-msgstr "Фильтр по автору"
-
-#: catena_reader.py:135
-msgid "Filter by author…"
-msgstr "Фильтр по автору…"
-
-#: catena_reader.py:149
-msgid "Filter by tradition"
-msgstr "Фильтр по традиции"
-
 #: catena_reader.py:167
 msgid "Historical commentary"
 msgstr "Исторический комментарий"
@@ -4241,43 +4229,9 @@ msgstr[0] "{n} голос"
 msgstr[1] "{n} голоса"
 msgstr[2] "{n} голосов"
 
-#: catena_reader.py:275
-msgid "No historical commentary on this verse"
-msgstr "Нет исторического комментария на этот стих"
-
-#: catena_reader.py:276
-msgid ""
-"Try a neighbouring verse, or a passage the fathers wrote about more often."
-msgstr "Попробуйте соседний стих или отрывок, о котором отцы писали чаще."
-
-#: catena_reader.py:282
-msgid "No voices match this filter"
-msgstr "Ни один голос не подходит под этот фильтр"
-
-#: catena_reader.py:283
-msgid "Clear the author filter or choose a different tradition."
-msgstr "Снимите фильтр по автору или выберите другую традицию."
-
-#: catena_reader.py:296
-#, python-brace-format
-msgid "Show all {n} voice"
-msgid_plural "Show all {n} voices"
-msgstr[0] "Показать все {n} голос"
-msgstr[1] "Показать все {n} голоса"
-msgstr[2] "Показать все {n} голосов"
-
 #: catena_reader.py:310 module_picker.py:212
 msgid "All"
 msgstr "Все"
-
-#: catena_reader.py:336
-msgid "Places"
-msgstr "Места"
-
-#: catena_reader.py:347 catena_reader.py:349
-#, python-brace-format
-msgid "About {place}"
-msgstr "О месте «{place}»"
 
 #: catena_reader.py:442 catena_reader.py:443
 msgid "Copy quote"
@@ -4880,23 +4834,10 @@ msgstr "Неделя отцов Первого Вселенского собор
 msgid "The Sunday of All Saints"
 msgstr "Неделя всех святых"
 
-#: content.py:70
-msgid ""
-"Patristic, medieval, and Reformation commentary keyed to each verse — the "
-"church reading Scripture across the centuries."
-msgstr ""
-"Святоотеческий, средневековый и реформатский комментарий к каждому стиху — "
-"Церковь, читающая Писание через века."
-
 #: content.py:74
 #, python-brace-format
 msgid "{n} quotations"
 msgstr "Цитат: {n}"
-
-#: content.py:75
-msgid "Public domain (compiled from public-domain sources)"
-msgstr ""
-"Общественное достояние (составлено из источников в общественном достоянии)"
 
 #: content.py:76
 msgid "Compiled from the HistoricalChristianFaith Commentaries Database."
@@ -17600,3 +17541,183 @@ msgstr "Одна Библия или обе"
 
 msgid "Move an item up or down"
 msgstr "Передвинуть пункт выше или ниже"
+
+#: catena_reader.py
+msgid "His teaching was condemned at Carthage in 418 and at the Council of Ephesus in 431."
+msgstr "Его учение осудили в Карфагене в 418 году и на Эфесском соборе в 431 году."
+
+#: catena_reader.py
+msgid "Removed as bishop for defending Pelagius; the Council of Ephesus confirmed it in 431."
+msgstr "Лишён епископства за защиту Пелагия; Эфесский собор подтвердил это в 431 году."
+
+#: catena_reader.py
+msgid "His teaching was condemned at the Council of Constantinople in 381."
+msgstr "Его учение осудили на Константинопольском соборе в 381 году."
+
+#: catena_reader.py
+msgid "Set himself up as a rival bishop of Rome, and was cut off by a council there in 251."
+msgstr "Объявил себя епископом Рима в противовес законному и был отлучён собором там же в 251 году."
+
+#: catena_reader.py
+msgid "Left the church and taught against marriage, as Irenaeus reports."
+msgstr "Оставил церковь и учил против брака, как сообщает Ириней."
+
+#: catena_reader.py
+msgid "A Gnostic of the school of Valentinus. Origen wrote to answer him."
+msgstr "Гностик из школы Валентина. Ориген писал в ответ ему."
+
+#: catena_reader.py
+msgid "A presbyter who left the church. Epiphanius quotes him to answer him."
+msgstr "Пресвитер, оставивший церковь. Епифаний приводит его слова, чтобы ответить на них."
+
+#: catena_reader.py
+msgid "A Gnostic teacher. Irenaeus wrote Against Heresies to answer his school."
+msgstr "Учитель гностиков. Ириней написал «Против ересей» в ответ его школе."
+
+#: catena_reader.py
+msgid "Condemned after his death by the Council of Constantinople in 553."
+msgstr "Осуждён после смерти Константинопольским собором в 553 году."
+
+#: catena_reader.py
+msgid "Search the voices"
+msgstr "Искать в голосах"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "No voices from {tradition} on this verse."
+msgstr "Нет голосов из раздела «{tradition}» об этом стихе."
+
+#: catena_reader.py
+msgid "Show all traditions"
+msgstr "Показать все традиции"
+
+#: catena_reader.py
+msgid "All writers"
+msgstr "Все авторы"
+
+#: catena_reader.py
+msgid "No voices on this verse."
+msgstr "Об этом стихе голосов нет."
+
+#: catena_reader.py
+msgid "The nearest:"
+msgstr "Ближайшие:"
+
+#: catena_reader.py
+msgid "Previous verse with voices"
+msgstr "Предыдущий стих с голосами"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "Previous verse with voices, {ref}"
+msgstr "Предыдущий стих с голосами, {ref}"
+
+#: catena_reader.py
+msgid "Next verse with voices"
+msgstr "Следующий стих с голосами"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "Next verse with voices, {ref}"
+msgstr "Следующий стих с голосами, {ref}"
+
+#: catena_reader.py
+msgid "Places: "
+msgstr "Места: "
+
+#: catena_reader.py
+#, python-brace-format
+msgid "About {name}"
+msgstr "Об авторе: {name}"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "{n} more from {writer}"
+msgid_plural "{n} more from {writer}"
+msgstr[0] "Ещё {n}: {writer}"
+msgstr[1] "Ещё {n}: {writer}"
+msgstr[2] "Ещё {n}: {writer}"
+
+#: catena_reader.py
+msgid "Read more on Wikipedia"
+msgstr "Подробнее в Википедии"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "{n} quotation on {book}"
+msgid_plural "All {n} quotations on {book}"
+msgstr[0] "{n} цитата, {book}"
+msgstr[1] "Все {n} цитаты, {book}"
+msgstr[2] "Все {n} цитат, {book}"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "The writers lived between {first} and {last}"
+msgstr "Авторы жили между {first} и {last} годами"
+
+#: catena_reader.py
+msgid "in Aquinas’s Catena Aurea"
+msgstr "в «Золотой цепи» Фомы Аквинского"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "on {passage}"
+msgstr "о {passage}"
+
+#: catena_reader.py
+msgid "new translation, no translator named"
+msgstr "новый перевод, переводчик не указан"
+
+#: catena_reader.py
+msgid "translated or revised by machine"
+msgstr "переведено или исправлено машиной"
+
+#: catena_reader.py
+#, python-brace-format
+msgid "died {year}"
+msgstr "ум. {year}"
+
+#: catena_search.py
+msgid "Words, or a phrase in quotation marks"
+msgstr "Слова или фраза в кавычках"
+
+#: catena_search.py
+msgid "Voices found"
+msgstr "Найденные голоса"
+
+#: catena_search.py
+#, python-brace-format
+msgid "On {book}"
+msgstr "{book}"
+
+#: catena_search.py
+msgid "Search the whole Bible"
+msgstr "Искать по всей Библии"
+
+#: catena_search.py
+msgid "Find a writer"
+msgstr "Найти автора"
+
+#: catena_search.py
+#, python-brace-format
+msgid "{n} quotation"
+msgid_plural "{n} quotations"
+msgstr[0] "{n} цитата"
+msgstr[1] "{n} цитаты"
+msgstr[2] "{n} цитат"
+
+#: catena_search.py
+msgid "No voices found"
+msgstr "Голоса не найдены"
+
+#: catena_search.py
+msgid "Show more"
+msgstr "Показать ещё"
+
+#: content.py
+msgid "Patristic and medieval commentary keyed to each verse — the church reading Scripture across the centuries."
+msgstr "Святоотеческий и средневековый комментарий к каждому стиху — церковь читает Писание на протяжении веков."
+
+#: content.py
+msgid "Most of its translations are in the public domain; some are newer."
+msgstr "Большинство переводов — в общественном достоянии; некоторые новее."

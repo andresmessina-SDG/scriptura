@@ -28,6 +28,15 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 #: focus reveals, wheel forwarding) and rightly appear in no list. The ones
 #: this list exists to catch are the other kind.
 EXPECTED_GESTURE_SITES = {
+    # The Voices page. On a quotation: a key controller (Enter opens the
+    # reference Tab is on) and a focus controller that lets go of it. On the
+    # line of centuries: a click on a mark goes to its writer, and a motion
+    # controller gives the hand and the name there; the writers' menu does the
+    # same in words. And one that watches for a finger, to keep the voices'
+    # buttons shown, which a mouse shows by coming to them. The search: Escape
+    # leaves it. Nothing a reader has to be told.
+    'catena_reader.py': 5,
+    'catena_search.py': 1,
     # A key controller: Delete removes the row the keyboard is on, Ctrl+B
     # closes what it opened, and Escape leaves the page for one bookmark.
     'bookmark_view.py': 1,
