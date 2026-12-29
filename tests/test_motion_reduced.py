@@ -161,6 +161,7 @@ def _flash_pane():
         _cancel_all_flashes = pane_mod.BiblePane._cancel_all_flashes
 
         def __init__(self):
+            self._module_type = 'Biblical Texts'
             self._buffer = Gtk.TextBuffer()
             self._view = rv.BibleTextView(buffer=self._buffer)
             self._flash_timers = set()
@@ -374,3 +375,15 @@ def test_a_pane_hidden_mid_glide_is_left_to_gtk(reduced):
     adj.set_value(6100)            # GTK jumping to its own target
     assert adj.get_value() == 6100
     assert keeper._landing is None
+
+
+def test_a_commentary_flashes_its_heading_only(display):
+    """Its tag holds the whole section: John 1:1 lit 18,893 letters."""
+    p = _flash_pane()
+    p._module_type = 'Commentaries'
+    buf = p._buffer
+    tag = buf.create_tag('vnum_4')
+    buf.insert_with_tags(buf.get_end_iter(),
+                         '\nVerse 4\nA long comment. ' * 3, tag)
+    p._flash_verse(4)
+    assert _flashed(p) == 'Verse 4'

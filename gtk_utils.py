@@ -10,7 +10,7 @@ gi.require_version('Adw', '1')
 gi.require_version('GdkPixbuf', '2.0')
 gi.require_version('PangoCairo', '1.0')
 from gi.repository import (
-    Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Graphene, Gtk, PangoCairo,
+    Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Graphene, Gtk, Pango, PangoCairo,
 )
 
 import motion
@@ -247,7 +247,25 @@ def arrow_target(pop: Gtk.Popover, surface) -> Gdk.Rectangle | None:
     return new
 
 
-def show_whole_names(row: Adw.ComboRow) -> None:
+def shorten_choice(drop: Gtk.DropDown) -> None:
+    """Let `drop` be narrower than the name it shows, which it cuts with an
+    ellipsis and gives whole in its tooltip and its list."""
+    factory = Gtk.SignalListItemFactory()
+    factory.connect('setup', lambda _f, item: item.set_child(
+        Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)))
+    factory.connect('bind', lambda _f, item: item.get_child().set_label(
+        item.get_item().get_string()))
+    show_whole_names(drop)
+    drop.set_factory(factory)
+
+    def tip(*_a):
+        item = drop.get_selected_item()
+        drop.set_tooltip_text(item.get_string() if item else None)
+    drop.connect('notify::selected-item', tip)
+    tip()
+
+
+def show_whole_names(row: Adw.ComboRow | Gtk.DropDown) -> None:
     """Let `row`'s list be as wide as its longest name.
 
     Adwaita cuts each one at twenty letters, and the two Orthodox calendars

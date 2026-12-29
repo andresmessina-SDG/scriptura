@@ -9,7 +9,21 @@ semver-ish — 0.x was the pre-Flathub testing track.
 ### Added
 - **The Hymnal in Russian**: the 508 hymns of Гусли, Ivan Prokhanov's hymnal (1911), among them «Известна мне церковь живая» and «Благодатная скала». Choose Русский above the list; the app opens in its own language. They have words and no tune, in today's spelling, each with the Bible line the book sets over it.
 
+### Changed
+- **Large Text reaches the whole of Today**, the Hymnal's lists, the listening pill and the presenter's clock, whose sizes had stayed fixed. The paper circles in Appearance and the welcome pages grow with it, and the welcome pages scroll where they do not fit.
+- **Small grey text is darker** on Today, in the Hymnal and on the listening pill, and High Contrast now covers all three.
+- **Search results open near the word you searched for**, with the matches in bold.
+- **The Module Manager** marks installed packs "Installed", searches its pinned rows with the rest, and asks about a metered connection once for Update All.
+- **Export passage** names the passage and the translation it will save.
+- **Tags that differ only by capitals** (Faith, faith) are one tag in the filter and the tag manager. Your notes keep the spelling you gave them.
+
 ### Fixed
+- **The ESV's paragraphs**: its prose ran on without a break, and in places two sentences met with no space ("in Asia:Grace to you").
+- **A jump to a verse** lit a commentary's whole section; it now lights the heading.
+- **Over a chart, a creed or another page without chapters**, the header no longer offers reading tools that do nothing, nor a title that opens nothing.
+- **An open Hymnal follows** a change of paper, font or size.
+- **Annotations**: the filters fit their panel in Russian, the filter button shows when a hidden filter is on, and a narrow window keeps the list until you open an entry.
+- **The text size** in Appearance shows its fraction (13.4, where it said 13).
 - **Misprints in the Hymnal**: some 70 English hymns, many of them by Isaac Watts, had words misread from the old page ("kiufe" for "knife"), a lost word or a stray mark. In some 30 Spanish hymns an exclamation did not open, or a line was damaged.
 
 ## [1.18.0] — 2026-12-28

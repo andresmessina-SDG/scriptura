@@ -34,6 +34,7 @@ import onboarding
 import settings
 import i18n
 from a11y import set_accessible_label
+from gtk_utils import text_scale
 from i18n import _, ngettext
 
 _log = logging.getLogger('scriptura.welcome')
@@ -430,12 +431,18 @@ def bundles_for(language):
     return out
 
 
+def _scrolled(page):
+    """`page` in a viewport, for a window too short to show it whole."""
+    return Gtk.ScrolledWindow(child=page,
+                              hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+
 class WelcomeWindow(Adw.ApplicationWindow):
     def __init__(self, on_ready, **kwargs):
         super().__init__(**kwargs)
         self._on_ready = on_ready
         self.set_title(_('Welcome to Scriptura'))
-        self.set_default_size(900, 600)
+        self.set_default_size(900, round(600 * text_scale(self)))
 
         # Which language's library is on offer. The desktop's answer is the
         # starting point; the first page changes it when this install has
@@ -580,7 +587,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         if current_card is not None:
             self.set_default_widget(current_card)
             current_card.connect('map', lambda w: w.grab_focus())
-        return outer
+        return _scrolled(outer)
 
     def _make_language_card(self, code, name):
         """One language, and what choosing it leads to.
@@ -819,7 +826,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
             self.set_default_widget(default_card)
             default_card.connect(
                 'map', lambda w: w.grab_focus())
-        return outer
+        return _scrolled(outer)
 
     def _make_card(self, bundle):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)

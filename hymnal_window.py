@@ -1949,6 +1949,10 @@ class HymnalWindow(Adw.Window):
 
     # ── Paper and keys ───────────────────────────────────────────────────
 
+    def follow_reader(self) -> None:
+        """Take up the reader's paper, ink and type after a change there."""
+        self._apply_appearance()
+
     def _apply_appearance(self) -> None:
         if self._appearance is None:
             return

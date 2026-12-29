@@ -435,6 +435,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             pane.on_place_changed = self._on_pane_place_changed
             pane.on_shown = self._sync_bookmark_btn
             pane.on_open_bookmarks = self._show_bookmarks
+        self.pane1.on_look_changed = self._on_look_changed
         self._sync_bookmark_btn()
         # With a resource in each pane the header names the one in use, so
         # it follows the focus from one pane to the other.
@@ -445,6 +446,11 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._update_ref_label(*self._current_loc)
         self._update_fnote_sensitivity()
         self._sync_bookmark_btn()
+
+    def _on_look_changed(self):
+        """An open Hymnal is set on pane 1's paper, in its ink and type."""
+        if self._hymnal_win is not None:
+            self._hymnal_win.follow_reader()
 
     def _on_focus_moved(self, *_a):
         pane = self._pane_in_view()
@@ -1571,6 +1577,22 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     def _update_ref_label(self, book, chapter):
         self._nav._update_ref_label(book, chapter)
+        self._sync_header_to_page()
+
+    def _sync_header_to_page(self):
+        """Keep to what the header can do for the pages in view. The reading
+        tools act on a text, so a chart or a creed alone goes without them,
+        as Today does; and a resource named just below, by its own pane, is
+        not named here too."""
+        if self._header.has_css_class('today-chrome'):
+            return
+        shown = [p for p in (self.pane1, self.pane2) if p.get_visible()]
+        self._study_box.set_child_visible(not shown or any(
+            p.place_label() is None or p._is_genbook for p in shown))
+        self._ref_btn.set_child_visible(not (
+            len(shown) == 1 and not shown[0]._is_genbook
+            and shown[0].place_label()
+            == module_labels.display_name(shown[0].module)))
 
     def _build_ref_popover_content(self):
         self._nav._build_ref_popover_content()
@@ -1629,7 +1651,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             self._size_scale.handler_block(self._size_scale_handler)
             self._size_scale.set_value(new_size)
             self._size_scale.handler_unblock(self._size_scale_handler)
-            self._size_val_lbl.set_text(f'{new_size:.0f}pt')
+            self._size_val_lbl.set_text(f'{new_size:g}pt')
 
     # ── Overlays (delegated to OverlayManager; see overlays.py) ──────────────
     def _show_jump(self):
@@ -2515,6 +2537,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             w.set_child_visible(True)
             if w.get_visible():
                 fade_in(w)
+        self._sync_header_to_page()
 
     def _undress_header(self):
         """Put the chrome back. The panes were held at their place under the
@@ -2533,6 +2556,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._ref_btn.set_visible(True)
         for w in self._today_hidden_tools():
             w.set_child_visible(True)
+        self._sync_header_to_page()
         self._header_css.load_from_data(b'')
 
     def _on_today_card(self, card):

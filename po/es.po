@@ -13203,6 +13203,15 @@ msgstr "Escriba sobre un pasaje, un sermón o el día: el lápiz de arriba empie
 msgid "Filters"
 msgstr "Filtros"
 
+#: annotations_window.py
+msgid "Filters are on"
+msgstr "Hay filtros activos"
+
+#: module_manager.py
+msgctxt "one pack"
+msgid "Installed"
+msgstr "Instalado"
+
 #: annotation_editors.py
 msgid "Italic"
 msgstr "Cursiva"

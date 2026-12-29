@@ -174,7 +174,7 @@ class AppearancePageMixin:
         set_accessible_label(self._size_scale, _('Font size'))
         self._size_scale.set_value(settings.get('font_size'))
         self._size_val_lbl = Gtk.Label(
-            label=f'{settings.get("font_size"):.0f}pt')
+            label=f'{settings.get("font_size"):g}pt')
         self._value_column(self._size_val_lbl)
         self._size_scale_handler = self._size_scale.connect(
             'value-changed', self._on_appear_size)
@@ -698,7 +698,7 @@ class AppearancePageMixin:
     def _on_appear_size(self, scale):
         size = round(scale.get_value(), 1)
         settings.put('font_size', size)
-        self._size_val_lbl.set_text(f'{size:.0f}pt')
+        self._size_val_lbl.set_text(f'{size:g}pt')
         self._schedule_slider_apply(font_size=size)
 
     def _on_appear_spacing(self, scale):

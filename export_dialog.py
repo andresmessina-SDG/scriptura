@@ -25,6 +25,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 
 import catena_bridge
 import content
+import module_labels
 import passage_export
 import sword_bridge
 import verse_card
@@ -183,6 +184,15 @@ class ExportSheet:
             title=_('Export'), model=Gtk.StringList.new(labels))
         show_whole_names(self._scope_row)
         group.add(self._scope_row)
+
+        def name_passage(*_a):
+            ref = passage_export.rendered_reference(
+                self._module, self._book, self._chapter,
+                self._chosen_verses(), localized=True)
+            name = module_labels.display_name(self._module)
+            group.set_description(GLib.markup_escape_text(f'{ref} · {name}'))
+        self._scope_row.connect('notify::selected', name_passage)
+        name_passage()
         return group
 
     def _include_group(self):

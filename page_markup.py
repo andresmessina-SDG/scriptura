@@ -73,7 +73,8 @@ _FN_TOKEN_RE = re.compile(r'\[\[FN_(\d+)\]\]')
 _PARA_OPEN_RE = re.compile(
     r'^\s*(?:<[^>]+>\s*)*?(?:<milestone\b[^>]*\btype="x-p"[^>]*/>|¶)')
 _PARA_END_RE = re.compile(
-    r'(?:<CM>|<div\b(?=[^>]*\beID=)(?=[^>]*\btype="(?:x-p|paragraph)")[^>]*/>)'
+    r'(?:<CM>|<div\b(?=[^>]*\beID=)(?=[^>]*\btype="(?:x-p|paragraph)")[^>]*/>'
+    r'|<lb\s*/>\s*<lb\s*/>)'
     r'(?:\s*<[^>]+>)*\s*$')
 
 
@@ -174,6 +175,8 @@ _RE_TITLE_INLINE = re.compile(r'<title([^>]*)>(.*?)</title>', re.DOTALL)
 _RE_H16 = re.compile(r'<h[1-6]\b[^>]*>(.*?)</h[1-6]>')
 _RE_DIV_SELF = re.compile(r'<div\s[^>]*/>')
 _RE_BR = re.compile(r'<br\s*/?>', re.IGNORECASE)
+#: The ESV's line break; two are its paragraph: "in Asia:<lb/><lb/>Grace to you".
+_RE_LB = re.compile(r'<lb\b[^>]*>')
 _RE_P_END = re.compile(r'</p\s*>', re.IGNORECASE)
 _RE_LI_END = re.compile(r'</li\s*>', re.IGNORECASE)
 _RE_BOLD_B = re.compile(r'<b>(.*?)</b>', re.DOTALL | re.IGNORECASE)
@@ -276,6 +279,8 @@ def _html_to_markup(html, dark, strip=True, divine_smallcaps=False,
         if '<div' in html:
             html = _RE_DIV_SELF.sub('\n\n', html)
         html = _RE_BR.sub('\n', html)
+        if '<lb' in html:
+            html = _RE_LB.sub('\n', html)
         html = _RE_P_END.sub('\n\n', html)
         html = _RE_LI_END.sub('\n', html)
         html = _RE_BOLD_B.sub(r'[[INLINE_B_S]]\1[[INLINE_B_E]]', html)

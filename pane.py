@@ -734,6 +734,8 @@ class BiblePane(Gtk.Box):
         self._on_toast = on_toast
         # Set by the window: called when what `place_label` names changes.
         self.on_place_changed = None
+        # Set by the window: called when the paper, ink or type changes.
+        self.on_look_changed = None
         self.on_shown = None            # any page put up, for the header's ribbon
         self.on_open_bookmarks = None   # a ribbon beside a verse, pressed
         self._on_font_size_request = on_font_size_request
@@ -1837,6 +1839,8 @@ class BiblePane(Gtk.Box):
         for key, content_mode in self._contents.items():
             if key in self._card_readers:
                 content_mode.apply_font_size(self._font_size)
+        if self.on_look_changed:
+            self.on_look_changed()
 
     def set_font_size(self, size):
         self.set_appearance(font_size=size)
@@ -4201,6 +4205,16 @@ class BiblePane(Gtk.Box):
         # the toggle AT the current position and lands on the closing toggle
         end = start.copy()
         end.forward_to_tag_toggle(tag)
+        # A commentary's tag holds the whole section, thousands of words: its
+        # heading ("Verse 1") is the answer to the jump.
+        if self._module_type != 'Biblical Texts':
+            while start.compare(end) < 0 and start.get_char().isspace():
+                start.forward_char()
+            line = start.copy()
+            if not line.ends_line():
+                line.forward_to_line_end()
+            if line.compare(end) < 0:
+                end = line
 
         flash_tag = self._buffer.get_tag_table().lookup('_flash')
         if not flash_tag:

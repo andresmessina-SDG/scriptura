@@ -18,7 +18,7 @@ from i18n import _, book_label
 from inks import theme_ink
 from page_markup import (
     _DROPCAP_SPAN, _NOTE_ANCHOR_RE, _PARA_END_RE, _PARA_OPEN_RE,
-    _RE_TAG_STRIP, _dropcap_index, _dropcap_split, _fn_label, _html_to_markup,
+    _RE_LB, _RE_TAG_STRIP, _dropcap_index, _dropcap_split, _fn_label, _html_to_markup,
     _numeral_features, _poetry_tokens, _renders_inline_title,
     _resolve_poetry_markup, _script_fonts, _smallcap_divine_literals,
     _substitute_footnote_markers)
@@ -165,7 +165,7 @@ def bible_page(verses: Verses, look: Look, notes: Notes,
         if cap_at is not None:
             b.cap_index = _dropcap_index(markup, cap_at)
         b.markup = markup + ('' if markup.endswith('\n') else ' ')
-        b.plain = _RE_TAG_STRIP.sub('', html).strip() + ' '
+        b.plain = _RE_TAG_STRIP.sub('', _RE_LB.sub(' ', html)).strip() + ' '
         blocks.append(b)
     return blocks
 
