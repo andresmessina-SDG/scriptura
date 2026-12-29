@@ -26,7 +26,7 @@ def test_the_books_are_all_there():
 def test_the_spanish_books_repeat_no_hymn():
     spanish = [h for h in hymnal.hymns() if hymnal.language(h) == 'es']
     assert {h['book'] for h in spanish} == {'nuevo', 'cabrera'}
-    assert hymnal.languages() == ('en', 'es')
+    assert hymnal.languages() == ('en', 'es', 'ru')
     # two may open with one line ("Amémonos, hermanos"); no two are one hymn
     firsts = Counter(hymnal.fold(' '.join(h['stanzas'][0][:3])) for h in spanish)
     assert not [f for f, n in firsts.items() if n > 1]
@@ -44,6 +44,63 @@ def test_the_spanish_words_have_the_accents_of_today():
     assert {'corazón', 'pies', 'fe', 'jesús'} <= words
     assert not words & {'corazon', 'piés', 'fé', 'jesus', 'á', 'ó', 'fué', 'dió', 'vió', 'tí'}
     assert not [w for w in words if any(c.isdigit() for c in w)]
+
+
+def test_spanish_marks_open_and_close():
+    for h in hymnal.hymns():
+        if hymnal.language(h) == 'es':
+            for a, z in ('¡!', '¿?'):
+                text = '\n'.join(l for st in (*h['stanzas'], h.get('refrain', [])) for l in st)
+                assert text.count(a) == text.count(z), h['id']
+
+
+def test_the_slips_of_the_english_texts_are_put_right():
+    english = [h for h in hymnal.hymns() if hymnal.language(h) == 'en']
+    lines = [l for h in english for st in (*h['stanzas'], h.get('refrain', [])) for l in st]
+    words = {w for l in lines for w in re.findall(r'\w+', l)}
+    assert not words & {'tbat', 'kiufe', 'suiik', 'lmmannel', 'recieve', 'truethen', 'Yery'}
+    assert 'Oh what a Friend is Christ to me!' in lines
+    for h in english:
+        text = '\n'.join(l for st in h['stanzas'] for l in st)
+        assert text.count('[') == text.count(']') and text.count('(') == text.count(')'), h['id']
+
+
+def test_the_russian_book_is_whole_and_in_todays_spelling():
+    russian = [h for h in hymnal.hymns() if hymnal.language(h) == 'ru']
+    # 507 numbers, and two hymns under 84
+    assert {h['id'] for h in russian} == {f'gusli:{n}' for n in (*range(1, 508), '84b')}
+    titles = Counter(hymnal.fold(h['title']) for h in russian)
+    assert not [t for t, n in titles.items() if n > 1]
+    lines = [l for h in russian for st in (*h['stanzas'], h.get('refrain', [])) for l in st]
+    for l in lines:
+        # no old letter, no Latin one, no mark of the source's
+        assert not re.search(r'[іѣѳѵІѢѲѴёЁA-Za-z{}<>\[\]]|ъ\b|Припев|^ | $', l), l
+    # what is sung twice is marked where it begins and where it ends
+    for h in russian:
+        for st in (*h['stanzas'], h.get('refrain', [])):
+            text = '\n'.join(st)
+            assert text.count('|:') == text.count(':|'), h['id']
+        # no stanza run into the next, or into the refrain
+        sizes = Counter(map(len, h['stanzas']))
+        assert max(sizes) < 2 * sizes.most_common(1)[0][0], h['id']
+        assert len(h.get('refrain', [])) <= 9, h['id']
+    for l in lines:
+        assert not re.search(r'[.,;:!?][А-Я]', l), l
+    words = {w for l in lines for w in re.findall(r'\w+', l.lower())}
+    assert {'вере', 'иисус', 'приди'} <= words
+    assert not words & {'прийди', 'безсмертный', 'святаго', 'ея', 'итти', 'дышет'}
+
+
+def test_a_russian_hymn_shows_the_synodal_number_and_opens_the_kings():
+    h = hymnal.by_id('gusli:10')
+    assert h['refs'] == [{'label': 'Psalms 29:3', 'book': 'Psalms', 'chapter': 30, 'verse': 2}]
+    found = [x['id'] for x, why, _t in hymnal.find('Псалом 29', ('Psalms', 29, [])) if why == 'place']
+    assert 'gusli:10' in found
+    for h in hymnal.hymns():
+        if hymnal.language(h) != 'ru':
+            for r in h.get('refs', []):      # one count only
+                number = r['label'].rsplit(' ', 1)[-1]
+                assert re.match(rf"{r['chapter']}(:{r['verse']}\b|$)", number), (h['id'], r)
 
 
 def test_the_later_hymnals_repeat_no_hymn():
@@ -229,7 +286,7 @@ def test_plain_text_numbers_stanzas_and_keeps_the_notice():
 
 
 def test_the_data_file_is_compact_json():
-    for name in ('hymnal.json', 'hymnal-es.json'):
+    for name in ('hymnal.json', 'hymnal-es.json', 'hymnal-ru.json'):
         path = os.path.join(ROOT, 'data', 'hymnal', name)
         with open(path, encoding='utf-8') as f:
             data = json.load(f)

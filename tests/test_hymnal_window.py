@@ -125,6 +125,21 @@ def test_the_list_is_of_one_language(win):
     assert shown() == {'en'}
 
 
+def test_a_long_russian_name_keeps_its_last():
+    names = {hw._by(h) for h in hymnal.hymns() if hymnal.language(h) == 'ru'} - {''}
+    assert {'И. С. Проханов', 'tr. И. С. Проханов', 'Н. Л. фон Цинцендорф', 'Мартин Лютер'} <= names
+    assert max(map(len, names)) <= 20
+
+
+def test_the_alphabet_is_that_of_the_hymns(win):
+    win._language_buttons['ru'].set_active(True)
+    assert {hymnal.language(h) for h in win._results} == {'ru'}
+    assert set(win._letter_at) <= set(win._letter_buttons)       # every hymn has its letter
+    assert win._letter_buttons['А'].get_sensitive()
+    win._language_buttons['en'].set_active(True)
+    assert 'А' not in win._letter_buttons and win._letter_buttons['A'].get_sensitive()
+
+
 def test_the_list_opens_in_the_readers_language(monkeypatch):
     monkeypatch.setattr(hw, 'current_language', lambda: 'es')
     w = hw.HymnalWindow(on_navigate=lambda *ref: None)

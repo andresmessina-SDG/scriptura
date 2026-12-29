@@ -823,7 +823,7 @@ def _index(events: list[dict], e: dict) -> int:
 def main() -> None:
     with open(bh.OUT, encoding='utf-8') as f:
         hymns = [h for h in json.load(f)['hymns'] if h['book'] == 'openhymnal']
-    text = open(os.path.join(bh.SRC, 'openhymnal.abc'), encoding='latin-1').read()
+    text = bh.scores()
     bodies = [p for p in re.split(r'\n(?=X:)', text) if p.startswith('X:')]
     assert len(hymns) == len(bodies)
     out = {}

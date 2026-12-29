@@ -6,6 +6,12 @@ semver-ish — 0.x was the pre-Flathub testing track.
 
 ## [Unreleased]
 
+### Added
+- **The Hymnal in Russian**: the 508 hymns of Гусли, Ivan Prokhanov's hymnal (1911), among them «Известна мне церковь живая» and «Благодатная скала». Choose Русский above the list; the app opens in its own language. They have words and no tune, in today's spelling, each with the Bible line the book sets over it.
+
+### Fixed
+- **Misprints in the Hymnal**: some 70 English hymns, many of them by Isaac Watts, had words misread from the old page ("kiufe" for "knife"), a lost word or a stray mark. In some 30 Spanish hymns an exclamation did not open, or a line was damaged.
+
 ## [1.18.0] — 2026-12-28
 
 ### Added

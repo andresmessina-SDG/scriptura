@@ -15800,6 +15800,9 @@ msgstr "Nuevo Himnario Evangélico"
 msgid "Cabrera, Himnario"
 msgstr "Кабрера, Himnario"
 
+msgid "Prokhanov, Gusli"
+msgstr "Проханов, «Гусли»"
+
 msgid "Marriage"
 msgstr "Брак"
 

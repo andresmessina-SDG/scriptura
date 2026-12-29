@@ -13,13 +13,14 @@ Public-domain books. Five in English, built by
 
 And in Spanish, built by `tools/hymnal/build_spanish.py` into
 `hymnal-es.json` beside it: El Nuevo Himnario Evangélico (1914), and what
-Juan B. Cabrera's Himnario of 1878 has that it has not.
+Juan B. Cabrera's Himnario of 1878 has that it has not. In Russian, built by
+`build_russian.py` into `hymnal-ru.json`: Гусли, Ivan Prokhanov's book (1911).
 
 A hymn is known by its title and, as often, by its first line ("Amazing
 grace" is Olney's "Faith's Review and Expectation"), so `search` reads both.
 `find` looks further: the season or subject, a passage, the tune, the words.
 The English words are as the books print them; the Spanish have the accents
-of today. The window's chrome is translated.
+of today, the Russian today's spelling. The window's chrome is translated.
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ _log = logging.getLogger('scriptura.hymnal')
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _DATA_FILES = tuple(os.path.join(_HERE, 'data', 'hymnal', name)
-                    for name in ('hymnal.json', 'hymnal-es.json'))
+                    for name in ('hymnal.json', 'hymnal-es.json', 'hymnal-ru.json'))
 
 #: Each book's name as the list and the hymn page show it.
 BOOK_NAMES = {
@@ -48,6 +49,7 @@ BOOK_NAMES = {
     'otterbein': N_('Otterbein Hymnal'),
     'nuevo': N_('Nuevo Himnario Evangélico'),
     'cabrera': N_('Cabrera, Himnario'),
+    'gusli': N_('Prokhanov, Gusli'),
 }
 
 #: What the Open Hymnal files its hymns under, and the other books' few more,
@@ -252,16 +254,18 @@ def find(query: str, place: tuple[str, int, list[int]] | None = None
 
 
 def _rests_on(h: dict, place: tuple[str, int, list[int]] | None) -> str:
-    """The hymn's reference that holds `place`, as text, or ''."""
+    """The hymn's reference that holds `place`, as text, or ''. It goes by
+    the number the reference is shown with: the Psalm 23 of the Russian hymns
+    is the 22nd, and that is what their reader asks for."""
     if place is None:
         return ''
     book, chapter, verses = place
     for ref in h.get('refs', ()):
-        if (ref['book'], ref['chapter']) != (book, chapter):
+        # "Rom 8:35–39"
+        shown = [int(n) for n in re.findall(r'\d+', ref['label'].rsplit(' ', 1)[-1])]
+        if (ref['book'], shown[0]) != (book, chapter):
             continue
-        first = ref['verse']
-        # "Rom 8:35–39": its label says where it ends
-        last = int(re.split(r'\D', ref['label'])[-1]) if '–' in ref['label'] else first
+        first, last = (shown[1], shown[-1]) if len(shown) > 1 else (0, 0)
         if not verses or not first or any(first <= v <= last for v in verses):
             return ref_text(ref)
     return ''
