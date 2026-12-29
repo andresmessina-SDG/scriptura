@@ -14,7 +14,8 @@ python3 tools/render-site-shots.py --store
 ```
 
 renders the twelve below in English, at twice the pixels, each window with
-its corners and shadow on a clear ground. `--shots 08-today,10-hymnal`
+its corners and shadow on a clear ground, in Slate, the dark paper; Today
+alone is in light. `STORE` in the tool says which. `--shots 08-today,10-hymnal`
 renders only those. Only open Bible texts appear: the tool runs the app
 with a scratch home that holds nothing else.
 
@@ -45,7 +46,7 @@ URL that does not answer yet, without an error.
 
 ## The files
 
-Versions already out point at the first eleven, so keep their names and their
+Versions already out point at every one, so keep their names and their
 subjects. Renaming one means editing the metainfo to match.
 
 | File | Caption (as in the metainfo) |

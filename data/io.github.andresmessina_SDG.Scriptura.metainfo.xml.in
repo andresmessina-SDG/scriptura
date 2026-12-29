@@ -175,6 +175,23 @@
          Every note is translated: add each line to po/es.po and po/ru.po,
          or tests/test_translations.py fails, then rebuild the site with
          tools/build-site.py so What's new shows it in all three languages. -->
+    <release version="1.19.0" date="2026-12-29">
+      <description>
+        <p>The Hymnal in Russian, Large Text on more pages, and clearer search results.</p>
+        <ul>
+          <li>The Hymnal has 508 hymns in Russian, from Ivan Prokhanov's hymnal of 1911.</li>
+          <li>Misprints are put right in some 100 English and Spanish hymns.</li>
+          <li>The English Standard Version shows its paragraphs, and no longer joins words where a line ends.</li>
+          <li>Large Text now enlarges the Today page, the Hymnal, the audio controls and the welcome pages.</li>
+          <li>Small grey text is easier to read, and High Contrast covers more of the app.</li>
+          <li>Search results open at the words you searched for and show them in bold.</li>
+          <li>An open Hymnal follows a change of paper, font or text size.</li>
+          <li>In a narrow window, Annotations keeps its list until you open an entry.</li>
+          <li>Tags that differ only by capitals, such as Faith and faith, are shown as one.</li>
+          <li>The Module Manager marks the packs you have installed and finds them in a search.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.18.0" date="2026-12-28">
       <description>
         <p>Slides with layouts for the projector, a phone for the preacher, and a larger Hymnal.</p>

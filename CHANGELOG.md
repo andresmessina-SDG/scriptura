@@ -4,7 +4,7 @@ All notable changes to Scriptura. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/). Versioning is
 semver-ish — 0.x was the pre-Flathub testing track.
 
-## [Unreleased]
+## [1.19.0] — 2026-12-29
 
 ### Added
 - **The Hymnal in Russian**: the 508 hymns of Гусли, Ivan Prokhanov's hymnal (1911), among them «Известна мне церковь живая» and «Благодатная скала». Choose Русский above the list; the app opens in its own language. They have words and no tune, in today's spelling, each with the Bible line the book sets over it.
