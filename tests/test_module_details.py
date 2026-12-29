@@ -111,7 +111,7 @@ def test_a_classics_author_moves_from_the_title_to_the_byline():
     import module_manager
     shown = []
     fake = types.SimpleNamespace(
-        _details=types.SimpleNamespace(show=lambda *a: shown.append(a),
+        _details=types.SimpleNamespace(show=lambda *a, **_k: shown.append(a),
                                        focus_start=lambda: None),
         _sheet=types.SimpleNamespace(set_visible_child_name=lambda n: None),
         _card_split=types.SimpleNamespace(set_show_sidebar=lambda v: None))

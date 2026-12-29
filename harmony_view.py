@@ -238,6 +238,7 @@ class HarmonyPage:
                             (self._next, _('Next section'), 1)):
             b.add_css_class('flat')
             b.set_tooltip_text(label)
+            set_accessible_label(b, label)
             b.connect('clicked', lambda _b, d=d: self._step(d))
             steps.append(b)
         self._steps = steps

@@ -4,6 +4,16 @@ All notable changes to Scriptura. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/). Versioning is
 semver-ish — 0.x was the pre-Flathub testing track.
 
+## [Unreleased]
+
+### Changed
+- The Module Manager puts a tab's updates at the top, above the curated packs, and gives each licence in short and in the app's language; a module's details now give its full terms.
+
+### Fixed
+- Gospel Harmony's previous and next buttons now have names a screen reader can speak.
+- Packs with an update are listed under the Module Manager's updates, where only the count on the tab had included them, and Update All takes them too.
+- The lists of Bibles and screens in the Order of Service show each name whole.
+
 ## [1.19.0] — 2026-12-29
 
 ### Added
