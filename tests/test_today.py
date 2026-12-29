@@ -1,6 +1,7 @@
 """Unit tests for the Today page's pure helpers (whisper + epigraph)."""
 import datetime
 import os
+import types
 from pathlib import Path
 
 import pytest
@@ -422,7 +423,8 @@ class TestHeroFit:
         monkeypatch.setattr(view, '_set_hero', lambda px: (set_at.append(px), real(px)))
 
         def measure(orientation, _for):
-            assert orientation == Gtk.Orientation.VERTICAL
+            if orientation == Gtk.Orientation.HORIZONTAL:
+                return 0, 0, -1, -1
             h = page_for(set_at[-1])
             return h, h, -1, -1
         monkeypatch.setattr(view._page_box, 'measure', measure)
@@ -919,6 +921,7 @@ class TestTheHeaderOverToday:
         s._toolbar_view = Adw.ToolbarView()
         s._header = Adw.HeaderBar()
         s._header.add_css_class('scriptura-header')
+        s._sync_header_to_page = lambda: None
         s._ref_btn = Gtk.MenuButton()
         s._header.set_title_widget(s._ref_btn)
         s._toolbar_view.add_top_bar(s._header)
@@ -955,6 +958,32 @@ class TestTheHeaderOverToday:
         window.BibleWindow._undress_header(stand)
         assert all(w.get_child_visible() for w in tools)
         assert not stand._narrow_switch_box.get_visible()
+
+    def test_a_chart_goes_without_the_reading_tools(self, stand, monkeypatch):
+        # A resource with no chapter, alone or beside another; the title
+        # goes too where the pane just below already gives the name.
+        import module_labels
+        import window
+        monkeypatch.setattr(module_labels, 'display_name', lambda m: m)
+
+        def pane(name, place, shown=True, genbook=False):
+            return types.SimpleNamespace(module=name, _is_genbook=genbook,
+                                   place_label=lambda: place,
+                                   get_visible=lambda: shown)
+
+        def header(one, two):
+            stand.pane1, stand.pane2 = one, two
+            window.BibleWindow._sync_header_to_page(stand)
+            return (stand._study_box.get_child_visible(),
+                    stand._ref_btn.get_child_visible())
+        bible, off = pane('KJV', None), pane('MHC', None, shown=False)
+        creeds = pane('Creeds', 'Creeds')
+        assert header(bible, off) == (True, True)
+        assert header(creeds, off) == (False, False)
+        assert header(creeds, pane('Stone', 'Stone')) == (False, True)
+        assert header(bible, creeds) == (True, True)
+        assert header(pane('Imago', 'Chapter 1', genbook=True), off) == (
+            True, True)
 
     def test_the_page_is_given_the_top_edge(self, stand):
         import window

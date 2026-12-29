@@ -97,7 +97,7 @@ def test_consulted_sizes_agree_with_the_sheet():
                  if sel in [n.strip() for n in names.split(',')]
                  for m in re.findall(r'font-size: ([\d.]+)(\w+)', body)]
         want = {'em': (size, 'em'), 'rem': (size, 'rem'),
-                'pt': (size * 4 / 3, 'px')}[unit]
+                'pt': (size, 'pt')}[unit]
         got = (float(found[-1][0]), found[-1][1]) if found else (1.0, 'em')
         assert got[1] == want[1], sel
         assert got[0] == pytest.approx(want[0]), sel

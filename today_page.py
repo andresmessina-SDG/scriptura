@@ -64,7 +64,7 @@ import reading_plans
 from reading_plans import passage_parts
 import scribal_field
 from a11y import set_accessible_label
-from gtk_utils import DelayedPulse
+from gtk_utils import DelayedPulse, text_scale
 from menu_rows import short_title
 from i18n import (_, C_, N_, book_label, format_date, month_name, ngettext,
                   weekday_name)
@@ -638,9 +638,15 @@ class _WeekStrip(Gtk.DrawingArea):
         super().__init__()
         self._view = view
         self._today = 0              # 0 = the Lord's Day … 6 = Saturday
-        self.set_content_width(self._STEP * 7)
-        self.set_content_height(24)
+        self.fit_text()
         self.set_draw_func(self._draw)
+
+    def fit_text(self) -> None:
+        """The strip's size, for letters that Large Text enlarges."""
+        self._step = self._STEP * text_scale(self)
+        self.set_content_width(round(self._step * 7))
+        self.set_content_height(round(24 * text_scale(self)))
+        self.queue_draw()
 
     def set_day(self, day: datetime.date) -> None:
         self._today = (day.weekday() + 1) % 7
@@ -654,7 +660,7 @@ class _WeekStrip(Gtk.DrawingArea):
         layout = self.create_pango_layout('')
         font = Pango.FontDescription.from_string('Sans Semi-Bold 10')
         layout.set_font_description(font)
-        x0 = (width - self._STEP * 7) / 2
+        x0 = (width - self._step * 7) / 2
         for i in range(7):
             # Monday is 0 to weekday_name; the strip starts on Sunday (6).
             letter = weekday_name((i + 6) % 7)[:1].upper()
@@ -663,7 +669,7 @@ class _WeekStrip(Gtk.DrawingArea):
             colour = red if i == 0 else ink
             alpha = 1.0 if i in (0, self._today) else 0.4
             cr.set_source_rgba(colour.red, colour.green, colour.blue, alpha)
-            cx = x0 + self._STEP * i + self._STEP / 2
+            cx = x0 + self._step * i + self._step / 2
             cr.move_to(cx - lw / 2, 0)
             PangoCairo.show_layout(cr, layout)
             if i == self._today:
@@ -798,11 +804,14 @@ class TodayView(Gtk.Box):
         scroller = _Viewport(self._fit_hero)
         self._scroller = scroller
         self._page_box = page
-        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        # EXTERNAL, not NEVER: NEVER makes the page's least width the
+        # scroller's own, and a line too long for a narrow pane then hides
+        # the pane's true width from _fold_lines.
+        scroller.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.AUTOMATIC)
         scroller.set_child(page)
         bin_.set_child(scroller)
         self._narrow_bp = Adw.Breakpoint.new(
-            Adw.BreakpointCondition.parse('max-width: 640px'))
+            Adw.BreakpointCondition.parse('max-width: 640sp'))
         self._narrow_bp.add_setter(clamp, 'maximum-size', 560)
         self._narrow_bp.add_setter(clamp, 'tightening-threshold', 480)
         self._narrow_bp.add_setter(self._row_clamp, 'maximum-size', 560)
@@ -816,12 +825,9 @@ class TodayView(Gtk.Box):
         # its widest — the rail simply never appeared on a 1366px screen,
         # which is most laptops.
         self._wide_bp = Adw.Breakpoint.new(
-            Adw.BreakpointCondition.parse(f'min-width: {_WIDE_AT}px'))
+            Adw.BreakpointCondition.parse(f'min-width: {_WIDE_AT}sp'))
         self._wide_bp.add_setter(clamp, 'maximum-size', 780)
         self._wide_bp.add_setter(clamp, 'tightening-threshold', 700)
-        self._wide_bp.add_setter(self._margin_left, 'width-request', _GUTTER_WIDE)
-        self._wide_bp.add_setter(self._margin_right, 'width-request',
-                                 _GUTTER_WIDE)
         _wide_row = 780 + 2 * _GUTTER_WIDE
         self._wide_bp.add_setter(self._row_clamp, 'maximum-size', _wide_row)
         self._wide_bp.add_setter(self._row_clamp, 'tightening-threshold',
@@ -853,8 +859,10 @@ class TodayView(Gtk.Box):
             uses wrap: a letter-spaced label folds its last word even when
             allocated exactly its natural width (measured — GTK rounds the
             tracked width short when it sets the layout width), so a line
-            that must stay a line gets no layout width at all."""
+            that must stay a line gets no layout width at all. One longer
+            than the page is wide is folded by _fold_lines."""
             label.set_halign(Gtk.Align.CENTER)
+            label.set_justify(Gtk.Justification.CENTER)
             label.set_wrap(False)
             return label
 
@@ -957,9 +965,18 @@ class TodayView(Gtk.Box):
         self._card = self._build_card()
         v.append(self._card)
 
+        self._dpi_handler = 0
+        self.connect('realize', self._on_realize)
         self.connect('unrealize', self._on_unrealize)
 
+    def _on_realize(self, *_a):
+        self._dpi_handler = Gtk.Settings.get_default().connect(
+            'notify::gtk-xft-dpi', self._on_text_scale)
+
     def _on_unrealize(self, *_a):
+        if self._dpi_handler:
+            Gtk.Settings.get_default().disconnect(self._dpi_handler)
+            self._dpi_handler = 0
         if self._fit_idle:
             GLib.source_remove(self._fit_idle)
             self._fit_idle = 0
@@ -1179,12 +1196,28 @@ class TodayView(Gtk.Box):
             self.add_css_class(f'today-{mode}')
         self._set_hero(_HERO_PX[mode])
         wide = mode == 'wide'
+        self._size_margins()
         self._rail.set_visible(wide)
         self._eyebrow.set_visible(not wide)
         self._church.set_visible(bool(self._church_line) and not wide)
         self._week.set_visible(self._baptist and not wide)
         self._apply_spacing(0)
         self._place_actions()
+        self._queue_fit()
+
+    def _size_margins(self) -> None:
+        """The wide page's two margins, at the size of the type in the rail."""
+        k = text_scale(self)
+        gutter = round(_GUTTER_WIDE * k) if self._mode == 'wide' else -1
+        self._margin_left.set_size_request(gutter, -1)
+        self._margin_right.set_size_request(gutter, -1)
+        self._rail.set_size_request(round(_RAIL_WIDTH * k), -1)
+
+    def _on_text_scale(self, *_a) -> None:
+        """Large Text turned on or off with the page open."""
+        self._size_margins()
+        for strip in (self._week_strip, self._rail_week_strip):
+            strip.fit_text()
         self._queue_fit()
 
     def _apply_spacing(self, tier: int, ornaments: bool = True) -> None:
@@ -1216,13 +1249,14 @@ class TodayView(Gtk.Box):
         return GLib.SOURCE_REMOVE
 
     def _set_hero(self, px: int) -> None:
-        """Set the hero at px, its parts joined so that a line breaks only
-        between them: a part kept whole where it fits the column at that
-        size (a narrow Russian page cannot hold '1-е Коринфянам 11:23–26'
-        unbroken at 32px), and the '·' at the end of a line, not the start
-        of the next."""
+        """Set the hero at px, which Large Text enlarges, its parts joined so
+        that a line breaks only between them: a part kept whole where it
+        fits the column at that size (a narrow Russian page cannot hold
+        '1-е Коринфянам 11:23–26' unbroken at 32px), and the '·' at the end
+        of a line, not the start of the next."""
         attrs = Pango.AttrList()
-        attrs.insert(Pango.attr_size_new_absolute(px * Pango.SCALE))
+        attrs.insert(Pango.attr_size_new_absolute(
+            round(px * text_scale(self) * Pango.SCALE)))
         self._passage.set_attributes(attrs)
         parts = self._hero_parts
         if not parts:
@@ -1239,9 +1273,32 @@ class TodayView(Gtk.Box):
         self._passage.set_text(reading_plans.unbroken(
             '\u00a0· '.join(held(p) for p in parts)))
 
+    def _fold_lines(self, width: int) -> None:
+        """Let a line longer than the page is wide run on to a second."""
+        tick = 24 if self._tick.get_visible() else 0
+        for label, taken in ((self._eyebrow, 0), (self._church, 0),
+                             (self._week_line, 0), (self._kicker, tick)):
+            label.set_wrap(False)
+            natural = label.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+            fold = natural > width - 48 - taken
+            label.set_wrap(fold)
+            # The whole width, once folded: centred, a tracked label is given
+            # a little less than it measured with, and folds a line more.
+            label.set_halign(Gtk.Align.FILL if fold else Gtk.Align.CENTER)
+            if label is self._kicker:
+                label.set_hexpand(fold)
+                self._kicker_row.set_halign(label.get_halign())
+        begin = self._begin_btn.get_child()
+        if isinstance(begin, Gtk.Label):
+            begin.set_justify(Gtk.Justification.CENTER)
+            begin.set_wrap(False)
+            begin.set_wrap(self._begin_btn.measure(
+                Gtk.Orientation.HORIZONTAL, -1)[1] > width - 48)
+
     def _fits_viewport(self, width: int, height: int) -> bool:
+        least = self._page_box.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
         m_min, m_nat, _, _ = self._page_box.measure(
-            Gtk.Orientation.VERTICAL, width)
+            Gtk.Orientation.VERTICAL, max(width, least))
         return bool(max(m_min, m_nat) <= height)
 
     def _fit_hero(self) -> None:
@@ -1255,6 +1312,7 @@ class TodayView(Gtk.Box):
         width, height = self._scroller.get_width(), self._scroller.get_height()
         if width <= 0 or height <= 0:
             return
+        self._fold_lines(width)
         self._apply_spacing(0)
         self._set_card_cap(_CARD_NATURAL)
         self._show_more(self._more_wanted)
@@ -1299,6 +1357,11 @@ class TodayView(Gtk.Box):
         # Final fallback for very short windows (e.g. narrow split with a
         # long collect): drop the purely decorative headpiece before scrolling.
         self._apply_spacing(len(_SPACING_TIERS) - 1, ornaments=False)
+        # The date is then level with the header's buttons, and must clear
+        # them where it is too wide to stand between.
+        if self._eyebrow.measure(
+                Gtk.Orientation.HORIZONTAL, -1)[1] > width - 2 * 90:
+            self._column.set_margin_top(40)
 
     def _show_more(self, shown: bool) -> None:
         """The card's second section, with the door it may end on."""
@@ -2054,7 +2117,7 @@ class TodayView(Gtk.Box):
             '.today-sheet {{ border-color: alpha({ink}, 0.16); }}'
             '.today-sheet-heading {{ color: {rubric}; }}'
             'label.today-sheet-proofs > link {{'
-            ' color: alpha({ink}, 0.62); text-decoration: none; }}'
+            ' color: alpha({ink}, 0.72); text-decoration: none; }}'
             'label.today-sheet-proofs > link:hover {{'
             ' color: {rubric}; text-decoration: underline; }}'
             'label.today-verse > link {{'

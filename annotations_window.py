@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+from collections import Counter
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -15,7 +16,7 @@ from i18n import (N_, _, ngettext, C_, book_label, current_language,
 from menu_rows import (fill_on_open, menu_page, menu_popover, menu_row,
                        menu_separator)
 from gtk_utils import (Autosave, clear_children, file_dialog_failed,
-                       text_scale)
+                       shorten_choice, text_scale)
 import annotation_editors
 from annotation_editors import _HL_NAMES
 import annotations
@@ -644,10 +645,13 @@ class TagManagerWindow(Adw.Window):
             return
 
         self._list_box.add_css_class('boxed-list')
-        for tag in sorted(counts.keys()):
-            self._list_box.append(self._make_tag_row(tag, counts[tag]))
+        for tags in sorted(annotations.tag_spellings(counts)):
+            self._list_box.append(
+                self._make_tag_row(tags, sum(counts[t] for t in tags)))
 
-    def _make_tag_row(self, tag, count):
+    def _make_tag_row(self, tags, count):
+        """`tags` is one tag in each of its spellings, the row's first."""
+        tag = tags[0]
         row = Adw.ActionRow()
         row.set_title(GLib.markup_escape_text(tag))
         # Not "{n} annotations": the count spans marks AND journal entries
@@ -661,7 +665,7 @@ class TagManagerWindow(Adw.Window):
         rename_btn.set_valign(Gtk.Align.CENTER)
         rename_btn.set_tooltip_text(_('Rename or merge into another tag'))
         set_accessible_label(rename_btn, _('Rename or merge into another tag'))
-        rename_btn.connect('clicked', self._on_rename_tag, tag)
+        rename_btn.connect('clicked', self._on_rename_tag, tags)
         row.add_suffix(rename_btn)
 
         del_btn = Gtk.Button(icon_name='scriptura-user-trash-symbolic')
@@ -669,12 +673,13 @@ class TagManagerWindow(Adw.Window):
         del_btn.set_valign(Gtk.Align.CENTER)
         del_btn.set_tooltip_text(_('Remove tag from all annotations'))
         set_accessible_label(del_btn, _('Remove tag from all annotations'))
-        del_btn.connect('clicked', self._on_delete_tag, tag)
+        del_btn.connect('clicked', self._on_delete_tag, tags)
         row.add_suffix(del_btn)
 
         return row
 
-    def _on_rename_tag(self, _btn, tag):
+    def _on_rename_tag(self, _btn, tags):
+        tag = tags[0]
         dlg = Adw.AlertDialog(
             heading=_('Rename “{tag}”').format(tag=tag),
             body=_('Type the new name. If it matches an existing tag, '
@@ -692,10 +697,11 @@ class TagManagerWindow(Adw.Window):
         def on_response(d, response):
             if response == 'rename':
                 new = entry.get_text().strip()
-                if new and new != tag:
-                    annotations.rename_tag(tag, new)
-                    journal.rename_tag(tag, new)
-                    sermons.rename_tag(tag, new)
+                if new and tags != [new]:
+                    for old in tags:
+                        annotations.rename_tag(old, new)
+                        journal.rename_tag(old, new)
+                        sermons.rename_tag(old, new)
                     self._populate_tags()
                     if self._on_changed:
                         self._on_changed()
@@ -704,7 +710,8 @@ class TagManagerWindow(Adw.Window):
         dlg.connect('response', on_response)
         dlg.present(self)
 
-    def _on_delete_tag(self, _btn, tag):
+    def _on_delete_tag(self, _btn, tags):
+        tag = tags[0]
         dlg = Adw.AlertDialog(
             heading=_('Remove “{tag}”?').format(tag=tag),
             body=_('This removes the tag from every annotation it appears '
@@ -717,9 +724,10 @@ class TagManagerWindow(Adw.Window):
 
         def on_response(d, response):
             if response == 'delete':
-                annotations.delete_tag(tag)
-                journal.delete_tag(tag)
-                sermons.delete_tag(tag)
+                for spelling in tags:
+                    annotations.delete_tag(spelling)
+                    journal.delete_tag(spelling)
+                    sermons.delete_tag(spelling)
                 self._populate_tags()
                 if self._on_changed:
                     self._on_changed()
@@ -901,9 +909,21 @@ class AnnotationsWindow(Adw.Window):
             Adw.BreakpointCondition.parse(f'max-width: {self._both_width}px'))
         bp.add_setter(self._split_view, 'collapsed', True)
         self.add_breakpoint(bp)
+        self._split_view.connect('notify::collapsed', self._on_collapsed)
 
         self._install_shortcuts()
         self._watch_top_edge()
+
+    def _on_collapsed(self, *_a):
+        """Too narrow for both, the window shows the page being written; with
+        none open that was a blank page, so then it keeps the list. On an
+        idle: the split view hides its sidebar as it collapses."""
+        def keep():
+            if (self._split_view.get_collapsed()
+                    and self._current_entry is None):
+                self._split_view.set_show_sidebar(True)
+            return GLib.SOURCE_REMOVE
+        GLib.idle_add(keep)
 
     # ── Room to write ─────────────────────────────────────────────────────────
 
@@ -1128,6 +1148,8 @@ class AnnotationsWindow(Adw.Window):
         self._filter_toggle.connect(
             'toggled', lambda b: self._filter_revealer.set_reveal_child(
                 b.get_active()))
+        self._filter_toggle.connect(
+            'toggled', lambda _b: self._mark_hidden_filters())
 
         search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         search_row.append(self._search_entry)
@@ -1191,6 +1213,10 @@ class AnnotationsWindow(Adw.Window):
         self._date_drop.connect(
             'notify::selected', lambda *_: self._apply_filter())
         grid.attach(self._date_drop, 0, 2, 2, 1)
+
+        for drop in (self._type_drop, self._tag_drop, self._sort_drop,
+                     self._book_drop):
+            shorten_choice(drop)
 
         self._filter_revealer = Gtk.Revealer()
         self._filter_revealer.set_transition_type(
@@ -1325,14 +1351,15 @@ class AnnotationsWindow(Adw.Window):
         book_keys = [b for b in (sword_bridge._ALL_BOOKS
                                  + list(sword_bridge.DEUTEROCANON))
                      if b in present_books]
+        counts = Counter(t for e in self._entries for t in e.get('tags', []))
         all_tags = [_('All tags')] + sorted(
-            {t for e in self._entries for t in e.get('tags', [])},
+            (tags[0] for tags in annotations.tag_spellings(counts)),
             key=alphabetical)
 
         # Preserve current dropdown selections so a save doesn't reset filters
         prev_type = self._type_drop.get_selected()
         prev_book_key = self._selected_book_key()
-        prev_tag_text = self._dropdown_text(self._tag_drop)
+        prev_tag_text = (self._dropdown_text(self._tag_drop) or '').casefold()
 
         self._book_keys = book_keys
         self._book_drop.set_model(Gtk.StringList.new(
@@ -1341,7 +1368,8 @@ class AnnotationsWindow(Adw.Window):
 
         self._book_drop.set_selected(
             book_keys.index(prev_book_key) + 1 if prev_book_key in book_keys else 0)
-        self._select_by_text(self._tag_drop, all_tags, prev_tag_text)
+        self._select_by_text(
+            self._tag_drop, [t.casefold() for t in all_tags], prev_tag_text)
         self._type_drop.set_selected(prev_type)
 
         self._updating = False
@@ -1425,7 +1453,8 @@ class AnnotationsWindow(Adw.Window):
                 continue
             if tf == 'unpreached' and e.get('preached'):
                 continue
-            if tag_filter != all_tags and tag_filter not in e.get('tags', []):
+            if tag_filter != all_tags and tag_filter.casefold() not in {
+                    t.casefold() for t in e.get('tags', [])}:
                 continue
             if floor:
                 when = _entry_date(e)
@@ -1476,6 +1505,16 @@ class AnnotationsWindow(Adw.Window):
         """
         if self._filters_are_set() and not self._filter_toggle.get_active():
             self._filter_toggle.set_active(True)
+        self._mark_hidden_filters()
+
+    def _mark_hidden_filters(self):
+        """Folded away by hand with a filter still on, the chevron says so."""
+        on = self._filters_are_set() and not self._filter_toggle.get_active()
+        (self._filter_toggle.add_css_class if on
+         else self._filter_toggle.remove_css_class)('filters-on')
+        label = _('Filters are on') if on else _('Filters')
+        self._filter_toggle.set_tooltip_text(label)
+        set_accessible_label(self._filter_toggle, label)
 
     def _apply_filter(self):
         if self._updating:
@@ -2090,9 +2129,10 @@ class AnnotationsWindow(Adw.Window):
         model = self._tag_drop.get_model()
         if model is None:
             return
-        items = [model.get_string(i) for i in range(model.get_n_items())]
-        if tag in items:
-            self._tag_drop.set_selected(items.index(tag))
+        items = [model.get_string(i).casefold()
+                 for i in range(model.get_n_items())]
+        if tag.casefold() in items:
+            self._tag_drop.set_selected(items.index(tag.casefold()))
 
     def _row_for_entry(self, entry):
         child = self._list.get_first_child()

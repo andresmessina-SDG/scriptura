@@ -282,6 +282,38 @@ def plain_terms(query):
     return words
 
 
+#: A word as the index cuts one, with the accents written after a letter.
+_WORD_RE = re.compile(r'[^\W_][^\W_\u0300-\u036f\u0483-\u0487]*'
+                      r'(?:[\u0300-\u036f\u0483-\u0487]+[^\W_]*)*')
+
+
+def _bare(word):
+    """`word` without its accents, as the index holds it."""
+    return ''.join(c for c in unicodedata.normalize('NFD', word)
+                   if not unicodedata.combining(c))
+
+
+def match_spans(query, text, case_sensitive=False):
+    """Where in `text` the query's own words stand, as (start, end) pairs."""
+    def key(word):
+        return word if case_sensitive else _bare(word).casefold()
+
+    whole, starts = set(), []
+    for fts, plain in _parse(split_filters(query)[1])[0]:
+        words = [key(w) for w in _WORD_RE.findall(plain)]
+        if words and fts.endswith('*'):
+            starts.append(words.pop())
+        whole.update(words)
+    if not whole and not starts:
+        return []
+    spans = []
+    for m in _WORD_RE.finditer(text):
+        word = key(m.group())
+        if word in whole or word.startswith(tuple(starts)):
+            spans.append(m.span())
+    return spans
+
+
 # ── Original-language filters ────────────────────────────────────────────────
 #
 # A query may carry `strong:`, `lemma:` or `morph:` terms, which no FTS index

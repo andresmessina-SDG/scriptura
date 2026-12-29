@@ -13150,6 +13150,15 @@ msgstr "Напишите об отрывке, о проповеди или о д
 msgid "Filters"
 msgstr "Фильтры"
 
+#: annotations_window.py
+msgid "Filters are on"
+msgstr "Фильтры включены"
+
+#: module_manager.py
+msgctxt "one pack"
+msgid "Installed"
+msgstr "Установлен"
+
 #: annotation_editors.py
 msgid "Italic"
 msgstr "Курсив"

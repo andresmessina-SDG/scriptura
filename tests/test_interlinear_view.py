@@ -106,6 +106,7 @@ def test_an_older_interlinear_offers_an_update(display, monkeypatch):
     class Fake:
         _pack_row = ModuleManagerWindow._pack_row
         _update_button = ModuleManagerWindow._update_button
+        _installed_mark = staticmethod(ModuleManagerWindow._installed_mark)
         _download_button = ModuleManagerWindow._download_button
         _add_actions = ModuleManagerWindow._add_actions
         _show_job = ModuleManagerWindow._show_job

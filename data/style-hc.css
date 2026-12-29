@@ -142,3 +142,24 @@ button.family-pill:not(:checked),
 .creeds-section-head {
     opacity: 0.9;
 }
+
+/* ── Today, the Hymnal, the listening pill ───────────────────────────────── */
+/* Their quiet text, to the same 90%. */
+.today-eyebrow,
+.today-church,
+.today-kicker,
+.today-quiet,
+.today-week-line,
+.today-sheet-source,
+.today-rail-date,
+.today-rail-church,
+.hymnal-count,
+.hymnal-letters > button,
+.hymnal-row-under,
+.hymnal-row-meta,
+.hymnal-incipit,
+.hymn-pause,
+.hymn-foot label.hymn-rights,
+.audio-pill-length {
+    opacity: 0.9;
+}

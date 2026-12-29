@@ -641,6 +641,15 @@ def get_tag_counts() -> dict[str, int]:
     return counts
 
 
+def tag_spellings(counts: dict[str, int]) -> list[list[str]]:
+    """The tags in `counts` as groups: "Faith" and "faith" are one tag. In
+    each group the spelling most used comes first."""
+    groups: dict[str, list[str]] = {}
+    for tag in sorted(counts, key=lambda t: (-counts[t], t)):
+        groups.setdefault(tag.casefold(), []).append(tag)
+    return list(groups.values())
+
+
 def rename_tag(old: str, new: str) -> None:
     """Rename tag `old` → `new` across every annotation. If `new` already
     sits on the same annotation as `old`, the result is deduped, so this

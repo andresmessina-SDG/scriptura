@@ -33,8 +33,6 @@ _log = logging.getLogger('scriptura.slides')
 
 Item = dict[str, Any]
 _TAG_RE = re.compile(r'<[^>]+>')
-#: The ESV's paragraph inside a verse: "in Asia:<lb/><lb/>Grace to you".
-_LB_RE = re.compile(r'<lb\s*/?>')
 
 #: Type sizes, in units of a slide 1,080 high: about eight lines of Scripture,
 #: ten where two Bibles share the width.
@@ -176,7 +174,6 @@ def _verse_lines(raw: str, number: int, carry: dict[str, Any], dark: bool,
     """One verse as lines, poetry in its own; and whether its first runs on
     from the verse before. `carry` is _resolve_poetry_markup's state."""
     running = not carry['at_ls']
-    raw = _LB_RE.sub('<br/>', raw)
     markup = _html_to_markup(_poetry_tokens(raw), dark,
                              divine_smallcaps=smallcaps, show_headings=False)
     if smallcaps:

@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import threading
 import gi
 gi.require_version('Gtk', '4.0')
@@ -103,6 +104,28 @@ _BOOK_TO_SECTION = {book: sec for sec, books in SECTIONS for book in books}
 _SECTION_BOOK_SETS = {sec: frozenset(books) for sec, books in SECTIONS}
 
 
+def _excerpt(text, spans):
+    """Two lines' worth of `text` as markup, the words at `spans` in bold.
+    It opens near the first of them when that would else fall past the end
+    of the second line."""
+    start = 0
+    if spans and spans[0][1] > 70:
+        start = text.rfind(' ', 0, max(0, spans[0][0] - 30)) + 1
+    end = min(len(text), start + 200)
+    out = ['…'] if start else []
+    at = start
+    for a, b in spans:
+        if b > end:
+            break
+        out += [GLib.markup_escape_text(text[at:a]), '<b>',
+                GLib.markup_escape_text(text[a:b]), '</b>']
+        at = b
+    out.append(GLib.markup_escape_text(text[at:end]))
+    if end < len(text):
+        out.append('…')
+    return ''.join(out)
+
+
 def _own_row_matches(row, needle):
     for field in ('note', 'title', 'idea', 'body'):
         val = row.get(field)
@@ -152,6 +175,7 @@ class SearchPanel(Gtk.Box):
         self._on_open_entry = on_open_entry
         self._on_open_sermon = on_open_sermon
         self._results = []
+        self._query = ''         # what the results shown answer
         #: The reader's own matches for the current query, kept apart from
         #: `_results` so F3 keeps stepping through scripture alone — a
         #: verse-less journal entry has nowhere to step to.
@@ -515,6 +539,7 @@ class SearchPanel(Gtk.Box):
         if filters:
             self._show_word_header(senses or [], filters)
 
+        self._query = query
         self._results = results
         self._current_idx = -1
         total = len(results)
@@ -950,7 +975,12 @@ class SearchPanel(Gtk.Box):
         ref.add_css_class('result-ref')
         box.append(ref)
         if snippet:
-            body = Gtk.Label(label=snippet[:200], xalign=0, wrap=True)
+            own = search_query.split_filters(self._query)[1].strip()
+            found = re.finditer(re.escape(own), snippet,
+                                re.IGNORECASE) if own else ()
+            body = Gtk.Label(
+                label=_excerpt(snippet, [m.span() for m in found]),
+                use_markup=True, xalign=0, wrap=True)
             body.set_lines(2)
             body.set_ellipsize(Pango.EllipsizeMode.END)
             body.add_css_class('dim-label')
@@ -1005,8 +1035,10 @@ class SearchPanel(Gtk.Box):
         box.set_margin_bottom(6)
         ref = Gtk.Label(label=f'{book_label(book)} {ch}:{v}', xalign=0)
         ref.add_css_class('result-ref')
-        snippet = text[:200] + ('…' if len(text) > 200 else '')
-        body = Gtk.Label(label=snippet, xalign=0, wrap=True)
+        body = Gtk.Label(
+            label=_excerpt(text, search_query.match_spans(
+                self._query, text, self._case_btn.get_active())),
+            use_markup=True, xalign=0, wrap=True)
         body.set_lines(2)
         body.set_ellipsize(Pango.EllipsizeMode.END)
         body.add_css_class('dim-label')

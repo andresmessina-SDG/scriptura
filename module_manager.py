@@ -39,7 +39,7 @@ import updates
 from module_details import ModuleDetails, split_byline
 from family_card import (FamilyCard, paint_track, place_sentences,
                          redraw_on_contrast)
-from i18n import _, ngettext, N_, alphabetical
+from i18n import _, C_, ngettext, N_, alphabetical
 
 _log = logging.getLogger('scriptura.modules')
 
@@ -299,6 +299,17 @@ _RENDER_CAP = 150
 _IMAGERY_BYTES = 693 * 1024 * 1024
 
 
+def _action_rows_in(widget):
+    """Every Adw.ActionRow under `widget`, in order."""
+    rows: list[Gtk.Widget] = []
+    child = widget.get_first_child()
+    while child is not None:
+        rows += ([child] if isinstance(child, Adw.ActionRow)
+                 else _action_rows_in(child))
+        child = child.get_next_sibling()
+    return rows
+
+
 def _size_bytes(raw):
     """SWORD InstallSize (bytes, as a string) → int, or 0."""
     try:
@@ -448,6 +459,7 @@ class ModuleManagerWindow(Adw.Window):
         self._closed = False
         self._flash_source = None
         self._tabs = {}
+        self._metered_asked = False     # while Update All starts its rows
         self._job_widgets = {}      # job key -> [(label, ring)] on its rows
         self._action_rows = {}      # row key -> [(row, its buttons)]
         self._track_buttons = []    # live family-track buttons across tabs
@@ -973,10 +985,7 @@ class ModuleManagerWindow(Adw.Window):
             self._rebuild_updates(t)
             t['installed_query'] = None
         query = t['search'].get_text().strip().lower()
-        if tab_id == 'books':
-            # A search is a hunt: the shelves step aside, and a classic that
-            # matches is among the results with the same row.
-            t['curated'].set_visible(not query)
+        self._filter_curated(t, query)
         if full or t.get('installed_query') != query:
             self._rebuild_installed(t, query)
             t['installed_query'] = query
@@ -985,6 +994,23 @@ class ModuleManagerWindow(Adw.Window):
         self._prune_dead_widgets()
 
     # ── Curated packs (pinned rows) ───────────────────────────────────────────
+
+    @staticmethod
+    def _filter_curated(t, query):
+        """Only the pinned rows that answer the search. The Classics step
+        aside for one: a classic that matches is among the results."""
+        shown = False
+        group = t['curated'].get_first_child()
+        while group is not None:
+            rows = _action_rows_in(group)
+            for row in rows:
+                row.set_visible(query in row.get_title().lower()
+                                or query in (row.get_subtitle() or '').lower())
+            group.set_visible(any(row.get_visible() for row in rows) and not (
+                query and group.get_title() == _('Classics')))
+            shown = shown or group.get_visible()
+            group = group.get_next_sibling()
+        t['curated'].set_visible(shown)
 
     def _rebuild_curated(self, t):
         clear_children(t['curated'])
@@ -1073,10 +1099,12 @@ class ModuleManagerWindow(Adw.Window):
         buttons = []
         if installed_subtitle is not None:
             row.set_subtitle(installed_subtitle)
+            trash = self._trash_button(
+                lambda: self._confirm_remove_generic(title, on_remove, key))
             if update:
-                buttons.append(self._update_button(update, on_download))
-            buttons.append(self._trash_button(
-                lambda: self._confirm_remove_generic(title, on_remove, key)))
+                buttons += [self._update_button(update, on_download), trash]
+            else:
+                buttons.append(self._installed_mark(trash))
         else:
             if partial:
                 subtitle += ' · ' + _('{done} of {total} MB downloaded').format(
@@ -1177,9 +1205,9 @@ class ModuleManagerWindow(Adw.Window):
         row.set_subtitle(GLib.markup_escape_text(src['description']))
         key = 'db:' + src['id']
         if src['installed']:
-            btn = self._trash_button(
+            btn = self._installed_mark(self._trash_button(
                 lambda: self._confirm_remove_generic(
-                    src['label'], lambda: self._do_db_remove(src['id']), key))
+                    src['label'], lambda: self._do_db_remove(src['id']), key)))
         else:
             btn = self._download_button(
                 lambda b, sid=src['id']: self._on_db_download(b, sid))
@@ -1458,10 +1486,24 @@ class ModuleManagerWindow(Adw.Window):
             every = Gtk.Button(label=_('Update All'))
             every.add_css_class('flat')
             every.set_valign(Gtk.Align.CENTER)
-            every.connect('clicked', lambda _b: [go() for go in starts])
+            size = sum(_size_bytes(mod.get('size')) for mod, _old in mine)
+            every.connect('clicked',
+                          lambda _b: self._update_every(starts, size))
             group.set_header_suffix(every)
         else:
             group.set_header_suffix(None)
+
+    def _update_every(self, starts, size):
+        """Start each update, having asked about a metered connection once
+        for the whole."""
+        def go():
+            self._metered_asked = True
+            try:
+                for start in starts:
+                    start()
+            finally:
+                self._metered_asked = False
+        self._ask_if_metered(size, go)
 
     # ── Installed section ─────────────────────────────────────────────────────
 
@@ -2279,6 +2321,20 @@ class ModuleManagerWindow(Adw.Window):
         btn.connect('clicked', lambda _b: on_confirm())
         return btn
 
+    @staticmethod
+    def _installed_mark(trash):
+        """The word "Installed" on a pack's row, giving place to `trash`
+        while the row is pointed at or holds the focus."""
+        word = Gtk.Label(label=C_('one pack', 'Installed'), xalign=1)
+        for css in ('caption', 'dim-label', 'module-row-installed'):
+            word.add_css_class(css)
+        word.set_can_target(False)
+        trash.set_halign(Gtk.Align.END)
+        both = Gtk.Overlay(child=trash, valign=Gtk.Align.CENTER)
+        both.add_overlay(word)
+        both.set_measure_overlay(word, True)
+        return both
+
     def _pulse(self):
         self._progress.pulse()
         return GLib.SOURCE_CONTINUE
@@ -2344,7 +2400,8 @@ class ModuleManagerWindow(Adw.Window):
     def _ask_if_metered(self, size, go):
         """Run `go` now, or, on a metered connection and for a download of
         more than 50 MB, once the reader says so."""
-        if not (size and size > updates.METERED_ASK_BYTES
+        if self._metered_asked or not (
+                size and size > updates.METERED_ASK_BYTES
                 and updates.metered()):
             go()
             return
@@ -2479,10 +2536,10 @@ class ModuleManagerWindow(Adw.Window):
             row.set_subtitle(
                 _('Abbott-Smith + full Liddell-Scott-Jones — Tyndale House '
                   'data (CC BY)'))
-            btn = self._trash_button(
+            btn = self._installed_mark(self._trash_button(
                 lambda: self._confirm_remove_generic(
                     _('Scholar’s Greek Lexicon'), self._do_lexicon_remove,
-                    'pack:lexicon'))
+                    'pack:lexicon')))
         else:
             row.set_subtitle(
                 _('Upgrade Greek definitions to Abbott-Smith, with the full '
@@ -2509,9 +2566,9 @@ class ModuleManagerWindow(Adw.Window):
             row.set_subtitle(
                 _('Brown-Driver-Briggs in outline — Open Scriptures Hebrew '
                   'Bible Project (CC BY), edited'))
-            btn = self._trash_button(
+            btn = self._installed_mark(self._trash_button(
                 lambda: self._confirm_remove_generic(
-                    name, hebrew_lexicon.remove, 'pack:hebrew-lexicon'))
+                    name, hebrew_lexicon.remove, 'pack:hebrew-lexicon')))
         else:
             row.set_subtitle(
                 _('Brown-Driver-Briggs in outline, one click deeper than '
