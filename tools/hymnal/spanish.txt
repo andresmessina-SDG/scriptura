@@ -427,7 +427,6 @@ Dios te bendiga, protección te dé,
 Sea su gracia siempre tu sostén,
 Su ángel velando a tu redor esté
 Dándote abrigo por doquier. Amén.
-Misa.
 
 == nuevo 22
 author: Juan Fawcett
@@ -2458,10 +2457,10 @@ Al bendito Rey de amor.
 
 «Clara noche, santo día,»
 Claman todos a porfía,
-Y «alegría, alegría!»
+Y «¡alegría, alegría!»
 Dice el eco sin cesar.
 Lo divino se ha humanado:
-¡Cristo, tú, Dios encarnado,
+Cristo, tú, Dios encarnado,
 Sean a ti por siempre dados
 Gloria, reino y potestad.
 
@@ -3832,7 +3831,7 @@ El querido Salvador.:
 Ven y póstrate a sus pies;
 Sólo en él tendrás vigor,
 Que tu vida eterna es
-El querido Salvador..
+El querido Salvador.
 
 == nuevo 138
 translator: B. F. Smith
@@ -4314,7 +4313,7 @@ credit: Traducción de C. B.
 Al cansado peregrino
 Que en el pecho siente fe,
 El Señor ha prometido:
-«Con mi brazo te guiaré»
+«Con mi brazo te guiaré,
 Con mi brazo, con mi brazo,
 Con mi brazo te guiaré,»
 El Señor ha prometido:
@@ -4962,7 +4961,6 @@ Alma triste que al cielo se eleva
 Y palpita en suspiros de amor,
 En Jesús su esperanza renueva
 Porque en él se templó su dolor.
-Deranza
 Yo sufrí mil pesares del mundo,
 Yo las dichas del alma perdí:
 Era acíbar mi llanto profundo
@@ -6090,7 +6088,7 @@ Por la vía terrenal
 Guíeme tu clara luz
 A la patria celestial,
 ¡Oh! santísimo Jesús,
-El Espiritu de Dios
+El Espíritu de Dios
 Amoroso infunde en mí,
 Y diré con grata voz,
 Que salvado soy por ti.
@@ -6299,7 +6297,7 @@ Tú animarás el corazón ya muerto
 Con esa vida que tu amor encienda.
 
 En la región de dudas y de penas
-Do ride del Sol jamás llegó la llama,
+Donde del Sol jamás llegó la llama,
 Y esparce la semilla a manos llenas:
 Y fe y virtud y caridad derrama.
 
@@ -8527,7 +8525,7 @@ Gozaremos claridad.
 
 Coro.
 Como nos conocerán,
-R Llegaremos a tener
+Llegaremos a tener
 Pleno y recto entendimiento,
 Paz, tranquilidad, placer;
 Juzgaremos justamente
@@ -9836,12 +9834,12 @@ author: Juan Meléndez Valdés
 Primero, eterno Ser, incomprensible;
   Patente y escondido;
 Aunque velado en gloria inaccesible,
-  De todos conocido!
+  ¡De todos conocido!
 
 Santo Jehová, cuya divina esencia
   Adoro, mas no entiendo,
 Cuando su influjo y celestial presencia
-  Dichoso estoy sintiendo!
+  ¡Dichoso estoy sintiendo!
 
 Mientras más te contemplo y con más ansia
   Te sigo, más te alejas;
@@ -9856,7 +9854,7 @@ De mi flaca razón los tardos vuelos
 Ella se pierde en el excelso abismo
   De tu luz esplendente,
 Y te adora, Señor, por esto mismo
-  Más ciega y reverente!
+  ¡Más ciega y reverente!
 
 Que a la osada razón tu lumbre ciega;
   Y una voz en mi oído
@@ -9898,7 +9896,7 @@ Para que se derramen en tu vida
 
 == cabrera 6
 
-¡Santo! Santo! Señor de los cielos!
+¡Santo! ¡Santo! ¡Señor de los cielos!
 ¿Quién podrá definir tu grandeza?
 ¿Quién decir tu poder donde empieza,
 En qué espacio termina tu acción?
@@ -9916,13 +9914,13 @@ A las aves su canto sonoro,
 A los hijos de Adán el tesoro
 De una lengua que ensalza a su Dios.
 
-¡Salve! Salve! Señor increado,
+¡Salve! ¡Salve! Señor increado,
 Manantial de perpetua delicia,
 Centro eterno de paz y justicia,
-Fuente y fin de la excelsa virtud!
+¡Fuente y fin de la excelsa virtud!
 En tu gran creación, al insecto
 Más humilde un amparo previenes.
-Cielos, orbes, publiquen tus bienes!
+¡Cielos, orbes, publiquen tus bienes!
 ¡Providencia divina, salud!
 
 == cabrera 7
@@ -10168,7 +10166,7 @@ Padre amoroso, benigno Dios.
 
 Tu amor, cual deben, solo en el cielo
 Los serafines saben cantar....
-¡Oh! si sus cantos en este suelo
+¡Oh! ¡si sus cantos en este suelo
 Nos fuera al menos dado imitar!
 
 == cabrera 26
@@ -10228,14 +10226,14 @@ Un cántico en su loor.
 Amor bendito, que tienes
 De los mortales piedad,
 Y en abundancia deparas
-Salud a la humanidad!
+¡Salud a la humanidad!
 Por ti desciende a nosotros
 El Hijo eterno de Dios,
 Y vida y paz y consuelo,
 De él descienden en pos.
 
 Por ti los cielos sonríen,
-La tierra siente placer....!
+¡La tierra siente placer....!
 Lo que otros siglos no vieron,
 Nosotros podemos ver.
 Bendice a Dios, alma mía,
@@ -10285,7 +10283,7 @@ Para hacer tu voluntad.
 author: Juan Bautista Cabrera
 
 Suenen dulces himnos, gratos al Señor,
-Y óiganse en concierto universal!
+¡Y óiganse en concierto universal!
 Desde el alto cielo baja el Salvador
 Para beneficio del mortal.
 
@@ -10305,7 +10303,7 @@ Y a Jesús el Cristo, que nos da salud,
 Tributemos nuestra adoración.
 
 Coro.
-¡Gloria! gloria sea a nuestro Dios!
+¡Gloria! ¡gloria sea a nuestro Dios!
 ¡Gloria! sí, cantemos a una voz.
 Y el cantar de gloria que se oyó en Belén,
 Sea nuestro cántico también.
@@ -10651,7 +10649,7 @@ Las iras que merecí.
 Sé que está Dios satisfecho
 Con tu sagrada pasión;
 Sé que para mis pecados
-Tengo el más amplio perdón!
+¡Tengo el más amplio perdón!
 Porque me aclara tu luz
 El misterio de la cruz.
 
@@ -10870,7 +10868,7 @@ Ven, bienvenido ven; ven, pecador.»
   Te abraza el Padre y devuelve
   Pura inocencia infantil.
 Ya no te alejarás de tu Señor:
-Ven, bienvenido ven; ven, pecador.
+Ven, bienvenido ven; ven, pecador.»
 
   «Pronto acabarán tus días;
   Yo a recogerte vendré,
@@ -11917,7 +11915,7 @@ Corazón, ¿por qué vivir
 ¿Y por qué has de resistir
   Más a tu Señor?
 
-¡Basta! basta! sin dudar
+¡Basta! ¡basta! sin dudar
   Hoy responderé.
 Él te espera; sin tardar
   Ven, ven hoy a él.
@@ -11965,7 +11963,7 @@ La paga de la cruz está:
   ¡Eterna primavera!
 
 Coro.
-¡Oh! cuánto me ama Dios así!
+¡Oh! ¡cuánto me ama Dios así!
 La puerta franca está por mí.
   ¿Por mí? Por mí,
   Si quiero entrar por ti.
@@ -12283,7 +12281,7 @@ Mientras tú, mi Señor, de mí estés cerca.
 
 Sin temor ni cansancio yo te sigo
 Doquier, oh Salvador, veo tus huellas;
-Oh! guíeme tu mano al santo monte
+¡Oh! guíeme tu mano al santo monte
 Y potente me anime y me sostenga.
 
 == cabrera 126
@@ -12968,10 +12966,10 @@ author: Juan Bautista Cabrera
 Que del cuidado terrenal
 Sabes llevar mi corazón
 Hasta el buen Padre celestial!
-Oh! cuántas veces tuve en ti
+¡Oh! cuántas veces tuve en ti
 Auxilio en ruda tentación,
 Y cuántos bienes recibí
-Por tu valor, dulce oración!
+¡Por tu valor, dulce oración!
 
 Dulce oración, dulce oración,
 Al trono excelso de bondad
@@ -12989,7 +12987,7 @@ Consuelo siempre me serás,
 Hasta el momento en que veré
 Francas las puertas de Sión.
 Volando entonces te diré:
-Adiós, adiós, dulce oración!
+¡Adiós, adiós, dulce oración!
 
 == cabrera 165
 
@@ -13120,10 +13118,10 @@ De gozo el seno al proclamarlo tiembla.
 Ángeles, repetidlo en el espacio;
 Y tú, cielo, refléjalo a la tierra.
 
-Oh! pueda yo llegar al alto asiento
+¡Oh! pueda yo llegar al alto asiento
 Do descubre Jesús su faz serena,
 Do su nombre se canta en arpas de oro,
-Do toda su hermosura se contempla!
+¡Do toda su hermosura se contempla!
 
 == cabrera 171
 
@@ -13363,7 +13361,7 @@ Cuando del cielo bajó
 Todo completo quedó.
   Óyele decir:
 
-«¡Consumado es!» Oh! sí;
+«¡Consumado es!» ¡Oh! sí;
   Hecho todo está.
 ¿Qué más necesitas, di?
   Nada, nada ya.
@@ -13539,7 +13537,7 @@ Voy a Cristo que es mi Rey:
 Por mis culpas se inmoló;
 Por su descarriada grey
 En la cruz muerte sufrió.
-Con confianza, sin temor!
+¡Con confianza, sin temor!
 Pues de los que van a él
 Es Jesús lleno de amor
 Un amigo siempre fiel.
@@ -13550,7 +13548,7 @@ Con ternura, mi Señor,
 Protección préstame aquí.
 Guía y único sostén
 Para mi ánima inmortal,
-Oh! concédeme tu bien
+¡Oh! concédeme tu bien
 Y presérvame del mal.
 
 Al celeste resplandor
@@ -13623,7 +13621,7 @@ Al camino verdadero.
 
 Sin tu luz ando en tinieblas
 Y equivocaré el camino.
-Ah! para alumbrar mis pasos
+¡Ah! para alumbrar mis pasos
 Luzca tu esplendor divino.
 
 Yo sé que merezco nada,
@@ -13648,7 +13646,7 @@ Sé que me darás por suerte.
 
 == cabrera 200
 
-Oh Salvador, tierno Jesús,
+¡Oh Salvador, tierno Jesús,
 Del mundo tú la clara luz!
 Dame perdón, dame sostén,
 Auxíliame con todo bien.
@@ -13875,7 +13873,7 @@ Que es mi patria de consuelo.
 ¡Salvación! Bella palabra,
 Tierno y plácido sonido,
 Que regala nuestro oído
-Y deleita el corazón!
+¡Y deleita el corazón!
 Bálsamo en nuestras dolencias
 Que nuestras heridas cura,
 Y que un porvenir augura
@@ -13958,14 +13956,14 @@ Cuánto peligro hay aquí.
 == cabrera 216
 author: José Joaquín de Mora
 
-Oh! cuán grato observar los hermanos
+¡Oh! cuán grato observar los hermanos
 Apretarse en abrazos estrechos,
 Enlazados alegres sus pechos
-Con los grillos de santa piedad!
+¡Con los grillos de santa piedad!
 Y de Cristo el amor a torrentes
 Descender e inundarles el alma,
 Que en celeste y dulcísima calma
-Da consuelo y remedio a su mal!
+¡Da consuelo y remedio a su mal!
 
 Es cual óleo de vaso divino
 Que se extiende de Aarón en la frente,
@@ -14003,7 +14001,7 @@ Que Cristo nos salvó.
 author: Juan Bautista Cabrera
 
 Jesús, fuente de bien inagotable,
-  Dulcísimo Señor!
+  ¡Dulcísimo Señor!
 Benigno mueve nuestros corazones
   A procurar tu amor.
 
@@ -14792,12 +14790,12 @@ Y otro sábado santo ya empezó;
 Vuelve, alma mía, a disfrutar tu holgura,
 Aprovecha del día que bendijo el Señor.
 
-Oh! gracias al que al ánimo cansado
+¡Oh! gracias al que al ánimo cansado
 Da tal holgura en su incesante amor,
 Que esta muestra del cielo nos concede,
 Y el pan de siete días en uno reunió.
 
-Oh! suban nuestros gratos pensamientos,
+¡Oh! suban nuestros gratos pensamientos,
 Como nube de incienso en suave olor;
 Baje del cielo aquel reposo dulce
 Que solo aquel conoce que su influjo sintió.
@@ -14816,7 +14814,7 @@ Esperando el eterno de nuestra salvación.
 author: Juan Bautista Cabrera
 
 Calle el ruido, cese el negocio
-Con los afanes que lleva en pos!
+¡Con los afanes que lleva en pos!
   Disfrute el alma
   Reposo y calma
 Hoy, y ejerciendo su sacerdocio
@@ -14830,7 +14828,7 @@ En quien ha puesto sus esperanzas
   Para salud.
 
 Calle, y silencio guarde profundo
-De las pasiones la agitación!
+¡De las pasiones la agitación!
   Solo resuene
   Firme y perenne
 La voz divina que anuncia al mundo
@@ -14844,7 +14842,7 @@ Y se cobijen arrepentidos
   Bajo la cruz.
 
 Este es el día por excelencia
-Que entre los días hizo el Señor!
+¡Que entre los días hizo el Señor!
   En tierra y cielo
   Con dulce anhelo
 Todos le rindan en competencia
@@ -14934,56 +14932,56 @@ Te rogamos, óyenos.
 Dios trino y uno, Señor,
 Te rogamos, óyenos.
 
-Jesús! Jesús!
+¡Jesús! ¡Jesús!
 Por tu encarnación gloriosa,
 Por tu navidad dichosa;
 Te rogamos, te rogamos,
 Líbranos de todo mal
 Con tu gracia perenal.
 
-Jesús! Jesús!
+¡Jesús! ¡Jesús!
 Por tu ayuno y tentación,
 Por tus noches de oración;
 Te rogamos, te rogamos,
 Líbranos de todo mal
 Con tu gracia perenal.
 
-Jesús! Jesús!
+¡Jesús! ¡Jesús!
 Por tus obras de ternura,
 Por tu cruz y tu amargura;
 Te rogamos, te rogamos,
 Líbranos de todo mal
 Con tu gracia perenal.
 
-Jesús! Jesús!
+¡Jesús! ¡Jesús!
 Por tu sangre venerada
 Por nosotros derramada;
 Te rogamos, te rogamos,
 Líbranos de todo mal
 Con tu gracia perenal.
 
-Jesús! Jesús!
+¡Jesús! ¡Jesús!
 Por tu muerte valedera
 Que da vida verdadera;
 Te rogamos, te rogamos,
 Líbranos de todo mal
 Con tu gracia perenal.
 
-Jesús! Jesús!
+¡Jesús! ¡Jesús!
 Por tu fiel resurrección,
 Por tu admirable ascensión;
 Te rogamos, te rogamos,
 Líbranos de todo mal
 Con tu gracia perenal.
 
-Jesús! Jesús!
+¡Jesús! ¡Jesús!
 Que estás de Dios Padre al lado,
 De gloria y luz rodeado;
 Te rogamos, te rogamos,
 Líbranos de todo mal
 Con tu gracia perenal.
 
-Jesús! Jesús!
+¡Jesús! ¡Jesús!
 Que con el Padre intercedes,
 Y nos colmas de mercedes;
 Te rogamos, te rogamos,
@@ -15297,7 +15295,7 @@ Mira al infante que ante ti traemos
   Fiados en tu amor.
   Tu bendición derrama en él
   Para que a ti sea hijo fiel;
-  Padre eternal!
+  ¡Padre eternal!
 
 Hijo de Dios, que por nosotros diste
   Tu vida en una cruz,
@@ -15305,7 +15303,7 @@ Tómalo, cual Pastor, en tu grey santa,
   Infunde en él tu luz;
   En su aflicción amparo sé,
   Por tus sendas guía su pie;
-  Hijo de Dios!
+  ¡Hijo de Dios!
 
 Consolador Espíritu, desciende
   Su alma a renovar;
@@ -15313,7 +15311,7 @@ Lávala de sus manchas, porque pueda
   Vida eterna gozar.
   Ser con tus dones puede aquí
   Sagrado templo para ti;
-  Consolador!
+  ¡Consolador!
 
 Oh Trinidad, la iglesia aplica el rito,
   Mas tuyo es el poder:
@@ -15321,7 +15319,7 @@ Por este infante nuestras preces logren
   A tu trono ascender.
   Dale en tu gracia fe y amor;
   Sea su vida en tu loor,
-  Oh Trinidad!
+  ¡Oh Trinidad!
 
 == cabrera 280
 author: Ramón Bon
@@ -15416,10 +15414,10 @@ El fiel cariño del Señor,
 Su amor profundo, sus bondades,
 La angustia horrible que sufrió.
 
-Oh! cómo ahora su recuerdo
+¡Oh! cómo ahora su recuerdo
 Disipa dudas y temor,
 Y acrecentando la esperanza
-De gozo llena el corazón!
+¡De gozo llena el corazón!
 
 Señor Jesús, que te complaces
 En concedernos tanto don,
@@ -15483,7 +15481,7 @@ Sino efímera sombra que pasa fugaz?
 Sino dicha de nombre, dulzura falaz?
 
 ¡Oh principio inmortal! rompe, rompe gozoso
-La que así te aprisiona terrena mansión!
+¡La que así te aprisiona terrena mansión!
 Y a los cielos levanta tu vuelo glorioso,
 A vivir de los santos en plácida unión.
 

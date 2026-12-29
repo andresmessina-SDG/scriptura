@@ -1,0 +1,71 @@
+Slips of the texts the hymns were taken from: a word misread from the page, a
+word or a mark left out. build_hymnal.py puts them right and stops if one is
+not found (those of the Open Hymnal's scores are in its `scores`). The hymn, what the text has, and what it should have.
+
+olney:1-114 | save us, (we cry,) | Oh save us, (we cry,)
+olney:1-128 | satify | satisfy
+olney:1-17 | peeble | pebble
+olney:1-28 | rotton | rotten
+olney:1-30 | what a Friend is Christ | Oh what a Friend is Christ
+olney:1-32 | worldings | worldlings
+olney:1-63 | Yery | Very
+olney:1-93 | Though he gave thee no denial | “Though he gave thee no denial
+olney:2-10 | clothe thy word | Oh clothe thy word
+olney:2-13 | boar the staff | bear the staff
+olney:2-19 | Cried, Ah! | Cried, “Ah!
+olney:2-64 | welkinround | welkin round
+olney:2-84 | conceal d | conceal’d
+olney:2-93 | lie stands | He stands
+olney:3-25 | suiter | suffer
+olney:3-25 | make me resign’d | Oh make me resign’d
+olney:3-28 | th unburnt | th’ unburnt
+olney:3-46 | pray rs | pray’rs
+olney:3-6 | And say, ’Twas | And say, “’Twas
+olney:3-84 | Christan God | Christ in God
+otterbein:402 | Hie secret | His secret
+otterbein:481 | heavn’ly | heav’nly
+otterbein:548 | millenial | millennial
+watts:book1-hymn1 | every seal]? | every seal?
+watts:book1-hymn104 | Tue kingdom | The kingdom
+watts:book1-hymn105 | Po lution | Pollution
+watts:book1-hymn107 | below.] | below.
+watts:book1-hymn118 | Ihe man | The man
+watts:book1-hymn129 | Thy faith is known | “Thy faith is known
+watts:book1-hymn129 | Tie Lord | The Lord
+watts:book1-hymn129 | dauger | danger
+watts:book1-hymn129 | kiufe | knife
+watts:book1-hymn136 | beav’n | heav’n
+watts:book1-hymn140 | tbat | that
+watts:book1-hymn142 | A portion with the strong | “A portion with the strong
+watts:book1-hymn148 | the throne.] | the throne.
+watts:book1-hymn149 | heav’u | heav’n
+watts:book1-hymn149 | lmmannel’s | Immanuel’s
+watts:book1-hymn19 | breuk | break
+watts:book1-hymn25 | To read the book | “To read the book
+watts:book1-hymn37-part1 | stungs | strings
+watts:book1-hymn37-part2 | glorions | glorious
+watts:book1-hymn41 | how brigh they | how bright they
+watts:book1-hymn43-part1 | Couqueror | Conqueror
+watts:book1-hymn43-part1 | suiik | sunk
+watts:book1-hymn44-part2 | Ane is | And is
+watts:book1-hymn50 | John wns | John was
+watts:book1-hymn50 | he cnes | he cries
+watts:book1-hymn52 | For the remission | “For the remission
+watts:book1-hymn6 | suprise | surprise
+watts:book1-hymn60 | In thee shall all | “In thee shall all
+watts:book1-hymn66 | to ine | to me
+watts:book1-hymn7 | here you may quench | Here you may quench
+watts:book1-hymn73 | Lo! thou art fair, my love | “Lo! thou art fair, my love
+watts:book1-hymn75 | What are his charms | “What are his charms
+watts:book2-hymn131 | aply | apply
+watts:book2-hymn141 | eyes and cars | eyes and ears
+watts:book2-hymn161 | in sweet subjection | In sweet subjection
+watts:book2-hymn7 | roil | roll
+watts:book2-hymn82 | wailed around | walled around
+watts:book3-hymn11 | his days.] | his days.
+watts:book3-hymn12 | caine | came
+watts:book3-hymn23 | to death.] | to death.
+watts:psalms-psalm33-part1 | keep). | keep.
+watts:psalms-psalm40-part1 | I ’m | I’m
+watts:psalms-psalm49-part1 | My house shall ever stand | “My house shall ever stand
+watts:psalms-psalm77-part2 | or gave | Or gave

@@ -812,13 +812,7 @@ class HymnalWindow(Adw.Window):
         self._letters = Gtk.Box(homogeneous=True)
         self._letters.add_css_class('hymnal-letters')
         self._letter_buttons: dict[str, Gtk.Button] = {}
-        for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
-            button = Gtk.Button(label=c)
-            button.add_css_class('flat')
-            set_accessible_label(button, _('Hymns under {letter}').format(letter=c))
-            button.connect('clicked', lambda _b, c=c: self._go_to_letter(c))
-            self._letters.append(button)
-            self._letter_buttons[c] = button
+        self._set_alphabet()
 
         head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         head.add_css_class('hymnal-head')
@@ -879,9 +873,22 @@ class HymnalWindow(Adw.Window):
         self._tunes = button.get_active()
         self._refilter()
 
+    def _set_alphabet(self) -> None:
+        """The letters of the language of the hymns in the list."""
+        clear_children(self._letters)
+        self._letter_buttons.clear()
+        for c in _ALPHABETS.get(self._lang, _LATIN):
+            button = Gtk.Button(label=c)
+            button.add_css_class('flat')
+            set_accessible_label(button, _('Hymns under {letter}').format(letter=c))
+            button.connect('clicked', lambda _b, c=c: self._go_to_letter(c))
+            self._letters.append(button)
+            self._letter_buttons[c] = button
+
     def _on_language(self, button, code):
         if button.get_active():
             self._lang = code
+            self._set_alphabet()
             self._refilter()
 
     def _return(self) -> None:
@@ -2100,6 +2107,11 @@ class HymnalWindow(Adw.Window):
 
 # ── Pieces ──────────────────────────────────────────────────────────────────
 
+_LATIN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+#: The letters the index has for a language of another alphabet; й and ё are
+#: found under и and е (hymnal.fold), and no word begins with ъ, ы or ь.
+_ALPHABETS = {'ru': 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ'}
+
 _INITIAL_RE = re.compile(r'^(?:a|an|the) ')
 _TRAIL_PUNCT_RE = re.compile(r'[,;:.]$')
 _BY_ATTR_RE = re.compile(r'attr|attributed to St', re.IGNORECASE)
@@ -2198,9 +2210,9 @@ def _index_line(h: dict, query: str, meta: tuple[str, str] | None = None,
 
 
 def _short_name(name: str) -> str:
-    """"Catherine Winkworth" as "C. Winkworth"."""
+    """"Catherine Winkworth" as "C. Winkworth"; a "von" stays."""
     *given, last = name.split()
-    return ' '.join([*(g[0] + '.' for g in given), last])
+    return ' '.join([*(g if g[0].islower() else g[0] + '.' for g in given), last])
 
 
 def _who(h: dict, query: str) -> str:
@@ -2260,8 +2272,11 @@ def _by(h: dict) -> str:
         label = _('tr. {name}')
         said = label.format(name=h['translator'])
         return said if len(said) <= _WHO_CHARS else label.format(name=_short_name(h['translator']))
-    return _by_cached(h.get('author', ''), h.get('credit', ''),
-                      i18n.current_language())
+    who = _by_cached(h.get('author', ''), h.get('credit', ''),
+                     i18n.current_language())
+    if hymnal.language(h) == 'ru' and len(who) > _WHO_CHARS:
+        return _short_name(who)     # three names: the last would be cut off
+    return who
 
 
 #: What stands before an author's name in some credits.

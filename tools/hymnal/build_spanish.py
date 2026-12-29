@@ -5,7 +5,8 @@
 spanish.txt was read from page scans, each page twice (by tesseract and by
 the archive's own reader), the two compared and every difference looked up on
 the page. Its spelling has the accents of today ("corazón" for "corazon",
-"a" for "á") and a mark left open is closed ("¡Santo"); no word is changed.
+"a" for "á"), and "¡Santo" and "Santo!" have both their marks; no word is
+changed.
 Names are as the book prints them ("Martín Lutero"), but nuevo 96, which it
 gives to Bonar, is by Joseph Scriven. Hymns the 1914 book also has are left
 out of the 1878 one, with a few choruses and the Scripture set as chants. Its

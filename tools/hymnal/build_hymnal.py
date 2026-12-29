@@ -605,6 +605,7 @@ def _person(text: str) -> tuple[str, str, str]:
 
 #: Writers whose name `_person` cannot part from the credit around it.
 _AUTHORS = {'Where He Leads Me': 'Edward William Blandy',
+            'I Know Whom I Have Believed': 'Daniel Webster Whittle',
             'Let All Mortal Flesh Keep Silence': 'Liturgy of St James',
             'Hallelujah, Praise Jehovah, O My Soul': 'Psalm 146',
             "Lo, How A Rose E'er Blooming": 'Traditional German'}
@@ -627,8 +628,29 @@ def _title_case(t: str) -> str:
     return ' '.join(out)
 
 
+#: Slips in the Open Hymnal's scores, and what they should have been.
+_SCORE_SLIPS = {
+    'Lk 24:50-35': 'Lk 24:50-53', 'MidWinter': 'Midwinter', 'We recieve Thee': 'We receive Thee',
+    'to de * li- ver': 'to de- * li- ver', "Too see th'ap- roa- ching": "To see th'ap- proa- ching",
+    'well- do- * * er. ': r'well\- do- * * er. ', 'is true- then this': r'is true\\- then this',
+    'yeil- ding': 'yield- ing', 'far- off hymn': r'far\- off hymn', 'sa- ken,- We know': 'sa- ken, We know',
+    'su- fice?': 'suf- fice?',
+}
+
+
+def scores() -> str:
+    """The Open Hymnal's scores, without their slips."""
+    with open(os.path.join(SRC, 'openhymnal.abc'), encoding='latin-1') as f:
+        text = f.read()
+    for was, now in _SCORE_SLIPS.items():
+        if was not in text:
+            sys.exit(f'not in the scores: {was}')
+        text = text.replace(was, now)
+    return text
+
+
 def open_hymnal() -> list[dict]:
-    text = open(os.path.join(SRC, 'openhymnal.abc'), encoding='latin-1').read()
+    text = scores()
     parts = re.split(r'\n(?=X:)', text)
     hymns = []
     meta_text = ''
@@ -1179,7 +1201,7 @@ _ELIDED = re.compile(r"(?i)(?:tis|twas|twere|twill|twould|twixt|tween|gainst|nea
 _SLIPS = {"'All this,\" says he": '"All this," says he', "''": '"', '“0 help': '“O help'}
 
 #: Where a hyphen and a space are a dash, not a word the music divides.
-_DASHES = re.compile(r'(?<=\w)\\?- (?=(?:Source|strangely|through|grace free|sweet)\b)')
+_DASHES = re.compile(r'(?<=\w)\\?- (?=(?:Source|strangely|through|grace free|sweet|then this)\b)')
 
 
 def _typeset(text: str) -> str:
@@ -1279,6 +1301,22 @@ def _set_lines(hymns: list[dict]) -> None:
                 note('TORN LINE', f"{h['id']}: {line}")
 
 
+def _mend(hymns: list[dict]) -> None:
+    """Put right the slips of slips.txt."""
+    by_id = {h['id']: h for h in hymns}
+    with open(os.path.join(HERE, 'slips.txt'), encoding='utf-8') as f:
+        slips = [line.rstrip('\n').split(' | ') for line in f if ' | ' in line]
+    for key, was, now in slips:
+        h = by_id[key]
+        texts = [*h['stanzas'], h.get('refrain', [])]
+        if sum(line.count(was) for st in texts for line in st) != 1:
+            sys.exit(f'slips.txt: not once in {key}: {was}')
+        for st in texts:
+            st[:] = [line.replace(was, now) for line in st]
+        for k in ('title', 'first'):
+            h[k] = h[k].replace(was, now)
+
+
 def main() -> None:
     hymns = open_hymnal() + watts() + olney()
     _checked(hymns)
@@ -1294,6 +1332,7 @@ def main() -> None:
         more.append(_record(**d, refs=refs_from(scripture, f"{d['book']}:{d['key']}")))
         _set_type(more[-1])
     hymns += hymnbooks.without_repeats(more, hymns, note)
+    _mend(hymns)
     print(len(hymns), 'hymns', dict(Counter(h['book'] for h in hymns)))
     for kind, items in REPORT.items():
         print(f'\n{kind}: {len(items)}')
