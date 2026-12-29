@@ -123,21 +123,22 @@ STORE_SHOTS = {
         'pane1_module': 'BookOfGenerations', 'pane2_module': BIBLE[lang],
         'last_book': 'John', 'last_chapter': 1, 'split_pane_mode': False},
 }
-# File: the shot, and light or dark. The first eleven names are in the
-# metainfo of versions already out, so each keeps its subject.
+# File: the shot, and light or dark. The store shows the app in Slate, its dark
+# paper, and Today in light, so a reader sees there is a light one too. Every
+# name is in the metainfo of versions already out, so each keeps its subject.
 STORE = {
-    '01-read-the-difference': ('read', 'light'),
-    '02-bible-family-tree': ('family', 'light'),
-    '03-interlinear-greek': ('interlinear', 'light'),
-    '04-voices-of-the-church': ('voices', 'light'),
-    '05-scripture-in-art': ('art', 'light'),
-    '06-sermon-writing': ('writing', 'light'),
+    '01-read-the-difference': ('read', 'dark'),
+    '02-bible-family-tree': ('family', 'dark'),
+    '03-interlinear-greek': ('interlinear', 'dark'),
+    '04-voices-of-the-church': ('voices', 'dark'),
+    '05-scripture-in-art': ('art', 'dark'),
+    '06-sermon-writing': ('writing', 'dark'),
     '07-reading-mode-dark': ('reading', 'dark'),
     '08-today': ('today', 'light'),
-    '09-scripture-in-stone': ('stone', 'light'),
-    '10-hymnal': ('hymn', 'light'),
-    '11-book-of-generations': ('generations', 'light'),
-    '12-order-of-service': ('present', 'light'),
+    '09-scripture-in-stone': ('stone', 'dark'),
+    '10-hymnal': ('hymn', 'dark'),
+    '11-book-of-generations': ('generations', 'dark'),
+    '12-order-of-service': ('present', 'dark'),
 }
 # Every shot in the app's light and dark: the page shows the one that
 # matches the reader's paper.
