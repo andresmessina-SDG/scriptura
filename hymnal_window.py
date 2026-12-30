@@ -649,10 +649,21 @@ class _Stand(Gtk.ScrolledWindow):
             if not self._idle_id:
                 self._idle_id = GLib.idle_add(self._resized, priority=GLib.PRIORITY_DEFAULT)
 
+    def do_map(self):
+        Gtk.ScrolledWindow.do_map(self)
+        # A breakpoint transition unmaps and remaps without re-allocating
+        # when the stand already received its new size before unmap.
+        size = (self.get_width(), self.get_height())
+        if size != self._size:
+            self._size = size
+            if not self._idle_id:
+                self._idle_id = GLib.idle_add(self._resized, priority=GLib.PRIORITY_DEFAULT)
+
     def do_unmap(self):
         if self._idle_id:
             GLib.source_remove(self._idle_id)
             self._idle_id = 0
+        self._size = (0, 0)
         Gtk.ScrolledWindow.do_unmap(self)
 
     def _resized(self):

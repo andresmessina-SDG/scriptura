@@ -844,3 +844,23 @@ def test_translator_given_name_keeps_bold_and_luther_credit_shortened():
     assert '<b>Catherine</b>' in hw._who(h, 'catherine')
     luther = hymnal.by_id('openhymnal:150')
     assert hw._by(luther) == 'Martin Luther'
+
+
+def test_stand_refits_after_unmap_cancels_resize_idle(monkeypatch):
+    """A breakpoint crossing unmaps the stand before its resize idle fires
+    and remaps it without re-allocating; remap must still run _on_resize."""
+    hits = []
+    stand = hw._Stand(lambda: hits.append(1))
+    monkeypatch.setattr(Gtk.ScrolledWindow, 'do_unmap', lambda _self: None)
+    monkeypatch.setattr(Gtk.ScrolledWindow, 'do_map', lambda _self: None)
+    stand._size = (600, 512)
+    stand._idle_id = GLib.idle_add(stand._resized)
+    stand.do_unmap()
+    assert stand._idle_id == 0 and stand._size == (0, 0)
+    # Simulate remap at an allocated size without a second do_size_allocate.
+    stand.get_width = lambda: 600
+    stand.get_height = lambda: 512
+    stand.do_map()
+    _pump()
+    assert hits == [1]
+    assert stand._size == (600, 512)

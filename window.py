@@ -4523,10 +4523,19 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
 
     def _relaunch_now(self):
         import main as _main
-        _main.request_relaunch()
         app = self.get_application()
-        if app is not None:
-            app.quit()
+        if app is None:
+            return
+        # Close through close-request so debounced settings (including the
+        # language choice just made), module positions, and open editors flush
+        # cleanly, and any mid-download or live-presentation prompt still runs.
+        self.close()
+        if self in app.get_windows():
+            return
+        _main.request_relaunch()
+        for win in list(app.get_windows()):
+            win.close()
+        app.quit()
 
     def _build_menu_footer(self):
         # ── Footer: global utilities pinned to the bottom. The scroller above

@@ -419,6 +419,8 @@ class HarmonyPage:
 
     def _go_back(self, *_a):
         """Back to the section the link was on, where the page stood then."""
+        if not self._trail:
+            return
         left = self._sel
         sid, top = self._trail.pop()
         self._choose(sid)

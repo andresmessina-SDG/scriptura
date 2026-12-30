@@ -288,3 +288,37 @@ def test_seek_emits_seeked_and_volume_and_rate_bounds_emit_changed():
                        'Volume', GLib.Variant('d', 0.35))
     assert any(sig == 'PropertiesChanged' and val[1] == {'Volume': 0.35}
                for _i, sig, val in emitted)
+
+
+def test_quit_closes_windows_before_quitting_app(monkeypatch):
+    events = []
+
+    class FakeWin:
+        def __init__(self, refuse=False):
+            self.refuse = refuse
+
+        def close(self):
+            events.append('close')
+            if not self.refuse:
+                app.wins.remove(self)
+
+    class FakeApp:
+        def __init__(self, wins):
+            self.wins = list(wins)
+
+        def get_windows(self):
+            return list(self.wins)
+
+        def quit(self):
+            events.append('quit')
+
+    app = FakeApp([FakeWin()])
+    monkeypatch.setattr(mpris, '_app', app)
+    mpris._quit()
+    assert events == ['close', 'quit']
+
+    events.clear()
+    app = FakeApp([FakeWin(refuse=True)])
+    monkeypatch.setattr(mpris, '_app', app)
+    mpris._quit()
+    assert events == ['close']

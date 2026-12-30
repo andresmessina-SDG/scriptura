@@ -319,7 +319,7 @@ def run_driver() -> int:
                 spoken=list(spoken))
 
             spoken.clear()
-            search._results = [('Genesis', 1, 1, 'x'), ('Genesis', 1, 2, 'y')]
+            search._matches = [(0, 1), (2, 3)]
             search._idx = -1
             stepped = search.step(prev=False)
             add('find_step_announces_position',

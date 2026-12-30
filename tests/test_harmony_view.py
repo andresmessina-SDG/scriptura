@@ -560,3 +560,9 @@ def test_a_copied_passage_says_where_it_stands(page):
                         'KJVA')
     assert text.startswith('When Jesus heard\nMatthew 14:13–21, ')
     assert text.endswith(' · Robertson § 72')
+
+
+def test_go_back_with_empty_trail_is_safe(page):
+    page._trail.clear()
+    page._go_back()
+    assert page._trail == []

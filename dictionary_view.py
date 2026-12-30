@@ -314,6 +314,13 @@ def _quote(module: str, book: str, chapter: int, verse: int) -> str:
 
 # ── the page ────────────────────────────────────────────────────────────────
 
+# Bound what GtkSingleSelection + GtkListView see at once: GTK walks every
+# added item via get_item() on items_changed, so exposing 114k+ headings
+# directly freezes search for seconds (and 1M in Wikcionario for ~20 s).
+_SLICE_PAGE = 250
+_SLICE_MARGIN = 40
+
+
 class _HeadingList(GObject.Object, Gio.ListModel):
     """Some of a dictionary's headings, read from its file as the list asks
     for them: Wikcionario has a million."""
@@ -391,6 +398,7 @@ class DictionaryPage:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self._entry = Gtk.SearchEntry(placeholder_text=_('Find a heading'))
         set_accessible_label(self._entry, _('Find a heading'))
+        self._entry.set_search_delay(120)
         for side in ('top', 'bottom', 'start', 'end'):
             getattr(self._entry, f'set_margin_{side}')(8)
         self._entry.connect('search-changed', self._on_typed)
@@ -398,8 +406,10 @@ class DictionaryPage:
         self._entry.connect('stop-search', lambda e: e.set_text(''))
         box.append(self._entry)
         self._model = _HeadingList()
+        self._slice = Gtk.SliceListModel(
+            model=self._model, offset=0, size=_SLICE_PAGE)
         self._picked = Gtk.SingleSelection(
-            model=self._model, autoselect=False, can_unselect=True)
+            model=self._slice, autoselect=False, can_unselect=True)
         self._picked.connect('notify::selected', self._on_picked)
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', self._on_row_setup)
@@ -416,6 +426,8 @@ class DictionaryPage:
         self._list.add_controller(click)
         scroll = Gtk.ScrolledWindow(vexpand=True, child=self._list,
                                     hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.get_vadjustment().connect('value-changed', self._on_list_scroll)
+        self._list_scroll = scroll
         self._none = Gtk.Label(label=_('No heading like that.'), wrap=True,
                                justify=Gtk.Justification.CENTER)
         self._none.add_css_class('dim-label')
@@ -498,7 +510,7 @@ class DictionaryPage:
         if module != self._module:
             self._module, self._key = module, ''
             self._table, self._every = None, ()
-            self._model.set((), ())
+            self._set_rows((), ())
             self._entry.set_text('')
             self._stack.set_visible_child_name('hint')
             self._title.set_label('')
@@ -519,7 +531,7 @@ class DictionaryPage:
             return
         if table is not None:
             self._table, self._every = table, every
-            self._model.set(table, every)
+            self._set_rows(table, every)
         # Asked for again while the list was being read.
         wanted, self._wanted = self._wanted or wanted, ''
         if wanted:
@@ -615,6 +627,42 @@ class DictionaryPage:
 
     # ── the list ─────────────────────────────────────────────────────────
 
+    def _set_rows(self, table, rows: Sequence[int]):
+        """Update the backing rows while keeping the visible slice bounded."""
+        self._settling = True
+        if self._slice.get_offset() != 0:
+            self._slice.set_offset(0)
+        if self._slice.get_size() != _SLICE_PAGE:
+            self._slice.set_size(_SLICE_PAGE)
+        self._model.set(table, rows)
+        self._settling = False
+
+    def _grow_slice_tail(self):
+        total = len(self._model.rows)
+        offset = self._slice.get_offset()
+        size = self._slice.get_size()
+        if offset + size < total:
+            self._slice.set_size(min(total - offset, size + _SLICE_PAGE))
+
+    def _on_list_scroll(self, adj):
+        if self._settling or not self._model.rows:
+            return
+        page = adj.get_page_size()
+        upper = adj.get_upper()
+        if upper <= page:
+            return
+        val = adj.get_value()
+        if val + page >= upper - 200:
+            self._grow_slice_tail()
+        elif val <= 10 and self._slice.get_offset() > 0:
+            offset = self._slice.get_offset()
+            step = min(offset, _SLICE_PAGE)
+            self._settling = True
+            self._slice.set_offset(offset - step)
+            self._slice.set_size(self._slice.get_size() + step)
+            self._settling = False
+            self._list.scroll_to(step, Gtk.ListScrollFlags.NONE, None)
+
     def _mark_row(self):
         """Choose the open article in the list, and bring it into view."""
         table = self._table
@@ -627,16 +675,31 @@ class DictionaryPage:
             at = spot - rows.start if spot in rows else -1
         elif spot in rows:
             at = rows.index(spot)
-        self._settling = True
-        self._picked.set_selected(at if at >= 0 else Gtk.INVALID_LIST_POSITION)
-        self._settling = False
+        local = -1
         if at >= 0:
-            self._list.scroll_to(at, Gtk.ListScrollFlags.NONE, None)
+            offset = self._slice.get_offset()
+            size = self._slice.get_size()
+            if at < offset or at >= offset + size:
+                offset = max(0, at - _SLICE_MARGIN)
+                self._settling = True
+                self._slice.set_offset(offset)
+                self._slice.set_size(_SLICE_PAGE)
+                self._settling = False
+            local = at - offset
+        self._settling = True
+        self._picked.set_selected(
+            local if local >= 0 else Gtk.INVALID_LIST_POSITION)
+        self._settling = False
+        if local >= 0:
+            self._list.scroll_to(local, Gtk.ListScrollFlags.NONE, None)
 
     def _on_picked(self, *_args):
         item = self._picked.get_selected_item()
         if self._settling or item is None:
             return
+        pos = self._picked.get_selected()
+        if pos != Gtk.INVALID_LIST_POSITION and pos >= self._slice.get_size() - 8:
+            self._grow_slice_tail()
         # The arrow keys choose rows too, and must not leave a narrow list.
         self.open(item.get_string(), turn=False)
 
@@ -652,9 +715,7 @@ class DictionaryPage:
         if self._table is None:
             return
         rows = matches(self._table, self._every, entry.get_text())
-        self._settling = True
-        self._model.set(self._table, rows)
-        self._settling = False
+        self._set_rows(self._table, rows)
         self._none.set_visible(not rows)
         self._mark_row()
         if rows and self._picked.get_selected() == Gtk.INVALID_LIST_POSITION:

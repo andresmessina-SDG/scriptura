@@ -192,3 +192,26 @@ def test_an_article_opens_where_the_headings_cannot_be_read(page, monkeypatch):
     monkeypatch.setattr(dv, '_all_headings', lambda m: (None, ()))
     page.open_in('E', 'ABEL')
     assert page.place() == 'Abel'
+
+
+def test_large_heading_list_stays_bounded_and_tracks_deep_articles(
+        page, monkeypatch):
+    big = Table([f'WORD{i:05d}' for i in range(4000)])
+    monkeypatch.setattr(dictionary_articles, 'headings', lambda n: big)
+    monkeypatch.setattr(
+        dictionary_articles, 'at_heading',
+        lambda n, key, place=None, follow=True:
+        [Article(n, key, 0, 'Text.')] if key in big else [])
+    page.open_in('E', 'WORD03500')
+    assert len(page._model.rows) == 4000
+    assert page._slice.get_n_items() <= dv._SLICE_PAGE
+    assert page._picked.get_selected_item().get_string() == 'WORD03500'
+    # Growing the tail extends the slice without replacing the backing list.
+    before = page._slice.get_size()
+    page._grow_slice_tail()
+    assert page._slice.get_size() > before
+    # Typing resets the slice window to the start of the new matches.
+    page._entry.set_text('word0001')
+    page._on_typed(page._entry)
+    assert page._slice.get_offset() == 0
+    assert page._slice.get_n_items() == 10

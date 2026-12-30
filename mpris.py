@@ -401,8 +401,17 @@ def _raise_window() -> None:
 
 
 def _quit() -> None:
-    if _app is not None:
-        _app.quit()
+    if _app is None:
+        return
+    # Close windows first so close-request flushes pending settings and open
+    # editors, and respects any mid-download or live-presentation prompt.
+    get_windows = getattr(_app, 'get_windows', None)
+    if callable(get_windows):
+        for win in list(get_windows()):
+            win.close()
+        if get_windows():
+            return
+    _app.quit()
 
 
 def publish(reading: Reading) -> None:

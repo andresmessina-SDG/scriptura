@@ -441,6 +441,8 @@ class AppearancePageMixin:
         # per scheme); it builds after the colour row, hence the guard.
         if getattr(self, '_dropcap_swatch_css', None) is not None:
             self._update_dropcap_swatch()
+        if not hasattr(self, '_paper_box'):
+            return
         child = self._paper_box.get_first_child()
         while child:
             nxt = child.get_next_sibling()

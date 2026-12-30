@@ -62,3 +62,55 @@ def test_a_verse_page_opens_on_the_verse_just_picked(monkeypatch):
                                     own) is None
     # A Bible starts with no verse picked, as before.
     assert BiblePane._verse_to_keep(_pane(), own) is None
+
+
+def test_relaunch_now_closes_window_before_arming_relaunch(monkeypatch):
+    import main as main_mod
+    import window as window_mod
+
+    events = []
+    monkeypatch.setattr(main_mod, 'request_relaunch',
+                        lambda: events.append('relaunch'))
+
+    class FakeApp:
+        def __init__(self, wins):
+            self.wins = list(wins)
+
+        def get_windows(self):
+            return list(self.wins)
+
+        def quit(self):
+            events.append('quit')
+
+    class FakeWin:
+        def __init__(self, refuse=False):
+            self.refuse = refuse
+            self._app = None
+
+        def get_application(self):
+            return self._app
+
+        def close(self):
+            events.append('close')
+            if not self.refuse and self in self._app.wins:
+                self._app.wins.remove(self)
+
+    win = FakeWin()
+    win._app = FakeApp([win])
+    window_mod.BibleWindow._relaunch_now(win)
+    assert events == ['close', 'relaunch', 'quit']
+
+    events.clear()
+    blocked = FakeWin(refuse=True)
+    blocked._app = FakeApp([blocked])
+    window_mod.BibleWindow._relaunch_now(blocked)
+    assert events == ['close']
+
+
+def test_rebuild_colour_row_before_menu_panel_built_is_safe():
+    from appearance_page import AppearancePageMixin
+
+    class Stub(AppearancePageMixin):
+        pass
+
+    Stub()._rebuild_colour_row()
