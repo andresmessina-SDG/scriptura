@@ -20,11 +20,13 @@ pane_right = "La Biblia en Español Sencillo"
 
 sec_tools = "Todo para el estudio detenido, en una sola pantalla"
 live_caption = "Esto funciona. Haga clic en una palabra subrayada para ver su entrada en el diccionario, o en un número de versículo para ver los pasajes que le hacen eco y lo que escribió la Iglesia."
+live_caption_touch = "Esto funciona. Toque una palabra subrayada para ver su entrada en el diccionario, o un número de versículo para ver los pasajes que le hacen eco y lo que escribió la Iglesia."
 # The lamp verse before the map, as SpaRV1909 prints it.
 lamp_html = "Lámpara es á mis pies tu palabra, y lumbrera á mi camino."
 lamp_ref = "Salmos 119:105"
 map_h = "La Escritura interpreta la Escritura"
 map_p = "OpenBible.info reúne {total} referencias cruzadas. Aquí se trazan los vínculos más fuertes entre los 1189 capítulos. Señale un libro."
+map_p_touch = "OpenBible.info reúne {total} referencias cruzadas. Aquí se trazan los vínculos más fuertes entre los 1189 capítulos. Toque un libro."
 map_canvas = "Arcos que unen los capítulos de la Biblia que remiten unos a otros, de Génesis a Apocalipsis."
 map_first = "Génesis"
 map_last = "Apocalipsis"
@@ -95,14 +97,20 @@ alt = "El árbol genealógico de la Biblia de 1966 a 2004, las Biblias inglesas 
 [[shots]]
 img = "voices"
 title = "La Iglesia en cada versículo"
-text = "Junto a cualquier pasaje, Voces de la Iglesia reúne lo que escribieron sobre él los padres y los maestros medievales: 87.995 citas, ordenadas por versículo y fechadas por siglo. Las citas están en inglés."
+text = "Junto a cualquier pasaje, Voces de la Iglesia reúne lo que escribieron sobre él los padres y los maestros medievales: 127.770 citas, ordenadas por versículo y fechadas por siglo. Las citas están en inglés."
 alt = "Voces de la Iglesia junto a Juan 1, agrupadas por época"
+
+[[shots]]
+img = "hymn"
+title = "El Himnario"
+text = "530 himnos en español, 2.178 en inglés y 508 en ruso. Busque uno por su primera línea, su autor o un pasaje de la Biblia, y muéstrelo en el proyector para que todos canten."
+alt = "«Castillo fuerte es nuestro Dios» en el Himnario"
 
 [[shots]]
 img = "art"
 title = "Arte para el pasaje que está leyendo"
-text = "La Escritura en el arte pone pinturas, grabados, iconos y vidrieras junto al versículo que tiene en pantalla: 1.256 imágenes, de La vocación de san Mateo de Caravaggio a los grabados de Doré, cada una con su fuente y su crédito. Los títulos están en inglés."
-alt = "Mateo 9 junto a La vocación de san Mateo, de Caravaggio"
+text = "La Escritura en el arte pone pinturas, grabados, iconos y vidrieras junto al versículo que tiene en pantalla: 1.789 imágenes, de La torre de Babel de Brueghel a los grabados de Doré, cada una con su fuente y su crédito. Los títulos están en inglés."
+alt = "Daniel 6 junto a La respuesta de Daniel al rey, de Briton Rivière"
 
 [[shots]]
 img = "reading-narrow"
@@ -119,8 +127,28 @@ title = "Búsqueda y concordancia"
 text = "Cada lugar donde aparece una palabra griega o hebrea."
 
 [[rows]]
-title = "340.000 referencias cruzadas"
-text = "De OpenBible.info, cinco veces las del Treasury."
+title = "Referencias cruzadas"
+text = "De OpenBible.info y del Treasury of Scripture Knowledge."
+
+[[rows]]
+title = "La armonía de los Evangelios"
+text = "Los cuatro Evangelios lado a lado, suceso por suceso."
+
+[[rows]]
+title = "Hoy"
+text = "Una página para cada día en la tradición bautista, anglicana, católica romana u ortodoxa."
+
+[[rows]]
+title = "Planes de lectura"
+text = "La Biblia en un año, el calendario de M’Cheyne y planes más cortos."
+
+[[rows]]
+title = "Clásicos"
+text = "Bunyan, Owen, Watson y más: dieciséis libros puritanos y reformados, en inglés."
+
+[[rows]]
+title = "Comentarios y confesiones"
+text = "Matthew Henry, Calvino y más, en inglés."
 
 [[rows]]
 title = "Mapas y lugares"
@@ -131,10 +159,6 @@ title = "La Escritura en piedra"
 text = "Arqueología unida a sus versículos."
 
 [[rows]]
-title = "El árbol genealógico de la Biblia"
-text = "De dónde viene cada Biblia inglesa, y cuán literal es su traducción."
-
-[[rows]]
 title = "El libro de las generaciones"
 text = "Las genealogías de la Biblia dibujadas como cuadros."
 
@@ -142,18 +166,10 @@ text = "Las genealogías de la Biblia dibujadas como cuadros."
 title = "Escuchar"
 text = "La Biblia en Español Sencillo, leída en voz alta."
 
-[[rows]]
-title = "Planes de lectura y Hoy"
-text = "La lectura del día y el calendario de la Iglesia."
-
-[[rows]]
-title = "Comentarios y confesiones"
-text = "Matthew Henry, Calvino y más, en inglés."
-
 [[teach_shots]]
 img = "writing"
 title = "La sala de escritura"
-text = "Escriba en texto sencillo con títulos, listas y citas. La Escritura que recoja llega al sermón con su referencia, y nada se pierde al cerrar la ventana."
+text = "Escriba con títulos, listas y citas. La Escritura que recoja llega al sermón con su referencia, y nada se pierde al cerrar la ventana."
 alt = "Un sermón sobre Juan 1 abierto en la sala de escritura"
 
 [[teach_shots]]
@@ -230,5 +246,5 @@ credit_html = "Literal Standard Version (LSV), © 2020 Covenant Press y Covenant
 pd = "Dominio público"
 map_read = "{book} · {n} referencias cruzadas · {m} libros"
 yl = [["NT 2nd ed.", "NT, 2.ª ed."], ["2nd ed.", "2.ª ed."], ["gender-sensitive ed.", "ed. de lenguaje inclusivo"], ["Pentateuch", "Pentateuco"], ["Apocrypha", "Apócrifos"], ["Early", "temprana"], ["Later", "tardía"], ["Torah", "Torá"], ["John", "Juan"], ["print", "impresa"], ["OT", "AT"], ["c. ", "h. "]]
-artists = {}
-art_titles = { "419" = "La vocación de san Mateo", "412" = "El sacrificio de Isaac", "425" = "El regreso del hijo pródigo", "423" = "La incredulidad de santo Tomás" }
+artists = { "Pieter Bruegel the Elder" = "Pieter Brueghel el Viejo", "Raphael" = "Rafael" }
+art_titles = { "2833" = "La torre de Babel", "2872" = "La respuesta de Daniel al rey", "2790" = "Jeremías lamenta la destrucción de Jerusalén", "2750" = "San Pablo predica en Atenas" }

@@ -10,7 +10,6 @@
   const lang = root.lang in X.names ? root.lang : 'en';
   const names = X.names[lang], fmt = new Intl.NumberFormat(lang);
   const T = (b, n, m) => X.read[lang].replace('{book}', `<b>${b}</b>`).replace('{n}', n).replace('{m}', m);
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   // Arcs: [from chapter, to chapter, weight], faint first so the strong lie on top.
   const raw = atob(X.arcs), arcs = [];
@@ -25,7 +24,7 @@
   const BUCKETS = [[8, .09, .55], [12, .14, .65], [20, .22, .8], [40, .34, 1]];
   const bucket = w => BUCKETS.reduce((k, b, i) => w >= b[0] ? i : k, 0);
 
-  let W = 0, H = 0, PAD = 0, base = 0, progress = 1, book = -1;
+  let W = 0, H = 0, PAD = 0, base = 0, book = -1;
   const xOf = ch => PAD + (ch + .5) / TOTAL * (W - 2 * PAD);
 
   function colours() {
@@ -38,7 +37,6 @@
     const ctx = canvas.getContext('2d'), c = colours(), dpr = Math.min(devicePixelRatio || 1, 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const reach = PAD + progress * (W - 2 * PAD);
     // Arcs, batched by weight: one path per stroke style.
     for (let k = 0; k < BUCKETS.length; k++) {
       for (const lit of book < 0 ? [false] : [false, true]) {
@@ -48,7 +46,6 @@
           const on = book >= 0 && (arcBooks[i][0] === book || arcBooks[i][1] === book);
           if (on !== lit) return;
           const x1 = xOf(a), x2 = xOf(b), cx = (x1 + x2) / 2;
-          if (cx > reach) return;
           ctx.moveTo(x2, base); ctx.arc(cx, base, (x2 - x1) / 2, 0, Math.PI, true);
         });
         const [, a, lw] = BUCKETS[k];
@@ -107,23 +104,10 @@
   });
   canvas.addEventListener('blur', () => choose(-1));
 
-  // The arcs are woven in, left to right, the first time the map is seen.
-  function weave() {
-    if (still.matches) { progress = 1; draw(); return; }
-    const t0 = performance.now(), D = 1600;
-    const ease = t => 1 - Math.pow(1 - t, 3);
-    const tick = now => { progress = ease(Math.min(1, (now - t0) / D)); draw(); if (progress < 1) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
-  }
   size();
-  if ('IntersectionObserver' in window && !still.matches) {
-    progress = 0; draw();
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); weave(); } }, { threshold: .35 });
-    io.observe(canvas);
-  }
   let t = 0;
   addEventListener('resize', () => { clearTimeout(t); t = setTimeout(size, 120); });
   // A new paper or theme repaints the gold.
-  new MutationObserver(() => size()).observe(root, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+  new MutationObserver(() => size()).observe(root, { attributes: true, attributeFilter: ['style', 'data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 })();

@@ -13,8 +13,8 @@
     "year": 1862,
     "at": 0.17,
     "t": [
-     "for God did so love the world, that His Son--the only begotten--He gave, that every one who is believing in him may not perish, but may have life age-during.",
-     "and be not conformed to this age, but be transformed by the renewing of your mind, for your proving what is the will of God--the good, and acceptable, and perfect.",
+     "for God did so love the world, that His Son—the only begotten—He gave, that every one who is believing in him may not perish, but may have life age-during.",
+     "and be not conformed to this age, but be transformed by the renewing of your mind, for your proving what is the will of God—the good, and acceptable, and perfect.",
      "the earth hath existed waste and void, and darkness is on the face of the deep, and the Spirit of God fluttering on the face of the waters,",
      "for nothing be anxious, but in everything by prayer, and by supplication, with thanksgiving, let your requests be made known unto God;"
     ]
@@ -256,7 +256,7 @@
     },
     {
      "s": "ἀρχῇ",
-     "t": "archēa",
+     "t": "archē",
      "g": "beginning",
      "n": "G746",
      "p": "Noun · Dative · Singular · Feminine"
@@ -320,7 +320,7 @@
     {
      "s": "τὸν",
      "t": "ton",
-     "g": "<the>",
+     "g": "the",
      "n": "G3588",
      "p": "Article · Accusative · Singular · Masculine"
     },
@@ -585,7 +585,7 @@
     {
      "s": "אֵ֥ת",
      "t": "'et",
-     "g": "<obj.>",
+     "g": "(object)",
      "n": "H853",
      "p": "Particle · Object Marker"
     },
@@ -599,7 +599,7 @@
     {
      "s": "וְאֵ֥ת",
      "t": "ve.'Et",
-     "g": "and <obj.>",
+     "g": "and (object)",
      "n": "H853",
      "p": "Conjunction  +  Particle · Object Marker"
     },
@@ -1649,74 +1649,74 @@
  "art": [
   {
    "ref": [
-    "Matthew",
-    9,
-    9
-   ],
-   "title": "The Calling of Saint Matthew",
-   "artist": "Caravaggio",
-   "year": 1600,
-   "img": "art419.webp",
-   "w": 960,
-   "h": 898,
-   "t": {
-    "en": "And as Jesus passed forth from thence, he saw a man, named Matthew, sitting at the receipt of custom: and he saith unto him, Follow me. And he arose, and followed him.",
-    "es": "Y pasando Jesús de allí, vió á un hombre que estaba sentado al banco de los públicos tributos, el cual se llamaba Mateo; y dícele: Sígueme. Y se levantó, y le siguió.",
-    "ru": "Проходя оттуда, Иисус увидел человека, сидящего у сбора пошлин, по имени Матфея, и говорит ему: следуй за Мною. И он встал и последовал за Ним."
-   }
-  },
-  {
-   "ref": [
     "Genesis",
-    22,
-    10
+    11,
+    4
    ],
-   "title": "The Sacrifice of Isaac",
-   "artist": "Caravaggio",
-   "year": 1603,
-   "img": "art412.webp",
+   "title": "The Tower of Babel",
+   "artist": "Pieter Bruegel the Elder",
+   "year": 1563,
+   "img": "art2833.webp",
    "w": 960,
-   "h": 740,
+   "h": 707,
    "t": {
-    "en": "And Abraham stretched forth his hand, and took the knife to slay his son.",
-    "es": "Y extendió Abraham su mano, y tomó el cuchillo, para degollar á su hijo.",
-    "ru": "И простер Авраам руку свою и взял нож, чтобы заколоть сына своего."
+    "en": "And they said, Go to, let us build us a city and a tower, whose top may reach unto heaven; and let us make us a name, lest we be scattered abroad upon the face of the whole earth.",
+    "es": "Y dijeron: Vamos, edifiquémonos una ciudad y una torre, cuya cúspide llegue al cielo; y hagámonos un nombre, por si fuéremos esparcidos sobre la faz de toda la tierra.",
+    "ru": "И сказали они: построим себе город и башню, высотою до небес, и сделаем себе имя, прежде нежели рассеемся по лицу всей земли."
    }
   },
   {
    "ref": [
-    "Luke",
-    15,
-    20
+    "Daniel",
+    6,
+    22
    ],
-   "title": "The Return of the Prodigal Son",
-   "artist": "Rembrandt",
-   "year": 1669,
-   "img": "art425.webp",
-   "w": 843,
+   "title": "Daniel's Answer to the King",
+   "artist": "Briton Rivière",
+   "year": 1890,
+   "img": "art2872.webp",
+   "w": 960,
+   "h": 618,
+   "t": {
+    "en": "My God hath sent his angel, and hath shut the lions’ mouths, that they have not hurt me: forasmuch as before him innocency was found in me; and also before thee, O king, have I done no hurt.",
+    "es": "El Dios mío envió su ángel, el cual cerró la boca de los leones, para que no me hiciesen mal: porque delante de él se halló en mí justicia: y aun delante de ti, oh rey, yo no he hecho lo que no debiese.",
+    "ru": "Бог мой послал Ангела Своего и заградил пасть львам, и они не повредили мне, потому что я оказался пред Ним чист, да и перед тобою, царь, я не сделал преступления."
+   }
+  },
+  {
+   "ref": [
+    "Lamentations",
+    1,
+    1
+   ],
+   "title": "Jeremiah Lamenting the Destruction of Jerusalem",
+   "artist": "Rembrandt van Rijn",
+   "year": 1630,
+   "img": "art2790.webp",
+   "w": 866,
    "h": 1100,
    "t": {
-    "en": "And he arose, and came to his father. But when he was yet a great way off, his father saw him, and had compassion, and ran, and fell on his neck, and kissed him.",
-    "es": "Y levantándose, vino á su padre. Y como aun estuviese lejos, viólo su padre, y fué movido á misericordia, y corrió, y echóse sobre su cuello, y besóle.",
-    "ru": "Встал и пошел к отцу своему. И когда он был еще далеко, увидел его отец его и сжалился; и, побежав, пал ему на шею и целовал его."
+    "en": "How doth the city sit solitary, that was full of people! how is she become as a widow! she that was great among the nations, and princess among the provinces, how is she become tributary!",
+    "es": "¡CÓMO está sentada sola la ciudad populosa! La grande entre las naciones se ha vuelto como viuda, la señora de provincias es hecha tributaria.",
+    "ru": "Как одиноко сидит город, некогда многолюдный! он стал, как вдова; великий между народами, князь над областями сделался данником."
    }
   },
   {
    "ref": [
-    "John",
-    20,
-    27
+    "Acts",
+    17,
+    22
    ],
-   "title": "The Incredulity of Saint Thomas",
-   "artist": "Caravaggio",
-   "year": 1602,
-   "img": "art423.webp",
+   "title": "Saint Paul Preaching in Athens",
+   "artist": "Raphael",
+   "year": 1516,
+   "img": "art2750.webp",
    "w": 960,
-   "h": 710,
+   "h": 743,
    "t": {
-    "en": "Then saith he to Thomas, Reach hither thy finger, and behold my hands; and reach hither thy hand, and thrust it into my side: and be not faithless, but believing.",
-    "es": "Luego dice á Tomás: Mete tu dedo aquí, y ve mis manos: y alarga acá tu mano, y métela en mi costado: y no seas incrédulo, sino fiel.",
-    "ru": "Потом говорит Фоме: подай перст свой сюда и посмотри руки Мои; подай руку твою и вложи в ребра Мои; и не будь неверующим, но верующим."
+    "en": "Then Paul stood in the midst of Mars’ hill, and said, Ye men of Athens, I perceive that in all things ye are too superstitious.",
+    "es": "Estando pues Pablo en medio del Areópago, dijo: Varones Atenienses, en todo os veo como más supersticiosos;",
+    "ru": "И став Павел среди ареопага, сказал: Афиняне! по всему вижу я, что вы как бы особенно набожны."
    }
   }
  ],
