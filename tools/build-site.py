@@ -107,7 +107,7 @@ def _strongs_entry(mgr, number):
     rest = re.sub(r'\s*see GREEK for \d+', '', rest).strip()
     defn, _sep, uses = rest.partition(':--')
     return {'g': greek, 't': translit, 'p': pron,
-            'd': defn.strip().rstrip(';'), 'u': uses.strip().rstrip('.')}
+            'd': defn.strip().rstrip(';'), 'u': _uses(uses.strip().rstrip('.'))}
 
 
 def _article(markup, limit=900):
@@ -157,38 +157,76 @@ def _cross_refs(path, book_osis, chapter, verse, limit=6):
     return [target for _votes, target in rows[:limit]]
 
 
-def _voices(path, book, chapter, verse, limit=4):
-    """The church's quotations on one verse: the narrowest passages first,
-    one per author, then set in date order."""
-    import sqlite3
-    con = sqlite3.connect(path)
+# What the church said on each of the passage's verses: the writer, and how
+# the quotation opens. The words come from the Voices pack; a build stops if
+# the pack no longer has one.
+VOICES = (
+    (('Hilary of Poitiers', 'I will not endure to hear'),
+     ('Cyril of Jerusalem', 'The Father begat the Son, not as among men'),
+     ('John Chrysostom', 'Why was He called the Word?'),
+     ('Alcuin of York', 'To refute those who inferred')),
+    (('Origen of Alexandria', '"He was in the beginning with God." By his three'),
+     ('Hilary of Poitiers', 'We are still waiting, Fisherman'),
+     ('Alcuin of York', 'Wherefore does he use the substantive verb'),
+     ('Theophylact of Ohrid', 'This God the Word was never separated')),
+    (('Athanasius of Alexandria', 'Why imagine then times before the Son?'),
+     ('Gregory of Nyssa', '"Without Him was not anything made'),
+     ('Ambrose of Milan', 'Who was it that led first into this error'),
+     ('Alcuin of York', 'After speaking of the nature of the Son')),
+    (('Origen of Alexandria', 'Nor must we omit to notice'),
+     ('John Chrysostom', 'And how again, since He is "Life,"'),
+     ('Augustine of Hippo', 'For this follows: "and the life was the light'),
+     ('Bede', '(in 1 Joh.) The Evangelist having said')),
+    (('Gregory of Nazianzus', 'The Light Shineth In Darkness, in this life'),
+     ('John Chrysostom', '"And the light shineth in darkness." (Ver. 5.)'),
+     ('Augustine of Hippo', 'But "the light shineth in darkness'),
+     ('Theophylact of Ohrid', '"The Light," that is, the Word of God')),
+)
+
+
+def _voices(con, verse, picks):
+    """The quotations picked for one verse, as (year, died, author, source, text)."""
+    book, chapter, _verses = PASSAGE
+    import catena_bridge
     loc = chapter * 1_000_000 + verse
-    rows = con.execute(
-        'SELECT author, year, source_title, text, loc_end - loc_start AS span '
-        'FROM quotes WHERE book=? AND loc_start<=? AND loc_end>=? '
-        'AND condemned=0 AND author NOT IN (SELECT DISTINCT book FROM quotes) '
-        'ORDER BY span, year', (book, loc, loc)).fetchall()
-    # A reading written to explain the verse comes before one met in passing;
-    # a work that reports what heretics taught is not the church's reading.
-    def genre(title):
-        if re.search(r'Gospel of John|on John|Joan|Catena Aurea', title):
-            return 0            # written on this Gospel
-        if re.search(r'Commentar|Homil|Tractate|Sermon|Exposition', title):
-            return 1            # written to explain Scripture
-        return 2
-    rows = sorted(rows, key=lambda r: (genre(r[2] or ''), r[4], r[1] or 0))
-    picked, seen = [], set()
-    for author, year, source, text, _span in rows:
-        if author in seen or not text or 'Refutation of All Heresies' in (source or ''):
-            continue
-        seen.add(author)
-        picked.append((year or 0, author, source or '', _excerpt(text)))
-        if len(picked) == limit:
-            break
-    return sorted(picked)
+    out = []
+    for author, opening in picks:
+        rows = con.execute(
+            'SELECT year, source_title, text FROM quotes WHERE book=? AND author=? '
+            'AND loc_start<=? AND loc_end>=? AND condemned=0 AND translation=0',
+            (book, author, loc, loc)).fetchall()
+        found = [r for r in rows if re.sub(r'\s+', ' ', r[2]).startswith(opening)]
+        if not found:
+            sys.exit(f'the Voices pack has no "{opening}" by {author} on verse {verse}')
+        year, source, text = found[0]
+        died = catena_bridge.died(author)
+        out.append((died or year, died is not None, author, source, _excerpt(text)))
+    return sorted(out)
 
 
-def _excerpt(text, limit=420):
+def build_voices(catena_db):
+    """The church's quotations, written into each language's passage data and
+    dated as the app dates them."""
+    import sqlite3
+    sys.path.insert(0, ROOT)
+    con = sqlite3.connect(f'file:{catena_db}?mode=ro', uri=True)
+    for lang in LANGS:
+        path = os.path.join(SITE, 'data', f'{lang}.json')
+        with open(path, encoding='utf-8') as fh:
+            data = json.load(fh)
+        with _InLanguage(lang) as i18n:
+            data['voices'] = [
+                [{'a': author, 's': source, 't': text,
+                  'y': (i18n._('died {year}') if died else i18n._('c. {year} AD'))
+                  .format(year=year)}
+                 for year, died, author, source, text in _voices(con, v, picks)]
+                for v, picks in enumerate(VOICES, 1)]
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=1)
+            fh.write('\n')
+
+
+def _excerpt(text, limit=500):
     """The opening of a quotation, cut at a sentence near `limit`."""
     text = re.sub(r'\s+', ' ', text).strip()
     # Catena Aurea opens many extracts on its own citation, "(Hom. v. in Joan.)".
@@ -201,6 +239,22 @@ def _excerpt(text, limit=420):
     cut = max(text.rfind('. ', 0, limit), text.rfind('? ', 0, limit),
               text.rfind('; ', 0, limit))
     return text[:cut + 1 if cut > limit // 2 else limit].rstrip() + ' …'
+
+
+def _gloss(text):
+    """A STEPBible gloss without its brackets: <the> marks a word English
+    leaves out, <obj.> the sign of the object."""
+    return text.replace('<obj.>', '(object)').replace('<', '').replace('>', '')
+
+
+def _uses(text):
+    """Strong's list of King James renderings without his X and + signs."""
+    return re.sub(r'(^|(?<=[\s(]))[X+] (?=\S)', '', text)
+
+
+def _dashes(text):
+    """The YLT module's bare double hyphens, as the dashes Young printed."""
+    return text.replace('--', '—')
 
 
 def _dodson(path):
@@ -216,7 +270,7 @@ def _dodson(path):
     return out
 
 
-def build_data(sword_dir, ebible_db, open_dir, catena_db):
+def build_data(sword_dir, ebible_db, open_dir):
     os.environ['SWORD_PATH'] = sword_dir
     sys.path.insert(0, ROOT)
     import Sword
@@ -312,23 +366,16 @@ def build_data(sword_dir, ebible_db, open_dir, catena_db):
                     refs.append({'r': f'{i18n.book_label(b)} {c}:{rv}',
                                  't': text})
             xrefs.append(refs)
-        voices = [[{'a': a, 'y': (i18n._('c. {year} AD').format(year=y) if y > 0
-                                  else i18n._('c. {year} BC').format(year=-y)
-                                  if y < 0 else ''),
-                    's': s, 't': q}
-                   for y, a, s, q in _voices(catena_db, book, chapter, v)]
-                  for v in verses]
         path = os.path.join(SITE, 'data', f'{lang}.json')
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'w', encoding='utf-8') as fh:
             json.dump({'left': left, 'right': right, 'entries': entries,
-                       'lookup': lookup, 'xrefs': xrefs, 'voices': voices,
+                       'lookup': lookup, 'xrefs': xrefs, 'voices': [],
                        'ref': f'{i18n.book_label(book)} {chapter}'},
                       fh, ensure_ascii=False, indent=1)
             fh.write('\n')
         print(f'{lang}: {len(entries)} entries, '
-              f'{sum(map(len, xrefs))} cross-references, '
-              f'{sum(map(len, voices))} quotations')
+              f'{sum(map(len, xrefs))} cross-references')
     i18n.install_language(None)
 
 
@@ -342,9 +389,13 @@ DIFF_BIBLES = (('YLT', 'ylt', 'sword'), ('englsv', 'lsv', 'ebible'),
                ('BSB', 'bsb', 'sword'), ('BBE', 'bbe', 'sword'))
 # Licensed Bibles shown by name and place only, for the reader's bearings.
 DIFF_OTHERS = ('nasb', 'esv', 'csb', 'niv', 'nlt', 'msg')
-# Paintings that lead the art pane on their verse (imagery ids).
-ART = ((419, ('Matthew', 9, 9)), (412, ('Genesis', 22, 10)),
-       (425, ('Luke', 15, 20)), (423, ('John', 20, 27)))
+# Paintings for a verse (imagery ids). None shows God or Christ, nor a figure
+# that stands for either: some readers hold that to break the second
+# commandment. The title is checked, as a new pack may number them again.
+ART = ((2833, 'The Tower of Babel', ('Genesis', 11, 4)),
+       (2872, "Daniel's Answer to the King", ('Daniel', 6, 22)),
+       (2790, 'Jeremiah Lamenting the Destruction of Jerusalem', ('Lamentations', 1, 1)),
+       (2750, 'Saint Paul Preaching in Athens', ('Acts', 17, 22)))
 # The map draws chapter links OpenBible's readers made at least this often.
 XMAP_MIN = 8
 # The words each page's own Bible sets above the interlinear.
@@ -431,7 +482,7 @@ def build_demos(sword_dir, ebible_db, open_dir, imagery_dir):
     bibles = []
     for module, nid, kind in DIFF_BIBLES:
         node = bible_family.node(nid)
-        texts = [sword_text(module, f'{b} {c}:{v}') if kind == 'sword'
+        texts = [_dashes(sword_text(module, f'{b} {c}:{v}')) if kind == 'sword'
                  else _one_line(_ebible_row(eb, module, b, c, v)[0])
                  for b, c, v in DIFF_VERSES]
         assert all(texts), module
@@ -460,7 +511,7 @@ def build_demos(sword_dir, ebible_db, open_dir, imagery_dir):
         mod = mgr.getModule('KJVA')
         mod.setKey(Sword.VerseKey(f'{book} 1:1'))
         entry = {'ref': f'{book} 1:1', 'kjv': _tokens(mod.getRawEntry()),
-                 'words': [{'s': s, 't': t, 'g': g, 'n': n, 'p': decode(m)}
+                 'words': [{'s': s, 't': t, 'g': _gloss(g), 'n': n, 'p': decode(m)}
                            for s, t, g, n, m in rows]}
         for lang, translation in _INTER_LINE.items():
             text, markup = _ebible_row(eb, translation, book, 1, 1)
@@ -517,11 +568,11 @@ def build_demos(sword_dir, ebible_db, open_dir, imagery_dir):
     os.makedirs(art_dir, exist_ok=True)
     img_db = sqlite3.connect(os.path.join(imagery_dir, 'imagery.sqlite'))
     art = []
-    for iid, (b, c, v) in ART:
-        title, artist, year, path, lic = img_db.execute(
+    for iid, title, (b, c, v) in ART:
+        found, artist, year, path, lic = img_db.execute(
             'SELECT title, artist, year, file_path, license FROM imagery WHERE id=?',
             (iid,)).fetchone()
-        assert lic == 'PD', (iid, lic)
+        assert (found, lic) == (title, 'PD'), (iid, found, lic)
         im = Image.open(os.path.join(imagery_dir, path)).convert('RGB')
         im.thumbnail((1100, 1100))
         name = f'art{iid}.webp'
@@ -588,7 +639,10 @@ FONTS = [
 # phone can read. (left, top, right, bottom) in the window, which
 # tools/render-site-shots.py draws at two pixels to a point.
 PHONE_CROPS = {'voices': (600, 80, 1200, None), 'writing': (425, 257, 1095, 702),
-               'present': (600, 48, 1200, 530)}
+               'present': (600, 48, 1200, 530),
+               # The hymn's first stanzas, where each language sets them.
+               ('en', 'hymn'): (45, 180, 535, 690), ('es', 'hymn'): (250, 112, 630, 690),
+               ('ru', 'hymn'): (172, 138, 612, 690)}
 
 
 def build_assets():
@@ -644,12 +698,70 @@ def build_assets():
     if os.path.exists(stale):
         os.remove(stale)
     cut_phone_shots()
+    draw_cards()
+
+
+def draw_cards():
+    """The picture a shared link shows, in each language: the wordmark, what
+    the program is for, and its reading page in Slate."""
+    import cairo
+    import gi
+    gi.require_version('Rsvg', '2.0')
+    from gi.repository import Rsvg
+    from PIL import Image, ImageDraw, ImageFont
+    fonts = os.path.join(ROOT, 'data', 'fonts')
+
+    def face(name, size, weight):
+        font = ImageFont.truetype(os.path.join(fonts, name), size)
+        axes = font.get_variation_axes()
+        font.set_variation_by_axes(
+            [weight if a['name'] in (b'Weight', 'Weight') else
+             min(max(size, a['minimum']), a['maximum']) for a in axes])
+        return font
+    paper, ink, gold = (30, 30, 30), (232, 224, 212), (208, 172, 92)
+    # The initial is a shape: drawn once, then filled with gold.
+    tall, wide = 132, round(132 * 280.5 / 412.5)
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, wide, tall)
+    box = Rsvg.Rectangle()
+    box.x, box.y, box.width, box.height = 0, 0, wide, tall
+    Rsvg.Handle.new_from_file(os.path.join(SITE, 'initial-s.svg')).render_document(
+        cairo.Context(surface), box)
+    initial = Image.frombuffer('RGBA', (wide, tall), bytes(surface.get_data()),
+                               'raw', 'BGRA', surface.get_stride(), 1).getchannel('A')
+    for lang in LANGS:
+        s = _strings(lang)
+        card = Image.new('RGB', (1200, 630), paper)
+        shot = Image.open(os.path.join(DOCS, 'assets', 'img', lang, 'reading-narrow-dark.webp'))
+        shot = shot.convert('RGB').resize((540, round(540 * shot.height / shot.width)),
+                                          Image.LANCZOS)
+        mask = Image.new('L', (shot.width * 4, shot.height * 4))
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, mask.width - 1, mask.height - 1), 56, fill=255)
+        draw = ImageDraw.Draw(card)
+        draw.rounded_rectangle((610, 58, 613 + shot.width, 61 + shot.height), 16,
+                               outline=(74, 70, 64), width=2)
+        card.paste(shot, (612, 60), mask.resize(shot.size, Image.LANCZOS))
+        card.paste(gold, (72, 84), initial)
+        draw.text((72 + wide + 2, 84 + tall - 10), 'criptura',
+                  font=face('EBGaramond[wght].ttf', 74, 500), fill=ink, anchor='ls')
+        head = face('AdwaitaSans-Regular.ttf', 46, 700)
+        # Two lines, broken where they come out nearest in length.
+        words = s['h1'].split()
+        lines = min(([' '.join(words[:i]), ' '.join(words[i:])] for i in range(1, len(words))),
+                    key=lambda two: max(draw.textlength(t, font=head) for t in two))
+        draw.multiline_text((72, 292), '\n'.join(lines), font=head, fill=ink, spacing=12)
+        draw.text((72, 546), s['eyebrow'], font=face('AdwaitaSans-Regular.ttf', 27, 600),
+                  fill=gold, anchor='ls')
+        card.save(os.path.join(DOCS, 'assets', 'img', lang, 'card.jpg'), quality=88)
 
 
 def cut_phone_shots():
     from PIL import Image
     for lang in LANGS:
         for name, box in PHONE_CROPS.items():
+            if isinstance(name, tuple):
+                only, name = name
+                if only != lang:
+                    continue
             for dark in ('', '-dark'):
                 img = os.path.join(DOCS, 'assets', 'img', lang, name + dark + '.webp')
                 im = Image.open(img)
@@ -798,13 +910,14 @@ def _common(lang, s, root, page_path, version):
         'news_current': ' aria-current="page"' if page_path == PAGES['news'][1] else '',
         'version_anchor': 'v' + version.replace('.', '-'),
         'canonical': here,
-        'og_image': BASE_URL + f'assets/img/{lang}/reading.jpg',
+        'og_image': BASE_URL + f'assets/img/{lang}/card.jpg',
+        'og_alt': esc('Scriptura. ' + s['h1']),
         # The faces above the fold, fetched before the stylesheet asks.
         # (Russian prose is set in the sans; its name is still Latin.)
         'font_sans': 'sans-latin',
         'font_lede': 'sans-cyrillic' if lang == 'ru' else 'prose',
         'page_title': esc(s['title']), 'page_description': esc(s['description']),
-        'page_scripts': '',
+        'page_scripts': '', 'js.close': esc(s['js']['close']),
     })
     values['alternates'] = '\n'.join(
         f'<link rel="alternate" hreflang="{code}" href="{BASE_URL}{_prefix(code)}{page_path}">'
@@ -818,6 +931,17 @@ def _common(lang, s, root, page_path, version):
         f'{current if code == lang else ""}>{name}'
         '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></a>'
         for code, name in NAMES)
+    # What a search engine reads: a free Linux program, its version and licence.
+    values['software_json'] = json.dumps({
+        '@context': 'https://schema.org', '@type': 'SoftwareApplication',
+        'name': 'Scriptura', 'description': s['description'], 'url': here,
+        'image': values['og_image'], 'applicationCategory': 'ReferenceApplication',
+        'operatingSystem': 'Linux', 'softwareVersion': version,
+        'inLanguage': list(LANGS), 'isAccessibleForFree': True,
+        'license': 'https://www.gnu.org/licenses/gpl-3.0.html',
+        'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
+        'author': {'@type': 'Person', 'name': 'Andres Messina'},
+    }, ensure_ascii=False).replace('</', '<\\/')
     values['credits'] = '\n'.join(f'<li>{c}</li>' for c in s['credits_html'])
     values['t.hero_meta'] = esc(s['hero_meta'].format(version=version))
     return values
@@ -832,6 +956,48 @@ def _payload(values, text, js, **extra):
     values['data_json'] = json.dumps(dict({'text': text, 'strings': js}, **extra),
                                      ensure_ascii=False,
                                      separators=(',', ':')).replace('</', '<\\/')
+
+
+def _word(text):
+    """A word, or a run of plain text, with its first letter in reach of the
+    drop cap and "EN el principio" brought down to "En el principio"."""
+    i = next(i for i, c in enumerate(text) if c.isalpha())
+    j = i + 1
+    while j < len(text) and text[j].isupper():
+        j += 1
+    esc = html.escape
+    return (f'{esc(text[:i])}<span class="dc">{esc(text[i])}</span>'
+            f'{esc(text[i + 1:j].lower() + text[j:])}')
+
+
+def _passage(verses):
+    """The chapter's opening as the pane sets it: a number, then the words,
+    each word with a dictionary entry in a span of its own. Written into the
+    page, so it can be read before the script runs, or without it."""
+    esc, out, capped = html.escape, [], False
+    for n, verse in enumerate(verses, 1):
+        out.append(f'<span class="v" data-v="{n}"><span class="vn">{n}</span>')
+        for text, key in ([[verse, None]] if isinstance(verse, str) else verse):
+            if not capped and any(c.isalpha() for c in text):
+                shown, capped = _word(text), True
+            else:
+                shown = esc(text)
+            out.append(f'<span class="w" data-k="{esc(key)}">{shown}</span>' if key else shown)
+        out.append('</span> ')
+    return ''.join(out)
+
+
+def _by_pointer(click, tap):
+    """A line said two ways: for a mouse, and for a finger (site.css)."""
+    if click == tap:
+        return html.escape(click)
+    return (f'<span class="by-mouse">{html.escape(click)}</span>'
+            f'<span class="by-touch">{html.escape(tap)}</span>')
+
+
+# The features the page shows working (demos.js): their pictures are only for
+# a reader without scripts.
+WORKING = ('interlinear', 'read', 'family', 'art')
 
 
 def render(lang, page='home'):
@@ -891,8 +1057,14 @@ def render(lang, page='home'):
         data-dark are the ones site.js points at the paper."""
         src = f'{root}assets/img/{lang}/{sh["img"]}'
         w, h = size(sh['img'])
+        text = (f'<div class="band-text"><h3>{esc(sh["title"])}</h3>'
+                f'<p>{esc(sh["text"])}</p></div></article>')
+        if sh['img'] in WORKING:
+            return (f'<article class="band" data-band="{sh["img"]}"><noscript>'
+                    f'<img class="shot" src="{src}.webp" width="{w}" height="{h}" '
+                    f'alt="{esc(sh["alt"])}" loading="lazy"></noscript>{text}')
         phone = ''
-        if sh['img'] in PHONE_CROPS:
+        if sh['img'] in PHONE_CROPS or (lang, sh['img']) in PHONE_CROPS:
             pw, ph = size(sh['img'] + '-phone')
             when = '(max-width: 759px)'
             phone = (f'<source data-dark data-when="{when}" '
@@ -907,8 +1079,7 @@ def render(lang, page='home'):
             f'<picture>{phone}<source data-dark media="(prefers-color-scheme: dark)" '
             f'srcset="{src}-dark.webp"><img class="shot" src="{src}.webp" '
             f'width="{w}" height="{h}" alt="{esc(sh["alt"])}" loading="lazy">'
-            f'</picture></button><div class="band-text"><h3>{esc(sh["title"])}</h3>'
-            f'<p>{esc(sh["text"])}</p></div></article>')
+            f'</picture></button>{text}')
     values['bands'] = '\n'.join(band(sh) for sh in s['shots'])
     values['teach_bands'] = '\n'.join(band(sh) for sh in s['teach_shots'])
     values['teach_rows'] = '\n'.join(
@@ -920,7 +1091,12 @@ def render(lang, page='home'):
     with open(os.path.join(SITE, 'data', 'xmap.json'), encoding='utf-8') as fh:
         total = json.load(fh)['total']
     sep = ',' if lang == 'en' else '\u00a0'
-    values['map_p'] = esc(s['map_p'].format(total=f'{total:,}'.replace(',', sep)))
+    total = f'{total:,}'.replace(',', sep)
+    values['map_p'] = _by_pointer(s['map_p'].format(total=total),
+                                  s['map_p_touch'].format(total=total))
+    values['live_caption'] = _by_pointer(s['live_caption'], s['live_caption_touch'])
+    values['passage_left'] = _passage(data.pop('left'))
+    values['passage_right'] = _passage(data.pop('right'))
     values['page_scripts'] = ''.join(
         f'\n<script src="{root}assets/{name}" defer></script>'
         for name in ('xmap-data.js', 'xmap.js', 'demos-data.js', 'demos.js'))
@@ -930,6 +1106,9 @@ def render(lang, page='home'):
         + (esc(s['recommended']) + ' · ' if b['recommended'] else '')
         + esc(s['about_mb'].format(n=b['mb'])) + '</em></div>'
         for b in _bundles(lang))
+    # The window's own buttons take the names the page gives their features.
+    js['reading'] = s['shots'][-1]['title']
+    js['card'] = s['teach_rows'][-1]['title']
     _payload(values, data, js)
     return _fill(_template(template_name), values)
 
@@ -1014,13 +1193,16 @@ def main():
     ap.add_argument('--open-data', default=os.path.expanduser(
         '~/.local/share/bible-reader/open_data'),
         help='the folder holding cross_references.txt and dodson.csv')
+    ap.add_argument('--voices', action='store_true',
+                    help="re-read only the church's quotations, from --catena")
     ap.add_argument('--catena', default=os.path.expanduser(
         '~/.local/share/bible-reader/catena.db'),
         help='the Voices of the Church pack')
     ap.add_argument('--assets', action='store_true',
-                    help='re-cut the fonts, icons and phone crops')
+                    help='re-cut the fonts, icons, phone crops and link-preview cards')
     ap.add_argument('--crops', action='store_true',
-                    help='re-cut only the phone crops, after new screenshots')
+                    help='re-cut only the phone crops and link-preview cards, '
+                    'after new screenshots')
     ap.add_argument('--demos', metavar='SWORD_DIR',
                     help="rebuild the demos' data from this SWORD library")
     ap.add_argument('--imagery', default=os.path.expanduser(
@@ -1028,8 +1210,9 @@ def main():
         help='the Bible Imagery pack, for the paintings')
     args = ap.parse_args()
     if args.data:
-        build_data(os.path.abspath(args.data), args.ebible,
-                   args.open_data, args.catena)
+        build_data(os.path.abspath(args.data), args.ebible, args.open_data)
+    if args.data or args.voices:
+        build_voices(args.catena)
     if args.demos:
         build_demos(os.path.abspath(args.demos), args.ebible, args.open_data,
                     args.imagery)
@@ -1037,6 +1220,7 @@ def main():
         build_assets()
     elif args.crops:
         cut_phone_shots()
+        draw_cards()
     build_pages()
     print('docs/ written')
 

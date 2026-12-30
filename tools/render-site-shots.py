@@ -14,8 +14,8 @@ data directory first.
 SWORD_DIR is a SWORD library holding the Bibles the shots name that are not
 in ~/.sword (RusOpenBible, for one); it is added through SWORD_PATH.
 
-Writes docs/assets/img/<lang>/<shot>.webp, and reading.jpg for link
-previews, then a contact sheet at site-shots.png for review. Only open
+Writes docs/assets/img/<lang>/<shot>.webp, then a contact sheet at
+site-shots.png for review. Only open
 Bibles appear: the same rule tests/test_site.py holds the page to.
 
 --store renders the store and README set instead, into data/screenshots:
@@ -50,6 +50,10 @@ SCALE = 2
 BIBLE = {'en': 'KJVA', 'es': 'SpaRV1909', 'ru': 'RusOpenBible'}
 READING = {'en': 'BSB', 'es': 'SpaRV1909', 'ru': 'RusOpenBible'}
 
+# A hymn each language's readers know, from its own book.
+HYMN = {'en': 'Abide with Me', 'es': 'Castillo fuerte es nuestro Dios',
+        'ru': 'Ближе, Господь, к Тебе'}
+
 SHOTS = {
     # name: the settings for the run
     'interlinear': lambda lang: {
@@ -58,15 +62,13 @@ SHOTS = {
     'voices': lambda lang: {
         'pane1_module': BIBLE[lang], 'pane2_module': 'Historical Commentaries',
         'last_book': 'John', 'last_chapter': 1, 'split_pane_mode': True},
-    # Matthew 9:9 is one of the few verses where the art pane leads with a
-    # painting rather than an engraving: Caravaggio's Calling of Saint Matthew.
+    # Daniel among the lions: a verse with several paintings, and none that
+    # shows God or Christ, which some readers hold to break the second
+    # commandment.
     'art': lambda lang: {
         'pane1_module': BIBLE[lang], 'pane2_module': 'Bible Imagery',
-        'last_book': 'Matthew', 'last_chapter': 9, 'split_pane_mode': True,
-        'verse': 9,
-        # The King James opens a paragraph there; the others are shown from
-        # the head of the chapter.
-        'top_verse': 9 if lang == 'en' else 1},
+        'last_book': 'Daniel', 'last_chapter': 6, 'split_pane_mode': True,
+        'verse': 22, 'top_verse': 18},
     'reading': lambda lang: {
         'pane1_module': READING[lang], 'pane2_module': BIBLE[lang],
         'last_book': 'Psalms', 'last_chapter': 23, 'split_pane_mode': False,
@@ -103,6 +105,9 @@ SHOTS = {
         'last_book': 'Psalms', 'last_chapter': 23, 'split_pane_mode': True,
         'family_tree_view': 'read', 'family_read_marks': True,
         'family_read_original': True},
+    'hymn': lambda lang: {
+        'pane1_module': BIBLE[lang], 'last_book': 'Psalms', 'last_chapter': 23,
+        'hymn': HYMN[lang]},
 }
 # The store's own shots, beside those it shares with the site.
 STORE_SHOTS = {
@@ -115,9 +120,6 @@ STORE_SHOTS = {
         'pane1_module': BIBLE[lang], 'pane2_module': 'ScriptureInStone',
         'last_book': 'Daniel', 'last_chapter': 1, 'split_pane_mode': True,
         'artifact': 'ishtar_gate.jpg'},
-    'hymn': lambda lang: {
-        'pane1_module': BIBLE[lang], 'last_book': 'Psalms', 'last_chapter': 23,
-        'hymn': 'Abide with Me'},
     # The Book of Generations at its first page, the whole line on one map.
     'generations': lambda lang: {
         'pane1_module': 'BookOfGenerations', 'pane2_module': BIBLE[lang],
@@ -202,17 +204,17 @@ SERMON = {
 }
 
 # The service it is shown in: its name, a welcome, a hymn (None for the
-# Apostles' Creed, as the Hymnal has none in Russian), the name of the
-# painting, a prayer, and what the leader is to remember.
+# Apostles' Creed, as the Hymnal has none in Russian), the words over the
+# photograph, a prayer, and what the leader is to remember.
 ORDER = {
     'en': ('Sunday Morning', 'Welcome\nWe are glad you are here',
-           'openhymnal:267', 'The Good Shepherd\nJohn 10', 'Prayer',
+           'openhymnal:267', 'The LORD is my shepherd\nPsalm 23', 'Prayer',
            'Pause before the sermon.'),
     'es': ('Culto del domingo', 'Bienvenidos\nNos alegra que estén aquí',
-           'nuevo:179', 'El Buen Pastor\nJuan 10', 'Oración',
+           'nuevo:179', 'Jehová es mi pastor\nSalmo 23', 'Oración',
            'Una pausa antes del sermón.'),
     'ru': ('Воскресное богослужение', 'Добро пожаловать\nМы рады вам',
-           None, 'Добрый Пастырь\nИоанна 10', 'Молитва',
+           None, 'Господь — мой Пастух\nПсалом 23', 'Молитва',
            'Пауза перед проповедью.'),
 }
 
@@ -494,7 +496,7 @@ def driver() -> int:
                 else {'kind': 'creed', 'creed': 'apostles'},
                 {**items.bible_item(bible, 'John', 10, list(range(11, 19))),
                  'note': note},
-                {**items.pictures('Good Shepherd')[0], 'layout': 'behind',
+                {**items.pictures('Flocks on the Shepherds')[0], 'layout': 'behind',
                  'title': painting.split('\n')[0], 'caption': painting},
                 {'kind': 'cue', 'title': prayer},
                 items.bible_item(bible, 'Psalms', 23)]))
@@ -577,7 +579,7 @@ def _window_mask(win):
 
 
 def publish(out: Path, langs) -> None:
-    """PNGs into the site's webp shots, a link-preview jpg, a contact sheet."""
+    """PNGs into the site's webp shots, and a contact sheet."""
     from PIL import Image
     sheet_rows = []
     for lang in langs:
@@ -596,10 +598,6 @@ def publish(out: Path, langs) -> None:
                 dst = REPO_ROOT / 'docs' / 'assets' / 'img' / lang
                 dst.mkdir(parents=True, exist_ok=True)
                 im.save(dst / f'{name}.webp', quality=82, method=6)
-                if name == 'reading-dark':
-                    # The shape a link preview is shown in.
-                    im.crop((0, 0, im.width, im.width * 630 // 1200)).resize(
-                        (1200, 630)).save(dst / 'reading.jpg', quality=82)
                 row.append(im)
         sheet_rows.append(row)
     if any(sheet_rows):

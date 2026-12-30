@@ -21,11 +21,13 @@ pane_right = "Berean Standard Bible"
 
 sec_tools = "Everything for close study, on one screen"
 live_caption = "This is live. Click a word for its Strong’s entry, or a verse number for the passages that echo it and what the church wrote on it."
+live_caption_touch = "This is live. Tap a word for its Strong’s entry, or a verse number for the passages that echo it and what the church wrote on it."
 # The lamp verse before the map, as the KJV prints it (added words in italics).
 lamp_html = "Thy word <i>is</i> a lamp unto my feet, and a light unto my path."
 lamp_ref = "Psalm 119:105"
 map_h = "Scripture interprets Scripture"
 map_p = "OpenBible.info lists {total} cross-references. The strongest links between the 1,189 chapters are drawn here. Point at a book."
+map_p_touch = "OpenBible.info lists {total} cross-references. The strongest links between the 1,189 chapters are drawn here. Touch a book."
 map_canvas = "Arcs joining the chapters of the Bible that cross-reference each other, Genesis to Revelation."
 map_first = "Genesis"
 map_last = "Revelation"
@@ -95,14 +97,20 @@ alt = "The Bible Family Tree from 1966 to 2004, the modern English Bibles in the
 [[shots]]
 img = "voices"
 title = "The church on every verse"
-text = "Beside any passage, Voices of the Church gathers what the fathers and the medieval teachers wrote about it: 87,995 quotations, each filed under the verse it explains and dated by its century."
+text = "Beside any passage, Voices of the Church gathers what the fathers and the medieval teachers wrote about it: 127,770 quotations, each filed under the verse it explains and dated by its century."
 alt = "Voices of the Church beside John 1, grouped by era"
+
+[[shots]]
+img = "hymn"
+title = "The Hymnal"
+text = "2,178 hymns in English, 530 in Spanish and 508 in Russian, 343 of them with their melody. Find one by its first line, its author or a Bible passage, and put it on the projector for everyone to sing."
+alt = "“Abide with Me” in the Hymnal, with its melody and the verses it rests on"
 
 [[shots]]
 img = "art"
 title = "Art for the passage you are reading"
-text = "Scripture in Art sets paintings, engravings, icons and stained glass beside the verse on your screen: 1,256 images, from Caravaggio’s Calling of Saint Matthew to Doré’s engravings, each with its source and credit."
-alt = "Matthew 9 beside Caravaggio’s The Calling of Saint Matthew"
+text = "Scripture in Art sets paintings, engravings, icons and stained glass beside the verse on your screen: 1,789 images, from Bruegel’s Tower of Babel to Doré’s engravings, each with its source and credit."
+alt = "Daniel 6 beside Daniel’s Answer to the King, by Briton Rivière"
 
 [[shots]]
 img = "reading-narrow"
@@ -119,8 +127,28 @@ title = "Search and concordance"
 text = "Every place a Greek or Hebrew word is used."
 
 [[rows]]
-title = "340,000 cross-references"
-text = "From OpenBible.info, five times the Treasury’s count."
+title = "Cross-references"
+text = "From OpenBible.info and the Treasury of Scripture Knowledge."
+
+[[rows]]
+title = "The Harmony of the Gospels"
+text = "The four Gospels side by side, event by event."
+
+[[rows]]
+title = "Today"
+text = "A page for each day in the Baptist, Anglican, Roman Catholic or Orthodox tradition."
+
+[[rows]]
+title = "Reading plans"
+text = "The Bible in a year, M’Cheyne’s calendar and shorter plans."
+
+[[rows]]
+title = "Classics"
+text = "Bunyan, Owen, Watson and more: sixteen Puritan and Reformed books."
+
+[[rows]]
+title = "Commentaries and confessions"
+text = "Matthew Henry, Calvin, the 1689 Confession and more."
 
 [[rows]]
 title = "Maps and places"
@@ -131,29 +159,17 @@ title = "Scripture in Stone"
 text = "Archaeology tied to its verses."
 
 [[rows]]
-title = "The Bible Family Tree"
-text = "Where each English Bible came from, and how literally it translates."
-
-[[rows]]
 title = "The Book of Generations"
 text = "The Bible’s family lists drawn as charts."
 
 [[rows]]
 title = "Listen"
-text = "Any chapter of the Berean Standard Bible, read aloud."
-
-[[rows]]
-title = "Reading plans and Today"
-text = "The day’s reading and the church’s calendar."
-
-[[rows]]
-title = "Commentaries and confessions"
-text = "Matthew Henry, Calvin, the 1689 Confession and more."
+text = "The King James Version or the Berean Standard Bible, read aloud."
 
 [[teach_shots]]
 img = "writing"
 title = "The writing room"
-text = "Draft in plain text with headings, lists and quotations. Scripture you collect lands in the sermon with its reference, and nothing is lost when you close the window."
+text = "Draft with headings, lists and quotations. Scripture you collect lands in the sermon with its reference, and nothing is lost when you close the window."
 alt = "A sermon on John 1 open in the writing room"
 
 [[teach_shots]]

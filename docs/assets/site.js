@@ -13,10 +13,33 @@
   };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // The initial glints on the first page of a visit.
-  try {
-    if (!sessionStorage.getItem('scriptura-glint')) { root.classList.add('glint'); sessionStorage.setItem('scriptura-glint', '1'); }
-  } catch (e) { /* no storage */ }
+  // One Tab stop for a run of things, and the arrow keys inside it. `pick`
+  // is for choices, where moving to one chooses it. Returns a function that
+  // sets the stop again after the things change. demos.js uses it too.
+  function roving(box, items, pick) {
+    const fresh = () => {
+      const all = items(), stop = all.find(n => n.getAttribute('aria-checked') === 'true') || all[0];
+      all.forEach(n => { n.tabIndex = n === stop ? 0 : -1; });
+    };
+    box.addEventListener('focusin', e => {
+      const all = items();
+      if (all.includes(e.target)) all.forEach(n => { n.tabIndex = n === e.target ? 0 : -1; });
+    });
+    box.addEventListener('keydown', e => {
+      const all = items(), i = all.indexOf(document.activeElement);
+      if (i < 0 || e.ctrlKey || e.altKey || e.metaKey) return;
+      const right = getComputedStyle(all[i].parentElement).direction === 'rtl' ? -1 : 1;
+      const to = { ArrowRight: i + right, ArrowLeft: i - right, ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+      if (to == null) return;
+      e.preventDefault();
+      const next = all[Math.max(0, Math.min(all.length - 1, to))];
+      next.focus();
+      if (pick) next.click();
+    });
+    fresh();
+    return fresh;
+  }
+  window.roving = roving;
 
   // ── papers: appearance_page.py's chips, pane.py's ink rule ──
   const PAPERS = [
@@ -101,28 +124,23 @@
   const field = document.getElementById('field'), column = document.querySelector('main');
   let lettersReady = false;
   // The margins are laid out once per size and paper (layoutField), then
-  // painted (paintField). Painting alone is cheap, so the margins can be lit
-  // letter by letter: a scribe writes them in on the first page of a visit,
-  // a lamp follows the pointer through them, and now and then a letter
-  // catches the light like gilt.
-  let glyphs = [], fieldW = 0, fieldH = 0, inkRGB = [0, 0, 0], goldRGB = [0, 0, 0];
+  // painted (paintField).
+  let glyphs = [], fieldW = 0, fieldH = 0, inkRGB = [0, 0, 0];
   function layoutField() {
     const ctx = field.getContext('2d');
     // A pixel budget, as the app's own sheet has: the letters are faint, and a
     // 2x canvas over a large window would hold tens of megabytes for them.
     const w = innerWidth, h = innerHeight;
-    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(12e6 / (w * h)));
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(8e6 / (w * h)));
     field.width = Math.round(w * dpr); field.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fieldW = w; fieldH = h; glyphs = [];
     const edge = column.getBoundingClientRect().left;
     const fade = Math.min(FADE, edge * 0.55), band = edge - fade;
     if (!lettersReady || band < MIN_BAND) return;
     const cs = getComputedStyle(root);
     const paper = rgbOf(cs.getPropertyValue('--paper').trim()), ink = rgbOf(cs.getPropertyValue('--ink').trim());
-    const gold = rgbOf(cs.getPropertyValue('--gold').trim());
     if (paper.some(isNaN) || ink.some(isNaN)) return;
-    inkRGB = ink.map(v => Math.round(v * 255)); goldRGB = gold.some(isNaN) ? inkRGB : gold.map(v => Math.round(v * 255));
+    inkRGB = ink.map(v => Math.round(v * 255));
     const weightAt = x => {
       const d = Math.min(x, w - x);
       return d <= band ? 1 : d >= band + fade ? 0 : (band + fade - d) / fade;
@@ -142,131 +160,87 @@
         const wt = weightAt(x);
         if (wt > 0) {
           const a = alpha * wt * (greek ? 0.82 : 1);
-          if (n % 97 === 0) glyphs.push({ x, y, row, wt, a: a * 0.92, path: ARAM[Math.floor(rand() * 2)] });
-          else if (!greek && n % 11 === 0) glyphs.push({ x, y, row, wt, a: a * 0.8, path: PALEO[i % PALEO.length] });
-          else glyphs.push({ x, y, row, wt, a, ch: seq[i % seq.length], greek });
+          if (n % 97 === 0) glyphs.push({ x, y, wt, a: a * 0.92, path: ARAM[Math.floor(rand() * 2)] });
+          else if (!greek && n % 11 === 0) glyphs.push({ x, y, wt, a: a * 0.8, path: PALEO[i % PALEO.length] });
+          else glyphs.push({ x, y, wt, a, ch: seq[i % seq.length], greek });
         }
         x += adv; i++;
       }
       y += LEAD; row++;
     }
   }
-  const lit = { write: 1, lx: 0, ly: 0, mx: 0, my: 0, lamp: 0, lampTo: 0, glint: null, night: 0 };
-  const LAMP = 120, NIGHT_GOLD = [208, 172, 92];
-  function paintField() {
-    const ctx = field.getContext('2d'), s = SIZE / 9;
+  const NIGHT_GOLD = [208, 172, 92];
+  // The letters twice: in ink on the page, and in gold, a little brighter,
+  // for the night leaf's own margins.
+  function paintField(canvas, gold) {
+    const ctx = canvas.getContext('2d'), s = SIZE / 9, rgb = (gold ? NIGHT_GOLD : inkRGB).join(',');
+    if (gold) { canvas.width = field.width; canvas.height = field.height; }
+    ctx.setTransform(field.width / fieldW, 0, 0, field.height / fieldH, 0, 0);
     ctx.clearRect(0, 0, fieldW, fieldH);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 0.9;
-    const rows = Math.ceil(fieldH / LEAD) + 1;
     let font = '';
-    glyphs.forEach((g, gi) => {
-      // The scribe: line after line, top to bottom.
-      let k = 1;
-      if (lit.write < 1) { const t = lit.write * (rows * 0.55 + 6) - g.row * 0.55; k = Math.max(0, Math.min(1, t / 6)); if (!k) return; }
-      // The lamp, and the gilt: both draw a letter toward gold.
-      let warm = 0;
-      if (lit.lamp > 0.005) { const d = Math.hypot(g.x - lit.lx, g.y - lit.ly); if (d < LAMP) warm = lit.lamp * Math.pow(1 - d / LAMP, 2); }
-      if (lit.glint && lit.glint.i === gi) warm = Math.max(warm, lit.glint.v);
-      // At nightfall every letter turns toward gold, a little brighter: stars.
-      const w = Math.max(warm, lit.night), to = lit.night > warm ? NIGHT_GOLD : goldRGB;
-      const c = w ? inkRGB.map((v, j) => Math.round(v + (to[j] - v) * Math.min(1, w * 1.1))) : inkRGB;
-      const a = Math.min(0.55, g.a * k * (1 + warm * 4)) * (1 - lit.night) + 0.2 * g.wt * k * lit.night;
-      const rgba = `rgba(${c.join(',')},${a})`;
+    glyphs.forEach(g => {
+      const rgba = `rgba(${rgb},${gold ? 0.2 * g.wt : g.a})`;
       if (g.path) { ctx.strokeStyle = rgba; ctx.beginPath(); g.path(ctx, g.x, g.y, s); ctx.stroke(); return; }
       const f = g.greek ? `${SIZE}px "S Scripture", "Noto Serif", serif` : `${SIZE}px "S Hebrew", "Noto Serif Hebrew", serif`;
       if (f !== font) { ctx.font = f; font = f; }
       ctx.fillStyle = rgba; ctx.fillText(g.ch, g.x, g.y);
     });
   }
-  function drawField() { layoutField(); paintField(); drawStrip(); }
+  const night = document.querySelector('main > .night'), stars = el('canvas');
+  stars.setAttribute('aria-hidden', 'true');
+  if (night) night.prepend(stars);
+  function drawField() { layoutField(); paintField(field); if (night) paintField(stars, true); drawStrip(); }
 
-  // The leaves. Each but the last holds once its foot meets the foot of the
-  // screen (--stick, from its height), and dims as the next leaf covers it.
-  // While the night leaf holds the screen the room goes dark too, and the
-  // margin letters turn to gold. Scroll is the only clock.
-  const leaves = [...document.querySelectorAll('main > .leaf')];
-  if (leaves.length > 1) {
-    const night = leaves.findIndex(l => l.classList.contains('night'));
-    const lamp = night < 0 ? null : leaves[night].querySelector('.lamp');
-    // Dimming each leaf: the first by its own opacity (nothing lies under
-    // it), the sheets by a shade laid over them.
-    const dims = leaves.slice(0, -1).map(l => {
-      if (!l.classList.contains('sheet')) return v => { l.style.opacity = v ? (1 - v * 0.6).toFixed(3) : ''; };
-      const sh = el('div', 'shade'); sh.setAttribute('aria-hidden', 'true'); l.append(sh);
-      return v => { sh.style.opacity = (v * 0.32).toFixed(3); };
-    });
-    const fall = el('div', 'nightfall');
-    fall.setAttribute('aria-hidden', 'true');
-    field.before(fall);
-    let tops = [], covers = [], leafRaf = 0;
-    const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
-    const turn = () => {
-      leafRaf = 0;
-      const vh = innerHeight, heads = leaves.map(l => l.getBoundingClientRect().top);
-      for (let i = 0; i < dims.length; i++) {
-        const c = Math.round(smooth((vh - heads[i + 1]) / vh) * 1000) / 1000;
-        if (c !== covers[i]) { covers[i] = c; dims[i](c); }
-      }
-      if (night < 0) return;
-      const n = Math.min(smooth((vh * 0.6 - heads[night]) / (vh * 0.6)),
-                         night + 1 < leaves.length ? smooth(heads[night + 1] / (vh * 0.6)) : 1);
-      if (Math.abs(n - lit.night) > 0.003 || (n !== lit.night && (n === 0 || n === 1))) {
-        lit.night = n;
-        fall.style.opacity = n.toFixed(3);
-        if (lamp) lamp.style.setProperty('--night', n.toFixed(3));
-        paintField();
-      }
-    };
-    // Heights change as demos unfold and panels grow: measure again then.
-    // The resting tops (sticky off) let focus find a leaf the next has covered.
-    const measure = () => {
-      root.classList.remove('leaves');
-      tops = leaves.map(l => l.getBoundingClientRect().top + scrollY);
-      leaves.forEach(l => l.style.setProperty('--stick', `${Math.min(0, innerHeight - l.offsetHeight)}px`));
-      root.classList.add('leaves');
-      turn();
-    };
-    addEventListener('scroll', () => { leafRaf ||= requestAnimationFrame(turn); }, { passive: true });
-    if ('ResizeObserver' in window) new ResizeObserver(() => measure()).observe(leaves[0].parentNode);
-    let sizeRaf = 0;
-    addEventListener('resize', () => { sizeRaf ||= requestAnimationFrame(() => { sizeRaf = 0; measure(); }); });
-    measure();
-    // A keyboard reader tabbing back into a covered leaf: bring it out. Only
-    // for keyboard focus, and only when what took it lies under the next
-    // leaf: a click on the uncovered part of a held leaf must not move it.
-    document.addEventListener('focusin', e => {
-      const i = leaves.findIndex(l => l.contains(e.target));
-      if (i < 0 || i === leaves.length - 1 || !e.target.matches(':focus-visible')) return;
-      if (e.target.getBoundingClientRect().bottom <= leaves[i + 1].getBoundingClientRect().top) return;
-      const within = e.target.getBoundingClientRect().top - leaves[i].getBoundingClientRect().top;
-      scrollTo({ top: tops[i] + within - innerHeight * 0.3, behavior: 'instant' });
-    });
+  // The header stays on a wide screen, slim once the page has moved.
+  const topbar = document.querySelector('.topbar');
+  if (topbar) {
+    const slim = () => topbar.classList.toggle('slim', scrollY > 50);
+    topbar.classList.add('stays');
+    addEventListener('scroll', slim, { passive: true });
+    slim();
   }
 
-  // Reveals: bands and rows rise into focus once, when first seen; those
-  // seen together follow one another by 50ms.
-  const rv = [...document.querySelectorAll('main .band, main .row')];
-  if (rv.length && 'IntersectionObserver' in window) {
-    rv.forEach(n => n.classList.add('rv'));
-    root.classList.add('reveals');
-    const io = new IntersectionObserver(es => {
-      es.filter(e => e.isIntersecting).forEach((e, i) => {
-        e.target.style.setProperty('--d', `${Math.min(i, 4) * 50}ms`);
-        e.target.classList.add('in');
-        io.unobserve(e.target);
-      });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    rv.forEach(n => io.observe(n));
+  // The turn to night. The leaf before the map holds once its foot meets the
+  // foot of the screen, and the room dims as the night leaf rises over it.
+  // Scroll is the only clock.
+  if (night) {
+    const held = night.previousElementSibling, dusk = el('div', 'dusk');
+    dusk.setAttribute('aria-hidden', 'true'); night.before(dusk);
+    held.classList.add('held');
+    let dim = 0, turnRaf = 0;
+    const turn = () => {
+      turnRaf = 0;
+      const at = night.getBoundingClientRect(), t = Math.min(1, Math.max(0, 1 - at.top / innerHeight));
+      // Once the night has the whole screen there is nothing left to dim.
+      const d = at.top > 0 ? Math.round(t * t * (3 - 2 * t) * 320) / 1000 : 0;
+      if (d !== dim) { dim = d; dusk.style.opacity = d; }
+      if (topbar) topbar.classList.toggle('night', at.top < 32 && at.bottom > 32);
+    };
+    // Its height changes as the demos unfold: set where it holds again then.
+    const hold = () => { held.style.top = `${Math.min(0, innerHeight - held.offsetHeight)}px`; turn(); };
+    addEventListener('scroll', () => { turnRaf ||= requestAnimationFrame(turn); }, { passive: true });
+    addEventListener('resize', hold);
+    if ('ResizeObserver' in window) new ResizeObserver(hold).observe(held);
+    hold();
+    // A keyboard reader tabbing back into the held leaf where the night
+    // covers it: bring it out. A click on the uncovered part must not move it.
+    held.addEventListener('focusin', e => {
+      if (!e.target.matches(':focus-visible')) return;
+      const at = e.target.getBoundingClientRect(), sky = night.getBoundingClientRect().top;
+      if (at.bottom <= sky) return;
+      const rest = sky + scrollY - parseFloat(getComputedStyle(night).marginTop) - held.offsetHeight;
+      scrollTo({ top: rest + at.top - held.getBoundingClientRect().top - innerHeight * 0.3, behavior: 'instant' });
+    });
   }
 
   // Where the margins are too narrow for the field, one line of it runs
   // across the top of the footer: Hebrew written right to left, Greek under
-  // it left to right, inked in once a visit when it comes into view.
+  // it left to right.
   const strip = el('canvas', 'abc-strip');
   strip.setAttribute('aria-hidden', 'true');
   const colophon = document.querySelector('.colophon');
   if (colophon) colophon.prepend(strip);
-  let stripWrite = 1, stripT0 = 0, stripRaf = 0;
   function drawStrip() {
     if (!colophon || !lettersReady || !strip.clientWidth) return;
     const w = strip.clientWidth, h = strip.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
@@ -281,83 +255,19 @@
     [[ALEF, `${SIZE}px "S Hebrew", "Noto Serif Hebrew", serif`, h * 0.32, true], [ALPHA, `${SIZE}px "S Scripture", "Noto Serif", serif`, h * 0.74, false]].forEach(([seq, font, y, rtl], line) => {
       ctx.font = font;
       for (let i = 0; i < n; i++) {
-        const order = i / n, k = Math.max(0, Math.min(1, (stripWrite * 1.35 - order) / 0.35));
-        if (!k) continue;
         const x = rtl ? w - off - i * adv : off + i * adv;
-        ctx.fillStyle = `rgba(${rgb},${a * k * (line ? 0.82 : 1) * 1.6})`;
+        ctx.fillStyle = `rgba(${rgb},${a * (line ? 0.82 : 1) * 1.6})`;
         ctx.fillText(seq[i % seq.length], x, y);
       }
     });
-  }
-  function stripTick(now) {
-    stripWrite = Math.min(1, (now - stripT0) / 1800); drawStrip();
-    stripRaf = stripWrite < 1 ? requestAnimationFrame(stripTick) : 0;
-  }
-  if (colophon && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => {
-      if (!es.some(e => e.isIntersecting)) return;
-      io.disconnect();
-      let first = false;
-      try { first = !sessionStorage.getItem('scriptura-strip'); sessionStorage.setItem('scriptura-strip', '1'); } catch (e) { /* no storage */ }
-      if (first && !still.matches && lettersReady) { stripWrite = 0; stripT0 = performance.now(); stripRaf = requestAnimationFrame(stripTick); }
-      else drawStrip();
-    }, { threshold: 0.6 });
-    io.observe(strip);
-  }
-
-  // One loop serves all three, and stops when nothing is moving.
-  const moving = () => !still.matches;
-  let raf = 0, writeT0 = 0;
-  function tick(now) {
-    raf = 0;
-    if (lit.write < 1) lit.write = Math.min(1, (now - writeT0) / 2200);
-    lit.lamp += (lit.lampTo - lit.lamp) * 0.12;
-    lit.lx += (lit.mx - lit.lx) * 0.25; lit.ly += (lit.my - lit.ly) * 0.25;
-    if (lit.glint) {
-      const t = (now - lit.glint.t0) / 2400;
-      lit.glint.v = t < 0.3 ? Math.sin(t / 0.3 * Math.PI / 2) * 0.9 : t < 1 ? Math.cos((t - 0.3) / 0.7 * Math.PI / 2) * 0.9 : 0;
-      if (t >= 1) lit.glint = null;
-    }
-    paintField();
-    if (lit.write < 1 || Math.abs(lit.lampTo - lit.lamp) > 0.005 || (lit.lamp > 0.005 && Math.hypot(lit.mx - lit.lx, lit.my - lit.ly) > 0.5) || lit.glint) wake();
-  }
-  const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
-  // The lamp: only a mouse, only in the margins.
-  addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || !moving() || !glyphs.length) return;
-    const edge = column.getBoundingClientRect().left;
-    const inMargin = e.clientX < edge || e.clientX > fieldW - edge;
-    if (lit.lamp < 0.01 && inMargin) { lit.lx = e.clientX; lit.ly = e.clientY; }
-    lit.mx = e.clientX; lit.my = e.clientY; lit.lampTo = inMargin ? 1 : 0;
-    wake();
-  }, { passive: true });
-  document.addEventListener('pointerleave', () => { lit.lampTo = 0; wake(); });
-  // The gilt: one letter in the margins, rarely, faintly. Never while the
-  // tab is hidden, never with reduced motion.
-  (function glintLater() {
-    setTimeout(() => {
-      if (moving() && document.visibilityState === 'visible' && glyphs.length && !lit.glint) {
-        const pool = glyphs.map((g, i) => [g, i]).filter(([g]) => g.wt > 0.7 && !g.path);
-        if (pool.length) { lit.glint = { i: pool[Math.floor(Math.random() * pool.length)][1], t0: performance.now(), v: 0 }; wake(); }
-      }
-      glintLater();
-    }, 6000 + Math.random() * 6000);
-  })();
-  function firstPaint() {
-    lettersReady = true; layoutField();
-    let first = false;
-    try { first = !sessionStorage.getItem('scriptura-scribe'); sessionStorage.setItem('scriptura-scribe', '1'); } catch (e) { /* no storage */ }
-    if (first && moving() && glyphs.length) { lit.write = 0; writeT0 = performance.now() + 250; wake(); }
-    else paintField();
-    drawStrip();
   }
   let resizing = 0;
   addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(drawField, 120); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawField);
   Promise.all([document.fonts.load(`${SIZE}px "S Hebrew"`, 'אב'), document.fonts.load(`${SIZE}px "S Scripture"`, 'αβ')])
-    .catch(() => {}).then(firstPaint);
+    .catch(() => {}).then(() => { lettersReady = true; drawField(); });
 
-  const KEYS = ['--paper', '--ink', '--gold', '--blue', 'color-scheme'];
+  const KEYS = ['--paper', '--ink', '--gold', '--blue', '--clay', 'color-scheme'];
   let chosen = null;
   try { chosen = (JSON.parse(localStorage.getItem('scriptura-paper')) || {}).name || null; } catch (e) { /* no storage */ }
 
@@ -385,7 +295,8 @@
     if (p) {
       const dark = isDark(p[1]);
       vars = { '--paper': p[1], '--ink': p[2] || autoInk(p[1]), '--gold': dark ? '#d0ac5c' : '#a5822b',
-               '--blue': dark ? '#81d0ff' : '#0461be', 'color-scheme': dark ? 'dark' : 'light' };
+               '--blue': dark ? '#81d0ff' : '#0461be',
+               '--clay': dark ? '#cf9a75' : '#86542f', 'color-scheme': dark ? 'dark' : 'light' };
       for (const k in vars) root.style.setProperty(k, vars[k]);
     }
     chosen = p ? name : null;
@@ -442,38 +353,15 @@
   if (DATA) readingPane();
   function readingPane() {
   // ── the reading pane ──
-  // The first letter of the chapter is the drop cap, in the reading gold. A
-  // text that sets its first word in capitals ("EN el principio") reads
-  // as a shout once the cap is enlarged, so the rest of that word drops.
-  function capped(parent, textIn) {
-    const m = textIn.match(/^(\P{L}*)(\p{L})(\p{Lu}*)(.*)$/su);
-    if (!m) { parent.append(textIn); return; }
-    parent.append(m[1], el('span', 'dc', m[2]), m[3].toLowerCase() + m[4]);
-  }
-  function verseNum(parent, n) {
-    const v = el('span', 'vn', String(n));
-    v.dataset.v = String(n); v.tabIndex = 0; v.setAttribute('role', 'button');
-    parent.append(v);
-  }
+  // The passage is in the page already (tools/build-site.py); here its words
+  // and verse numbers become things to press. Each side is one Tab stop.
   const left = document.getElementById('pane-left'), right = document.getElementById('pane-right');
-  DATA.left.forEach((toks, i) => {
-    verseNum(left, i + 1);
-    toks.forEach(([t, key], j) => {
-      const target = key ? el('span', 'w') : left;
-      if (key) {
-        target.dataset.k = key; target.dataset.v = String(i + 1); target.tabIndex = 0;
-        target.setAttribute('role', 'button'); left.append(target);
-      }
-      if (i === 0 && j === toks.findIndex(x => /\p{L}/u.test(x[0]))) capped(target, t);
-      else target.append(t);
-    });
-    left.append(' ');
+  const verses = [...left.querySelectorAll('.v')];
+  [left, right].forEach(p => {
+    p.querySelectorAll('.w, .vn').forEach(n => n.setAttribute('role', 'button'));
+    roving(p, () => [...p.querySelectorAll('.w, .vn')]);
   });
-  DATA.right.forEach((v, i) => {
-    verseNum(right, i + 1);
-    if (i === 0) capped(right, v); else right.append(v);
-    right.append(' ');
-  });
+  const verseOf = n => +n.closest('.v').dataset.v;
 
   const panel = document.getElementById('panel'), where = document.getElementById('where');
   const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -539,9 +427,9 @@
       : state.tab === 'xrefs' ? xrefView() : voicesView()));
     panel.scrollTop = 0;
     document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', state.tab === 'entry' && w.dataset.k === state.key));
-    document.querySelectorAll('.vn').forEach(v => v.classList.toggle('on', state.tab !== 'entry' && v.dataset.v === String(state.verse)));
+    document.querySelectorAll('.vn').forEach(v => v.classList.toggle('on', state.tab !== 'entry' && verseOf(v) === state.verse));
   }
-  function openWord(w) { Object.assign(state, { tab: 'entry', key: w.dataset.k, verse: +w.dataset.v }); render(); }
+  function openWord(w) { Object.assign(state, { tab: 'entry', key: w.dataset.k, verse: verseOf(w) }); render(); }
   function openVerse(n) {
     Object.assign(state, { verse: n, ref: 0, tab: state.tab === 'entry' ? 'xrefs' : state.tab });
     render();
@@ -557,25 +445,16 @@
   };
   const activate = e => {
     const w = e.target.closest('.w'), v = e.target.closest('.vn');
-    if (w) openWord(w); else if (v) openVerse(+v.dataset.v);
+    if (w) openWord(w); else if (v) openVerse(verseOf(v));
     if (w || v) showPanel();
   };
-  {
-    const panes = [...document.querySelectorAll('.pane')], win0 = document.querySelector('.win');
-    win0.classList.add('one');
-    const pick = el('div', 'seg pane-pick');
-    pick.setAttribute('role', 'radiogroup');
-    panes.forEach((p, i) => {
-      const b = el('button', null, p.querySelector('.ph').textContent.replace(/\s*▾\s*$/, ''));
-      b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === 0)); b.title = b.textContent;
-      b.addEventListener('click', () => {
-        pick.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-checked', String(j === i)));
-        win0.classList.toggle('right', i === 1);
-      });
-      pick.append(b);
-    });
-    win0.querySelector('.bar').after(pick);
-  }
+  // On a phone, one translation at a time.
+  const pick = document.querySelector('.pane-pick'), sides = [...pick.children];
+  sides.forEach((b, i) => b.addEventListener('click', () => {
+    sides.forEach((x, j) => x.setAttribute('aria-checked', String(j === i)));
+    document.querySelector('.win').classList.toggle('right', i === 1);
+  }));
+  roving(pick, () => sides, true);
   [left, right].forEach(p => {
     p.addEventListener('click', activate);
     p.addEventListener('keydown', e => {
@@ -621,14 +500,10 @@
     if (e.target.closest('.w')) { clearTimeout(dwell); if (!gloss.hidden) hidAt = performance.now(); gloss.hidden = true; }
   });
 
-  // Open on the Word: the entry John 1 is about, in every language, lit as
-  // if someone had just touched it.
+  // Open on the Word: the entry John 1 is about, in every language.
   const opening = [...left.querySelectorAll('.w')].find(w => (DATA.entries[w.dataset.k].n || w.dataset.k) === 'G3056')
     || left.querySelector('.w');
-  if (opening) {
-    openWord(opening);
-    document.getElementById('lex').classList.add('enter');
-  }
+  if (opening) openWord(opening);
 
   // Small live touches: the window's own Reading mode, Presentation and a
   // verse card, as the app has them. Built once the demo data is in.
@@ -658,12 +533,8 @@
         step.append(box);
       }
     }
-    const bandTitle = k => { const i = document.querySelector(`.band img[src*="/${k}"]`); return i ? i.closest('.band').querySelector('h3').textContent : ''; };
-    const rowTitles = [...document.querySelectorAll('.rows .row h3')].map(h => h.textContent);
-    const READ = bandTitle('reading'), PRESENT = UI[8], CARD = rowTitles[13] || '', COPY = UI[10];
+    const READ = S.reading, PRESENT = UI[8], CARD = S.card, COPY = UI[10];
     const bar = win.querySelector('.bar');
-    bar.removeAttribute('aria-hidden');
-    bar.querySelectorAll(':scope > svg, .t, .x').forEach(n => n.setAttribute('aria-hidden', 'true'));
     const ICON = {
       read: '<path d="M2.5 3.5h4.2c.8 0 1.3.5 1.3 1.3v8.4c0-.7-.6-1.2-1.3-1.2H2.5zM13.5 3.5H9.3c-.8 0-1.3.5-1.3 1.3v8.4c0-.7.6-1.2 1.3-1.2h4.2z"/>',
       present: '<rect x="1.8" y="2.8" width="12.4" height="8.4" rx="1.2"/><path d="M8 11.2v2.6M5.5 13.8h5"/>',
@@ -674,10 +545,10 @@
       b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
       b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${ICON[k]}</svg>`;
       b.addEventListener('click', fn);
-      bar.querySelector('.x').before(b);
+      bar.append(b);
       return b;
     };
-    const verseText = v => DATA.left[v - 1].map(t => t[0]).join('').replace(/\s+/g, ' ').trim();
+    const verseText = v => [...verses[v - 1].childNodes].slice(1).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
     const morph = fn => (document.startViewTransition && !still.matches) ? document.startViewTransition(fn) : fn();
 
     // Reading mode: the chrome goes and the text stays, on the paper.
@@ -698,8 +569,13 @@
     const exitP = el('button', 'touch-exit', UI[9]); exitP.type = 'button';
     stage.append(pv, pr, exitP); document.body.append(stage);
     let pvn = 1;
-    const showV = v => { pvn = Math.max(1, Math.min(DATA.left.length, v)); pv.textContent = verseText(pvn); pr.textContent = `${DATA.ref}:${pvn}`; };
-    const endP = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); stage.hidden = true; presentBtn.focus({ preventScroll: true }); };
+    const showV = v => { pvn = Math.max(1, Math.min(verses.length, v)); pv.textContent = verseText(pvn); pr.textContent = `${DATA.ref}:${pvn}`; };
+    // The page behind cannot take focus until full screen has ended.
+    const back = () => presentBtn.focus({ preventScroll: true });
+    const endP = () => {
+      stage.hidden = true;
+      if (document.fullscreenElement) document.exitFullscreen().then(back, back); else back();
+    };
     const presentBtn = tool('present', PRESENT, () => {
       showV(state.verse || 1); stage.hidden = false; stage.focus();
       if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
@@ -716,7 +592,7 @@
     const cardbox = el('dialog', 'zoombox cardbox'); cardbox.setAttribute('aria-label', CARD);
     const cimg = el('img'); cimg.alt = '';
     const crow = el('div', 'card-row'), copyB = el('button', 'copy', COPY), closeB = el('button', 'copy', '×');
-    copyB.type = closeB.type = 'button'; closeB.setAttribute('aria-label', 'Close');
+    copyB.type = closeB.type = 'button'; closeB.setAttribute('aria-label', S.close);
     crow.append(copyB, closeB); cardbox.append(cimg, crow); document.body.append(cardbox);
     let blob = null;
     tool('card', CARD, async () => {

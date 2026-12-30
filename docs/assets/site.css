@@ -15,14 +15,16 @@
 @font-face { font-family: "S Scripture"; src: url(fonts/scripture-medium-cyrillic.woff2) format("woff2"); font-weight: 500 700; font-display: swap; unicode-range: U+0400-04FF, U+2116; }
 
 :root {
-  --paper: #f7f4ee; --ink: #2b2620; --gold: #a5822b; --blue: #0461be; --clay: #a9744f;
-  --ink-2: color-mix(in srgb, var(--ink) 74%, var(--paper));
-  --ink-3: color-mix(in srgb, var(--ink) 56%, var(--paper));
+  --paper: #f7f4ee; --ink: #2b2620; --gold: #a5822b; --blue: #0461be; --clay: #86542f;
+  /* The quieter inks and the gold for text: each reaches 4.5:1 for small
+     text on all seven papers. On a gold tint use ink-2, not ink-3. */
+  --ink-2: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  --ink-3: color-mix(in srgb, var(--ink) 76%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 13%, var(--paper));
   --surface: color-mix(in srgb, var(--ink) 4%, var(--paper));
   --gold-tint: color-mix(in srgb, var(--gold) 16%, var(--paper));
   --gold-tint-2: color-mix(in srgb, var(--gold) 26%, var(--paper));
-  --gold-text: color-mix(in srgb, var(--gold) 64%, var(--ink));
+  --gold-text: color-mix(in srgb, var(--gold) 42%, var(--ink));
   /* Nightfall's dark, from whichever paper is chosen. */
   --paper-night: color-mix(in srgb, var(--paper) 8%, #050403);
   --sans: "S Sans", "Adwaita Sans", "Inter", system-ui, sans-serif;
@@ -34,21 +36,22 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --d-press: 160ms; --d-hover: 150ms; --d-pop: 180ms; --d-modal: 250ms; --d-exit: 150ms; --d-rise: 280ms;
-  --press: .97; --pop-scale: .97; --pop-y: -4px; --modal-scale: .96; --rise: 8px; --lift: -2px;
+  --press: .97; --pop-scale: .97; --pop-y: -4px; --modal-scale: .96; --lift: -2px;
   /* Shadows carry the ink, as if the page were lit from above. */
   --shade: 43 38 32;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --shade: 0 0 0; --paper: #1e1e1e; --ink: #e8e0d4; --gold: #d0ac5c; --blue: #81d0ff; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --shade: 0 0 0; --paper: #1e1e1e; --ink: #e8e0d4; --gold: #d0ac5c; --blue: #81d0ff; --clay: #cf9a75; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --shade: 0 0 0; --paper: #1e1e1e; --ink: #e8e0d4; --gold: #d0ac5c; --blue: #81d0ff; color-scheme: dark; }
+:root[data-theme="dark"] { --shade: 0 0 0; --paper: #1e1e1e; --ink: #e8e0d4; --gold: #d0ac5c; --blue: #81d0ff; --clay: #cf9a75; color-scheme: dark; }
 /* Newsreader has no Cyrillic: Russian prose is set in the sans, as in the app. */
 :root:lang(ru) { --prose: var(--sans); }
 
 [hidden] { display: none !important; }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+@media (min-width: 760px) { html { scroll-padding-top: 80px; } }
 body { margin: 0; padding-inline: 16px; background: var(--paper); color: var(--ink); font: 1.0625rem/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
@@ -56,7 +59,7 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 p { margin: 0; }
 figure { margin: 0; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.skip { position: absolute; left: 16px; top: -48px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-weight: 600; text-decoration: none; z-index: 10; }
+.skip { position: absolute; left: 16px; top: -48px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-weight: 600; text-decoration: none; z-index: 30; }
 .skip:focus { top: 12px; }
 main, .head { max-width: 1120px; margin-inline: auto; }
 /* The Today page's abecedary, plain on the paper, kept to the margins. */
@@ -76,6 +79,16 @@ main, .colophon { position: relative; z-index: 1; }
   -webkit-mask: url(initial-s.svg) no-repeat center / contain; mask: url(initial-s.svg) no-repeat center / contain; }
 .brand-word { font: 500 2.625rem/1 "S Wordmark", "EB Garamond", Georgia, serif; letter-spacing: .005em; margin-bottom: 7px; }
 .head .sp { flex: 1; }
+/* On a wide screen the header stays (site.js): its top half scrolls away and
+   the wordmark steps down into what is left. */
+@media (min-width: 760px) {
+  .head { align-items: flex-end; }
+  .topbar.stays { position: sticky; top: -50px; z-index: 20; margin-inline: -16px; padding-inline: 16px; transition: background-color var(--d-pop) ease; }
+  .topbar.slim { background: var(--paper); box-shadow: 0 1px 0 var(--rule); }
+  .topbar .brand { transform-origin: left bottom; transition: transform var(--d-pop) var(--ease-out); }
+  .topbar.slim .brand { transform: translateY(6px) scale(.56); }
+  .topbar.slim .headgo { background: var(--gold-text); color: var(--paper); }
+}
 .pick { position: relative; }
 .headbtn { display: inline-flex; align-items: center; gap: 7px; font: 600 0.875rem var(--sans); color: var(--ink-2); background: none; border: 0; border-radius: 9999px; padding: 6px 10px; cursor: pointer; }
 .headbtn[aria-expanded="true"], .headbtn[aria-current] { background: var(--surface); color: var(--ink); }
@@ -101,7 +114,7 @@ a.headbtn { text-decoration: none; }
 
 /* ── shared voices ── */
 .eyebrow { font: 700 0.78125rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
-.go { display: inline-flex; align-items: center; gap: 10px; font: 650 1.0625rem var(--sans); color: var(--gold-text); background: var(--gold-tint); text-decoration: none; padding: 12px 22px; border-radius: 9999px; transition: background-color var(--d-hover) ease, transform var(--d-press) var(--ease-out); }
+.go { display: inline-flex; align-items: center; gap: 10px; font: 650 1.0625rem var(--sans); color: var(--paper); background: var(--gold-text); text-decoration: none; padding: 13px 24px; border-radius: 9999px; transition: background-color var(--d-hover) ease, transform var(--d-press) var(--ease-out); }
 .go svg { width: 18px; height: 18px; }
 .quiet { font-size: 0.875rem; color: var(--ink-3); }
 .meta-link { text-decoration: none; }
@@ -116,11 +129,9 @@ a.headbtn { text-decoration: none; }
 
 /* ── the reading pane: the app's window, working ── */
 .win { border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); box-shadow: 0 1px 2px rgb(var(--shade) / .05), 0 28px 60px -28px rgb(var(--shade) / .4); overflow: hidden; }
-.bar { display: flex; align-items: center; gap: 14px; height: 46px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+.bar { display: flex; align-items: center; gap: 14px; height: 46px; padding: 0 12px 0 28px; background: var(--surface); border-bottom: 1px solid var(--rule); color: var(--ink-2); }
 .bar svg { width: 16px; height: 16px; flex: none; }
-.bar .t { flex: 1; text-align: center; font: 700 0.875rem var(--sans); color: var(--ink); }
-.bar .x { width: 22px; height: 22px; border-radius: 50%; background: var(--rule); display: grid; place-items: center; }
-.bar .x svg { width: 10px; height: 10px; stroke-width: 1.5; }
+.bar .t { flex: 1; font: 700 0.875rem var(--sans); color: var(--ink); }
 .panes { display: grid; grid-template-columns: 1fr 1fr; }
 .pane { padding: 14px 28px 26px; min-width: 0; }
 .pane + .pane { border-left: 1px solid var(--rule); }
@@ -129,17 +140,18 @@ a.headbtn { text-decoration: none; }
 .ch { font: 700 1.5625rem/1.2 var(--scripture); color: var(--ink-2); margin-bottom: 12px; }
 .vn { font: 500 .6em var(--sans); color: var(--ink-3); vertical-align: .55em; margin: 0 .22em 0 .1em; }
 .dc { font-size: 2.05em; line-height: 0; color: var(--gold); font-weight: 500; }
-.w { cursor: pointer; border-radius: 3px; transition: background-color var(--d-hover) ease; }
+.w { border-radius: 3px; transition: background-color var(--d-hover) ease; }
 :root:lang(es) .w, :root:lang(ru) .w { text-decoration: underline dotted color-mix(in srgb, var(--ink) 40%, var(--paper)); text-underline-offset: 4px; }
+.w[role], .vn[role] { cursor: pointer; }
 .w.on { color: var(--blue); text-decoration: underline solid var(--blue); text-underline-offset: 3px; }
-.vn { cursor: pointer; border-radius: 4px; padding: 0 .12em; }
+.vn { border-radius: 4px; padding: 0 .12em; }
 .vn.on { color: var(--gold-text); background: var(--gold-tint); }
 .lex { border-top: 1px solid var(--rule); background: var(--surface); }
 .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 10px 20px 0; }
 .tabs [role="tab"] { font: 600 0.8125rem var(--sans); color: var(--ink-3); background: none; border: 1px solid transparent; border-radius: 9999px; padding: 5px 12px; cursor: pointer; }
 .tabs [role="tab"][aria-selected="true"] { color: var(--ink); background: var(--paper); border-color: var(--rule); }
 .where { margin-left: auto; font: 600 0.8125rem var(--sans); color: var(--ink-3); padding-right: 8px; }
-.panel { padding: 14px 28px 22px; display: grid; gap: 6px; align-content: start; height: 300px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.panel { padding: 14px 28px 22px; display: grid; gap: 6px; align-content: start; height: 240px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 .panel .hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .panel .gk { font: 400 1.625rem var(--scripture); }
 .panel .tr { font: italic 1.125rem var(--prose); }
@@ -151,7 +163,7 @@ a.headbtn { text-decoration: none; }
 /* Cross-references go to the Bible: the accent, as in the app's bar. */
 .xchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .xchip { font: 600 0.8125rem var(--sans); color: var(--blue); background: var(--paper); border: 1px solid var(--rule); border-radius: 9999px; padding: 5px 12px; cursor: pointer; }
-.xchip[aria-pressed="true"] { background: color-mix(in srgb, var(--blue) 14%, var(--paper)); border-color: transparent; }
+.xchip[aria-pressed="true"] { color: color-mix(in srgb, var(--blue) 70%, var(--ink)); background: color-mix(in srgb, var(--blue) 14%, var(--paper)); border-color: transparent; }
 .peek { margin: 10px 0 0; font: 1.09375rem/1.65 var(--scripture); max-width: 46em; }
 .peek b { font: 700 0.8125rem var(--sans); color: var(--ink-3); margin-right: .4em; }
 .voice { padding: 10px 0; border-top: 1px solid var(--rule); display: grid; gap: 1px; }
@@ -165,12 +177,10 @@ a.headbtn { text-decoration: none; }
 :root:lang(ru) [lang="en"] { --prose: "S Prose", "Newsreader", "Noto Serif", Georgia, serif; }
 .win { position: relative; }
 .gloss { position: absolute; z-index: 5; max-width: 320px; font: 0.84375rem/1.35 var(--sans); color: var(--paper); background: var(--ink); padding: 6px 10px; border-radius: 6px; pointer-events: none; box-shadow: 0 6px 18px -8px rgb(var(--shade) / .5); }
-/* The one moment of motion: the panel rises as if the Word had just been
-   touched. The app's own longest duration, 280ms. */
-@keyframes rise { from { opacity: 0; transform: translateY(var(--rise)); } }
-.lex.enter .panel { animation: rise var(--d-rise) var(--ease-out) 350ms backwards; }
-.w.on { transition: color var(--d-rise) ease; }
 .caption { font-size: 0.875rem; color: var(--ink-3); margin-top: 14px; }
+/* A line said two ways, for a mouse and for a finger. */
+.by-touch { display: none; }
+@media (hover: none) { .by-mouse { display: none; } .by-touch { display: inline; } }
 
 /* ── sections ── */
 .sec { padding-block: 64px 8px; display: grid; gap: 22px; }
@@ -178,13 +188,15 @@ a.headbtn { text-decoration: none; }
 .bands { display: grid; gap: 56px; margin-block: 8px 20px; }
 .band { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 40px; align-items: center; }
 .band:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); }
-.band:nth-child(even) .zoom { order: 2; }
+.band:nth-child(even) :is(.zoom, .demo, noscript) { order: 2; }
 .band-text h3 { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -.012em; }
 .band-text p { font: 1.15625rem/1.55 var(--prose); color: var(--ink-2); margin-top: 10px; max-width: 30em; }
 .zoom { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; }
 .zoom .shot { transition: transform var(--d-hover) ease; }
 .zoombox { max-width: min(96vw, 1400px); max-height: 94vh; max-height: 94dvh; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: zoom-out; }
 .zoombox::backdrop { background: rgba(10, 8, 6, .82); }
+.zoomx { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; box-shadow: 0 2px 10px rgb(0 0 0 / .3); }
+.zoomx svg { width: 16px; height: 16px; }
 .zoombox img { display: block; max-width: 100%; max-height: 94vh; max-height: 94dvh; border-radius: 12px; }
 /* the app's de-ruled flat rows */
 .rows.four { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -192,46 +204,50 @@ a.headbtn { text-decoration: none; }
 .row { padding: 14px 0; border-top: 1px solid var(--rule); }
 .row h3 { font: 700 1rem/1.3 var(--sans); letter-spacing: -.005em; }
 .row p { font: 1.0625rem/1.45 var(--prose); color: var(--ink-2); margin-top: 3px; }
-.claims { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px 32px; }
+.claims { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 40px; }
 .claims h3 { font: 500 1.625rem/1.2 var(--prose); }
 .claims p { font: 1.0625rem/1.5 var(--prose); color: var(--ink-2); margin-top: 6px; }
 
-/* ── leaves: the page is a book whose leaves turn as you read ──
-   Each leaf scrolls until its foot meets the foot of the screen, then holds
-   (site.js sets --stick) while the next leaf, a sheet with a rounded head,
-   rises over it; the held leaf dims as it is covered. site.js sets each
-   dimming as an opacity on one element: a custom property would restyle
-   every element in the leaf on every frame. Only with script: a held leaf
-   taller than the screen must know its own height. */
-.sheet { position: relative; margin-top: 56px; margin-inline: calc(-1 * var(--bleed)); padding: 8px var(--bleed) 72px;
-  border-radius: 28px 28px 0 0; background: var(--grain) 0 0 / 180px, var(--paper);
-  box-shadow: 0 -1px 0 var(--rule), 0 -28px 48px -28px rgb(var(--shade) / .3);
-  /* The shadow falls only above the head: at the sides it would spill into
-     the margins, and sheets held beneath would stack it into a dark band. */
-  clip-path: inset(-96px 0 0 0); }
+/* ── leaves ──
+   Leaves on the same paper part with a hairline that fades at both ends. The
+   night leaf runs the whole width of the page: the leaf before it holds once
+   its foot meets the foot of the screen, and the room dims as the night comes
+   up over it. No edge of either stops short of the screen's own. */
 :root { --bleed: 16px; }
 @media (min-width: 1232px) { :root { --bleed: 40px; } }
-.leaves .leaf:not(:last-child) { position: sticky; top: var(--stick, 0px); }
-.shade { position: absolute; z-index: 9; inset: 0; border-radius: inherit; pointer-events: none; background: rgb(var(--shade)); opacity: 0; }
+html { overflow-x: clip; }
+.sheet { position: relative; margin-inline: calc(-1 * var(--bleed)); padding: 8px var(--bleed) 72px;
+  background: var(--grain) 0 0 / 180px, var(--paper); }
+.sheet:not(.night) { margin-top: 56px; }
+.sheet:not(.night)::before { content: ""; position: absolute; top: 0; inset-inline: var(--bleed); height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rule) 22% 78%, transparent); }
+.night + .sheet { margin-top: 0; padding-top: 24px; }
+.night + .sheet::before { display: none; }
+.leaf.held { position: sticky; }
+/* site.js sets how far the room has dimmed. */
+.dusk { position: fixed; inset: 0; pointer-events: none; background: rgb(var(--shade)); opacity: 0; }
 
 /* Night, for the map: a dark leaf, worked out again from its own paper and
-   ink. While it holds the screen, the room around it goes dark too (site.js
-   sets the opacity of .nightfall) and the margin letters turn to faint gold. */
-.nightfall { position: fixed; inset: 0; background: var(--paper-night); opacity: 0; pointer-events: none; }
+   ink. Its margins carry the same letters in gold (site.js): their canvas is
+   fixed to the screen, and the leaf's clip shows only the part it has reached,
+   so each letter turns as the edge passes it. */
+.night.sheet { margin-inline: calc(50% - 50vw); padding: 8px calc(50vw - 50%) 100px; clip-path: inset(0); }
+.night > canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.night > :not(canvas) { position: relative; }
 .night { color-scheme: dark; color: var(--ink); --shade: 0 0 0;
   --paper: var(--paper-night); --ink: #e8e0d4; --gold: #d0ac5c; --blue: #81d0ff;
-  --ink-2: color-mix(in srgb, var(--ink) 74%, var(--paper));
-  --ink-3: color-mix(in srgb, var(--ink) 56%, var(--paper));
+  --ink-2: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  --ink-3: color-mix(in srgb, var(--ink) 76%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 13%, var(--paper));
   --gold-tint: color-mix(in srgb, var(--gold) 16%, var(--paper));
-  --gold-text: color-mix(in srgb, var(--gold) 64%, var(--ink)); }
-.night.sheet { box-shadow: 0 -1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 -28px 48px -28px rgb(0 0 0 / .45); }
+  --gold-text: color-mix(in srgb, var(--gold) 42%, var(--ink)); }
+.night.sheet { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 30%, transparent); }
 /* The lamp: one verse alone, over the gilded S, lit as the dark comes. */
 .lamp { position: relative; isolation: isolate; min-height: min(78svh, 46rem); display: grid; place-content: center; gap: 22px; margin: 0; padding-block: 48px; text-align: center; }
 .lamp::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; translate: -50% -50%; height: min(60svh, 32rem, 110vw); aspect-ratio: 280.5 / 412.5;
   background: var(--gold); opacity: .07; -webkit-mask: url(initial-s.svg) no-repeat center / contain; mask: url(initial-s.svg) no-repeat center / contain; }
 .lamp::after { content: ""; position: absolute; z-index: -2; left: 50%; top: 50%; translate: -50% -50%; width: min(90vw, 56rem); aspect-ratio: 1.6;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 16%, transparent), transparent); opacity: var(--night, 1); }
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 16%, transparent), transparent); }
 .lamp blockquote { margin: 0 auto; max-width: 17em; font: 400 clamp(1.875rem, 4.4vw, 3.5rem)/1.18 var(--scripture); letter-spacing: -.012em; text-wrap: balance; }
 .lamp figcaption { font: 600 0.8125rem var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--gold-text); }
 
@@ -245,33 +261,7 @@ body { background: var(--grain) 0 0 / 180px, var(--paper); }
 .hero::before { content: ""; position: absolute; z-index: -1; pointer-events: none; top: -180px; inset-inline: 0; height: 720px;
   background: radial-gradient(ellipse 42% 56% at 58% 40%, color-mix(in srgb, var(--gold) 13%, transparent), transparent); }
 
-/* What stays yours: three vows, each laid on the one before as you read. */
-@media (min-height: 600px) {
-  .claims { grid-template-columns: minmax(0, 1fr); gap: 16vh; counter-reset: vow; }
-  .claims > div { position: sticky; top: calc(12vh + var(--k) * 18px); counter-increment: vow; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 4px 18px;
-    min-height: 11rem; align-content: center; padding: 30px 36px; border: 1px solid var(--rule); border-radius: 20px;
-    background: var(--grain) 0 0 / 180px, var(--paper); box-shadow: 0 -12px 32px -20px rgb(var(--shade) / .35); }
-  .claims > div::before { content: counter(vow); grid-row: span 2; font: 500 2rem/1.1 var(--scripture); color: var(--gold); }
-  .claims > div:nth-child(1) { --k: 0; } .claims > div:nth-child(2) { --k: 1; } .claims > div:nth-child(3) { --k: 2; }
-  /* A sticky card cannot pass the end of .claims: the spacer lets the whole
-     pile hold before it goes, and each card's foot margin keeps the pile's
-     steps as it leaves, rather than closing them up. */
-  .claims > div { margin-bottom: calc((2 - var(--k)) * 18px); }
-  .claims::after { content: ""; height: 14vh; }
-  .claims h3 { font-size: clamp(1.375rem, 2.6vw, 2.125rem); overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
-}
-@media (min-height: 600px) and (max-width: 559px) {
-  .claims > div { grid-template-columns: 2rem minmax(0, 1fr); gap: 4px 12px; padding: 22px 20px; }
-}
-
-/* Reveals: a band or row rises 8px and comes into focus once, when it is
-   first seen. Only with script (site.js adds .reveals). */
-.reveals .rv { opacity: 0; transform: translateY(var(--rise)); filter: blur(4px); }
-.reveals .rv.in { opacity: 1; transform: none; filter: none;
-  transition: opacity var(--d-rise) var(--ease-out) var(--d, 0ms), transform var(--d-rise) var(--ease-out) var(--d, 0ms), filter var(--d-rise) var(--ease-out) var(--d, 0ms); }
-@media (prefers-reduced-motion: reduce) { .reveals .rv { filter: none; } }
-@media print { .reveals .rv { opacity: 1; transform: none; filter: none; } .nightfall, .shade { display: none; }
-  .leaves .leaf { position: static; opacity: 1 !important; } .sheet { box-shadow: none; } }
+@media print { .dusk, .night > canvas { display: none; } .leaf.held, .topbar.stays { position: static; } }
 
 /* ── install ── */
 .install { max-width: 790px; padding: 64px 0 24px; display: grid; gap: 26px; }
@@ -287,16 +277,17 @@ body { background: var(--grain) 0 0 / 180px, var(--paper); }
 .bundle b { font: 700 0.9375rem var(--sans); }
 .bundle span { font: 0.84375rem/1.4 var(--sans); color: var(--ink-2); }
 .bundle em { font: 600 0.78125rem var(--sans); font-style: normal; color: var(--ink-3); }
+.bundle.rec em { color: var(--ink-2); }
 .bundle.rec { border-color: color-mix(in srgb, var(--gold) 55%, var(--paper)); background: var(--gold-tint); }
 .term-wrap { display: grid; gap: 10px; }
 .term { display: flex; align-items: center; gap: 8px; border: 1px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 6px 6px 6px 14px; }
-.term code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 0.875rem/2 var(--mono); scrollbar-width: thin; }
+.term code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 0.875rem/1.6 var(--mono); padding-block: 4px; }
 .copy { font: 600 0.8125rem var(--sans); color: var(--ink-2); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 12px; cursor: pointer; flex: none; }
 .req { font: 0.96875rem/1.5 var(--prose); color: var(--ink-2); }
 
 /* ── colophon ── */
 .colophon { max-width: 1120px; margin: 40px auto 0; padding-block: 28px 56px; border-top: 1px solid var(--rule); display: grid; gap: 12px; }
-.colophon p, .credits { font: 1rem/1.55 var(--prose); color: var(--ink-2); max-width: 42em; }
+.colophon p:not(.eyebrow), .credits { font: 1rem/1.55 var(--prose); color: var(--ink-2); max-width: 42em; }
 .credits { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
 .colophon nav { display: flex; flex-wrap: wrap; gap: 0 20px; font: 600 0.875rem var(--sans); }
 .colophon nav a { padding-block: 4px; }
@@ -342,9 +333,6 @@ body { background: var(--grain) 0 0 / 180px, var(--paper); }
   .pane, .panel { padding-inline: 18px; }
   .tabs { padding-inline: 10px; }
   .where { display: none; }
-  .band { grid-template-columns: 1fr; gap: 18px; }
-  .band:nth-child(even) { grid-template-columns: 1fr; }
-  .band:nth-child(even) .zoom { order: 0; }
   /* Five things share a phone's header: the wordmark steps down and the
      buttons close up, so Download is never cut off (it was at 390px). */
   .head { gap: 2px; }
@@ -373,7 +361,7 @@ body { background: var(--grain) 0 0 / 180px, var(--paper); }
   .headbtn:hover { background: var(--surface); color: var(--ink); }
   .headgo:hover { background: var(--gold-tint-2); }
   .langs-pop a:hover { background: var(--surface); color: var(--ink); }
-  .go:hover { background: var(--gold-tint-2); }
+  .go:hover, .topbar.slim .headgo:hover { background: color-mix(in srgb, var(--gold-text) 84%, var(--ink)); }
   .meta-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .clay:hover { text-decoration: underline; }
   .w:hover { background: var(--gold-tint); }
@@ -440,23 +428,10 @@ button, a, .w, .vn, [role="tab"] { touch-action: manipulation; }
 /* Reduced motion is gentler, not dead: every distance and scale goes
    to nothing, the fades and colour changes stay. */
 @media (prefers-reduced-motion: reduce) {
-  :root { --press: 1; --pop-scale: 1; --pop-y: 0px; --modal-scale: 1; --rise: 0px; --lift: 0px; }
+  :root { --press: 1; --pop-scale: 1; --pop-y: 0px; --modal-scale: 1; --lift: 0px; }
 }
 
 /* ════ Upgrades ════ */
-
-/* The gilded initial: once a visit the light passes over the gold, as
-   leaf catches a lamp; the pointer on the wordmark brings it back. */
-.initial { position: relative; overflow: hidden; }
-.initial::after { content: ""; position: absolute; inset: 0; transform: translateX(-115%);
-  background: linear-gradient(105deg, transparent 36%, rgb(255 250 235 / .9) 50%, transparent 64%); }
-@keyframes glint { from { transform: translateX(-115%); } to { transform: translateX(115%); } }
-@media (prefers-reduced-motion: no-preference) {
-  .glint .initial::after { animation: glint 1300ms var(--ease-in-out) 450ms backwards; }
-  @media (hover: hover) and (pointer: fine) {
-    .brand:hover .initial::after { transform: translateX(115%); transition: transform 1000ms var(--ease-in-out); }
-  }
-}
 
 /* Ink: a new paper spreads from the chip you pressed (site.js draws
    the circle); the old page stays still beneath it. */
@@ -494,8 +469,8 @@ button, a, .w, .vn, [role="tab"] { touch-action: manipulation; }
 .il-eng { font: 1.0625rem/1.6 var(--scripture); color: var(--ink-2); }
 .il-eng b { font: 700 0.8125rem var(--sans); color: var(--ink-3); margin-right: .3em; }
 .il-k { border-radius: 3px; transition: background-color var(--d-hover) ease, color var(--d-hover) ease; cursor: default; }
-.il-words { list-style: none; margin: 0; padding: 4px 0 0; display: flex; flex-wrap: wrap; gap: 14px 6px; }
-.il-w { display: grid; justify-items: center; gap: 2px; padding: 8px 9px; border-radius: 8px; cursor: pointer; min-width: 3.2em; transition: background-color var(--d-hover) ease; }
+.il-words { list-style: none; margin: 0; padding: 4px 0 0; display: flex; flex-wrap: wrap; gap: 14px 2px; }
+.il-w { display: grid; justify-items: center; gap: 2px; padding: 8px 6px; border-radius: 8px; cursor: pointer; min-width: 3.2em; transition: background-color var(--d-hover) ease; }
 .il-s { font: 1.625rem/1.35 var(--scripture); }
 .il-s:lang(hbo) { font: 1.875rem/1.5 "S Hebrew Text", "Noto Serif Hebrew", "SBL Hebrew", serif; }
 .il-t { font: italic 0.875rem var(--prose); color: var(--ink-3); }
@@ -519,7 +494,7 @@ button, a, .w, .vn, [role="tab"] { touch-action: manipulation; }
   transition: transform var(--d-hover) var(--ease-out); }
 .rd-dot.hot { transform: scale(1.6); }
 .rd-dot.other { width: auto; height: auto; margin: 0; bottom: 8px; background: none; box-shadow: none; border-radius: 0; transform: translateX(-50%);
-  font: 600 0.625rem var(--sans); color: var(--ink-3); opacity: .75; }
+  font: 600 0.625rem var(--sans); color: var(--ink-3); }
 .rd-dot.other::after { content: ""; position: absolute; left: 50%; bottom: -13px; width: 1px; height: 8px; background: var(--ink-3); opacity: .5; }
 .rd-rows { list-style: none; margin: 22px 0 0; padding: 0; display: grid; }
 .rd-row { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 12px; padding: 9px 6px; border-top: 1px solid var(--rule); border-radius: 6px; transition: background-color var(--d-hover) ease; }
@@ -527,23 +502,19 @@ button, a, .w, .vn, [role="tab"] { touch-action: manipulation; }
 .rd-who { display: grid; align-content: start; font: 0.75rem var(--sans); color: var(--ink-3); }
 .rd-who b { font: 700 0.875rem var(--sans); color: var(--ink); }
 .rd-text { font: 1rem/1.55 var(--scripture); }
-.rd-text span { transition: opacity 220ms ease; }
-.rd.marking .rd-text .same { opacity: .32; }
+.rd-text span { transition: color 220ms ease, background-color 220ms ease; }
+.rd.marking .rd-text .same { color: var(--ink-3); }
+.rd.marking .rd-text .new { background: var(--gold-tint); border-radius: 3px; box-shadow: 0 0 0 2px var(--gold-tint); }
 
 /* The Bible Family Tree, drawn */
 .ft { gap: 16px; }
 .ft svg { display: block; width: 100%; height: auto; overflow: visible; }
 .ft-axis line { stroke: var(--rule); stroke-width: 1; }
 .ft-axis text { font: 600 13px var(--sans); fill: var(--ink-3); text-anchor: end; stroke: none; }
-.ft-e { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, var(--paper)); stroke-width: 1.6; stroke-dasharray: var(--len); stroke-dashoffset: var(--len);
-  transition: stroke-dashoffset 900ms var(--ease-in-out), stroke 200ms ease, opacity 200ms ease; }
-.ft-e.in, .ft.all-in .ft-e { stroke-dashoffset: 0; }
-.ft.all-in .ft-e:not(.drew) { stroke-dasharray: none; }
-/* "Drew on" is a borrowing, not a revision: dotted, and it fades in. */
-.ft-e.drew { stroke-dasharray: 4 5; stroke-dashoffset: 0; opacity: 0; }
-.ft-e.drew.in, .ft.all-in .ft-e.drew { opacity: 1; }
-.ft-n { opacity: 0; transition: opacity 500ms ease; cursor: pointer; outline: none; }
-.ft-n.in, .ft.all-in .ft-n { opacity: 1; }
+.ft-e { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, var(--paper)); stroke-width: 1.6; transition: stroke 200ms ease, opacity 200ms ease; }
+/* "Drew on" is a borrowing, not a revision: dotted. */
+.ft-e.drew { stroke-dasharray: 4 5; }
+.ft-n { transition: opacity 200ms ease; cursor: pointer; outline: none; }
 .ft-n circle { fill: var(--paper); stroke: var(--gold); stroke-width: 2; transition: fill 200ms ease; }
 .ft-n text { font: 600 14px var(--sans); fill: var(--ink); stroke: var(--paper); stroke-width: 4px; paint-order: stroke; }
 .ft-n.root text { font: italic 15px var(--prose); }
@@ -553,9 +524,7 @@ button, a, .w, .vn, [role="tab"] { touch-action: manipulation; }
 .ft.tracing .ft-n.on { opacity: 1; }
 .ft-n.on circle { fill: var(--gold); }
 .ft-notes { position: absolute; inset: 0; pointer-events: none; }
-.ft-note { position: absolute; left: calc(924 / 1180 * 100%); right: 0; transform: translateY(-.7em); font: 0.875rem/1.45 var(--prose); color: var(--ink-2);
-  opacity: 0; transition: opacity 600ms ease; text-wrap: pretty; }
-.ft-note.in, .ft.all-in .ft-note { opacity: 1; }
+.ft-note { position: absolute; left: calc(924 / 1180 * 100%); right: 0; transform: translateY(-.7em); font: 0.875rem/1.45 var(--prose); color: var(--ink-2); text-wrap: pretty; }
 .ft-card { position: absolute; z-index: 3; max-width: 320px; display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--rule);
   box-shadow: 0 12px 30px -14px rgb(var(--shade) / .45); font: 0.8125rem/1.4 var(--sans); color: var(--ink-3); pointer-events: none; }
 .ft-card b { font: 700 0.9375rem var(--sans); color: var(--ink); }
@@ -596,14 +565,16 @@ button, a, .w, .vn, [role="tab"] { touch-action: manipulation; }
 /* clip-path, not overflow: an overflow box would stop the Line sticking. */
 .ft.folded .ft-stage, .ft-stage.moving { clip-path: inset(0 -40px); }
 .ft-veil { position: absolute; inset: auto 0 0; height: 46%; display: grid; place-items: end center; padding-bottom: 22px;
-  background: linear-gradient(to bottom, transparent, var(--paper) 72%); pointer-events: none; transition: opacity 400ms ease, visibility 0s 400ms; }
+  pointer-events: none; transition: opacity 400ms ease, visibility 0s 400ms; }
+/* The tree itself fades, so that the page's own ground shows under it. */
+.ft.folded .ft-scroll { height: 100%; overflow-y: hidden; mask-image: linear-gradient(to bottom, #000 54%, transparent 87%); }
 .ft:not(.folded) .ft-veil { opacity: 0; visibility: hidden; }
 .ft-open { pointer-events: auto; display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: 2px 12px; padding: 12px 18px 12px 22px;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--paper)); border-radius: 9999px; background: var(--gold-tint); color: var(--gold-text); cursor: pointer;
   box-shadow: 0 14px 34px -18px rgb(var(--shade) / .5); transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) ease;
   -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .ft-open span { font: 700 1rem var(--sans); grid-column: 1; }
-.ft-open em { font: 500 0.8125rem var(--sans); font-style: normal; color: var(--ink-3); grid-column: 1; }
+.ft-open em { font: 500 0.8125rem var(--sans); font-style: normal; color: var(--ink-2); grid-column: 1; }
 .ft-open svg { grid-column: 2; grid-row: 1 / span 2; width: 20px; height: 20px; stroke-width: 2; transition: transform 300ms var(--ease-out); }
 .ft-open:active { transform: scale(var(--press)); transition-duration: 100ms; }
 @media (hover: hover) and (pointer: fine) {
@@ -640,6 +611,9 @@ button, a, .w, .vn, [role="tab"] { touch-action: manipulation; }
 
 /* ════ Phones: the site, sized for a thumb ════ */
 @media (max-width: 759px) {
+  /* A feature's name comes before the feature. */
+  .band, .band:nth-child(even) { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .band .band-text { order: -1; }
   /* The demos come to phones. The Family keeps its full drawing in a
      frame that scrolls sideways, where its labels can still be read. */
   .il, .rd { padding: 14px 14px 16px; }
@@ -682,7 +656,10 @@ button, a, .w, .vn, [role="tab"] { touch-action: manipulation; }
   .tabs [role="tab"] { min-height: 36px; }
   .headbtn { min-width: 40px; min-height: 40px; justify-content: center; }
   .meta-link { display: inline-block; padding-block: 10px; }
-  .touch { width: 36px; height: 36px; }
+  .colophon nav a { padding-block: 9px; }
+  .touch { width: 40px; height: 40px; }
+  .bar { gap: 4px; padding: 0 8px 0 18px; }
+  .seg button, .rd-mark, .xchip, .copy, .ft-fold, .touch-exit { min-height: 40px; }
 
   /* The header: What's new moves to the footer (it is there already),
      Download goes (a phone cannot use it), and the two pickers get words. */

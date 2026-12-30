@@ -19,16 +19,13 @@
   const NAMES = window.XMAP && window.XMAP.names;
   const bookName = b => (NAMES && NAMES[lang][NAMES.en.indexOf(b)]) || b;
   const refName = r => { const m = r.match(/^(.*) (\d+:\d+)$/); return m ? `${bookName(m[1])} ${m[2]}` : r; };
-  const band = key => {
-    const img = document.querySelector(`.band img[src*="/${key}"]`);
-    return img && img.closest('.band');
-  };
+  const band = key => document.querySelector(`.band[data-band="${key}"]`);
   function mount(key, node, wide) {
     const b = band(key);
     if (!b) return;
     b.classList.add('live');
     if (wide) b.classList.add('wide');
-    b.querySelector('.zoom').after(node);
+    b.prepend(node);
   }
   function segmented(labels, onPick, label) {
     const g = el('div', 'seg');
@@ -43,6 +40,7 @@
       });
       g.append(b);
     });
+    roving(g, () => [...g.children], true);
     return g;
   }
 
@@ -60,7 +58,6 @@
     }
     function show(key) {
       const v = D.inter[key];
-      pinned = null;
       // Each page reads its own Bible above the words, as the app pairs the
       // interlinear with any Bible: the Reina-Valera 1909 carries Strong's
       // numbers, so its words light with the Greek and Hebrew; the Synodal
@@ -76,7 +73,7 @@
       words.dir = key === 'ot' ? 'rtl' : 'ltr';
       words.replaceChildren(...v.words.map(w => {
         const li = el('li', 'il-w');
-        li.dataset.n = w.n; li.dataset.p = w.p; li.tabIndex = 0;
+        li.dataset.n = w.n; li.dataset.p = w.p;
         const s = el('span', 'il-s', w.s); s.lang = key === 'ot' ? 'hbo' : 'grc';
         const t = el('span', 'il-t', w.t); t.dir = 'ltr';
         const g = el('span', 'il-g', w.g); g.dir = 'ltr'; g.lang = 'en';
@@ -84,8 +81,12 @@
         li.append(s, t, g, n);
         return li;
       }));
-      light(null);
+      stops();
+      // The first word starts chosen, so the line under them shows what it is for.
+      pinned = v.words[0].n;
+      light(pinned);
     }
+    const stops = roving(words, () => [...words.children]);
     const over = e => { const t = e.target.closest('[data-n]'); if (t) light(t.dataset.n); };
     box.addEventListener('pointerover', over);
     box.addEventListener('focusin', over);
@@ -143,7 +144,7 @@
         let k = 0;
         words.forEach(w => {
           if (!w.trim()) { p.append(w); return; }
-          const s = el('span', keep.has(k) ? 'same' : null, w); p.append(s); k++;
+          const s = el('span', !above ? null : keep.has(k) ? 'same' : 'new', w); p.append(s); k++;
         });
         above = toks;
         li.append(who, p);
@@ -161,7 +162,7 @@
     credit.innerHTML = D.credit[lang];
     box.append(head, line, rows, credit);
     fill();
-    mount('read.', box, true);
+    mount('read', box, true);
   })();
 
   // ── The Bible Family Tree ──
@@ -198,7 +199,7 @@
     const card = el('div', 'ft-card'); card.hidden = true;
     const paths = F.edges.map(e => { const p = sv('path', { class: `ft-e ${e.k}` }); p.dataset.f = e.f; p.dataset.t = e.t; edges.append(p); return p; });
     const marks = F.nodes.map(n => {
-      const g = sv('g', { class: 'ft-n' + (n.root ? ' root' : ''), tabindex: 0 }); g.dataset.id = n.id;
+      const g = sv('g', { class: 'ft-n' + (n.root ? ' root' : '') }); g.dataset.id = n.id;
       g.append(sv('circle', { r: 5 }));
       const t = sv('text', { y: 4 }); t.textContent = n.abbr; g.append(t);
       nodes.append(g); return g;
@@ -223,7 +224,6 @@
     function arrange(line) {
       const from = pos, to = Object.fromEntries(F.nodes.map(n => [n.id, line ? n.xyl : n.xy]));
       box.classList.toggle('by-line', line);
-      box.classList.add('all-in');
       cancelAnimationFrame(anim);
       if (still.matches) { pos = to; place(); return; }
       const t0 = performance.now(), Dur = 650, ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -258,10 +258,9 @@
     }
     svg.addEventListener('pointerover', e => { const g = e.target.closest('.ft-n'); if (g) focus(g.dataset.id); });
     svg.addEventListener('pointerleave', () => focus(null));
-    svg.addEventListener('focusin', e => { const g = e.target.closest('.ft-n'); if (g) focus(g.dataset.id); });
-    svg.addEventListener('focusout', () => focus(null));
-    // Drawn down the page in time: each line traces itself as the reader
-    // scrolls to its year.
+    // On the box: a drawing that listens for focus becomes a Tab stop itself.
+    box.addEventListener('focusin', e => { const g = e.target.closest('.ft-n'); if (g) focus(g.dataset.id); });
+    box.addEventListener('focusout', () => focus(null));
     // The sheet sits in a frame that scrolls sideways on a phone; on a wide
     // screen the frame is not a scroller, so the Line above still pins.
     const stage = el('div', 'ft-stage'), scroll = el('div', 'ft-scroll');
@@ -269,19 +268,7 @@
     sheet.append(svg, notes, card);
     scroll.append(scale, sheet);
     stage.append(scroll);
-    function reveal() {
-      const r = svg.getBoundingClientRect(), shown = Math.min(innerHeight * .85, stage.getBoundingClientRect().bottom);
-      const upto = (shown - r.top) / r.height * H;
-      paths.forEach(p => { if (!p.classList.contains('in') && pos[p.dataset.t][1] < upto) p.classList.add('in'); });
-      marks.forEach(m => { if (!m.classList.contains('in') && pos[m.dataset.id][1] < upto) m.classList.add('in'); });
-      notes.querySelectorAll('.ft-note').forEach(n => { if (+n.dataset.y < upto) n.classList.add('in'); });
-    }
-    let ticking = false;
-    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; reveal(); }); } };
     place();
-    paths.forEach(p => { const L = p.getTotalLength ? Math.ceil(p.getTotalLength()) + 2 : 2000; p.style.setProperty('--len', L); });
-    if (still.matches) box.classList.add('all-in');
-    else addEventListener('scroll', onScroll, { passive: true });
 
     // Folded, it shows the tree before 1611 and the King James, then fades:
     // the button unfolds the four centuries after it.
@@ -296,11 +283,14 @@
     const teaseH = () => Math.round(sheet.getBoundingClientRect().width * H / W * TEASE);
     const sizeFolded = () => { if (box.classList.contains('folded')) stage.style.height = `${teaseH()}px`; };
     // Folded, the Bibles under the veil are out of the tab order too.
-    const tabs = folded => marks.forEach((m, i) => m.setAttribute('tabindex', folded && F.nodes[i].xy[1] > H * TEASE * .8 ? -1 : 0));
+    const shown = m => !box.classList.contains('folded') || byId[m.dataset.id].xy[1] <= H * TEASE * .8;
+    marks.forEach(m => m.setAttribute('tabindex', -1));
+    const stops = roving(box, () => marks.filter(shown));
     function setOpen(on) {
-      tabs(!on);
       const from = stage.getBoundingClientRect().height;
       box.classList.toggle('folded', !on);
+      marks.forEach(m => m.setAttribute('tabindex', -1));
+      stops();
       open.setAttribute('aria-expanded', String(on));
       stage.style.height = on ? 'auto' : `${teaseH()}px`;
       const to = stage.getBoundingClientRect().height;
@@ -310,8 +300,7 @@
         stage.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: dur, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' });
         setTimeout(() => stage.classList.remove('moving'), dur + 30);
       }
-      if (on) { reveal(); setTimeout(reveal, 450); setTimeout(reveal, 950); }
-      else band('family')?.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' });
+      if (!on) band('family')?.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' });
     }
     open.addEventListener('click', () => setOpen(true));
     fold.addEventListener('click', () => setOpen(false));
@@ -321,11 +310,6 @@
     box.append(pick, el('p', 'ft-swipe', D.swipe[lang]), stage, fold);
     mount('family', box, true);
     sizeFolded();
-    tabs(true);
-    if (!still.matches) {
-      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); reveal(); } }, { threshold: .2 });
-      io.observe(stage);
-    }
   })();
 
   // ── Art for the passage you are reading ──
@@ -333,8 +317,8 @@
     const A = D.art, box = el('div', 'demo art');
     const frame = el('div', 'art-frame');
     const imgs = A.map((a, i) => {
-      const im = el('img'); im.src = (document.querySelector('script[src*="demos.js"]').src.replace(/demos\.js.*$/, '')) + 'art/' + a.img;
-      im.alt = `${a.title}, ${a.artist}, ${a.year}`; im.width = a.w; im.height = a.h; im.loading = i ? 'lazy' : 'eager';
+      const im = el('img'); im.loading = 'lazy'; im.src = (document.querySelector('script[src*="demos.js"]').src.replace(/demos\.js.*$/, '')) + 'art/' + a.img;
+      im.alt = `${a.title}, ${a.artist}, ${a.year}`; im.width = a.w; im.height = a.h;
       if (i) im.classList.add('off');
       frame.append(im); return im;
     });

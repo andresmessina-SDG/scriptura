@@ -6,6 +6,7 @@ someone edits docs/ by hand, changes site/ without rebuilding, or lets the
 page break one of the promises it makes: nothing loaded from another site,
 open Bible texts only, and the three languages saying the same things."""
 
+import html
 import importlib.util
 import json
 import os
@@ -153,7 +154,6 @@ def test_every_screenshot_exists_in_light_and_dark():
             for name in (shot['img'], shot['img'] + '-dark'):
                 assert os.path.exists(os.path.join(
                     DOCS, 'assets', 'img', lang, name + '.webp')), (lang, name)
-        assert os.path.exists(os.path.join(DOCS, 'assets', 'img', lang, 'reading.jpg'))
 
 
 def test_every_verse_has_cross_references_and_voices():
@@ -175,6 +175,41 @@ def test_every_clickable_word_opens_an_entry():
         data = build_site.json.loads(
             re.search(r'id="site-data">(.*?)</script>', page, re.S).group(1)
             .replace('<\\/', '</'))['text']
-        keys = {k for verse in data['left'] for _t, k in verse if k}
+        keys = {html.unescape(k) for k in re.findall(r'<span class="w" data-k="([^"]*)"', page)}
         assert keys, lang
         assert keys <= set(data['entries']), lang
+
+
+def test_the_passage_is_in_the_page_itself():
+    """John 1 can be read with no script, as a search engine reads it."""
+    for lang in build_site.LANGS:
+        page = _page(lang)
+        with open(os.path.join(_ROOT, 'site', 'data', f'{lang}.json'),
+                  encoding='utf-8') as fh:
+            data = json.load(fh)
+        for side, verses in (('left', [''.join(t for t, _k in v) for v in data['left']]),
+                             ('right', data['right'])):
+            pane = page.split(f'id="pane-{side}"')[1].split('</div></div>')[0]
+            text = html.unescape(re.sub(r'<[^>]+>', '', pane)).casefold()
+            for verse in verses:
+                assert verse.strip().casefold() in text, (lang, side, verse)
+
+
+def test_demo_words_carry_no_raw_marks():
+    with open(os.path.join(_ROOT, 'site', 'data', 'demos.json'), encoding='utf-8') as fh:
+        demos = json.load(fh)
+    for entry in demos['inter'].values():
+        for word in entry['words']:
+            assert not re.search(r'[<>]', word['g']), word
+    # STEPBible first wrote this word "archēa", and has corrected it.
+    assert demos['inter']['nt']['words'][1]['t'] == 'archē'
+    assert not any('--' in t for b in demos['diff']['bibles'] for t in b['t'])
+
+
+def test_link_preview_card():
+    for lang in build_site.LANGS:
+        page = _page(lang)
+        assert f'assets/img/{lang}/card.jpg"' in page
+        assert os.path.exists(os.path.join(DOCS, 'assets', 'img', lang, 'card.jpg'))
+        about = json.loads(re.search(r'ld\+json">(.*?)</script>', page, re.S).group(1))
+        assert about['softwareVersion'] in page

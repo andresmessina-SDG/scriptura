@@ -11,7 +11,12 @@
 <meta property="og:title" content="{{page_title}}">
 <meta property="og:description" content="{{page_description}}">
 <meta property="og:url" content="{{canonical}}">
+<meta property="og:site_name" content="Scriptura">
 <meta property="og:image" content="{{og_image}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{og_alt}}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="32x32" href="{{root}}assets/icon-32.png">
@@ -22,6 +27,8 @@
 <link rel="preload" href="{{root}}assets/fonts/wordmark.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{root}}assets/site.css">
 <script>try{var p=JSON.parse(localStorage.getItem('scriptura-paper'));if(p&&p.vars){for(var k in p.vars)document.documentElement.style.setProperty(k,p.vars[k]);}}catch(e){}</script>
+<script type="application/ld+json">{{software_json}}</script>
+<noscript><style>.lex, .caption, .pane-pick, .xmap-wrap, .headbtn[aria-controls], .copy { display: none !important; } .win.one .pane + .pane { display: block !important; } .win.one .ph { display: block !important; }</style></noscript>
 </head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
