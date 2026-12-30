@@ -340,6 +340,23 @@ def _set(lines: list[Line], size: float, width: float, style: Style,
     return _Block(placed, widest, y, turned, broken)
 
 
+class _Extent(NamedTuple):
+    width: float
+    height: float
+    turned: bool
+    broken: bool
+
+
+@functools.lru_cache(maxsize=4096)
+def _extent(lines: tuple[Line, ...], size: float, width: float, family: str,
+            bold: bool, centred: bool, apart: float) -> _Extent:
+    """What `_set` would make of lines, kept: finding a size and the cuts
+    asks after the same lines many times."""
+    b = _set(list(lines), size, width, Style(family=family, bold=bold),
+             centred, apart)
+    return _Extent(b.width, b.height, b.turned, b.broken)
+
+
 def _breaks_a_word(layout: Pango.Layout) -> bool:
     text = layout.get_text().encode()
     for line in layout.get_lines_readonly()[1:]:
@@ -371,17 +388,18 @@ def _measure(units: list[Unit], size: float, style: Style,
     broken) of units on one slide."""
     n = len(units[0].cols)
     width = _column_width(style, setting, n)
+
+    def extent(some: list[Unit], c: int, centred: bool,
+               apart: float) -> _Extent:
+        return _extent(tuple(_flow(some, c)), size, width, style.family,
+                       style.bold, centred, apart)
     if n == 1:
-        b = _set(_flow(units, 0), size, width, style, setting.centred,
-                 setting.apart)
-        return b.width, b.height, b.turned, b.broken
+        return extent(units, 0, setting.centred, setting.apart)
     if setting.over:
-        rows = [[_set(_flow(units, c), size, width, style, False)
-                 for c in range(n)]]
+        rows = [[extent(units, c, False, 0.0) for c in range(n)]]
         height = sum(c.height for c in rows[0])
     else:
-        rows = [[_set(_flow([unit], c), size, width, style, False,
-                      setting.apart)
+        rows = [[extent([unit], c, False, setting.apart)
                  for c in range(n)] for unit in units]
         height = (sum(max(c.height for c in cells) for cells in rows)
                   + size * 0.35 * (len(rows) - 1))

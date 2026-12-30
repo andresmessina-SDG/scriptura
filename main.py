@@ -560,13 +560,43 @@ def _name_ourselves_to_hosts():
     urllib.request.install_opener(opener)
 
 
+def _add_font_dir(directory: str) -> set[str]:
+    """Give Fontconfig a directory of the app's own fonts; returns the files
+    it found there, by its scan or the one it kept."""
+    import ctypes
+
+    class FontSet(ctypes.Structure):
+        _fields_ = [('count', ctypes.c_int), ('room', ctypes.c_int),
+                    ('fonts', ctypes.POINTER(ctypes.c_void_p))]
+    try:
+        fc = ctypes.CDLL('libfontconfig.so.1')
+        fc.FcConfigAppFontAddDir.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        fc.FcConfigGetFonts.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        fc.FcConfigGetFonts.restype = ctypes.POINTER(FontSet)
+        fc.FcPatternGetString.argtypes = [
+            ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int,
+            ctypes.POINTER(ctypes.c_char_p)]
+        fc.FcConfigAppFontAddDir(None, os.fsencode(directory))
+        found = fc.FcConfigGetFonts(None, 1)        # 1: the application's
+    except (OSError, AttributeError):
+        return set()
+    files, name = set(), ctypes.c_char_p()
+    for i in range(found.contents.count if found else 0):
+        if fc.FcPatternGetString(found.contents.fonts[i], b'file', 0,
+                                 ctypes.byref(name)) == 0 and name.value:
+            files.add(os.fsdecode(name.value))
+    return files
+
+
 def _register_bundled_fonts():
     """Load our font files before GTK builds the window and its font list.
 
     Flatpak gives directories a zero mtime. A cached /app/share/fonts can
     retain the previous release's subdirectory list even when the new font
-    directory carries a version. Registering the files directly with Pango
-    bypasses both that parent cache and stale scans of the files themselves.
+    directory carries a version. Naming that directory to Fontconfig bypasses
+    the parent cache, and keeps a scan of the fonts from one start to the
+    next. Pango can only take them file by file, reading each one through:
+    0.2 s at every start, so that is for those a stale scan leaves out.
     """
     from pathlib import Path
     gi.require_version('PangoCairo', '1.0')
@@ -577,15 +607,19 @@ def _register_bundled_fonts():
     fonts = here / 'data' / 'fonts'
     if not fonts.is_dir():
         fonts = here.parent / 'fonts' / f'scriptura-{__version__}'
+    known = _add_font_dir(str(fonts))
+    paths = [path for path in sorted(fonts.glob('*'))
+             if path.suffix.lower() in {'.ttf', '.otf'}
+             and str(path) not in known]
+    if not paths:
+        return
     font_map = PangoCairo.FontMap.get_default()
     register = getattr(font_map, 'add_font_file', None)
     log = logging.getLogger('scriptura.fonts')
     if register is None:
         log.warning('Loading bundled fonts directly requires Pango 1.56 or newer')
         return
-    for path in sorted(fonts.glob('*')):
-        if path.suffix.lower() not in {'.ttf', '.otf'}:
-            continue
+    for path in paths:
         try:
             if not register(str(path)):
                 log.warning('Could not load bundled font %s', path.name)
