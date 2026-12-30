@@ -284,6 +284,7 @@ def passage(item: Item, style: Style, path: str, columns: int
     return None
 
 
+@functools.lru_cache(maxsize=32)
 def _size(path: str) -> tuple[int, int] | None:
     from gi.repository import GdkPixbuf
     kind, wide, high = GdkPixbuf.Pixbuf.get_file_info(path)

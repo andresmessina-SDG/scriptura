@@ -35,7 +35,7 @@ import sword_bridge
 import tasks
 from a11y import announce, set_accessible_label
 from gtk_utils import (clear_children, file_dialog_failed, free_when_closed,
-                       release_tree)
+                       release_tree, show_whole_names)
 from i18n import _, ngettext
 from menu_rows import (fill_on_open, menu_page, menu_popover, menu_row,
                        menu_separator)
@@ -1175,6 +1175,7 @@ class OrderWindow(Adw.Window):
             row.set_expression(Gtk.PropertyExpression.new(
                 Gtk.StringObject, None, 'string'))
             row.set_search_match_mode(Gtk.StringFilterMatchMode.SUBSTRING)
+            show_whole_names(row)
             group.add(row)
         first.set_selected(firsts.index(module))
         other.set_selected(seconds.index(second))
@@ -1643,6 +1644,7 @@ class OrderWindow(Adw.Window):
                                [*shown, _('This screen only') if names
                                 else _('The whole screen'),
                                 _('A window to share')]))
+        show_whole_names(row)
         choice = settings.get('present_screen')
         row.set_selected(picks.index(choice) if choice in picks else 0)
 

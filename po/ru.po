@@ -18720,3 +18720,11 @@ msgstr "Экран пуст"
 #: order_window.py
 msgid "The waiting picture is on the screen"
 msgstr "На экране картинка ожидания"
+
+#: module_manager.py
+msgid "Copyrighted"
+msgstr "Защищено авторским правом"
+
+#: module_manager.py
+msgid "Public domain"
+msgstr "Общественное достояние"

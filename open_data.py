@@ -3,6 +3,7 @@ import io
 import logging
 import os
 import pickle
+import sys
 import threading
 from typing import Any
 import zipfile
@@ -164,6 +165,24 @@ _xref: dict[Any, Any] | None = None
 _xref_lock = threading.Lock()
 
 
+def _parse_xref(path):
+    data: dict[Any, Any] = {}
+    with open(path, encoding='utf-8') as f:
+        reader = csv.reader(f, delimiter='\t')
+        next(reader, None)
+        for row in reader:
+            if len(row) < 2:
+                continue
+            # Columns: From Verse (OSIS) | To Verse (OSIS, maybe a range) | Votes
+            from_vids = _osis_to_vids(row[0])
+            to_tuple  = _osis_first_tuple(row[1])
+            if not from_vids or not to_tuple:
+                continue
+            for fv in from_vids:
+                data.setdefault(fv, []).append(to_tuple)
+    return data
+
+
 def _load_xref():
     global _xref
     if _xref is not None:
@@ -179,20 +198,15 @@ def _load_xref():
         if cached is not None:
             _xref = cached
             return
-        data: dict[Any, Any] = {}
-        with open(path, encoding='utf-8') as f:
-            reader = csv.reader(f, delimiter='\t')
-            next(reader, None)
-            for row in reader:
-                if len(row) < 2:
-                    continue
-                # Columns: From Verse (OSIS) | To Verse (OSIS, maybe a range) | Votes
-                from_vids = _osis_to_vids(row[0])
-                to_tuple  = _osis_first_tuple(row[1])
-                if not from_vids or not to_tuple:
-                    continue
-                for fv in from_vids:
-                    data.setdefault(fv, []).append(to_tuple)
+        # Every GTK call gives up the GIL, and waits this long to have it
+        # back from the thread parsing: at the usual 5 ms, a chapter shown
+        # meanwhile took over a second.
+        usual = sys.getswitchinterval()
+        sys.setswitchinterval(0.0005)
+        try:
+            data = _parse_xref(path)
+        finally:
+            sys.setswitchinterval(usual)
         _xref = data
         _write_parsed_cache(path, data)
 

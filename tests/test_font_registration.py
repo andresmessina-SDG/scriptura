@@ -31,8 +31,6 @@ main.__file__ = sys.argv[2]
 os.environ.pop(main._RELAUNCH_ENV, None)
 font_map = PangoCairo.FontMap.get_default()
 targets = {'UnifrakturMaguntia', 'Merriweather'}
-before = {f.get_name() for f in font_map.list_families()} & targets
-assert not before, before
 cache = Path(os.environ['XDG_CACHE_HOME']) / 'fontconfig'
 cached = {p: hashlib.sha256(p.read_bytes()).hexdigest()
           for p in cache.glob('*cache*')}
@@ -47,7 +45,7 @@ class FontListApp:
         for family in targets:
             font = font_map.load_font(context, Pango.FontDescription.from_string(family + ' 16'))
             assert family in font.describe().get_family(), font.describe().to_string()
-        print(json.dumps({'before': sorted(before), 'after': sorted(families & targets)}))
+        print(json.dumps(sorted(families & targets)))
 
     def connect(self, *_args):
         pass
@@ -108,9 +106,21 @@ def test_startup_loads_fonts_hidden_by_an_existing_cache(tmp_path, cached_layout
     for directory in (fonts, parent):
         os.utime(directory, (0, 0))
 
+    # Asked in a process of its own: Pango keeps the first list it makes.
+    hidden = subprocess.run(['fc-list', ':', 'family'], env=env, text=True,
+                            capture_output=True, check=True, timeout=30)
+    assert 'Unifraktur' not in hidden.stdout + hidden.stderr
     result = subprocess.run(
         [sys.executable, '-c', _STARTUP, str(REPO), str(main_file)],
         env=env, text=True, capture_output=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
-    report = json.loads(result.stdout)
-    assert report == {'before': [], 'after': ['Merriweather', 'UnifrakturMaguntia']}
+    assert json.loads(result.stdout) == ['Merriweather', 'UnifrakturMaguntia']
+
+
+def test_fontconfig_takes_the_bundled_fonts_whole():
+    """Read one by one, the fonts took 0.2 s of every start."""
+    import main
+    known = main._add_font_dir(str(FONT_DIR))
+    shipped = {str(p) for p in FONT_DIR.iterdir()
+               if p.suffix.lower() in {'.ttf', '.otf'}}
+    assert shipped <= known

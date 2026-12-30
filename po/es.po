@@ -18712,3 +18712,11 @@ msgstr "La pantalla está vacía"
 #: order_window.py
 msgid "The waiting picture is on the screen"
 msgstr "En pantalla: la imagen de espera"
+
+#: module_manager.py
+msgid "Copyrighted"
+msgstr "Con derechos de autor"
+
+#: module_manager.py
+msgid "Public domain"
+msgstr "Dominio público"

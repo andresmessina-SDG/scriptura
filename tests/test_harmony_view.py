@@ -58,6 +58,12 @@ def page():
     return pg
 
 
+def test_the_arrows_have_names_for_a_screen_reader(page):
+    for button in (page._prev, page._next):
+        assert Gtk.test_accessible_has_property(
+            button, Gtk.AccessibleProperty.LABEL)
+
+
 def test_the_page_opens_on_the_opening_with_every_section_listed(page):
     assert page.current_section() is None
     assert list(page._rows) == harmony.section_ids()

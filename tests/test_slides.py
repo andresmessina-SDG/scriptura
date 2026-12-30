@@ -13,7 +13,7 @@ import orders
 import slide_items
 import slides
 import sword_bridge
-from slides import Style
+from slides import Line, Style, Unit
 
 STYLE = Style()
 
@@ -612,3 +612,16 @@ def test_a_countdown_stays_on_the_slide_at_any_size():
                 replace(made, style=Style(step=step, width=width)), '13:30:00')
             assert words.y >= 0 and figures.layout.get_line_count() == 1
             assert (figures.y + figures.layout.get_pixel_size()[1]) <= slides.H
+
+
+def test_the_same_lines_are_measured_once(monkeypatch):
+    """Psalm 119, a verse to a slide, was set 2,464 times to find its size."""
+    units = [Unit(((Line(f'A verse of some length, number {n}, to be set'),),),
+                  joins=(False,), breaks=True) for n in range(20)]
+    asked = []
+    real = slides._set
+    monkeypatch.setattr(slides, '_set', lambda lines, size, *a: (
+        asked.append((tuple(lines), size)), real(lines, size, *a))[1])
+    slides._extent.cache_clear()
+    assert len(slides.make(units, Style(), slides.Setting(60, 110))) == 20
+    assert len(asked) == len(set(asked))

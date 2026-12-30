@@ -165,6 +165,18 @@ def test_get_cross_refs_to_range_uses_start_verse(isolated_data):
     assert refs == [('Hebrews', 1, 1, 'Hebrews 1:1')]
 
 
+def test_the_first_parse_gives_way_to_the_window(isolated_data, monkeypatch):
+    """A chapter shown meanwhile waited 5 ms at each of its GTK calls."""
+    import sys
+    _write_xref_file(isolated_data, [('Gen.1.1', 'John.1.1', 1)])
+    usual, seen = sys.getswitchinterval(), []
+    parse = open_data._parse_xref
+    monkeypatch.setattr(open_data, '_parse_xref', lambda path: (
+        seen.append(sys.getswitchinterval()), parse(path))[1])
+    assert open_data.get_cross_refs('Genesis', 1, 1)
+    assert seen[0] < usual and sys.getswitchinterval() == usual
+
+
 def test_has_cross_refs(isolated_data):
     assert not open_data.has_cross_refs()
     _write_xref_file(isolated_data, [('Gen.1.1', 'John.1.1', 1)])

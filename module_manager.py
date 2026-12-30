@@ -13,6 +13,7 @@ import logging
 import math
 from collections import defaultdict
 from datetime import datetime
+from functools import partial
 from typing import Any
 import gi
 gi.require_version('Gtk', '4.0')
@@ -363,10 +364,17 @@ def _is_classic(mod):
 
 
 def _short_license(text):
-    """Trim a DistributionLicense string to something subtitle-sized."""
-    if not text:
-        return ''
-    text = text.strip()
+    """A DistributionLicense in a word or two, in the app's language: the
+    details give its full terms."""
+    text = (text or '').strip()
+    low = text.lower()
+    if low.startswith('public domain'):
+        return _('Public domain')
+    if low.startswith('copyrighted'):
+        return _('Copyrighted')
+    if low.startswith('creative commons: '):
+        name = text.split(': ', 1)[1].upper()
+        return name if name.startswith('CC') else f'CC {name}'
     return text if len(text) <= 28 else text[:27].rstrip() + '…'
 
 
@@ -454,6 +462,7 @@ class ModuleManagerWindow(Adw.Window):
         self._eb_by_id = {}
         self._updates = []
         self._eb_stale = {}
+        self._pack_updates = []
         self._updating_filters = False
         self._pulse_source = None
         self._closed = False
@@ -786,7 +795,8 @@ class ModuleManagerWindow(Adw.Window):
             search_row.append(strongs_box)
         search_row.append(t['chip_box'])
 
-        # Curated packs pinned on top, before anything installed/browsable.
+        # Updates first, or the shelves hide them; then the curated packs,
+        # before anything installed/browsable.
         t['curated'] = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         t['installed_box'] = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL, spacing=18)
@@ -822,8 +832,8 @@ class ModuleManagerWindow(Adw.Window):
         box.set_margin_top(18)
         box.set_margin_bottom(18)
         box.append(search_row)
-        box.append(t['curated'])
         box.append(t['updates_group'])
+        box.append(t['curated'])
         box.append(t['installed_box'])
         box.append(t['browse_group'])
 
@@ -869,7 +879,7 @@ class ModuleManagerWindow(Adw.Window):
         self._updates = module_store.available_updates() if self._has_catalog else []
         self._eb_stale = self._eb_stale_reasons()
         # What the menu's dot and the module picker read.
-        packs = updates.pack_keys()
+        packs = self._pack_updates = updates.pack_keys()
         updates.set_pending(
             ['sword:' + m['name'] for m, _old in self._updates]
             + ['ebible:' + tid for tid in self._eb_stale] + packs)
@@ -1432,13 +1442,21 @@ class ModuleManagerWindow(Adw.Window):
         # reader they are Bibles like any other, and which wire they arrived
         # over is plumbing.
         eb = sorted(self._eb_stale.items()) if t['spec']['ebible'] else []
-        group.set_visible(bool(mine or eb))
-        if not (mine or eb):
+        packs = self._pack_updates if t['spec']['id'] == 'books' else []
+        n = len(mine) + len(eb) + len(packs)
+        group.set_visible(n > 0)
+        if not n:
             return
-        n = len(mine) + len(eb)
         group.set_title(ngettext('{n} update available',
                                  '{n} updates available', n).format(n=n))
-        starts = []         # each row's Update, for Update all
+        starts: list[partial] = []      # each row's Update, for Update all
+        for key in packs:
+            title, news, start = self._pack_update(key)
+            row = Adw.ActionRow(title=title, subtitle=news)
+            self._add_actions(row, key, self._update_button(news, start))
+            starts.append(partial(start, None))
+            group.add(row)
+            t['update_rows'].append(row)
         for tid, reason in eb:
             entry = self._eb_by_id.get(tid, {})
             row = Adw.ActionRow()
@@ -1451,8 +1469,7 @@ class ModuleManagerWindow(Adw.Window):
             btn.set_valign(Gtk.Align.CENTER)
             btn.connect('clicked',
                         lambda b, t_=tid, e=entry: self._on_eb_download(b, t_, e))
-            starts.append(lambda t_=tid, e=entry, b=btn:
-                          self._on_eb_download(b, t_, e))
+            starts.append(partial(self._on_eb_download, btn, tid, entry))
             self._add_actions(row, 'ebible:' + tid, btn)
             group.add(row)
             t['update_rows'].append(row)
@@ -1476,7 +1493,7 @@ class ModuleManagerWindow(Adw.Window):
             btn.set_valign(Gtk.Align.CENTER)
             btn.connect('clicked',
                         lambda b, m=mod, r=row: self._on_install(b, m, r))
-            starts.append(lambda m=mod, r=row, b=btn: self._on_install(b, m, r))
+            starts.append(partial(self._on_install, btn, mod, row))
             self._add_actions(row, 'sword:' + mod['name'], btn)
             group.add(row)
             t['update_rows'].append(row)
@@ -1487,11 +1504,31 @@ class ModuleManagerWindow(Adw.Window):
             every.add_css_class('flat')
             every.set_valign(Gtk.Align.CENTER)
             size = sum(_size_bytes(mod.get('size')) for mod, _old in mine)
+            if 'pack:imagery' in packs:
+                size += _IMAGERY_BYTES
             every.connect('clicked',
                           lambda _b: self._update_every(starts, size))
             group.set_header_suffix(every)
         else:
             group.set_header_suffix(None)
+
+    def _pack_update(self, key):
+        """(title, what is new, what starts it) for a pack in
+        `updates.pack_keys()`."""
+        if key == 'pack:catena':
+            return (_('Voices of the Church'), _('A newer pack is available'),
+                    self._on_catena_download)
+        if key == 'pack:imagery':
+            return (_('Scripture in Art'), _('A newer pack is available'),
+                    self._on_imagery_download)
+        name = key.removeprefix('pack:interlinear:')
+        title, news = (
+            (_('Interlinear — Hebrew OT'),
+             _('A newer build adds the Ketiv readings'))
+            if interlinear_data.is_hebrew(name) else
+            (_('Interlinear — Greek NT'),
+             _('A newer build adds the textual variants')))
+        return title, news, lambda b: self._on_interlinear_download(b, name)
 
     def _update_every(self, starts, size):
         """Start each update, having asked about a metered connection once
@@ -1847,7 +1884,7 @@ class ModuleManagerWindow(Adw.Window):
         self._details.show(
             title, 'Common Weal Press' if _is_classic(mod) else 'CrossWire',
             ' · '.join(meta), mod.get('about', ''), mod.get('copyright', ''),
-            mod.get('textsource', ''))
+            mod.get('textsource', ''), license=mod.get('license', ''))
         self._sheet.set_visible_child_name('details')
         self._card_split.set_show_sidebar(True)
         self._details.focus_start()

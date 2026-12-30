@@ -155,6 +155,52 @@ def test_a_search_keeps_the_pinned_rows_that_answer_it(display):
     assert len(seen('')) == 3
 
 
+def test_a_pack_with_an_update_is_listed_where_it_is_counted(display):
+    """The Books & More badge counted packs its updates never named."""
+    from gi.repository import Adw
+    import interlinear_data
+    mm = module_manager.ModuleManagerWindow
+    ran = []
+    stand = types.SimpleNamespace(
+        _updates=[], _eb_stale={}, _action_rows={},
+        _pack_updates=['pack:catena', 'pack:imagery',
+                       'pack:interlinear:' + interlinear_data.HEBREW],
+        _on_catena_download=lambda _b: ran.append('catena'),
+        _on_imagery_download=lambda _b: ran.append('imagery'),
+        _on_interlinear_download=lambda _b, name: ran.append(name),
+        _show_job=lambda *_a: False,
+        _update_every=lambda starts, size: (
+            ran.append(size), [start() for start in starts]))
+    for name in ('_pack_update', '_add_actions', '_update_button'):
+        setattr(stand, name, types.MethodType(getattr(mm, name), stand))
+
+    def listed(tab):
+        t = {'updates_group': Adw.PreferencesGroup(),
+             'spec': {'id': tab, 'ebible': False}}
+        mm._rebuild_updates(stand, t)
+        return t['updates_group'], [r.get_title() for r in t['update_rows']]
+    group, titles = listed('books')
+    assert group.get_visible() and group.get_title().startswith('3 ')
+    assert len(titles) == 3 and all(titles)
+    group.get_header_suffix().emit('clicked')
+    assert ran == [module_manager._IMAGERY_BYTES, 'catena', 'imagery',
+                   interlinear_data.HEBREW]
+    group, titles = listed('commentaries')
+    assert not group.get_visible() and not titles
+
+
+@pytest.mark.parametrize('terms, short', [
+    ('Public Domain', 'Public domain'),
+    ('Copyrighted; Permission to distribute granted to CrossWire', 'Copyrighted'),
+    ('copyrighted. Permission to distribute granted to CrossWire', 'Copyrighted'),
+    ('Creative Commons: BY-SA 4.0', 'CC BY-SA 4.0'),
+    ('Creative Commons: by-nd 3.0', 'CC BY-ND 3.0'),
+    ('Creative Commons: CC0', 'CC0'),
+    ('GFDL', 'GFDL'), ('', ''), (None, '')])
+def test_a_row_names_its_licence_in_short(terms, short):
+    assert module_manager._short_license(terms) == short
+
+
 # ── Large Text ───────────────────────────────────────────────────────────
 
 def test_no_font_size_in_the_stylesheet_is_in_pixels():
