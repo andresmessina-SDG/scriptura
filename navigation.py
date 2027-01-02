@@ -25,6 +25,7 @@ import settings
 import module_positions
 import motion
 from a11y import set_accessible_label
+from genbook_reader import BookPlace
 import window
 from i18n import _, book_label
 
@@ -52,6 +53,7 @@ class NavigationController:
         self._win = win
         self._nav_back = []
         self._nav_fwd = []
+        self._returning = False     # Back or Forward is opening a section
         self._current_loc = ('Genesis', 1)
         self._header_pane = None
 
@@ -680,18 +682,48 @@ class NavigationController:
     def _on_nav_back(self, _btn):
         if not self._nav_back:
             return
-        self._nav_fwd.append(self._here())
-        book, chapter, verse = self._nav_back.pop()
-        self._update_nav_btns()
-        self._go_to(book, chapter, verse, record=False)
+        place = self._nav_back.pop()
+        self._nav_fwd.append(self._beside(place))
+        self._return_to(place)
 
     def _on_nav_fwd(self, _btn):
         if not self._nav_fwd:
             return
-        self._push_nav_back(self._here())
-        book, chapter, verse = self._nav_fwd.pop()
+        place = self._nav_fwd.pop()
+        self._push_nav_back(self._beside(place))
+        self._return_to(place)
+
+    def leave_page(self, place):
+        """A reader has gone from one section of a book to another: Back
+        returns to the one left. Going back is not itself a step to record."""
+        if self._returning:
+            return
+        self._push_nav_back(place)
+        self._nav_fwd.clear()
         self._update_nav_btns()
-        self._go_to(book, chapter, verse, record=False)
+
+    def _beside(self, place):
+        """Where the reader is now, of the same kind as `place`: a section
+        where that is a section, so each step undoes what it did."""
+        if isinstance(place, BookPlace):
+            for pane in (self._win._pane_in_view(), self._win.pane1, self._win.pane2):
+                now = pane._is_genbook and pane.get_visible() and pane._genbook.place()
+                if now:
+                    return now
+        return self._here()
+
+    def _return_to(self, place):
+        self._update_nav_btns()
+        if not isinstance(place, BookPlace):
+            book, chapter, verse = place
+            self._go_to(book, chapter, verse, record=False)
+            return
+        module_positions.remember_genbook_path(*place)
+        self._returning = True
+        try:
+            self._win._open_bookmarked_page(place.module, place.path)
+        finally:
+            self._returning = False
 
     def _update_nav_btns(self):
         self._back_btn.set_sensitive(bool(self._nav_back))

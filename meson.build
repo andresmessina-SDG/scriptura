@@ -45,6 +45,8 @@ py_sources = files(
   'backup.py',
   'bible_audio.py',
   'bible_family.py',
+  'book_contents.py',
+  'book_markup.py',
   'book_notes.py',
   'book_search.py',
   'bookmark_view.py',

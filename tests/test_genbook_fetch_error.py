@@ -45,9 +45,9 @@ def test_a_stale_saved_path_is_not_silently_resolved_to_another_chapter(monkeypa
     reader = genbook_reader.GenbookReader(_Pane(), lambda *a: '')
     reader._entry_path = '/Removed chapter'
     reader.fetch_and_render()
-    entries, path, body, contents = calls["work"](None)
-    assert path == '/Preface'
-    assert contents is None          # a page with text is no contents page
+    page = calls["work"](None)
+    assert page.path == '/Preface'
+    assert page.contents is None          # a page with text is no contents page
     assert loaded == ['/Preface']
 
 
@@ -59,8 +59,10 @@ def test_a_worker_uses_the_entry_requested_with_its_module(monkeypatch):
                                    ('/Chapter II', 'Chapter II', 0)])
     monkeypatch.setattr(genbooks, 'load_genbook_entry',
                         lambda m, p: f'<p>{p}</p>')
+    monkeypatch.setattr(genbooks, 'read_genbook_entry',
+                        genbooks.load_genbook_entry)
     reader = genbook_reader.GenbookReader(_Pane(), lambda *a: '')
     reader._entry_path = '/Chapter I'
     reader.fetch_and_render()
     reader._entry_path = '/Chapter II'
-    assert calls['work'](None)[1] == '/Chapter I'
+    assert calls['work'](None).path == '/Chapter I'

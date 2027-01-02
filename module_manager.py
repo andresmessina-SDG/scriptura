@@ -276,6 +276,18 @@ _TABS: tuple[dict[str, Any], ...] = (
      'lang_default': True, 'catch_all': True},
 )
 
+#: CrossWire's own heading over a few modules, some of them published by
+#: groups outside the historic church. They are not offered while browsing: a
+#: reader who searches one by name finds it, under that heading.
+_SET_APART = 'Cults / Unorthodox / Questionable Material'
+
+
+def _set_apart_note(mod):
+    """What a row says of such a module, or ''."""
+    return (_('CrossWire lists this under “{heading}”').format(
+        heading=_SET_APART) if mod.get('type') == _SET_APART else '')
+
+
 _CLAIMED_TYPES = {t for tab in _TABS for t in tab['sword_types']}
 
 
@@ -1599,7 +1611,8 @@ class ModuleManagerWindow(Adw.Window):
         parts = []
         tab_id = t['spec']['id']
         if self._has_catalog:
-            n = len(self._sword_by_tab[(tab_id, False)])
+            n = sum(mod['type'] != _SET_APART for mod, *_rest
+                    in self._sword_by_tab[(tab_id, False)])
             parts.append(ngettext('{n} CrossWire module',
                                   '{n} CrossWire modules', n).format(n=n))
         if t['spec']['ebible'] and self._eb_catalog:
@@ -1638,6 +1651,8 @@ class ModuleManagerWindow(Adw.Window):
                 continue
             if _is_classic(mod) and not query:
                 continue        # listed in its own group above
+            if mod['type'] == _SET_APART and not query:
+                continue
             if strongs_only \
                     and 'StrongsNumbers' not in mod.get('features', set()):
                 continue
@@ -1875,6 +1890,10 @@ class ModuleManagerWindow(Adw.Window):
             title, author = split_byline(title)
             if author:
                 meta.insert(0, author)
+        elif mod['name'] in module_labels.BOOK_AUTHORS:
+            meta.insert(0, module_labels.BOOK_AUTHORS[mod['name']])
+        if note := _set_apart_note(mod):
+            meta.append(note)
         self._details.show(
             title, 'Common Weal Press' if _is_classic(mod) else 'CrossWire',
             ' · '.join(meta), mod.get('about', ''), mod.get('copyright', ''),
@@ -1994,6 +2013,10 @@ class ModuleManagerWindow(Adw.Window):
         row.connect('activated', lambda _r, m=mod, t=title: self._show_details(m, t))
 
         meta = []
+        author = (None if _is_classic(mod)
+                  else module_labels.BOOK_AUTHORS.get(key))
+        if author:
+            meta.append(author)
         # A language label on every row is catalogue noise when it's the
         # user's own language — name it only where it informs (Latin,
         # Greek, enm, …), like a library that doesn't label English books
@@ -2014,6 +2037,9 @@ class ModuleManagerWindow(Adw.Window):
         # The raw module key as a dim monospace tag, friendly name as the title.
         subtitle = f'<tt>{GLib.markup_escape_text(key)}</tt>'
         subtitle += '  ·  ' + GLib.markup_escape_text(' · '.join(meta))
+        note = _set_apart_note(mod)
+        if note:
+            subtitle += '\n' + GLib.markup_escape_text(note)
         row.set_subtitle(subtitle)
 
         if installed:

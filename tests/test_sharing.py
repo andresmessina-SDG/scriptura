@@ -169,6 +169,12 @@ def test_sharing_decodes_entities_without_losing_literal_brackets(source, monkey
     assert expected in source[2][0]
 
 
+def _copy_selection(fake, view):
+    fake._quotation_text = lambda *a: pane_module.BiblePane._quotation_text(fake, *a)
+    fake._is_genbook = False
+    pane_module.BiblePane._on_copy_clipboard(fake, view)
+
+
 def test_selection_copy_omits_visible_footnote_markers(source):
     buffer = Gtk.TextBuffer()
     buffer.set_text('For Goda loved the world.b')
@@ -180,7 +186,7 @@ def test_selection_copy_omits_visible_footnote_markers(source):
                            _buffer=buffer, _smallcaps_divine=True, _verses_in_range=lambda *a: [16, 18])
     view = SimpleNamespace(get_clipboard=source[0].view.get_clipboard,
                            stop_emission_by_name=lambda *a: None)
-    pane_module.BiblePane._on_copy_clipboard(fake, view)
+    _copy_selection(fake, view)
     assert source[2] == ['John 3:16, 18 (KJV)\nFor God loved the world.']
 
 
@@ -373,7 +379,7 @@ def test_selection_copy_sets_small_caps_in_capitals(source):
                                _verses_in_range=lambda *a: [1])
         view = SimpleNamespace(get_clipboard=source[0].view.get_clipboard,
                                stop_emission_by_name=lambda *a: None)
-        pane_module.BiblePane._on_copy_clipboard(fake, view)
+        _copy_selection(fake, view)
         assert source[2][0].endswith(f'\nThe {word} is my shepherd.')
 
 
