@@ -85,6 +85,8 @@ GESTURES: list[tuple[str, list[tuple[str, str]]]] = [
         # no-op, so if that default ever goes back to off, this row goes too.
         (N_('Rest on that word a moment longer'),
          N_('Its meaning previews without a click')),
+        (N_('Right-click a word in an interlinear'),
+         N_('Look it up, find it elsewhere, or copy it')),
     ]),
     (N_('The two panes'), [
         (N_('Hover near the divider'),

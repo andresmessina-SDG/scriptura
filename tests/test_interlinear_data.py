@@ -475,6 +475,7 @@ def test_a_fresh_build_carries_the_apparatus(tmp_path, monkeypatch):
                         str(tmp_path / 'greek.sqlite'))
     monkeypatch.setitem(idata._MODULES[idata.GREEK], 'urls', _file_urls([str(raw)]))
     monkeypatch.setitem(idata._MODULES[idata.GREEK], 'min_words', 1)
+    monkeypatch.setitem(idata._MODULES[idata.GREEK], 'books', [])
     monkeypatch.setattr(idata, '_migrated', set())
     idata.download_and_build(idata.GREEK)
     assert not idata.needs_rebuild(idata.GREEK)
@@ -513,7 +514,7 @@ def test_a_hebrew_row_keeps_its_variants_column():
 def test_hebrew_variant_entries_are_parsed():
     assert idata.parse_hebrew_variants(
         "K= 'a.cho.ta/i (אַחוֹתַ/י) \"sister/ my\" (H0269/H9020=HNcfsc/Sp1bs)"
-    ) == [idata.HebrewReading('K', 'אַחוֹתַי', "'a.cho.tai", 'sister my')]
+    ) == [idata.HebrewReading('K', 'אַחוֹתַי', "'a.cho.tai", 'sister-my')]
     two = idata.parse_hebrew_variants(
         idata.parse_line_hebrew(HEB_ROW_TWO_VARIANTS).variant)
     assert [r.source for r in two] == ['B', 'K']
@@ -524,14 +525,14 @@ def test_hebrew_variant_entries_are_parsed():
 
 
 def test_the_ketiv_is_read_off_a_qere_word():
-    w = idata.Word(13, 9, 'אַחְיוֹתַי', "'a.cho.tai", 'sisters my', 'H269', 'H269',
+    w = idata.Word(13, 9, 'אַחְיוֹתַי', "'a.cho.tai", 'sisters-my', 'H269', 'H269',
                    'HNcfpc/Sp1bs', 'אָחוֹת', 'sister', True, 'Q(K)', '',
                    "K= 'a.cho.ta/i (אַחוֹתַ/י) \"sister/ my\" (H0269/H9020=HNcfsc/Sp1bs)")
     k = idata.ketiv(w)
     assert k is not None
-    assert (k.written, k.gloss, k.minor) == ('אַחוֹתַי', 'sister my', False)
+    assert (k.written, k.gloss, k.minor) == ('אַחוֹתַי', 'sister-my', False)
     assert idata.ketiv_note(w, k) == (
-        'Written (Ketiv) אַחוֹתַי “sister my”; read (Qere) אַחְיוֹתַי “sisters my”.')
+        'Written (Ketiv) אַחוֹתַי “sister-my”; read (Qere) אַחְיוֹתַי “sisters-my”.')
 
 
 def test_a_minor_ketiv_is_marked_and_a_plain_word_has_none():
@@ -582,8 +583,265 @@ def test_a_fresh_hebrew_build_carries_the_ketiv(tmp_path, monkeypatch):
                         str(tmp_path / 'hebrew.sqlite'))
     monkeypatch.setitem(idata._MODULES[idata.HEBREW], 'urls', _file_urls([str(raw)]))
     monkeypatch.setitem(idata._MODULES[idata.HEBREW], 'min_words', 1)
+    monkeypatch.setitem(idata._MODULES[idata.HEBREW], 'books', [])
     monkeypatch.setattr(idata, '_migrated', set())
     idata.download_and_build(idata.HEBREW)
     assert not idata.needs_rebuild(idata.HEBREW)
     josh = idata.load_chapter_full(idata.HEBREW, 'Joshua', 2)
     assert idata.ketiv(josh[0]).written == 'אַחוֹתַי'
+
+
+# ── The King James numbering, and words sharing a number ─────────────────────
+# Real rows again. The source counts verses as the NRSV does and gives the
+# King James number, which is the app's, in square brackets.
+ROW_KJV_NUMBER = (
+    'Mat.17.15[17.14]#01=NKO\tκαὶ (kai)\tand\tG2532=CONJ\tκαί'
+    '=and\tNA28+NA27+Tyn+SBL+WH+Treg+TR+Byz\t\t\tY\tand\t#01\tG2'
+    '532_A\t\t\t\t\t')
+ROW_GLOSS_NUMBER = (
+    '2Co.13.13[13.14]#01=NKO\tἩ (Hē)\t[14] The\tG3588=T-NSF\t'
+    'ὁ=the/this/who\tNA28+NA27+Tyn+SBL+WH+Treg+TR+Byz\t\t\tLa'
+    '\tthe\t#01»02:G5485\tG3588_A\t\t\t\t\t')
+ROW_JOHN_8_1 = (
+    'Jhn.7.53{8.1}#01=KO\t[[Καὶ (Kai)\t{8.1} And\tG2532=CONJ'
+    '\tκαί=and\tNA28+NA27+Tyn+WH+TR+Byz\t\t\t[[Y\tand\t#01\tG2532'
+    '\t\t^ \t\t\t')
+ROW_MARK_OPENS = (
+    'Mrk.16.9#01=KO\t[[Ἀναστὰς (Anastas)\tHaving risen\tG045'
+    '0=V-2AAP-NSM\tἀνίστημι=to arise\tNA28+NA27+Tyn+WH+Treg'
+    '+TR+Byz\t\t\t[[Habiendo levantado\tto arise\t#01\tG0450\t\t^'
+    ' \t\t\t')
+ROW_MARK_CLOSES = (
+    'Mrk.16.20#16=KO\tσημείων. (sēmeiōn)\tsigns.\tG4592=N-GP'
+    'N\tσημεῖον=sign\tNA28+NA27+Tyn+WH+Treg+TR+Byz\t\t\tseñale'
+    's]]\tsign\t#16\tG4592\t\t^ \t\t\t')
+ROW_MARK_AMEN = (
+    'Mrk.16.20#17=KO\tἀμήν.]]¶ (amēn)\tAmen.\tG0281=INJ-HEB\t'
+    'ἀμήν=amen\tTyn+TR+Byz\t\t\tamén\tamen\t#17\tG0281\t\t^ ἐκεῖνο'
+    'ι   δὲ    ἐξελθόντες    ἐκήρυξαν    πανταχοῦ,    τοῦ'
+    '    κυρίου    συνεργοῦντος    καὶ    τὸν    λόγον   '
+    ' βεβαιοῦντος    διὰ    τῶν    ἐπακολουθούντων    σημ'
+    'είων.    ἀμήν.]]¶   (<i>ekeinoi de exelthontes ekēru'
+    'xan pantachou tou kuriou sunergountos kai ton logon '
+    'bebaiountos dia tōn epakolouthountōn sēmeiōn amēn</i'
+    ">) 'They now having gone forth they preached everywh"
+    'ere, of the Lord [who] working with [them] and the w'
+    'ord confirming through the accompanying signs. Amen.'
+    "' is only in traditional manuscripts \t\t\t")
+ROW_NA28_ONLY = (
+    '2Pe.3.10#27=O\tοὐχ (ouch)\tnot\tG3756=PRT-N\tοὐ=no\tNA28\t'
+    "\t\tno\tno\t#27»28:G2147\tG3756\t\t^ οὐχ  (<i>ouch</i>) 'no"
+    "t' is only in a few manuscripts (NA28)\t\t\t")
+ROW_TWO_READINGS = (
+    '1Co.13.3#14=N(K)(o)\tκαυχήσωμαι, (kauchēsōmai)\tI may '
+    'boast,\tG2744=V-ADS-1S\tκαυχάομαι=to boast\tNA28+NA27+W'
+    'H\tκαυθήσωμαι (T=kauthēsōmai) I shall then burn mysel'
+    'f - G2545=V-FPS-1S in: Treg+TR+Byz ¦ καυθήσομαι (o=k'
+    'authēsomai) I will then burn myself - G2545=V-FPI-1S'
+    ' in: Tyn+SBL\t\tme jacte\tto boast\t#14\tG2744\tG2545\tv κα'
+    "υθήσωμαι  (<i>kauthēsōmai</i>) 'I shall then burn my"
+    "self' occurs in traditional manuscripts (Treg+TR+Byz"
+    ' ¦ καυθήσομαι (o=kauthēsomai) I will then burn mysel'
+    'f - G2545=V-FPI-1S in: Tyn+SBL) instead of καυχήσωμα'
+    "ι,  (<i>kauchēsōmai</i>) 'I may boast,' in older man"
+    'uscripts (NA28+NA27+WH)\t\t\t')
+HEB_ROW_TITLE_1 = (
+    'Psa.51.0(51.1)#01=L\tלַ/מְנַצֵּ֗חַ\tla/m.na.Tze.ach\tto'
+    ' the/ choirmaster\tH9005/{H5329}\tHRd/Vprmsa\t\t\tH5329\t\t'
+    '\tH9005=ל=to/{H5329=נָצַח=to conduct}\t\t\t\t\t')
+HEB_ROW_TITLE_2 = (
+    "Psa.51.0(51.2)#01=L\tבְּֽ/בוֹא\\־\tbe./Vo'-\twhen/ came\t"
+    'H9003/{H0935G}\\H9014\tHR/Vqcc\t\t\tH0935G_A\t\t\tH9003=ב=in'
+    '/{H0935G=בּוֹא=: come»to come (in):1_come;_go_in}\\H9'
+    '014=־=link\t\t\t\t\t')
+HEB_ROW_PSALM_1 = (
+    'Psa.51.1(51.3)#01=L\tחָנֵּ֣/נִי\tcho.ne./ni\tshow favor'
+    ' to/ me\t{H2603A}/H9030\tHVqv2ms/Sp1bs\t\t\tH2603A\t\t\t{H26'
+    '03A=חָנַן=be gracious}/H9030=Os1c=me\t\t\t\t\t')
+HEB_ROW_TO_YOU = (
+    'Psa.51.4(51.6)#01=L\tלְ/ךָ֤\tle./Kha\tto/ you\tH9005/{H9'
+    '031}\tHR/Sp2ms\t\t\tH9031\t\t\tH9005=ל=to/{H9031=Os2m=you}\t'
+    '\t\t\t\t')
+HEB_ROW_ARAMAIC = (
+    "Ezr.4.8#05=L\tסָֽפְרָ֔/א\tsa.fe.Ra/'\tscribe/ the\t{H561"
+    '3}/H9010\tANcbsd/Ta\t\t\tH5613\t\t\t{H5613=סָפִר=scribe}/H9'
+    '010=a=the\t\t\t\t\t')
+HEB_ROW_UNREAD = (
+    'Rut.3.12#05=Q(K)\t\t[ ]\t[ ]\t\t\tK= \'im (אִם) "if" (H0518'
+    'B=HTc)\tL= אם ¦ ;\t\tH0518B, H3588B_c\t\t\t\t\t\t\t')
+
+
+@pytest.mark.parametrize('raw, place', [
+    (ROW_KJV_NUMBER, ('Matthew', 17, 14)),
+    (ROW_GLOSS_NUMBER, ('2 Corinthians', 13, 14)),
+    (ROW_JOHN_8_1, ('John', 7, 53)),
+    (HEB_ROW_TITLE_2, ('Psalms', 51, 0)),
+])
+def test_a_verse_is_numbered_as_the_king_james_has_it(raw, place):
+    parse = (idata.parse_line_hebrew if raw.startswith('Psa')
+             else idata.parse_line)
+    row = parse(raw)
+    assert row is not None and row[:3] == place
+
+
+def test_a_verse_number_inside_a_gloss_is_dropped():
+    assert idata.parse_line(ROW_GLOSS_NUMBER).gloss == 'The'
+    # Brackets round an English word are the source's own.
+    assert idata.parse_line(ROW_SIMPLE).gloss == '[The] book'
+
+
+def _build(tmp_path, monkeypatch, name, rows, books=()):
+    raw = tmp_path / 'raw.txt'
+    raw.write_text('\n'.join(rows) + '\n', encoding='utf-8')
+    spec = idata._MODULES[name]
+    monkeypatch.setitem(idata._DB_FILES, name, str(tmp_path / 'db.sqlite'))
+    monkeypatch.setitem(spec, 'urls', _file_urls([str(raw)]))
+    monkeypatch.setitem(spec, 'min_words', 1)
+    monkeypatch.setitem(spec, 'books', list(books))
+    monkeypatch.setattr(idata, '_migrated', set())
+    idata.download_and_build(name)
+
+
+def test_words_that_share_a_source_number_are_both_kept(tmp_path, monkeypatch):
+    """Psalm 51's title is two Hebrew verses, each counting from one."""
+    _build(tmp_path, monkeypatch, idata.HEBREW,
+           [HEB_ROW_TITLE_1, HEB_ROW_TITLE_2, HEB_ROW_PSALM_1])
+    words = idata.load_chapter(idata.HEBREW, 'Psalms', 51)
+    assert [(w.verse, w.pos) for w in words] == [(0, 1), (0, 2), (1, 1)]
+
+
+def test_marks_long_ending_is_in_the_text_in_its_double_brackets():
+    first = idata.parse_line(ROW_MARK_OPENS)
+    last = idata.parse_line(ROW_MARK_CLOSES)
+    amen = idata.parse_line(ROW_MARK_AMEN)
+    assert first.rendered and first.surface == '⟦Ἀναστὰς'
+    assert last.rendered and last.surface == 'σημείων.⟧'
+    # Only other editions have the amen, so the bracket is not its.
+    assert not amen.rendered and amen.surface == 'ἀμήν.'
+    assert idata.parse_line(ROW_JOHN_8_1).rendered
+
+
+def test_a_word_the_28th_edition_has_is_not_said_to_be_missing_from_it():
+    row = idata.parse_line(ROW_NA28_ONLY)
+    ap = idata.apparatus(_vw(row.surface, row.editions, row.rendered))
+    assert not row.rendered
+    assert ap.note == 'In NA28; not in the text shown here.'
+
+
+def test_two_other_readings_are_told_apart():
+    row = idata.parse_line(ROW_TWO_READINGS)
+    ap = idata.apparatus(_vw(row.surface, row.editions, True, row.wtype,
+                             row.variant, row.note))
+    assert ap.reading.split('\n') == [
+        'Treg TR Byz: καυθήσωμαι “I shall then burn myself”',
+        'Tyn SBL: καυθήσομαι “I will then burn myself”']
+    assert ap.note == (
+        'Treg, TR and Byz read καυθήσωμαι “I shall then burn myself”. '
+        'Tyn and SBL read καυθήσομαι “I will then burn myself”.')
+
+
+# ── Hebrew glosses and numbers ───────────────────────────────────────────────
+
+@pytest.mark.parametrize('raw, morph, said', [
+    ('sisters/ my', 'HNcfpc/Sp1bs', 'sisters-my'),
+    ('and/ from/ sin/ my', 'HC/R/Ncfsc/Sp1bs', 'and from sin-my'),
+    ('house/ her', 'HNcmsc/Sp3fs', 'house-her'),
+    ('he saw/ her', 'HVqp3ms/Sp3fs', 'he saw her'),
+    ('scribe/ the', 'ANcbsd/Ta', 'scribe-the'),
+    ('he makes lie down/ me', 'HVhi3ms/Sp1bs', 'he makes lie down me'),
+    ('restore/ !', 'HVhv2ms/Sh', 'restore!'),
+    ('in/ beginning', 'HR/Ncfsa', 'in beginning'),
+])
+def test_an_ending_is_kept_to_its_word(raw, morph, said):
+    assert idata._join_gloss(raw, morph) == said
+
+
+@pytest.mark.parametrize('gloss, shown', [
+    ('and <obj.>', ('and', True)),
+    ('<obj.>', ('', True)),
+    ('<the>', ('<the>', False)),
+    ('to <the> me', ('to me', False)),
+    ('compassion<s>-your', ('compassion-your', False)),
+])
+def test_what_english_leaves_out_is_not_shown(gloss, shown):
+    assert idata.gloss_text(gloss) == shown
+
+
+def test_the_sources_own_numbers_are_not_strongs():
+    row = idata.parse_line_hebrew(HEB_ROW_TO_YOU)
+    assert row.strongs == '' and row.strongs_all == ''
+
+
+def test_an_older_database_loses_the_numbers_no_lexicon_has(
+        tmp_path, monkeypatch):
+    _build(tmp_path, monkeypatch, idata.HEBREW,
+           [HEB_ROW_TO_YOU, HEB_ROW_PREFIXED])
+    conn = sqlite3.connect(idata._DB_FILES[idata.HEBREW])
+    conn.execute("UPDATE words SET strongs='H9031' WHERE strongs=''")
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(idata, '_migrated', set())
+    assert idata.load_chapter(idata.HEBREW, 'Psalms', 51)[0].strongs == ''
+    assert idata.load_chapter(idata.HEBREW, 'Genesis', 1)[0].strongs == 'H7225'
+
+
+# ── A download that stops short ──────────────────────────────────────────────
+
+class _Response:
+    """A reply that ends before the length it promised."""
+
+    def __init__(self, body, promised):
+        self._body, self.headers = body, {'Content-Length': str(promised)}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def read(self, _n=-1):
+        body, self._body = self._body, b''
+        return body
+
+
+@pytest.mark.parametrize('zipped', [False, True])
+def test_a_download_cut_short_is_not_installed(tmp_path, monkeypatch, zipped):
+    import gzip
+    whole = (ROW_SIMPLE + '\n').encode()
+    body, promised = whole, len(whole) + 400
+    reply = _Response(body, promised)
+    if zipped:
+        # No length at all, as a server sending in pieces leaves it out.
+        reply = _Response(gzip.compress(whole)[:-9], 0)
+        reply.headers['Content-Encoding'] = 'gzip'
+    monkeypatch.setattr(urllib.request, 'urlopen', lambda *_a, **_k: reply)
+    spec = idata._MODULES[idata.GREEK]
+    monkeypatch.setitem(idata._DB_FILES, idata.GREEK, str(tmp_path / 'g.sqlite'))
+    monkeypatch.setitem(spec, 'urls', ['https://example.invalid/a'])
+    monkeypatch.setitem(spec, 'min_words', 1)
+    monkeypatch.setitem(spec, 'books', [])
+    with pytest.raises(ValueError, match='ended early'):
+        idata.download_and_build(idata.GREEK)
+    assert not idata.is_installed(idata.GREEK)
+
+
+def test_a_build_without_every_book_is_not_installed(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match='Jude'):
+        _build(tmp_path, monkeypatch, idata.GREEK, [ROW_SIMPLE],
+               books=['Matthew', 'Jude'])
+    assert not idata.is_installed(idata.GREEK)
+
+
+def test_each_book_has_its_interlinear():
+    assert idata.module_for('Psalms') == idata.HEBREW
+    assert idata.module_for('Mark') == idata.GREEK
+    assert idata.module_for('Sirach') is None
+
+
+def test_a_word_written_and_not_read_says_so(tmp_path, monkeypatch):
+    _build(tmp_path, monkeypatch, idata.HEBREW, [HEB_ROW_UNREAD])
+    word, = idata.load_chapter_full(idata.HEBREW, 'Ruth', 3)
+    k = idata.ketiv(word)
+    assert word.surface == '' and k.written == 'אִם'
+    assert idata.ketiv_note(word, k) == \
+        'Written (Ketiv) אִם “if”, and not read aloud.'

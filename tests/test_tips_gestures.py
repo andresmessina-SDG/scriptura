@@ -158,7 +158,9 @@ EXPECTED_GESTURE_SITES = {
     # The last two let a mouse's wheel zoom a photograph of Scripture in Stone
     # where the pointer is; the header's buttons zoom as well.
     'imagery_reader.py': 5,
-    'interlinear_view.py': 1,
+    # A press on a word, its menu by right click and by long press, and the
+    # keys that walk the words. The menu is in Tips.
+    'interlinear_view.py': 4,
     # Tab and Enter reach the entry's links, as in any text with links; the
     # third is the pointer's shape over one.
     'lexicon_panel.py': 3,

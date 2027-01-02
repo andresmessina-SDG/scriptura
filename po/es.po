@@ -13654,10 +13654,6 @@ msgctxt "edition list"
 msgid "or"
 msgstr "ni"
 
-#: module_manager.py
-msgid "A newer build adds the textual variants"
-msgstr "Una versión más reciente añade las variantes textuales"
-
 #: interlinear_view.py
 msgid "Ketiv"
 msgstr "Ketiv"
@@ -13673,10 +13669,6 @@ msgstr ""
 #: interlinear_data.py
 msgid "Written (Ketiv) {written} “{written_gloss}”; read (Qere) {read} “{read_gloss}”."
 msgstr "Escrito (ketiv) {written} «{written_gloss}»; leído (qeré) {read} «{read_gloss}»."
-
-#: module_manager.py
-msgid "A newer build adds the Ketiv readings"
-msgstr "Una versión más reciente añade las lecturas ketiv"
 
 #: lexicon_panel.py:368
 msgid "This book"
@@ -18720,3 +18712,75 @@ msgstr "Con derechos de autor"
 #: module_manager.py
 msgid "Public domain"
 msgstr "Dominio público"
+
+#: interlinear_data.py
+msgid "Written (Ketiv) {written} “{written_gloss}”, and not read aloud."
+msgstr "Escrito (ketiv) {written} «{written_gloss}»; no se lee en voz alta."
+
+#: interlinear_data.py
+msgid "In {editions}; not in the text shown here."
+msgstr "En {editions}; no está en el texto que se muestra aquí."
+
+#: interlinear_view.py
+msgid "adapted"
+msgstr "adaptado"
+
+#: interlinear_view.py
+msgid "This chapter could not be read. Download the interlinear again."
+msgstr "No se pudo leer este capítulo. Descargue de nuevo el interlineal."
+
+#: interlinear_view.py
+msgid "Open the Module Manager"
+msgstr "Abrir el Gestor de módulos"
+
+#: interlinear_view.py
+msgid "Open the Hebrew interlinear"
+msgstr "Abrir el interlineal hebreo"
+
+#: interlinear_view.py
+msgid "Open the Greek interlinear"
+msgstr "Abrir el interlineal griego"
+
+#: interlinear_view.py
+msgid "Get the Hebrew interlinear"
+msgstr "Obtener el interlineal hebreo"
+
+#: interlinear_view.py
+msgid "Get the Greek interlinear"
+msgstr "Obtener el interlineal griego"
+
+#: interlinear_view.py
+msgid "not in this text"
+msgstr "no está en este texto"
+
+#: interlinear_view.py
+msgid "Show what other editions read"
+msgstr "Mostrar lo que leen otras ediciones"
+
+#: interlinear_view.py
+msgid "Aramaic"
+msgstr "Arameo"
+
+#: interlinear_view.py
+msgid "Look up {number}"
+msgstr "Consultar {number}"
+
+#: interlinear_view.py
+msgid "Find this word"
+msgstr "Buscar esta palabra"
+
+#: interlinear_view.py
+msgid "Copy word"
+msgstr "Copiar la palabra"
+
+#: module_manager.py
+msgid "A newer build restores missing words and verses"
+msgstr "Una versión más reciente recupera palabras y versículos que faltaban"
+
+#: onboarding.py
+msgid "Right-click a word in an interlinear"
+msgstr "Pulse una palabra de un interlineal con el botón derecho"
+
+#: onboarding.py
+msgid "Look it up, find it elsewhere, or copy it"
+msgstr "Consultarla, buscarla en otros lugares o copiarla"

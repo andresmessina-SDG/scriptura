@@ -1562,15 +1562,40 @@ button.menu-theme-toggle {
     padding: 3px 6px;
     border-radius: 6px;
 }
-.interlinear-cell:hover {
+.interlinear-cell:hover,
+.interlinear-vnum-cell:hover {
     background-color: alpha(@accent_bg_color, 0.10);
 }
+/* The word whose entry is open below. */
+.interlinear-cell-open {
+    background-color: alpha(@accent_bg_color, 0.18);
+}
+.interlinear-cell:focus-visible,
+.interlinear-vnum-cell:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: -1px;
+}
+.interlinear-vnum-cell {
+    padding: 3px 4px;
+    border-radius: 6px;
+}
 .interlinear-vnum {
-    font-size: 0.818rem;
+    font-size: 0.955rem;
     font-weight: 600;
     color: alpha(currentColor, 0.7);
     font-feature-settings: "tnum" 1;
-    padding: 0 3px 5px 1px;
+}
+.interlinear-vnum-cell.selected .interlinear-vnum {
+    color: var(--accent-color);
+}
+/* Beside the number of a verse only other editions have. */
+button.interlinear-absent {
+    font-size: 0.818rem;
+    font-style: italic;
+    font-weight: 400;
+    color: alpha(currentColor, 0.78);
+    min-height: 0;
+    padding: 4px 8px;
 }
 .interlinear-chap-head {
     font-family: 'Newsreader', 'Noto Serif', 'Source Serif 4', 'Charter',
@@ -1581,6 +1606,9 @@ button.menu-theme-toggle {
 .interlinear-attrib {
     font-size: 0.716rem;
     color: alpha(currentColor, 0.75);
+}
+.interlinear-attrib link {
+    color: inherit;
 }
 /* Lexicon depth link ("Full LSJ entry") — a quiet tappable link under the
    definition; accent is allowed on tappables. */

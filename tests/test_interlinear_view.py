@@ -40,6 +40,7 @@ def greek_db(tmp_path, monkeypatch):
     monkeypatch.setitem(idata._MODULES[idata.GREEK], 'urls',
                         ['file://' + urllib.request.pathname2url(str(raw))])
     monkeypatch.setitem(idata._MODULES[idata.GREEK], 'min_words', 1)
+    monkeypatch.setitem(idata._MODULES[idata.GREEK], 'books', [])
     monkeypatch.setattr(idata, '_migrated', set())
     idata.download_and_build(idata.GREEK)
 
@@ -157,6 +158,7 @@ def hebrew_db(tmp_path, monkeypatch):
     monkeypatch.setitem(idata._MODULES[idata.HEBREW], 'urls',
                         ['file://' + urllib.request.pathname2url(str(raw))])
     monkeypatch.setitem(idata._MODULES[idata.HEBREW], 'min_words', 1)
+    monkeypatch.setitem(idata._MODULES[idata.HEBREW], 'books', [])
     monkeypatch.setattr(idata, '_migrated', set())
     idata.download_and_build(idata.HEBREW)
 
@@ -179,7 +181,7 @@ def test_the_ketiv_chip_shows_the_written_form_under_the_read_one(
     assert cell.get_tooltip_text().startswith('Written (Ketiv) אַחוֹתַי')
     reader._chip_btns['ketiv'].set_active(True)
     assert labels['variants'].get_visible()
-    assert _texts(labels['variants']) == ['אַחוֹתַי', '“sister my”']
+    assert _texts(labels['variants']) == ['אַחוֹתַי', '“sister-my”']
     reader._chip_btns['ketiv'].set_active(False)
     assert not labels['variants'].get_visible()
 
@@ -231,3 +233,190 @@ def test_a_new_size_drops_the_kept_cells_and_holds_the_verse(display,
     assert calls == ['sizes', 16]
     r.apply_font_size(20)        # a change of paper, say
     assert calls == ['sizes', 16]
+
+
+# ── The page and the reader's hands ──────────────────────────────────────────
+
+def _word(verse, pos, surface='λόγος', **over):
+    fields = dict(
+        verse=verse, pos=pos, surface=surface, translit='', gloss='word',
+        strongs='G3056', strongs_all='G3056', morph='N-NSM', lemma='',
+        lemma_gloss='', in_stream=True, wtype='NKO', editions='', variant='',
+        note='')
+    return idata.Word(**{**fields, **over})
+
+
+class _Pane:
+    """What the page asks of its pane."""
+
+    def __init__(self):
+        self.pressed, self.chosen = [], []
+        self._on_word_click = lambda _p, number: self.pressed.append(number)
+        self._on_verse_select = lambda _p, verse: self.chosen.append(verse)
+
+
+@pytest.fixture
+def page(display, monkeypatch):
+    import settings
+    monkeypatch.setattr(settings, 'get', lambda key: None)
+    monkeypatch.setattr(settings, 'put', lambda key, value: None)
+    from interlinear_view import InterlinearReader
+
+    def show(words, module=idata.GREEK, book='John', chapter=1, verse=None):
+        monkeypatch.setattr(idata, 'load_chapter_full', lambda *_a: words)
+        reader = InterlinearReader(pane=_Pane())
+        reader.render_for(module, book, chapter, verse)
+        assert _pump_until(lambda: len(reader._cells) == len(words)
+                           and (bool(words) or reader._empty.get_visible()))
+        return reader
+    return show
+
+
+def test_a_verse_number_stays_with_its_verse_at_any_width(page):
+    reader = page([_word(v, p) for v in range(1, 9) for p in range(1, 4)])
+    flow = reader._flow
+    for width in range(60, 700, 20):
+        placed, _total, tops = flow._break_lines(width)
+        order = [p[0] for p in placed]
+        for anchor in reader._verse_anchors.values():
+            after = order[order.index(anchor) + 1]
+            assert tops[anchor] == tops[after], width
+
+
+def test_the_words_of_a_line_share_a_baseline(page):
+    words = [_word(1, 1), _word(1, 2, editions='TR+Byz', variant=(
+        'υἱός (T=huios) son - G5207=N-NSM in: Tyn+TR+Byz')), _word(1, 3)]
+    reader = page(words)
+    reader._chip_btns['variants'].set_active(True)
+    placed, _total, _tops = reader._flow._break_lines(2000)
+    heights = {h for _c, _x, _y, _w, h, _t in placed[1:]}
+    assert len(heights) > 1                     # one word is taller
+    assert len({y for _c, _x, y, _w, _h, _t in placed[1:]}) == 1
+
+
+def test_a_psalms_title_has_its_own_line(page):
+    reader = page([_word(0, 1), _word(0, 2), _word(1, 1), _word(2, 1)],
+                  idata.HEBREW, 'Psalms', 51)
+    tops = reader._flow._break_lines(4000)[2]
+    first, second = (reader._verse_anchors[v] for v in (1, 2))
+    assert tops[reader._cells[0][0]] < tops[first] == tops[second]
+
+
+def test_a_verse_only_other_editions_have_says_so(page):
+    reader = page([_word(36, 1), _word(37, 1, in_stream=False, wtype='K',
+                                       editions='TR+Byz'), _word(38, 1)],
+                  book='Acts', chapter=8)
+    note, = reader._absent
+    assert note.get_visible()
+    note.emit('clicked')
+    assert reader._cells[1][0].get_visible() and not note.get_visible()
+
+
+def test_a_word_written_and_not_read_waits_for_its_chip(page):
+    reader = page([_word(12, 1, surface='', gloss='[ ]', strongs='',
+                         strongs_all='', wtype='Q(K)',
+                         variant='K= \'im (אִם) "if" (H0518B=HTc)')],
+                  idata.HEBREW, 'Ruth', 3)
+    cell = reader._cells[0][0]
+    assert not cell.get_visible()
+    reader._chip_btns['ketiv'].set_active(True)
+    assert cell.get_visible()
+
+
+def test_a_press_on_a_number_chooses_the_verse(page):
+    reader = page([_word(1, 1), _word(2, 1)])
+    reader._on_verse_pressed(reader._verse_anchors[2])
+    assert reader._pane.chosen == [2]
+    assert reader._verse_anchors[2].has_css_class('selected')
+    reader.select_verse(1)
+    assert not reader._verse_anchors[2].has_css_class('selected')
+
+
+def test_a_word_with_no_number_opens_its_menu_and_no_entry(page, monkeypatch):
+    reader = page([_word(1, 1), _word(1, 2, strongs='', strongs_all='')])
+    shown = []
+    monkeypatch.setattr(reader, '_show_word_menu', shown.append)
+    with_number, without = (c for c, _labels in reader._cells)
+    reader._on_word_pressed(without)
+    assert shown == [without] and reader._pane.pressed == []
+    reader._on_word_pressed(with_number)
+    assert reader._pane.pressed == ['G3056']
+    assert with_number.has_css_class('interlinear-cell-open')
+
+
+def test_one_word_at_a_time_takes_the_tab_key(page):
+    from gi.repository import Gtk
+    reader = page([_word(1, 1), _word(1, 2, in_stream=False, wtype='K'),
+                   _word(1, 3)])
+
+    def stops():
+        return [s for s in reader._stops if s.get_focusable()]
+    assert stops() == [reader._verse_anchors[1]]
+    reader._step(1)
+    assert stops() == [reader._cells[0][0]]
+    reader._step(1)                             # over the hidden word
+    assert stops() == [reader._cells[2][0]]
+    reader._step(1)                             # and no further
+    assert stops() == [reader._cells[2][0]]
+    assert all(s.get_accessible_role() == Gtk.AccessibleRole.BUTTON
+               for s in reader._stops)
+
+
+def test_what_is_copied_is_the_word_without_its_comma(page):
+    reader = page([_word(1, 1, surface='⟦λόγος,'), _word(1, 2, surface='ἦν.')])
+    assert reader._shown_word(reader._cells[0][0]) == 'λόγος'
+    assert reader._verse_text(1) == '⟦λόγος, ἦν.\nJohn 1:1'
+
+
+def test_the_line_at_the_top_comes_back_when_the_words_move(page):
+    """The word noted may be the one the chip hides: the next stands in."""
+    reader = page([_word(1, p, in_stream=p != 1, wtype='K' if p == 1 else
+                         'NKO') for p in range(1, 9)])
+    reader._chip_btns['variants'].set_active(True)
+    flow = reader._flow
+    flow.get_width = lambda: 90
+    reader._kept = (reader._cells[0][0], 4)
+    reader._chip_btns['variants'].set_active(False)
+    asked = []
+    reader._scroll.get_vadjustment = lambda: type(
+        'Adj', (), {'set_value': lambda _s, v: asked.append(v)})()
+    reader._restore_place()
+    assert asked == [flow.line_top(reader._cells[1][0]) + 4]
+
+
+@pytest.mark.parametrize('installed, label', [
+    (True, 'Open the Hebrew interlinear'), (False, 'Get the Hebrew interlinear')])
+def test_the_other_testament_leads_to_the_other_interlinear(
+        page, monkeypatch, installed, label):
+    monkeypatch.setattr(idata, 'is_installed', lambda _n: installed)
+    reader = page([], book='Genesis')
+    assert reader._empty_label.get_label() == \
+        'The Greek New Testament begins at Matthew.'
+    assert reader._empty_btn.get_label() == label
+
+
+def test_a_chapter_that_cannot_be_read_does_not_blame_the_testament(page):
+    reader = page([], book='Jude')
+    assert 'could not be read' in reader._empty_label.get_label()
+
+
+def test_aramaic_is_named(page):
+    reader = page([_word(8, 1, surface='סָֽפְרָא', morph='ANcbsd/Ta'),
+                   _word(8, 2, surface='סָֽפְרָא', morph='HNcbsa')],
+                  idata.HEBREW, 'Ezra', 4)
+    (_c, aramaic), (_d, hebrew) = reader._cells
+    assert aramaic['parse'].get_label() == 'Ncbsd · Ta'
+    assert aramaic['parse'].get_tooltip_text().startswith('Aramaic · ')
+    assert not hebrew['parse'].get_tooltip_text().startswith('Aramaic')
+
+
+def test_the_tab_key_comes_to_a_word_and_leaves_by_the_next(page):
+    """A Gtk.Box never takes the focus itself, so a word has to."""
+    from gi.repository import Gtk
+    reader = page([_word(1, 1), _word(1, 2)])
+    window = Gtk.Window(child=reader.widget)
+    forward = Gtk.DirectionType.TAB_FORWARD
+    assert reader._flow.child_focus(forward)
+    assert window.get_focus() is reader._stop
+    assert not reader._flow.child_focus(forward)
+    window.destroy()

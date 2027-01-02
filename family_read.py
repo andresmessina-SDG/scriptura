@@ -176,15 +176,6 @@ def marked(text, before):
     return ''.join(out)
 
 
-def gloss_text(gloss):
-    """(what the gloss line shows, whether it is the object marker). TAHOT
-    glosses את, which marks the definite object and has no English, as
-    "<obj.>": jargon to a reader, so it leaves the line."""
-    if '<obj.>' not in gloss:
-        return gloss, False
-    return gloss.replace('<obj.>', '').strip(), True
-
-
 def verse_text(module, ref):
     """The verse's words in `module`, or ''. Safe off the UI thread, as the
     compare popover's fetch is."""
@@ -740,7 +731,7 @@ class FamilyRead:
             surface.add_css_class('family-read-hebrew' if hebrew
                                   else 'family-read-greek')
             cell.append(surface)
-            shown, marker = gloss_text(w.gloss)
+            shown, marker = interlinear_data.gloss_text(w.gloss)
             if marker:
                 cell.set_tooltip_text(_('Marks the definite object; English '
                                         'does not translate it'))
