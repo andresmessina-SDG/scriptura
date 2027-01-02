@@ -10,6 +10,7 @@ gi.require_version('Adw', '1')
 gi.require_version('Gsk', '4.0')
 from gi.repository import Gtk, Adw, GLib, Gdk, Graphene, Pango
 import audio_pill
+import book_markup
 import daily_readings
 import dictionary_lookup
 import lexicon_entries
@@ -734,6 +735,8 @@ class BiblePane(Gtk.Box):
         self._on_toast = on_toast
         # Set by the window: called when what `place_label` names changes.
         self.on_place_changed = None
+        # Set by the window: called with the place in a book a reader leaves.
+        self.on_leave_page = None
         # Set by the window: called when the paper, ink or type changes.
         self.on_look_changed = None
         self.on_shown = None            # any page put up, for the header's ribbon
@@ -1446,14 +1449,31 @@ class BiblePane(Gtk.Box):
         to prepend the verse reference, so selections paste as
         'Book Ch:V[-V2] (Module)\\n<selected text>'. Falls through to the
         default copy when nothing's selected or the selection isn't
-        anchored to any verse (e.g., in commentary headers / chapter title)."""
+        anchored to any verse (e.g., in commentary headers / chapter title).
+        A general book's selection names the book and section instead."""
         bounds = self._buffer.get_selection_bounds()
         if not bounds:
             return
         start, end = bounds
         verses = self._verses_in_range(start, end)
-        if not verses:
+        if not verses and not self._is_genbook:
             return
+        text = self._quotation_text(start, end)
+        if not text:
+            return
+        if self._is_genbook:
+            enriched = self._genbook.cite(text)
+        else:
+            import passage_export
+            ref = passage_export.rendered_reference(
+                self._module, self._book, self._chapter, verses, localized=True)
+            version = passage_export.version_label(self._module)
+            enriched = f'{ref} ({version})\n{text}'
+        view.get_clipboard().set(enriched)
+        view.stop_emission_by_name('copy-clipboard')
+
+    def _quotation_text(self, start, end):
+        """The text from `start` to `end`, as a quotation gives it."""
         # Visible footnote letters are navigation, not part of a quotation.
         # Read around their tags without changing the buffer or its selection.
         # The divine name's small caps have no plain-text form, so a run set
@@ -1475,16 +1495,7 @@ class BiblePane(Gtk.Box):
                     piece = piece.upper()
                 pieces.append(piece)
             cursor = stop
-        text = ''.join(pieces).strip()
-        if not text:
-            return
-        import passage_export
-        ref = passage_export.rendered_reference(
-            self._module, self._book, self._chapter, verses, localized=True)
-        version = passage_export.version_label(self._module)
-        enriched = f'{ref} ({version})\n{text}'
-        view.get_clipboard().set(enriched)
-        view.stop_emission_by_name('copy-clipboard')
+        return ''.join(pieces).strip()
 
     def _compute_module_flags(self):
         """Derive the module-mode flags from self._module. Called from
@@ -1587,10 +1598,8 @@ class BiblePane(Gtk.Box):
         if self._is_devotional:
             return self._date_label.get_text()
         if self._is_genbook and self._genbook.entry:
-            # The page's own title: the last segment, as GenbookReader shows it.
-            segs = [s for s in self._genbook.entry.split('/') if s]
-            if segs:
-                return segs[-1].replace('_', ' ')
+            # The page's own title, as GenbookReader shows it.
+            return book_markup.known_title(self._module, self._genbook.entry)
         if self._is_creeds:
             return _(creeds.TITLES.get(self._creeds.current_creed(), ''))
         if self._is_harmony:
@@ -2118,11 +2127,12 @@ class BiblePane(Gtk.Box):
     # fresh set is created on every render (vnum_N for verse anchors,
     # strg:GNNNN for Strong's words, morph:robinson:… for Greek
     # morphology, phrase:G1+G2 for multi-Strong's segments, devref:OSIS
+    # and bookref:PATH
     # for commentary references). Without explicit cleanup the tag table
     # grows unbounded across navigations — set_text('') removes content
     # but tags persist, and set_priority() then becomes O(N) in tag count.
     _CHAPTER_SCOPED_TAG_PREFIXES = ('vnum_', 'strg:', 'morph:', 'phrase:',
-                                    'devref:', 'fnote:')
+                                    'devref:', 'bookref:', 'fnote:')
 
     def _clear_chapter_scoped_tags(self):
         # Every buffer rebuild passes through here — invalidate any
@@ -3212,30 +3222,6 @@ class BiblePane(Gtk.Box):
             self._apply_footnote_tags(
                 b.start_v, b.note.notes, b.vnotes, b.text_mark)
         buf.insert(buf.get_end_iter(), '\n')
-
-    def _insert_ref_segment(self, text, osis, dark):
-        """Insert one cross-reference: styled text + devref: tag over
-        the same range, so _on_left_click's existing devref handler
-        routes the click to _on_word_study_navigate → _go_to."""
-        color = theme_ink(dark)['_ink_link']
-        start_mark = self._buffer.create_mark(
-            None, self._buffer.get_end_iter(), True)
-        markup = (f'<span foreground="{color}" underline="single">'
-                  f'{GLib.markup_escape_text(text)}</span>')
-        try:
-            self._buffer.insert_markup(
-                self._buffer.get_end_iter(), markup, -1)
-        except Exception:
-            _log.exception('reference not set as markup')
-            self._buffer.insert(self._buffer.get_end_iter(), text)
-        start = self._buffer.get_iter_at_mark(start_mark)
-        end = self._buffer.get_end_iter()
-        tag_name = f'devref:{osis}'
-        tag = self._buffer.get_tag_table().lookup(tag_name)
-        if not tag:
-            tag = self._buffer.create_tag(tag_name)
-        self._buffer.apply_tag(tag, start, end)
-        self._buffer.delete_mark(start_mark)
 
     def _heading_tag(self):
         """The shared section-heading tag, carrying the current visibility.
@@ -4806,7 +4792,7 @@ class BiblePane(Gtk.Box):
         keyboard verse cursor, so the two can never disagree about what a
         position means."""
         targets: dict[str, Any] = {'verse': None, 'strong': None, 'morph': None,
-                   'devref': None, 'fnote': None, 'phrase_tag': None,
+                   'devref': None, 'bookref': None, 'fnote': None, 'phrase_tag': None,
                    'note': False}
         for tag in it.get_tags():
             name = tag.get_property('name')
@@ -4824,6 +4810,8 @@ class BiblePane(Gtk.Box):
                 targets['morph'] = name[6:]
             elif name and name.startswith('devref:'):
                 targets['devref'] = name[7:]
+            elif name and name.startswith('bookref:'):
+                targets['bookref'] = name[8:]
             elif name and name.startswith('fnote:'):
                 targets['fnote'] = name[6:]
             elif name and name.startswith('phrase:'):
@@ -4881,6 +4869,9 @@ class BiblePane(Gtk.Box):
             result = sword_bridge.parse_osis_ref(devref)
             if result and self._on_word_study_navigate:
                 self._on_word_study_navigate(*result)
+            return
+        if targets['bookref']:
+            self._genbook.open_entry(targets['bookref'])
             return
         if fnote:
             # Peek only — no verse broadcast, so the other pane doesn't
@@ -5078,6 +5069,9 @@ class BiblePane(Gtk.Box):
         bx, by = self._view.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, int(x), int(y))
         found, it = self._view.get_iter_at_location(bx, by)
         if not found:
+            return
+        if self._is_genbook:
+            self._genbook.show_menu(it, x, y)
             return
 
         if self._buffer.get_has_selection():

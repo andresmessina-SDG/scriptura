@@ -61,6 +61,8 @@ def test_a_copied_selection_names_the_translation(monkeypatch):
     fake = types.SimpleNamespace(_module=KEY, _book='John', _chapter=3,
                                  _buffer=buffer, _smallcaps_divine=True,
                                  _verses_in_range=lambda s, e: [16])
+    fake._is_genbook = False
+    fake._quotation_text = lambda *a: pane.BiblePane._quotation_text(fake, *a)
     view = _View()
     pane.BiblePane._on_copy_clipboard(fake, view)
     first = view.clipboard.text.splitlines()[0]

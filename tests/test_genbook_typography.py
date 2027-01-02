@@ -37,7 +37,7 @@ def test_summary_links_and_body_alignment_survive_the_page_layout():
     from gi.repository import Gtk, Gdk
     if Gdk.Display.get_default() is None:
         pytest.skip('builds a reading view; no display here')
-    from genbook_reader import GenbookReader
+    from genbook_reader import GenbookReader, Page
     from inks import theme_ink
     from pane import BiblePane
     buf = Gtk.TextBuffer()
@@ -56,23 +56,26 @@ def test_summary_links_and_body_alignment_survive_the_page_layout():
     pane._tag_ranges = lambda tag: BiblePane._tag_ranges(pane, tag)
     pane._adopt_theme_ink = lambda dark: BiblePane._adopt_theme_ink(pane, dark)
     pane._adopt_scripts = lambda: None
-    pane._insert_ref_segment = lambda *args: BiblePane._insert_ref_segment(pane, *args)
     reader = GenbookReader(pane, _html_to_markup)
-    reader._display([('/Chapter III', 'Chapter III', 0)], '/Chapter III',
+    reader._display(Page([('/Chapter III', 'Chapter III', 0)], '/Chapter III',
                     '<p>The Spirit, <reference osisRef="Bible:Ezek.11.19">Ezek 11:19</reference>.</p>'
-                    '<p>The next principle.</p>', pane.module)
+                    '<p>The next principle.</p>',
+                         following=('/Chapter IV', 'Chapter IV')), pane.module)
     text = buf.get_text(*buf.get_bounds(), True)
-    assert text.strip() == 'Chapter III\n\nThe Spirit, Ezek 11:19.\n\nThe next principle.'
+    assert text.strip() == 'Chapter III\n\nThe Spirit, Ezek 11:19.\n\nThe next principle.\n\nNext: Chapter IV'
     summary = buf.get_tag_table().lookup('gb-opening-summary')
     assert summary.props.justification == Gtk.Justification.LEFT
     assert summary.props.scale == 0.9
     assert summary in buf.get_iter_at_offset(text.index('The Spirit')).get_tags()
     assert summary not in buf.get_iter_at_offset(text.index('The next')).get_tags()
     assert view.props.justification == Gtk.Justification.FILL
-    assert buf.get_tag_table().lookup('devref:Bible:Ezek.11.19') in \
+    assert buf.get_tag_table().lookup('devref:Ezek.11.19') in \
         buf.get_iter_at_offset(text.index('Ezek')).get_tags()
+    assert 'bookref:/Chapter IV' in [
+        tag.props.name for tag in
+        buf.get_iter_at_offset(text.index('Next:')).get_tags()]
     colour = Gdk.RGBA(); colour.parse('#112233')
-    assert buf.get_tag_table().lookup('_ink_link').props.foreground_rgba.equal(colour)
+    assert buf.get_tag_table().lookup('gb-link').props.foreground_rgba.equal(colour)
     colour.parse('#334455')
     assert buf.get_tag_table().lookup('_ink_muted').props.foreground_rgba.equal(colour)
     gap = buf.get_tag_table().lookup('gb-paragraph-gap')
@@ -99,9 +102,8 @@ def test_owens_editorial_notes_do_not_join_the_prose_and_old_refs_link():
     import types
     from gi.repository import Gtk
     from genbook_reader import GenbookReader
-    from pane import BiblePane
-    pane = types.SimpleNamespace(_buffer=Gtk.TextBuffer())
-    pane._insert_ref_segment = lambda *args: BiblePane._insert_ref_segment(pane, *args)
+    pane = types.SimpleNamespace(_buffer=Gtk.TextBuffer(), module='JOGlory',
+                                 _paper_ink=lambda dark: {'_ink_link': '#112233'})
     reader = GenbookReader(pane, _html_to_markup)
     reader._insert_body(
         '<p>motives to<note n="unto">Auto-modernized</note> holiness, '
@@ -110,13 +112,8 @@ def test_owens_editorial_notes_do_not_join_the_prose_and_old_refs_link():
     text = pane._buffer.get_text(*pane._buffer.get_bounds(), False)
     assert text.strip() == 'motives to holiness, Romans 8:13, and John 3:16.'
     assert pane._buffer.get_tag_table().lookup('devref:Rom.8.13')
-    assert pane._buffer.get_tag_table().lookup('devref:Bible:John.3.16')
+    assert pane._buffer.get_tag_table().lookup('devref:John.3.16')
 
-
-def test_a_books_internal_reference_stays_plain_text():
-    from genbook_reader import _BIBLE_REF
-    assert not _BIBLE_REF.search(
-        '<reference osisRef="DarkNight:Chapter1">Chapter 1</reference>')
 
 _CHAPTER = (
     '<p>This chapter consists of two parts: 1. The former divides the work.</p> '

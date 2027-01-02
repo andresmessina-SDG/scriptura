@@ -19,13 +19,14 @@ Extracted from pane.py as part of the v1.0 polish pass; previously
 import re
 from typing import Any
 
-from gi.repository import Gdk, Gtk
+from gi.repository import Adw, Gdk, Gtk
 import a11y
 from a11y import set_accessible_label
 
 import motion
 import search_query
 import tasks
+from book_search import fold_quotes
 from gtk_utils import clear_children
 from i18n import _, ngettext
 
@@ -44,7 +45,7 @@ def _buffer_slice_without_markers(buf):
     table = buf.get_tag_table()
     spans = []
     n = len(text)
-    for name in ('fn_marker', 'gb-breadcrumb'):
+    for name in ('fn_marker', 'gb-breadcrumb', 'gb-next'):
         tag = table.lookup(name)
         if tag is None:
             continue
@@ -146,13 +147,16 @@ class PaneSearch:
         results list, so the reading view keeps its full height."""
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
 
-        se_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        # Where the field and its buttons do not fit side by side, in a
+        # narrow pane or with Large Text, the buttons go beneath it.
+        se_row = Adw.WrapBox(child_spacing=6, line_spacing=4, align=1)
         se_row.set_margin_start(8)
         se_row.set_margin_end(8)
         se_row.set_margin_top(6)
         se_row.set_margin_bottom(6)
 
         self._entry = Gtk.SearchEntry(hexpand=True)
+        self._entry.set_size_request(180, -1)
         self._entry.set_search_delay(motion.SEARCH_DEBOUNCE_MS)
         self._entry.set_placeholder_text(_('Find in this chapter…'))
         self._entry.connect('activate', lambda _e: self.step(prev=False))
@@ -198,16 +202,18 @@ class PaneSearch:
         self._case_btn.connect('toggled', self._on_case_toggled)
 
         se_row.append(self._entry)
-        se_row.append(self._status)
-        se_row.append(self._prev_btn)
-        se_row.append(self._next_btn)
-        se_row.append(self._case_btn)
+        steps = Gtk.Box(spacing=6)
+        for widget in (self._status, self._prev_btn, self._next_btn,
+                       self._case_btn):
+            steps.append(widget)
+        se_row.append(steps)
         inner.append(se_row)
         self._book_controls = Gtk.Box(spacing=8)
         self._book_controls.set_margin_start(8)
         self._book_controls.set_margin_end(8)
         self._book_controls.set_margin_bottom(6)
-        self._book_scope = Gtk.ToggleButton(label=_('Whole book'), active=True)
+        self._book_scope = Gtk.ToggleButton(label=_('Whole book'), active=True,
+                                            valign=Gtk.Align.CENTER)
         self._book_scope.add_css_class('flat')
         self._book_scope.connect('toggled', self._on_case_toggled)
         self._book_controls.append(self._book_scope)
@@ -330,6 +336,11 @@ class PaneSearch:
             self._book_hits = hits
             self._book_total = total
             self._append_book_results()
+            # A narrow pane wraps each result over several lines: more room
+            # for the list, or it shows one at a time.
+            narrow = self._pane.get_width() < 500
+            self._book_scroll.set_max_content_height(max(
+                180, int(self._pane.get_height() * 0.4) if narrow else 0))
             self._book_scroll.set_visible(bool(hits))
 
         def failed(error):
@@ -376,9 +387,7 @@ class PaneSearch:
 
     def _open_book_result(self, path, prev=False):
         self._book_jump = (self._entry.get_text().strip(), self._case_btn.get_active(), prev)
-        reader = self._pane._genbook
-        reader._entry_path = path
-        reader.fetch_and_render()
+        self._pane._genbook.open_entry(path)
 
     def _on_book_row(self, _list, row):
         if getattr(row, '_book_more', False):
@@ -585,6 +594,7 @@ class PaneSearch:
         is_genbook = getattr(self._pane, '_is_genbook', False)
         if is_genbook:
             query = ' '.join(query.split())
+        query = fold_quotes(query)
         if len(query) < 2:
             self._status.set_text('')
             self._prev_btn.set_sensitive(False)
@@ -593,7 +603,7 @@ class PaneSearch:
         tag_table = buf.get_tag_table()
         tag = tag_table.lookup('_search_hl') or buf.create_tag('_search_hl')
         flags = 0 if self._case_btn.get_active() else re.IGNORECASE
-        text = _buffer_slice_without_markers(buf)
+        text = fold_quotes(_buffer_slice_without_markers(buf))
         offsets = None
         if is_genbook:
             text, offsets = _book_text_offsets(text)

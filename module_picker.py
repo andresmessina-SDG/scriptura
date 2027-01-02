@@ -560,6 +560,7 @@ class ModulePicker:
             # The press's Description carries the author; a curated
             # display name may not.
             title, author = split_byline(info.get('description') or title)
+        author = author or module_labels.BOOK_AUTHORS.get(name, '')
         meta = [author] if author else []
         lang = content.normalise_language(info.get('language', ''))
         if lang and lang != i18n.current_language():

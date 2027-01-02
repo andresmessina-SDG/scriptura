@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
 import build_classics as bc  # noqa: E402
 
-from genbook_reader import _BIBLE_REF  # noqa: E402
+from book_markup import REFERENCE, reference_target  # noqa: E402
 from page_markup import _html_to_markup  # noqa: E402
 
 
@@ -213,7 +213,8 @@ def test_volumes_become_parts_of_one_module(epub):
 def test_the_reader_links_bible_references_only():
     html = ('<reference osisRef="Bible:Rom.8.13">Rom 8:13</reference> '
             '<reference osisRef="Title_Page">Title Page</reference>')
-    assert [m.group(1) for m in _BIBLE_REF.finditer(html)] == ['Bible:Rom.8.13']
+    assert [reference_target(m, 'CWPMortification', {})
+            for m in REFERENCE.finditer(html)] == [('devref', 'Rom.8.13'), None]
 
 
 def test_small_caps_render_as_small_caps():

@@ -40,6 +40,10 @@ EXPECTED_GESTURE_SITES = {
     # A key controller: Delete removes the row the keyboard is on, Ctrl+B
     # closes what it opened, and Escape leaves the page for one bookmark.
     'bookmark_view.py': 1,
+    # A key controller on a general book's contents: Right shows a part's
+    # sections and Left hides them, as in any tree; the arrow on the row does
+    # the same with the mouse.
+    'book_contents.py': 1,
     # A key controller on the month of a reading plan: the arrows, Page Up
     # and Page Down move by day, week and month, as on any calendar.
     'plan_view.py': 1,

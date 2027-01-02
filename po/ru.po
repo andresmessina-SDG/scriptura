@@ -18792,3 +18792,63 @@ msgstr "Щёлкните слово в подстрочнике правой к�
 #: onboarding.py
 msgid "Look it up, find it elsewhere, or copy it"
 msgstr "Посмотреть его, найти в других местах или скопировать"
+
+#: genbook_reader.py
+msgid "Couldn’t read “{section}” in {book}: {error}"
+msgstr "Не удалось прочитать «{section}» в книге {book}: {error}"
+
+#: genbook_reader.py
+msgid "This section is empty."
+msgstr "Этот раздел пуст."
+
+#: genbook_reader.py
+msgid "Next: {title}"
+msgstr "Далее: {title}"
+
+#: genbook_reader.py
+msgid "Copy paragraph"
+msgstr "Копировать абзац"
+
+#: genbook_reader.py
+msgid "Look up “{word}”"
+msgstr "Найти «{word}» в словаре"
+
+#: module_manager.py
+msgid "CrossWire lists this under “{heading}”"
+msgstr "CrossWire относит это к разделу «{heading}»"
+
+#: onboarding.py
+msgid "Right-click in a book"
+msgstr "Щёлкните правой кнопкой в книге"
+
+#: onboarding.py
+msgid "Copy the words with their source, or look one up"
+msgstr "Скопировать слова с указанием источника или найти слово в словаре"
+
+#: book_contents.py
+msgid "Find a section…"
+msgstr "Найти раздел…"
+
+#: book_contents.py
+msgid "Find a section"
+msgstr "Найти раздел"
+
+#: book_contents.py
+msgid "No sections found."
+msgstr "Разделы не найдены."
+
+#: book_contents.py
+msgid "Hide its sections"
+msgstr "Скрыть его разделы"
+
+#: book_contents.py
+msgid "Show its sections"
+msgstr "Показать его разделы"
+
+#: window.py
+msgid "Previous chapter, or section of a book"
+msgstr "Предыдущая глава или раздел книги"
+
+#: window.py
+msgid "Next chapter, or section of a book"
+msgstr "Следующая глава или раздел книги"

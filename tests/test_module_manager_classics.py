@@ -69,7 +69,8 @@ def test_an_installed_classic_is_listed_on_the_shelf_not_twice(monkeypatch):
     win, t = _window(monkeypatch, [_mod('CWPOwen', True, classic=True),
                                    _mod('Pilgrim', True)])
     assert 'CWPOwen' not in _titles(t['installed_box'])
-    assert 'Pilgrim' in _titles(t['installed_box'])
+    assert 'The Pilgrim’s Progress (CrossWire edition)' \
+        in _titles(t['installed_box'])
     assert 'CWPOwen' in _titles(t['curated'])
     t['search'].set_text('owen')
     win._refresh_tab('books')
@@ -102,3 +103,16 @@ def test_the_open_sheet_dims_the_list_and_closing_it_clears(monkeypatch):
     assert scrim.get_visible()
     win._hide_card()
     assert not scrim.get_visible()
+
+
+def test_what_crosswire_sets_apart_is_found_by_name_only(monkeypatch):
+    odd = _mod('Diaglott')
+    odd['type'] = mm._SET_APART
+    win, t = _window(monkeypatch, [odd, _mod('Pilgrim')])
+    assert 'Emphatic Diaglott' not in _titles(t['browse_group'])
+    assert '1 CrossWire module' in win._catalog_status(t, '')
+    t['search'].set_text('diaglott')
+    win._refresh_tab('books')
+    assert 'Emphatic Diaglott' in _titles(t['browse_group'])
+    assert mm._SET_APART in mm._set_apart_note(odd)
+    assert mm._set_apart_note(_mod('Pilgrim')) == ''

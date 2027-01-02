@@ -228,9 +228,33 @@ def list_genbook_entries(module_name: str,
     return entries
 
 
+#: Code that two books print as text: Calvin's closing tags, and a stray
+#: mark in The Dolorous Passion (once in Calvin, with a reference repeated).
+_STRAY_CODE = re.compile(
+    r'(?:&amp;lt;|&lt;)/div\d?(?:&amp;gt;|&gt;)|(?:PS 32:1)?&amp;gt;')
+#: A letter encoded twice: "GoÃ«rres" for "Goërres".
+_TWICE_ENCODED = re.compile('\u00c3[\u0080-\u00bf]')
+
+
+def _clean(rendered: str) -> str:
+    if '&' in rendered:
+        rendered = _STRAY_CODE.sub('', rendered)
+    return _TWICE_ENCODED.sub(
+        lambda m: m.group(0).encode('latin-1').decode('utf-8'), rendered)
+
+
 def load_genbook_entry(module_name: str, path: str) -> str:
+    """read_genbook_entry, or '' where the entry can't be read."""
+    try:
+        return read_genbook_entry(module_name, path)
+    except Exception:
+        sword_bridge._sword_log.exception('genbook load failed for %s %r', module_name, path)
+        return ''
+
+
+def read_genbook_entry(module_name: str, path: str) -> str:
     """Render the Generic Book entry at the given TreeKey path. Returns
-    the rendered HTML string, or '' on failure. Uses setKeyText (which
+    the rendered HTML string; raises where SWORD does. Uses setKeyText (which
     works on the base SWKey regardless of binding variant) instead of
     constructing a fresh TreeKey."""
     if not path:
@@ -239,29 +263,25 @@ def load_genbook_entry(module_name: str, path: str) -> str:
         mod = sword_bridge.mgr().getModule(module_name)
         if mod is None:
             return ''
-        try:
-            mod.setKeyText(path)
-            rendered = str(mod.renderText())
-            # OSIS filters can move a book's notes into entry attributes,
-            # leaving empty anchors in renderText. Read them before another
-            # entry replaces the map, under the same SWORD lock.
-            if '<note' in rendered:
-                notes = {n: body for n, _kind, body in sword_bridge._collect_footnotes(mod)}
-                def restore_note(match: re.Match[str]) -> str:
-                    if (match.group(2) or '').strip():
-                        return match.group(0)
-                    key = re.search(r'swordFootnote="([^"]+)"', match.group(1))
-                    body = notes.get(key.group(1)) if key else None
-                    if not body:
-                        return match.group(0)
-                    # The 1689 Confession escapes verse-list dots: 'Luke 16,29\\.31'.
-                    body = body.replace('\\.', '.')
-                    return '<note' + match.group(1).rstrip('/') + '>' + body + '</note>'
-                # Lazy attributes: a greedy run would take a self-closing
-                # note's slash and stretch to the next note's close.
-                rendered = re.sub(r'<note\b([^>]*?)(?:/>|>(.*?)</note>)',
-                                  restore_note, rendered, flags=re.DOTALL)
-            return rendered
-        except Exception:
-            sword_bridge._sword_log.exception('genbook load failed for %s %r', module_name, path)
-            return ''
+        mod.setKeyText(path)
+        rendered = str(mod.renderText())
+        # OSIS filters can move a book's notes into entry attributes,
+        # leaving empty anchors in renderText. Read them before another
+        # entry replaces the map, under the same SWORD lock.
+        if '<note' in rendered:
+            notes = {n: body for n, _kind, body in sword_bridge._collect_footnotes(mod)}
+            def restore_note(match: re.Match[str]) -> str:
+                if (match.group(2) or '').strip():
+                    return match.group(0)
+                key = re.search(r'swordFootnote="([^"]+)"', match.group(1))
+                body = notes.get(key.group(1)) if key else None
+                if not body:
+                    return match.group(0)
+                # The 1689 Confession escapes verse-list dots: 'Luke 16,29\\.31'.
+                body = body.replace('\\.', '.')
+                return '<note' + match.group(1).rstrip('/') + '>' + body + '</note>'
+            # Lazy attributes: a greedy run would take a self-closing
+            # note's slash and stretch to the next note's close.
+            rendered = re.sub(r'<note\b([^>]*?)(?:/>|>(.*?)</note>)',
+                              restore_note, rendered, flags=re.DOTALL)
+        return _clean(rendered)

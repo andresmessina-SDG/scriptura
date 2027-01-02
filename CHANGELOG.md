@@ -14,6 +14,13 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - Hebrew endings are joined to their word ("sisters-my"), and what English leaves out is no longer printed in angle brackets.
 - A right click or a long press on an interlinear word opens a menu: look up each of its Strong's numbers, find it elsewhere, copy the word or the verse. The arrow keys walk the words, and a press on a verse number chooses the verse.
 - In the other Testament, an interlinear offers to open or download the one that covers it. Aramaic is named as such.
+- **Books:** a chapter known only by its number shows its own title too ("Chapter I: Of the Holy Scripture"), on the page, in the contents, in the header and in search results.
+- **A book's contents** fold: the part you are in is open, the rest are one press away, and a field at the top finds a section by name.
+- Each section of a book ends with a link to the next. Alt+Left and Alt+Right turn its sections, and Back and Forward return to the sections you visited.
+- Text copied from a book carries the book, its author and the section. A right click in a book copies the paragraph or the selection, or looks up a word.
+- Every book goes by its name, where many had shown a code such as JCRHoliness. The two older editions of books the Classics also hold say "CrossWire edition".
+- In a narrow window the find bar's buttons go under the field, and a book's search results have more room.
+- Three Bibles that CrossWire lists as "Cults / Unorthodox / Questionable Material" no longer appear while you browse the Module Manager. Search for one by name and it is there, under that heading.
 
 ### Fixed
 - The window no longer stalls for a second or more at the first start after the cross-references are downloaded.
@@ -24,6 +31,13 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - Mark 16:9–20 and John 7:53–8:11 show in the Greek interlinear without the Variants chip, in the double brackets Nestle-Aland prints. A verse only other editions have says so.
 - An interlinear download that stops short is refused; it used to install with books missing.
 - Turning a line on or off, or resizing the window, keeps the place on the page, and the lexicon no longer opens over the word pressed.
+- **A book kept open while you read a Bible in the same pane** comes back at the line you left, not at the top.
+- **Lists, tables and poems in books** have a line for each item; in twelve books they ran together.
+- **Over 36,000 more references in books are links**: those to several verses or a whole chapter, those in older spellings, and a book's links to its own sections.
+- The Imitation of Christ, the Summa and The Dolorous Passion number the Psalms as the Latin Bible does; their links now open the psalm they mean.
+- A section of a book that can't be read says so and stays your place; the app used to go to the preface.
+- A search in a book finds "God's" however the apostrophe is typed.
+- Stray code at the end of two of the Institutes' books is gone, and four letters in The Dolorous Passion are right again.
 - Hebrew words such as "to him" no longer open an empty lexicon entry, and two other readings of one Greek word are shown apart.
 
 ## [1.19.0] — 2026-12-29

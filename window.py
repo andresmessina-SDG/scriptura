@@ -433,6 +433,7 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
         self._update_ref_label(*self._current_loc)
         for pane in (self.pane1, self.pane2):
             pane.on_place_changed = self._on_pane_place_changed
+            pane.on_leave_page = self._nav.leave_page
             pane.on_shown = self._sync_bookmark_btn
             pane.on_open_bookmarks = self._show_bookmarks
         self.pane1.on_look_changed = self._on_look_changed
@@ -1287,10 +1288,14 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             ('go-back', ['<Alt>bracketleft'], lambda: self._on_nav_back(None)),
             ('go-forward', ['<Alt>bracketright'],
              lambda: self._on_nav_fwd(None)),
-            ('prev-chapter', ['<Alt>Left'], self._go_prev_chapter),
-            ('next-chapter', ['<Alt>Right'], self._go_next_chapter),
-            ('prev-book', ['<Alt>Up'], self._go_prev_book),
-            ('next-book', ['<Alt>Down'], self._go_next_book),
+            ('prev-chapter', ['<Alt>Left'],
+             lambda: self._step_section(-1) or self._go_prev_chapter()),
+            ('next-chapter', ['<Alt>Right'],
+             lambda: self._step_section(1) or self._go_next_chapter()),
+            ('prev-book', ['<Alt>Up'],
+             lambda: self._only_a_book() or self._go_prev_book()),
+            ('next-book', ['<Alt>Down'],
+             lambda: self._only_a_book() or self._go_next_book()),
             # The passage actions. Everything here also sits in the study
             # menu, which until now was the only way to reach any of it —
             # right-click a verse or do without. These three are the ones a
@@ -1323,6 +1328,21 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             self.add_action(action)
             app.set_accels_for_action(f'win.{name}', accels)
             self._action_accels[name] = accels
+
+    def _step_section(self, delta):
+        """The chapter keys turn a general book's sections while the reader
+        is in one. True when they did."""
+        pane = self._pane_in_view()
+        if not pane._is_genbook:
+            return False
+        pane._genbook.step(delta)
+        return True
+
+    def _only_a_book(self):
+        """Whether a general book is all there is: the book keys would move
+        a Bible that is not on screen."""
+        pane = self._nav._header_pane
+        return pane is not None and pane._is_genbook
 
     def _focus_pane2(self):
         if self.pane2.get_visible():
@@ -3943,8 +3963,8 @@ class BibleWindow(AppearancePageMixin, Adw.ApplicationWindow):
             (N_('Quick jump to any reference (e.g. John 3:16)'), 'action', 'goto'),
             (N_('Go back'), 'action', 'go-back'),
             (N_('Go forward'), 'action', 'go-forward'),
-            (N_('Previous chapter'), 'action', 'prev-chapter'),
-            (N_('Next chapter'), 'action', 'next-chapter'),
+            (N_('Previous chapter, or section of a book'), 'action', 'prev-chapter'),
+            (N_('Next chapter, or section of a book'), 'action', 'next-chapter'),
             (N_('Previous book'), 'action', 'prev-book'),
             (N_('Next book'), 'action', 'next-book'),
             (N_('First verse of current chapter'), 'accel', 'Home'),

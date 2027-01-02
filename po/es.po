@@ -18784,3 +18784,63 @@ msgstr "Pulse una palabra de un interlineal con el botón derecho"
 #: onboarding.py
 msgid "Look it up, find it elsewhere, or copy it"
 msgstr "Consultarla, buscarla en otros lugares o copiarla"
+
+#: genbook_reader.py
+msgid "Couldn’t read “{section}” in {book}: {error}"
+msgstr "No se pudo leer «{section}» en {book}: {error}"
+
+#: genbook_reader.py
+msgid "This section is empty."
+msgstr "Esta sección está vacía."
+
+#: genbook_reader.py
+msgid "Next: {title}"
+msgstr "Siguiente: {title}"
+
+#: genbook_reader.py
+msgid "Copy paragraph"
+msgstr "Copiar el párrafo"
+
+#: genbook_reader.py
+msgid "Look up “{word}”"
+msgstr "Buscar «{word}» en el diccionario"
+
+#: module_manager.py
+msgid "CrossWire lists this under “{heading}”"
+msgstr "CrossWire lo clasifica en «{heading}»"
+
+#: onboarding.py
+msgid "Right-click in a book"
+msgstr "Pulse en un libro con el botón derecho"
+
+#: onboarding.py
+msgid "Copy the words with their source, or look one up"
+msgstr "Copiar las palabras con su fuente, o consultar una"
+
+#: book_contents.py
+msgid "Find a section…"
+msgstr "Buscar una sección…"
+
+#: book_contents.py
+msgid "Find a section"
+msgstr "Buscar una sección"
+
+#: book_contents.py
+msgid "No sections found."
+msgstr "No se encontraron secciones."
+
+#: book_contents.py
+msgid "Hide its sections"
+msgstr "Ocultar sus secciones"
+
+#: book_contents.py
+msgid "Show its sections"
+msgstr "Mostrar sus secciones"
+
+#: window.py
+msgid "Previous chapter, or section of a book"
+msgstr "Capítulo anterior, o sección anterior de un libro"
+
+#: window.py
+msgid "Next chapter, or section of a book"
+msgstr "Capítulo siguiente, o sección siguiente de un libro"

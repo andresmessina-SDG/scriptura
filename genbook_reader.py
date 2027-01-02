@@ -25,20 +25,23 @@ from __future__ import annotations
 import html as html_mod
 import logging
 import re
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Callable, NamedTuple
 
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Gtk, Adw, GLib, Pango
+from gi.repository import Gdk, Gtk, Adw, GLib, Pango
 
+import book_markup
+import menu_rows
+import module_labels
 import module_positions
 import genbooks
-import sword_bridge
 import tasks
+from book_contents import BookContents
 from book_notes import NOTE_MARKER, prepare_notes
 from a11y import set_accessible_label
-from gtk_utils import clear_text
+from gtk_utils import clear_text, free_when_closed
 from i18n import _, ngettext
 
 if TYPE_CHECKING:
@@ -100,11 +103,13 @@ def _strip_restated_title(html: str, leaf: str) -> str:
     return html
 
 
-_BIBLE_REF = re.compile(
-    r'<reference\s[^>]*osisRef="((?:Bible:)?[1-3]?[A-Za-z]+\.\d[^"\s]*)"[^>]*>(.*?)</reference>',
-    re.DOTALL)
-_BODY_LINK = re.compile(r'(?P<ref>' + _BIBLE_REF.pattern + r')|(?P<note>'
-                        + NOTE_MARKER.pattern + ')', re.DOTALL)
+#: The notes of the heading that became the title stand first in the text.
+_TITLE_NOTES_RE = re.compile(r'(?:' + NOTE_MARKER.pattern + ')+', re.DOTALL)
+_BODY_LINK = re.compile(r'(?P<ref>' + book_markup.REFERENCE.pattern
+                        + r')|(?P<note>' + NOTE_MARKER.pattern + ')', re.DOTALL)
+
+#: Links tagged in one go; few pages have more.
+_LINKS_AT_ONCE = 500
 
 _PARA = re.compile(r'<p[^>]*>(.*?)</p>', re.DOTALL | re.IGNORECASE)
 #: The synopsis marker paragraph — CCEL's Institutes writes a bare
@@ -143,6 +148,37 @@ def _split_opening_summary(html: str, module: str,
 Contents = list[tuple[str, str, int, str]]
 
 
+class Page(NamedTuple):
+    """One section, read and ready to show."""
+    entries: list[Entry]
+    path: str | None
+    html: str
+    contents: Contents | None = None
+    #: The section's name, with the heading it opens on where the name only
+    #: counts; that heading is no longer in `html`.
+    title: str = ''
+    #: The parts it stands in, outermost first.
+    parts: tuple[str, ...] = ()
+    #: The section after it, and its name.
+    following: tuple[str, str] | None = None
+    #: {a path as a reference may spell it: the path}
+    own: dict[str, str] = {}
+    #: Whether some of the book's titles are still to be read.
+    untitled: bool = False
+
+
+class BookPlace(NamedTuple):
+    """Where a reader is in a book: the section and the text at its top."""
+    module: str
+    path: str
+    offset: int | None
+    line_offset: float | None
+
+
+def _has_text(html: str) -> bool:
+    return bool(_TAG_STRIP_RE.sub('', html).strip())
+
+
 def _contents_of(module: str, entries: list[Entry], path: str) -> Contents:
     """A part with no text of its own, as its contents page: each direct
     sub-entry with how many entries it holds in turn, and the summary the
@@ -155,28 +191,28 @@ def _contents_of(module: str, entries: list[Entry], path: str) -> Contents:
     prefix = path + '/'
     child_depth = depth + 1
     grandchild_depth = depth + 2
-    children: list[tuple[str, str]] = []
+    children: list[str] = []
     child_counts: dict[str, int] = {}
-    for p, label, d in entries:
+    for p, _label, d in entries:
         if not p.startswith(prefix):
             continue
         if d == child_depth:
-            children.append((p, label))
+            children.append(p)
         elif d == grandchild_depth:
             parent = p.rsplit('/', 1)[0]
             child_counts[parent] = child_counts.get(parent, 0) + 1
     out: Contents = []
-    for p, label in children:
+    for p in children:
         held = child_counts.get(p, 0)
         summary = ''
         if not held:
-            leaf = p.rsplit('/', 1)[-1].replace('_', ' ')
-            body = _strip_restated_title(
-                genbooks.load_genbook_entry(module, p), leaf)
+            _title, body = book_markup.section_title(
+                p, genbooks.load_genbook_entry(module, p))
+            body = _strip_restated_title(body, book_markup.leaf_of(p))
             first, _rest = _split_opening_summary(body, module, p)
             summary = ' '.join(html_mod.unescape(
                 _TAG_STRIP_RE.sub('', first)).split())
-        out.append((p, label.replace('_', ' '), held, summary))
+        out.append((p, book_markup.title_of(module, p), held, summary))
     return out
 
 
@@ -236,6 +272,8 @@ class GenbookReader:
         self._displayed_entry: str | None = None
         self._displayed_module: str | None = None
         self._notes: dict[str, str] = {}
+        #: Counts the pages drawn, so work left over from one stops.
+        self._rendered = 0
         self._synopsis_icon = None
         # Widgets are created by build_toolbar() so the caller controls
         # where they sit in the toolbar Box.
@@ -243,8 +281,10 @@ class GenbookReader:
         self._next_btn: Gtk.Button | None = None
         self._toc_btn: Gtk.MenuButton | None = None
         self._toc_pop: Gtk.Popover | None = None
-        #: The open entry's row in the contents, as last built.
-        self._toc_here: Gtk.ListBoxRow | None = None
+        #: The contents, as last built.
+        self._contents: BookContents | None = None
+        #: The sections of this book as its references may name them.
+        self._own: dict[str, str] = {}
 
     @property
     def entry(self) -> str | None:
@@ -293,6 +333,9 @@ class GenbookReader:
         """Called on initial pane creation and on every module switch.
         Loads the saved entry path from module_positions for genbooks;
         clears it otherwise."""
+        # Another module's page has stood here since: what the view shows is
+        # no longer a place in this book, and must not be saved as one.
+        self._displayed_entry = self._displayed_module = None
         if is_genbook and module:
             self._entry_path = module_positions.get_genbook_path(module)
         else:
@@ -306,26 +349,29 @@ class GenbookReader:
         self._next_btn.set_visible(is_genbook)
         self._toc_btn.set_visible(is_genbook)
 
+    def place(self) -> BookPlace | None:
+        """Where the reader is in the section on screen, or None while no
+        section of this pane's book is there."""
+        module, path = self._pane.module, self._entry_path
+        if not path or self._displayed_entry != path \
+                or self._displayed_module != module:
+            return None
+        view = self._pane.view
+        if not view.get_mapped():
+            return BookPlace(module, path, None, None)
+        rect = view.get_visible_rect()
+        _found, it = view.get_iter_at_location(rect.x, rect.y)
+        y = view.get_iter_location(it).y
+        return BookPlace(module, path, it.get_offset(),
+                         view.get_vadjustment().get_value() - y)
+
     def save_position(self) -> None:
         """Persist the current entry path into module_positions."""
-        if not self._entry_path:
+        if not self._entry_path or not self._pane.module:
             return
-        module = self._pane.module
-        if not module:
-            return
-        offset = None
-        line_offset = None
-        if (self._displayed_entry == self._entry_path
-                and self._displayed_module == module
-                and self._pane.view.get_mapped()):
-            view = self._pane.view
-            rect = view.get_visible_rect()
-            _found, it = view.get_iter_at_location(rect.x, rect.y)
-            offset = it.get_offset()
-            y = view.get_iter_location(it).y
-            line_offset = view.get_vadjustment().get_value() - y
-        module_positions.remember_genbook_path(module, self._entry_path,
-                                               offset, line_offset)
+        module_positions.remember_genbook_path(*(
+            self.place() or BookPlace(self._pane.module, self._entry_path,
+                                      None, None)))
 
     # ── Render pipeline ──────────────────────────────────────────────────
 
@@ -341,54 +387,56 @@ class GenbookReader:
         self.save_position()
         requested_path = self._entry_path
 
-        def fetch(_task: tasks.Task) -> tuple[list[Entry], str | None, str,
-                                              Contents | None]:
+        def fetch(_task: tasks.Task) -> Page:
             entries: list[Entry] = genbooks.list_genbook_entries(module)
-            entry_path = requested_path
-            html = ''
-            if entry_path not in {p for p, _label, _depth in entries}:
-                entry_path = None
-
-            if entry_path:
-                html = genbooks.load_genbook_entry(module, entry_path)
-                # Saved path may be stale (module reinstalled with
-                # different TreeKey shape). Detect by checking if it
-                # strips to empty; if so, fall through to first-non-empty.
-                if not (html and re.sub(r'<[^>]+>', '', html).strip()):
-                    # Only auto-skip if the entry has no children either —
-                    # genuine section-heading entries (with kids) we
-                    # WANT to land on so the empty-entry hint can fire.
-                    if not self._entry_has_children(entries, entry_path):
-                        entry_path = None
-                        html = ''
-
-            if entry_path is None and entries:
-                # Walk the first few entries until one has real content.
-                for path, _label, _depth in entries[:8]:
-                    candidate = genbooks.load_genbook_entry(module, path)
-                    if candidate and re.sub(r'<[^>]+>', '', candidate).strip():
-                        entry_path = path
-                        html = candidate
+            paths = [p for p, _label, _depth in entries]
+            # A saved path may be stale: the module reinstalled with another
+            # shape. A path still listed is the reader's place, whatever it
+            # holds, and one that can't be read raises.
+            path = requested_path if requested_path in paths else None
+            if path:
+                html = genbooks.read_genbook_entry(module, path)
+            else:
+                # The first of the opening entries with real content, or the
+                # very first, for its contents or its empty line.
+                path, html = (paths[0] if paths else None), ''
+                for first in paths[:8]:
+                    text = genbooks.load_genbook_entry(module, first)
+                    if _has_text(text):
+                        path, html = first, text
                         break
-                else:
-                    # All scanned entries were empty — land on the first
-                    # one anyway so the section-heading hint can render.
-                    entry_path = entries[0][0]
-                    html = genbooks.load_genbook_entry(module, entry_path)
+            if path is None:
+                return Page(entries, None, '')
 
+            title, html = book_markup.opened(module, path, html)
             contents: Contents | None = None
-            if entry_path and not re.sub(r'<[^>]+>', '', html).strip() \
-                    and self._entry_has_children(entries, entry_path):
-                contents = _contents_of(module, entries, entry_path)
-            return entries, entry_path, html, contents
+            if not _has_text(html) and self._entry_has_children(entries, path):
+                contents = _contents_of(module, entries, path)
+            segs = path.split('/')
+            parts = ['/'.join(segs[:n]) for n in range(2, len(segs))]
+            after = paths.index(path) + 1
+            return Page(
+                entries, path, book_markup.set_lines(html), contents, title,
+                tuple(self._part_name(module, p) for p in parts),
+                (paths[after], book_markup.title_of(module, paths[after]))
+                if contents is None and after < len(paths) else None,
+                book_markup.entry_index(entries) if '<ref' in html else {},
+                book_markup.wants_titles(module, entries))
 
         # A module that raises while read says so, rather than leaving the
         # last book's page standing.
         tasks.submit(
             key=f'genbook:{id(self._pane)}',
             work=fetch,
-            apply=lambda r: self._display(r[0], r[1], r[2], module, r[3]),
+            apply=lambda page: self._display(page, module),
             on_error=lambda e: self._show_failure(module, e))
+
+    @staticmethod
+    def _part_name(module: str, path: str) -> str:
+        """A part's title over the page where it fits on a line or two, else
+        its bare name."""
+        title = book_markup.title_of(module, path)
+        return title if len(title) <= 80 else book_markup.leaf_of(path)
 
     def _show_failure(self, module: str, error: BaseException) -> None:
         pane = self._pane
@@ -399,8 +447,16 @@ class GenbookReader:
         pane._cancel_all_flashes()
         clear_text(pane.view)
         pane._clear_chapter_scoped_tags()
+        pane._place_changed()
         fg = pane._paper_ink(dark)['_ink_muted']
-        text = _("Couldn't read {module} — {error}").format(module=module, error=error)
+        book = module_labels.display_name(module)
+        if self._entry_path:
+            text = _('Couldn’t read “{section}” in {book}: {error}').format(
+                section=book_markup.known_title(module, self._entry_path),
+                book=book, error=error)
+        else:
+            text = _("Couldn't read {module} — {error}").format(
+                module=book, error=error)
         pane._buffer.insert_markup(
             pane._buffer.get_end_iter(),
             f'<span foreground="{fg}">{GLib.markup_escape_text(text)}</span>', -1)
@@ -414,16 +470,14 @@ class GenbookReader:
         prefix = path + '/'
         return any(p.startswith(prefix) for p, _l, _d in entries)
 
-    def _display(self, entries: list[Entry], entry_path: str | None,
-                 html: str, module: str,
-                 contents: Contents | None = None) -> Any:
-        # Returns GLib.SOURCE_REMOVE — typed as Any since gi stubs don't
-        # narrow the constant; this is the GLib.idle_add callback contract.
+    def _display(self, page: Page, module: str) -> None:
         pane = self._pane
         if module != pane.module or not pane._is_genbook:
-            return GLib.SOURCE_REMOVE
+            return
+        entries, entry_path, html, contents = page[:4]
         from inks import theme_ink
         self._displayed_entry = self._displayed_module = None
+        self._rendered += 1
         dark = Adw.StyleManager.get_default().get_dark()
         inks = theme_ink(dark)
         pane._cancel_all_flashes()
@@ -431,6 +485,7 @@ class GenbookReader:
         pane._clear_chapter_scoped_tags()
 
         self._entry_path = entry_path
+        self._own = page.own
         html, self._notes = prepare_notes(html)
         pane._chapter_footnotes = {(0, n): ('', body, n)
                                    for n, body in self._notes.items()}
@@ -445,11 +500,11 @@ class GenbookReader:
             pane._buffer.insert_markup(
                 pane._buffer.get_end_iter(),
                 f'<span foreground="{fg}">'
-                f'{GLib.markup_escape_text(module)}\n\n'
+                f'{GLib.markup_escape_text(module_labels.display_name(module))}\n\n'
                 + GLib.markup_escape_text(
                     _('This generic book has no readable entries.'))
                 + '</span>', -1)
-            return GLib.SOURCE_REMOVE
+            return
 
         # Path → a quiet ancestors breadcrumb (eyebrow) + the leaf as the
         # entry title. The old rendering set the WHOLE TreeKey path as one
@@ -458,16 +513,11 @@ class GenbookReader:
         # wall — the least-useful text (the full path) carrying the most
         # visual weight. Now the ancestors read as a small dim breadcrumb and
         # the leaf is a modest bold title, so weight follows information value.
-        if entry_path:
-            segs = [s.replace('_', ' ') for s in entry_path.split('/') if s]
-        else:
-            segs = []
-        leaf = segs[-1] if segs else module
-        ancestors = segs[:-1]
+        leaf = book_markup.leaf_of(entry_path or '')
         eyebrow_fg = leaf_fg = inks['_ink_muted']
         title_start = pane._buffer.get_end_iter().get_offset()
-        if ancestors:
-            crumb = ' › '.join(ancestors)
+        if page.parts:
+            crumb = ' › '.join(page.parts)
             pane._buffer.insert_markup(
                 pane._buffer.get_end_iter(),
                 f'<span size="x-small" letter_spacing="200" '
@@ -484,8 +534,13 @@ class GenbookReader:
         pane._buffer.insert_markup(
             pane._buffer.get_end_iter(),
             f'<span size="115%" weight="bold" foreground="{leaf_fg}">'
-            f'{GLib.markup_escape_text(leaf)}</span>\n\n',
+            f'{GLib.markup_escape_text(page.title or leaf)}</span>',
             -1)
+        on_title = _TITLE_NOTES_RE.match(html)
+        if on_title is not None:
+            self._insert_body(on_title.group(0), dark)
+            html = html[on_title.end():]
+        pane._buffer.insert(pane._buffer.get_end_iter(), '\n\n')
         # The view-wide justification (FILL when the user enables "Justified")
         # would stretch a wrapped title into ragged word gaps — headings must
         # never justify. Pin the title paragraph to left-aligned via a tag,
@@ -500,7 +555,7 @@ class GenbookReader:
             pane._buffer.get_iter_at_offset(title_start),
             pane._buffer.get_end_iter())
 
-        if html and re.sub(r'<[^>]+>', '', html).strip():
+        if _has_text(html):
             # The leaf now heads the page; drop any leading body heading that
             # merely restates it (Calvin's chapters do this) so the title
             # isn't printed twice.
@@ -538,14 +593,15 @@ class GenbookReader:
             fg = pane._paper_ink(dark)['_ink_muted']
             if entry_path and self._entry_has_children(entries, entry_path):
                 # A part with no text of its own is its contents page.
-                if contents is None:
-                    contents = _contents_of(module, entries, entry_path)
-                self._insert_contents(contents, dark)
+                self._insert_contents(contents or [], dark)
             else:
                 pane._buffer.insert_markup(
                     pane._buffer.get_end_iter(),
                     f'<span foreground="{fg}">'
-                    f'{GLib.markup_escape_text("(Empty entry.)")}</span>', -1)
+                    f'{GLib.markup_escape_text(_("This section is empty."))}'
+                    '</span>', -1)
+        if page.following is not None:
+            self._insert_next(*page.following)
 
         self._set_paragraph_gaps()
         # Book links and small text need the same paper-aware contrast as
@@ -553,8 +609,10 @@ class GenbookReader:
         pane._adopt_theme_ink(dark)
         pane._adopt_scripts()
         self._displayed_module, self._displayed_entry = module, entry_path
+        if page.untitled:
+            self._read_titles(module, entries)
         if pane._search.on_book_render():
-            return GLib.SOURCE_REMOVE
+            return
         offset = module_positions.get_genbook_offset(module, entry_path)
         buf = pane._buffer
         at = buf.get_iter_at_offset(min(offset, buf.get_char_count()))
@@ -563,15 +621,68 @@ class GenbookReader:
         # same settling and user-input guards as verse-anchor restoration.
         pane._scroll.restore_text_mark(
             mark, module_positions.get_genbook_line_offset(module, entry_path))
-        return GLib.SOURCE_REMOVE
+
+    def _read_titles(self, module: str, entries: list[Entry]) -> None:
+        """Read the titles of sections whose names say only a number, for the
+        contents, which would otherwise list bare numbers."""
+        def read(task: tasks.Task) -> None:
+            for path, _label, _depth in entries:
+                if not task.is_current():
+                    return
+                book_markup.title_of(module, path)
+
+        def done(_result: object) -> None:
+            if self._contents is not None:
+                self._contents.refresh_titles()
+
+        # A section that can't be read keeps its bare name.
+        tasks.submit(f'genbook-titles:{id(self._pane)}', read, done,
+                     on_error=done)
+
+    def _insert_next(self, path: str, title: str) -> None:
+        """The next section's name at the foot, to read on without going to
+        the buttons above."""
+        buf = self._pane._buffer
+        table = buf.get_tag_table()
+        look = table.lookup('gb-next') or buf.create_tag(
+            'gb-next', weight=Pango.Weight.SEMIBOLD, pixels_above_lines=28,
+            pixels_below_lines=8, justification=Gtk.Justification.LEFT)
+        if not buf.get_end_iter().starts_line():
+            buf.insert(buf.get_end_iter(), '\n')
+        link = (table.lookup(f'bookref:{path}')
+                or buf.create_tag(f'bookref:{path}'))
+        buf.insert_with_tags(buf.get_end_iter(),
+                             _('Next: {title}').format(title=title), look, link)
+
+    def _insert_link(self, text: str, path: str) -> None:
+        """A section's name as a real link widget, so Tab reaches it and a
+        screen reader names it; it takes the reading face and ink."""
+        pane = self._pane
+        anchor = pane._buffer.create_child_anchor(pane._buffer.get_end_iter())
+        label = Gtk.Label(label=text, xalign=0, wrap=True)
+        label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        # The view gives a child its minimum width, so the minimum is the
+        # line: a short title whole, a long one wrapping at a measure
+        # that still fits a narrow split pane, in Large Text too.
+        view, root = pane.view, pane.view.get_root()
+        room = (min(view.get_width(), root.get_width() if root else 0)
+                - view.get_left_margin() - view.get_right_margin())
+        letter = view.get_pango_context().get_metrics(
+            None).get_approximate_char_width() / Pango.SCALE
+        measure = max(12, min(34, int(room / letter * 0.8))) if room > 0 else 34
+        label.set_width_chars(min(len(text), measure))
+        label.set_max_width_chars(measure)
+        link = Gtk.Button(child=label, accessible_role=Gtk.AccessibleRole.LINK)
+        link.add_css_class('book-contents-link')
+        link.set_cursor_from_name('pointer')
+        link.connect('clicked', lambda _b: self.open_entry(path))
+        pane.view.add_child_at_anchor(link, anchor)
 
     def _insert_contents(self, contents: Contents, dark: bool) -> None:
         """Each sub-entry's title as a link, as a printed contents page sets
         it, with what it holds or the summary the book prints for it in
-        smaller muted type beneath. The titles are real link widgets at
-        child anchors, so Tab reaches them and a screen reader names them;
-        they take the reading face and ink from the view. No blank lines,
-        so the paragraph-gap pass leaves the list alone."""
+        smaller muted type beneath. No blank lines, so the paragraph-gap
+        pass leaves the list alone."""
         pane = self._pane
         buf = pane._buffer
         table = buf.get_tag_table()
@@ -590,19 +701,7 @@ class GenbookReader:
         end = buf.get_end_iter
         for path, title, held, summary in contents:
             start = end().get_offset()
-            anchor = buf.create_child_anchor(end())
-            label = Gtk.Label(label=title, xalign=0, wrap=True)
-            label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-            # The view gives a child its minimum width, so the minimum is the
-            # line: a short title whole, a long one wrapping at a measure
-            # that still fits a narrow split pane.
-            label.set_width_chars(min(len(title), 34))
-            label.set_max_width_chars(34)
-            link = Gtk.Button(child=label, accessible_role=Gtk.AccessibleRole.LINK)
-            link.add_css_class('book-contents-link')
-            link.set_cursor_from_name('pointer')
-            link.connect('clicked', lambda _b, p=path: self.open_entry(p))
-            pane.view.add_child_at_anchor(link, anchor)
+            self._insert_link(title, path)
             buf.insert(end(), '\n')
             buf.apply_tag(item, buf.get_iter_at_offset(start), end())
             line = (ngettext('{n} section', '{n} sections', held).format(n=held)
@@ -613,7 +712,12 @@ class GenbookReader:
                 buf.apply_tag(note, buf.get_iter_at_offset(start), end())
 
     def open_entry(self, path: str) -> None:
-        """A contents-page title, pressed: read that entry."""
+        """Go to another section: every way there comes through here, so the
+        header's Back can return to the one left."""
+        if path != self._entry_path and self._pane.on_leave_page:
+            left = self.place()
+            if left is not None:
+                self._pane.on_leave_page(left)
         self._entry_path = path
         self.fetch_and_render()
 
@@ -636,51 +740,93 @@ class GenbookReader:
                           buf.get_iter_at_offset(gap.end()))
 
     def _insert_body(self, html: str, dark: bool) -> None:
-        """Insert an entry, each Scripture reference as a link. A reference
-        to a place inside the book itself (Dark Night's contents page) stays
-        text: the click handler knows only Bible verses."""
+        """Insert an entry, each reference as a link: to a verse, or to a
+        section of the book itself (Dark Night's contents page)."""
         pane = self._pane
+        buf = pane._buffer
         # CCEL's Owen marks modernized words with editorial notes. Their
         # contents are metadata, not the next word of the author's sentence.
         html = re.sub(r'<note\b[^>]*>\s*Auto-modernized\s*</note>', '', html,
                       flags=re.IGNORECASE)
-        end = pane._buffer.get_end_iter
+        # Set as one piece and its links tagged after: the Summa's index has
+        # 17,800 of them, and one insertion for each froze the window.
+        pieces: list[str] = []
+        words: list[str] = []
+        links: list[tuple[str, int, int]] = []
+        start = at = buf.get_end_iter().get_offset()
+        before = buf.get_end_iter()
+        before.backward_chars(2)
+        tail = '\n\n' + buf.get_slice(before, buf.get_end_iter(), True)
 
-        def plain(seg: str) -> None:
-            markup = self._html_to_markup(seg, dark, strip=False)
-            if not markup:
-                return
-            try:
-                pane._buffer.insert_markup(end(), markup, -1)
-            except Exception:
-                _log.exception('part of an entry not set as markup')
-                pane._buffer.insert(end(), re.sub(r'<[^>]+>', '', seg))
+        def add(markup: str) -> None:
+            nonlocal at, tail
+            # Spaces after a line's end are the source's own indenting, and
+            # one blank line parts paragraphs, and the title from them.
+            markup = re.sub(r'\n((?:<[^>]+>)*)[ \t]+', r'\n\1', markup)
+            if tail.endswith('\n'):
+                spare = r'\s' if tail.endswith('\n\n') else r'[ \t]'
+                markup = re.sub(rf'^((?:<[^>]+>)*){spare}+', r'\1', markup)
+            text = html_mod.unescape(_TAG_STRIP_RE.sub('', markup))
+            pieces.append(markup)
+            words.append(text)
+            at += len(text)
+            tail = (tail + text)[-2:]
 
         pos = 0
         for m in _BODY_LINK.finditer(html):
-            plain(html[pos:m.start()])
+            add(self._html_to_markup(html[pos:m.start()], dark, strip=False))
+            pos = m.end()
+            began = at
             if m.group('ref') is not None:
-                ref = _BIBLE_REF.fullmatch(m.group(0))
+                ref = book_markup.REFERENCE.fullmatch(m.group(0))
                 assert ref is not None
-                text = html_mod.unescape(re.sub(r'<[^>]+>', '', ref.group(2))).strip()
-                if not sword_bridge.parse_osis_ref(ref.group(1)):
-                    plain(m.group(0))
-                elif text:
-                    pane._insert_ref_segment(text, ref.group(1), dark)
+                target = book_markup.reference_target(ref, pane.module, self._own)
+                if target is None:
+                    add(self._html_to_markup(m.group(0), dark, strip=False))
+                    continue
+                add(GLib.markup_escape_text(' '.join(html_mod.unescape(
+                    _TAG_STRIP_RE.sub('', ref.group('shown'))).split())))
+                links.append((':'.join(target), began, at))
             else:
                 note = NOTE_MARKER.fullmatch(m.group(0))
                 assert note is not None
-                label = html_mod.unescape(re.sub(r'<[^>]+>', '', note.group(1))).strip()
-                start = pane._buffer.get_end_iter().get_offset()
-                plain(m.group(0))
+                label = html_mod.unescape(
+                    _TAG_STRIP_RE.sub('', note.group(1))).strip()
+                add(self._html_to_markup(m.group(0), dark, strip=False))
                 if label in self._notes:
-                    tag = (pane._buffer.get_tag_table().lookup(f'fnote:0:{label}')
-                           or pane._buffer.create_tag(f'fnote:0:{label}'))
-                    pane._buffer.apply_tag(tag, pane._buffer.get_iter_at_offset(start), end())
-                    pane._buffer.apply_tag(pane._fn_marker_tag(),
-                                           pane._buffer.get_iter_at_offset(start), end())
-            pos = m.end()
-        plain(html[pos:])
+                    links.append((f'fnote:0:{label}', began, at))
+        add(self._html_to_markup(html[pos:], dark, strip=False))
+
+        try:
+            buf.insert_markup(buf.get_end_iter(), ''.join(pieces), -1)
+        except Exception:
+            _log.exception('an entry not set as markup')
+            buf.delete(buf.get_iter_at_offset(start), buf.get_end_iter())
+            buf.insert(buf.get_end_iter(), ''.join(words))
+        table = buf.get_tag_table()
+        look = table.lookup('gb-link') or buf.create_tag(
+            'gb-link', underline=Pango.Underline.SINGLE)
+        look.set_property('foreground', pane._paper_ink(dark)['_ink_link'])
+        marker = pane._fn_marker_tag() if self._notes else None
+        rendered = self._rendered
+
+        def tag_some(first: int) -> None:
+            for name, began, ended in links[first:first + _LINKS_AT_ONCE]:
+                lo, hi = buf.get_iter_at_offset(began), buf.get_iter_at_offset(ended)
+                buf.apply_tag(table.lookup(name) or buf.create_tag(name), lo, hi)
+                buf.apply_tag(marker if name.startswith('fnote:') else look,
+                              lo, hi)
+
+        def tag_rest(first: int) -> bool:
+            if rendered != self._rendered or first >= len(links):
+                return False
+            tag_some(first)
+            # Not an idle: laying out so long a page would starve it.
+            GLib.timeout_add(30, tag_rest, first + _LINKS_AT_ONCE)
+            return False
+
+        # A link moves no text, so the last of a great many can follow.
+        tag_rest(0)
 
     def _insert_synopsis(self, synopsis: str, dark: bool) -> None:
         """Insert the chapter précis collapsed behind a disclosure row.
@@ -766,6 +912,64 @@ class GenbookReader:
 
         btn.connect('clicked', _toggle)
 
+    # ── Copying, and the menu on the text ────────────────────────────────
+
+    def cite(self, text: str) -> str:
+        """A quotation under the book, its author and the section."""
+        module = self._pane.module
+        book = module_labels.display_name(module)
+        author = module_labels.BOOK_AUTHORS.get(module)
+        if author:
+            book = f'{book} ({author})'
+        where = book_markup.cited(module, self._entry_path or '')
+        return f'{book}, {where}\n{text}'
+
+    def show_menu(self, it: Gtk.TextIter, x: float, y: float) -> None:
+        """The right button on a book's text: copy what is selected, or the
+        paragraph, and look up the word."""
+        pane = self._pane
+        selection = pane._buffer.get_selection_bounds()
+        if selection:
+            start, end = selection
+        else:
+            start, end = it.copy(), it.copy()
+            start.set_line_offset(0)
+            if not end.ends_line():
+                end.forward_to_line_end()
+        text = pane._quotation_text(start, end)
+        word = pane._peek.word_at(it)
+        if not text and word is None:
+            return
+        pop = menu_rows.menu_popover()
+        pop.set_parent(pane.view)
+        free_when_closed(pop)
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
+        pop.set_pointing_to(rect)
+        page = menu_rows.menu_page()
+
+        def row(icon: str, label: str, act: Callable[[], None]) -> None:
+            def run(_button: Gtk.Button) -> None:
+                pop.popdown()
+                act()
+            button = menu_rows.menu_row(icon, label)
+            button.connect('clicked', run)
+            page.append(button)
+
+        def copy() -> None:
+            pane.view.get_clipboard().set(self.cite(text))
+            pane._on_toast(_('Copied'))
+
+        if text:
+            row('scriptura-edit-copy-symbolic',
+                _('Copy') if selection else _('Copy paragraph'), copy)
+        if word is not None:
+            row('scriptura-accessories-dictionary-symbolic',
+                _('Look up “{word}”').format(word=word[0]),
+                lambda: pane._peek.show_dict_popup(*word))
+        pop.set_child(page)
+        pop.popup()
+
     def reveal_match(self, it: Gtk.TextIter) -> None:
         """A search hit in Calvin's folded synopsis must be visible."""
         tag = self._pane._buffer.get_tag_table().lookup('gb-synopsis')
@@ -790,11 +994,8 @@ class GenbookReader:
         except ValueError:
             idx = 0
         new_idx = max(0, min(len(paths) - 1, idx + delta))
-        if new_idx == idx:
-            return
-        self._entry_path = paths[new_idx]
-        self.save_position()
-        self.fetch_and_render()
+        if new_idx != idx:
+            self.open_entry(paths[new_idx])
 
     def _update_nav_sensitivity(self, entries: list[Entry]) -> None:
         """Grey out prev/next when at the first/last entry."""
@@ -819,125 +1020,18 @@ class GenbookReader:
         Built lazily on each show because the active module can change."""
         assert self._toc_pop is not None
         pop = pop if pop is not None else self._toc_pop
-        entries: list[Entry] = genbooks.list_genbook_entries(self._pane.module)
-        self._toc_here = None
-
-        scroll = Gtk.ScrolledWindow()
-        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroll.set_max_content_height(480)
-        scroll.set_propagate_natural_height(True)
-        # Force the popover content to be wide. Setting min_content_width
-        # on the ScrolledWindow alone wasn't enough on narrow windows —
-        # the popover anchors to the TOC button (top-right of the pane
-        # toolbar) and constrained itself to the gap to the window edge.
-        # set_size_request on the listbox forces the popover to take at
-        # least this width; GTK will reposition the popover (flip arrow
-        # direction or shift offset) to honor it.
-        # …but never wider than the window — cap to the available width so the
-        # popover doesn't overflow a narrow window (360 when there's room).
+        # Wide enough for a section's name, never wider than the window.
         root = self._pane.get_root()
         win_w = root.get_width() if root is not None else 0
-        toc_w = 360 if win_w <= 0 else max(260, min(360, win_w - 24))
-        scroll.set_size_request(toc_w, -1)
-
-        listbox = Gtk.ListBox()
-        listbox.set_selection_mode(Gtk.SelectionMode.NONE)
-        listbox.add_css_class('navigation-sidebar')
-        listbox.set_size_request(toc_w, -1)
-
-        if not entries:
-            row = Gtk.ListBoxRow()
-            row.set_selectable(False)
-            row.set_activatable(False)
-            lbl = Gtk.Label(label=_('No entries in this book.'), xalign=0)
-            lbl.add_css_class('dim-label')
-            lbl.set_margin_start(12)
-            lbl.set_margin_end(12)
-            lbl.set_margin_top(10)
-            lbl.set_margin_bottom(10)
-            row.set_child(lbl)
-            listbox.append(row)
-        else:
-            current_row: Gtk.ListBoxRow | None = None
-            for path, label, depth in entries:
-                row = Gtk.ListBoxRow()
-                row._path = path
-                # Convert TreeKey segment underscores to spaces for
-                # display. The raw `path` is preserved for setKeyText.
-                display_label = label.replace('_', ' ')
-                lbl = Gtk.Label(label=display_label, xalign=0)
-                # Wrap rather than ellipsize so long section names
-                # ("Preface to the Electronic Edition") are fully
-                # readable. Cap at a reasonable width so the popover
-                # doesn't stretch arbitrarily.
-                lbl.set_wrap(True)
-                lbl.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-                lbl.set_max_width_chars(38)
-                # Indent according to TreeKey depth so the hierarchy
-                # reads visually.
-                lbl.set_margin_start(12 + depth * 14)
-                lbl.set_margin_end(12)
-                lbl.set_margin_top(4)
-                lbl.set_margin_bottom(4)
-                if path != self._entry_path:
-                    row.set_child(lbl)
-                else:
-                    lbl.set_hexpand(True)
-                    line = Gtk.Box()
-                    line.append(lbl)
-                    tick = Gtk.Image.new_from_icon_name(
-                        'scriptura-object-select-symbolic')
-                    tick.set_margin_end(12)
-                    line.append(tick)
-                    row.set_child(line)
-                    # SELECTED is a tristate: GTK reads it as an int.
-                    row.update_state([Gtk.AccessibleState.SELECTED], [1])
-                    self._toc_here = current_row = row
-                listbox.append(row)
-            def chosen(lb: Gtk.ListBox, row: Any) -> None:
-                parent_pop = row.get_ancestor(Gtk.Popover)
-                if parent_pop is not None:
-                    parent_pop.popdown()
-                self._on_entry_chosen(lb, row)
-            listbox.connect('row-activated', chosen)
-
-            # Auto-scroll the TOC to the current entry once the popover
-            # has had a chance to allocate. Without the idle defer, the
-            # row's vadjustment math runs against stale sizes.
-            if current_row is not None:
-                current_row_capture = current_row
-
-                def _scroll_to_current() -> Any:
-                    try:
-                        adj = scroll.get_vadjustment()
-                        success, rect = current_row_capture.compute_bounds(listbox)
-                        if not success or adj is None:
-                            return GLib.SOURCE_REMOVE
-                        page = adj.get_page_size()
-                        target = max(0.0,
-                                     rect.get_y() - page / 2 + rect.get_height() / 2)
-                        adj.set_value(min(target,
-                                          max(0.0, adj.get_upper() - page)))
-                    except Exception:
-                        _log.exception('contents list not scrolled to the open entry')
-                    return GLib.SOURCE_REMOVE
-                GLib.idle_add(_scroll_to_current)
-
-        scroll.set_child(listbox)
-        pop.set_child(scroll)
+        width = 360 if win_w <= 0 else max(260, min(360, win_w - 24))
+        self._contents = BookContents(
+            self._pane.module, genbooks.list_genbook_entries(self._pane.module),
+            self._entry_path, width, self.open_entry)
+        pop.set_child(self._contents)
         if pop.get_mapped():        # the header's passage popover fills late
             self._focus_toc_here()
 
     def _focus_toc_here(self) -> None:
         """Start the keyboard on the open entry."""
-        if self._toc_here is not None:
-            self._toc_here.grab_focus()
-
-    def _on_entry_chosen(self, _lb: Gtk.ListBox, row: Any) -> None:
-        if not hasattr(row, '_path'):
-            return
-        assert self._toc_pop is not None
-        self._toc_pop.popdown()
-        self._entry_path = row._path
-        self.save_position()
-        self.fetch_and_render()
+        if self._contents is not None and self._contents.here_row is not None:
+            self._contents.here_row.grab_focus()
