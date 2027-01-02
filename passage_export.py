@@ -373,8 +373,8 @@ def _variant_line(w: Any) -> str:
     line = _('{surface} “{gloss}” — {editions}').format(
         surface=w.surface, gloss=w.gloss,
         editions=', '.join(sorted(_editions(w.editions))))
-    reading = interlinear_data.parse_reading(getattr(w, 'variant', '') or '')
-    if reading is not None:
+    for reading in interlinear_data.parse_readings(
+            getattr(w, 'variant', '') or ''):
         line += '; ' + _('{editions} read {surface} “{gloss}”.').format(
             editions=interlinear_data._named(
                 interlinear_data.editions_of(reading.editions),
@@ -566,7 +566,8 @@ def build(module: str, book: str, chapter: int,
         section(_('Interlinear'),
                 interlinear_rows(book, chapter, app_numbers),
                 lambda words: ' · '.join(
-                    _md(f'{w.surface} ({w.translit}) {w.gloss}'.strip(),
+                    _md(f'{w.surface} ({w.translit}) '
+                        f'{interlinear_data.gloss_text(w.gloss)[0]}'.strip(),
                         markdown)
                     for w in words))
 

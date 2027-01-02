@@ -13609,10 +13609,6 @@ msgctxt "edition list"
 msgid "or"
 msgstr "и"
 
-#: module_manager.py
-msgid "A newer build adds the textual variants"
-msgstr "Новая сборка добавляет разночтения"
-
 #: interlinear_view.py
 msgid "Ketiv"
 msgstr "Кетив"
@@ -13628,10 +13624,6 @@ msgstr ""
 #: interlinear_data.py
 msgid "Written (Ketiv) {written} “{written_gloss}”; read (Qere) {read} “{read_gloss}”."
 msgstr "Написано (кетив) {written} «{written_gloss}»; читается (кере) {read} «{read_gloss}»."
-
-#: module_manager.py
-msgid "A newer build adds the Ketiv readings"
-msgstr "Новая сборка добавляет чтения кетив"
 
 #: lexicon_panel.py:368
 msgid "This book"
@@ -18728,3 +18720,75 @@ msgstr "Защищено авторским правом"
 #: module_manager.py
 msgid "Public domain"
 msgstr "Общественное достояние"
+
+#: interlinear_data.py
+msgid "Written (Ketiv) {written} “{written_gloss}”, and not read aloud."
+msgstr "Написано (кетив) {written} «{written_gloss}»; вслух не читается."
+
+#: interlinear_data.py
+msgid "In {editions}; not in the text shown here."
+msgstr "Есть в {editions}; нет в показанном здесь тексте."
+
+#: interlinear_view.py
+msgid "adapted"
+msgstr "с изменениями"
+
+#: interlinear_view.py
+msgid "This chapter could not be read. Download the interlinear again."
+msgstr "Не удалось прочитать эту главу. Загрузите подстрочник снова."
+
+#: interlinear_view.py
+msgid "Open the Module Manager"
+msgstr "Открыть менеджер модулей"
+
+#: interlinear_view.py
+msgid "Open the Hebrew interlinear"
+msgstr "Открыть еврейский подстрочник"
+
+#: interlinear_view.py
+msgid "Open the Greek interlinear"
+msgstr "Открыть греческий подстрочник"
+
+#: interlinear_view.py
+msgid "Get the Hebrew interlinear"
+msgstr "Загрузить еврейский подстрочник"
+
+#: interlinear_view.py
+msgid "Get the Greek interlinear"
+msgstr "Загрузить греческий подстрочник"
+
+#: interlinear_view.py
+msgid "not in this text"
+msgstr "нет в этом тексте"
+
+#: interlinear_view.py
+msgid "Show what other editions read"
+msgstr "Показать чтения других изданий"
+
+#: interlinear_view.py
+msgid "Aramaic"
+msgstr "Арамейский"
+
+#: interlinear_view.py
+msgid "Look up {number}"
+msgstr "Посмотреть {number}"
+
+#: interlinear_view.py
+msgid "Find this word"
+msgstr "Найти это слово"
+
+#: interlinear_view.py
+msgid "Copy word"
+msgstr "Копировать слово"
+
+#: module_manager.py
+msgid "A newer build restores missing words and verses"
+msgstr "Новая сборка возвращает недостающие слова и стихи"
+
+#: onboarding.py
+msgid "Right-click a word in an interlinear"
+msgstr "Щёлкните слово в подстрочнике правой кнопкой"
+
+#: onboarding.py
+msgid "Look it up, find it elsewhere, or copy it"
+msgstr "Посмотреть его, найти в других местах или скопировать"

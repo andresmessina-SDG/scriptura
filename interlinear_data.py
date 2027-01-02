@@ -6,8 +6,9 @@ row per word: surface form, transliteration, context-sensitive English
 gloss, disambiguated Strong's, morphology (Robinson / OSHM), lemma and
 lexical gloss.
 
-Greek: the rendered stream is the NA28-equivalent text (type markers
-containing N/n); TR/Byz-only words are stored but not rendered. Each row
+Greek: the rendered stream is the Nestle-Aland text (type markers
+containing N/n, and the two passages it prints in double brackets);
+TR/Byz-only words are stored but not rendered. Each row
 also keeps TAGNT's apparatus: which editions carry the word, the other
 tradition's reading where one exists, and the source's own note. The
 interlinear's Variants chip and the passage export read them through
@@ -17,9 +18,12 @@ Hebrew: the rendered stream is Leningrad plus Qere readings plus the
 verses Leningrad omits but the KJV-shaped app-space carries (type L/Q/R;
 X-typed insertion rows are stored but not rendered). A Qere row keeps the
 Ketiv, the form the scribes wrote, in its variants column; the
-interlinear's Ketiv chip shows it under the read form (`ketiv()`). TAHOT references
-are already English-first (`Psa.56.7(56.8)`), so no versification
-mapping is needed. Surface forms arrive morpheme-slashed with
+interlinear's Ketiv chip shows it under the read form (`ketiv()`).
+
+References: both files count verses as the NRSV does and add the other
+numberings in brackets; `[17.14]` is the King James one, which is the app's.
+Words are numbered in the order they come, since the files' own numbers can
+start again inside a verse. Surface forms arrive morpheme-slashed with
 backslash-escaped punctuation and parashah markers — cleaned at parse.
 
 STEPBible asks that the data be fetched from their repository rather
@@ -50,10 +54,12 @@ HEBREW = 'InterlinearHebrew'
 # (variant, note: the Greek editions' other readings and notes, the
 # Hebrew Ketiv); a database from before is migrated to answer every query
 # with them empty, and needs_rebuild() tells the Module Manager a
-# re-download would fill them.
-SCHEMA_VERSION = 2
+# re-download would fill them. 3 holds the 355 words older builds left out
+# and the two bracketed passages in the reading stream.
+SCHEMA_VERSION = 3
 
-ATTRIBUTION = 'STEPBible / Tyndale House Cambridge · CC BY 4.0'
+ATTRIBUTION = 'STEPBible / Tyndale House Cambridge'
+SOURCE_URL = 'https://stepbible.github.io/STEPBible-Data/'
 
 _GREEK_BOOKS = {
     'Mat': 'Matthew', 'Mrk': 'Mark', 'Luk': 'Luke', 'Jhn': 'John',
@@ -165,8 +171,14 @@ class ParsedRow(NamedTuple):
     note: str = ''
 
 
+# `Mat.17.15[17.14]#01=NKO`: the NRSV's number, then the King James one in
+# square brackets where it differs. Round and curly brackets hold the numbers
+# of Nestle-Aland or the Hebrew, and of a few others.
 _REF_RE = re.compile(
-    r'^([0-9A-Za-z]{2,3})\.(\d+)\.(\d+)(?:\([0-9.]+\))?#(\d+)=(\S+)$')
+    r'^([0-9A-Za-z]{2,3})\.(\d+)\.(\d+)'
+    r'(?:\([0-9.]+\)|\{[0-9.]+\}|\[(\d+)\.(\d+)\])*#(\d+)=(\S+)$')
+# The same numbers repeated at the head of a gloss: `[14] I have written`.
+_GLOSS_NUMBER_RE = re.compile(r'^[\[{(]\d+(?:\.\d+)?b?[\]})]\s*')
 _SURFACE_RE = re.compile(r'^(.*?)\s*\(([^)]*)\)\s*$')
 _NORM_STRONGS_RE = re.compile(r'^([GH])0*(\d+)', re.IGNORECASE)
 _PARASHAH_RE = re.compile(r'\s+[פס]$')
@@ -183,10 +195,34 @@ def _norm_strongs(ext: str) -> str:
     return m.group(1).upper() + m.group(2)
 
 
+def _parse_ref(field: str, books: dict[str, str]
+               ) -> Optional[tuple[str, int, int, int, str]]:
+    """(book, chapter, verse, word number, type) in the app's numbering."""
+    m = _REF_RE.match(field.strip())
+    if not m or m.group(1) not in books:
+        return None
+    code, chapter, verse, kjv_ch, kjv_v, pos, wtype = m.groups()
+    return (books[code], int(kjv_ch or chapter), int(kjv_v or verse),
+            int(pos), wtype)
+
+
 def in_na_stream(wtype: str) -> bool:
     """Whether a Greek type marker (NKO, N(k)O, K, ko…) places the word
     in the NA-equivalent text — any N, parenthesised or not, any case."""
     return 'n' in wtype.lower()
+
+
+def _in_double_brackets(book: str, chapter: int, verse: int) -> bool:
+    """Mark 16:9–20 and John 7:53–8:11. Nestle-Aland prints both, in double
+    brackets, and the type markers leave them out of its text."""
+    return ((book == 'Mark' and chapter == 16 and verse >= 9)
+            or (book == 'John' and (chapter, verse) >= (7, 53)
+                and (chapter, verse) <= (8, 11)))
+
+
+#: Mark's bracket closes on an amen Nestle-Aland does not have; its own last
+#: word takes it.
+_MARK_CLOSES = ('Mark', 16, 20, 16)
 
 
 def parse_line(line: str) -> Optional[ParsedRow]:
@@ -197,13 +233,10 @@ def parse_line(line: str) -> Optional[ParsedRow]:
     fields = unicodedata.normalize('NFC', line.rstrip('\n')).split('\t')
     if len(fields) < 6:
         return None
-    m = _REF_RE.match(fields[0].strip())
-    if not m:
+    ref = _parse_ref(fields[0], _GREEK_BOOKS)
+    if ref is None:
         return None
-    code, chapter, verse, pos, wtype = m.groups()
-    book = _GREEK_BOOKS.get(code)
-    if book is None:
-        return None
+    book, chapter, verse, pos, wtype = ref
 
     sm = _SURFACE_RE.match(fields[1].strip())
     if sm:
@@ -214,7 +247,16 @@ def parse_line(line: str) -> Optional[ParsedRow]:
     # layout metadata, not text; [brackets] are text-critical and kept.
     surface = surface.replace('¶', '').replace('¬', '').strip()
 
-    gloss = fields[2].strip()
+    gloss = _GLOSS_NUMBER_RE.sub('', fields[2].strip())
+
+    rendered = in_na_stream(wtype)
+    if not rendered and _in_double_brackets(book, chapter, verse):
+        rendered = bool({'NA27', 'NA28'} & set(editions_of(fields[5])))
+        if not rendered:
+            surface = surface.replace('[[', '').replace(']]', '')
+        elif (book, chapter, verse, pos) == _MARK_CLOSES:
+            surface += ']]'
+    surface = surface.replace('[[', '⟦').replace(']]', '⟧')
 
     # Grammar: 'G1080=V-AAI-3S' or compounds 'G1473=P-1NS + G2532=CONJ'.
     exts, morphs = [], []
@@ -237,12 +279,12 @@ def parse_line(line: str) -> Optional[ParsedRow]:
     note = _clean_note(fields[13]) if len(fields) > 13 else ''
 
     return ParsedRow(
-        book=book, chapter=int(chapter), verse=int(verse), pos=int(pos),
+        book=book, chapter=chapter, verse=verse, pos=pos,
         wtype=wtype, surface=surface, translit=translit, gloss=gloss,
         strongs=strongs, strongs_all=strongs_all,
         strongs_ext=' '.join(exts), morph=' '.join(m for m in morphs if m),
         lemma=lemma, lemma_gloss=lemma_gloss.strip(),
-        editions=fields[5].strip(), rendered=in_na_stream(wtype),
+        editions=fields[5].strip(), rendered=rendered,
         variant=variant, note=note,
     )
 
@@ -258,6 +300,45 @@ def _clean_note(raw: str) -> str:
 
 _BRACED_RE = re.compile(r'\{(H\d+[A-Za-z]?)\}')
 _HSTRONG_RE = re.compile(r'H\d+')
+#: STEPBible's own numbers for prefixes, suffixes and points start here. They
+#: are not Strong's, and no lexicon has an entry for them.
+_FIRST_AFFIX = 9000
+# An ending English puts before the word: kept to it with a hyphen, as printed
+# interlinears do ("shepherd-my").
+_ENDING_RE = re.compile(r'^(my|your|his|its|our|their)\b')
+
+
+def _join_gloss(raw: str, morph: str) -> str:
+    """`and/ from/ sin/ my` → 'and from sin-my'."""
+    parts = [' '.join(p.split()) for p in raw.split('/')]
+    parts = [p for p in parts if p]
+    if len(parts) > 1:
+        tags = morph.split('/')
+        noun = len(tags) > 1 and tags[-2].lstrip('HA')[:1] in ('N', 'A')
+        last = parts[-1]
+        if (_ENDING_RE.match(last) or (last == 'her' and noun)
+                or (last == 'the' and tags[-1] == 'Ta')):
+            parts[-2:] = [f'{parts[-2]}-{last}']
+        elif last[0] in '!-':
+            parts[-2:] = [parts[-2] + last]
+    return ' '.join(parts)
+
+
+_SUPPLIED_RE = re.compile(r'<[^>]*>')
+
+
+def gloss_text(gloss: str) -> tuple[str, bool]:
+    """(the gloss as a reader sees it, whether the word marks the object).
+
+    The source puts in angle brackets what is in the original and best left
+    out of English: 'to <the> me', 'wood<s>', and '<obj.>' for את, which
+    marks the definite object. A gloss that is one such word stays, for the
+    page to set apart; '<obj.>' is jargon to a reader and never shows."""
+    marker = '<obj.>' in gloss
+    bare = ' '.join(_SUPPLIED_RE.sub('', gloss).split())
+    if not bare.strip('.,;·') and not marker:
+        return gloss, False
+    return bare, marker
 # Lemma breakdown, braced content word: {H7225G=רֵאשִׁית=: beginning»first:…}
 _HEB_LEMMA_RE = re.compile(r'\{H\d+[A-Za-z]?=([^=]*)=([^}]*)\}')
 
@@ -274,13 +355,10 @@ def parse_line_hebrew(line: str) -> Optional[ParsedRow]:
     fields = unicodedata.normalize('NFC', line.rstrip('\n')).split('\t')
     if len(fields) < 12:
         return None
-    m = _REF_RE.match(fields[0].strip())
-    if not m:
+    ref = _parse_ref(fields[0], _HEBREW_BOOKS)
+    if ref is None:
         return None
-    code, chapter, verse, pos, wtype = m.groups()
-    book = _HEBREW_BOOKS.get(code)
-    if book is None:
-        return None
+    book, chapter, verse, pos, wtype = ref
 
     surface = fields[1].replace('\\', '').replace('/', '').strip()
     # Parashah layout markers (petuchah פ / setumah ס) trail the last word
@@ -288,19 +366,21 @@ def parse_line_hebrew(line: str) -> Optional[ParsedRow]:
     surface = _PARASHAH_RE.sub('', surface).strip()
 
     translit = fields[2].replace('/', '').strip()
-    gloss = ' '.join(fields[3].replace('/', ' ').split())
+    gloss = _join_gloss(fields[3], fields[5].strip())
 
     chain = fields[4].strip()
     braced = _BRACED_RE.findall(chain)
     strongs = _norm_strongs(braced[0]) if braced else ''
-    # Clickable numbers: real Strong's only — H9xxx are STEPBible affix
-    # codes with no lexicon entries.
+    # Clickable numbers: real Strong's only. A preposition with its pronoun
+    # ("to him") has none, though the source braces one of its own.
     all_norm = []
     for tok in _HSTRONG_RE.findall(chain):
         n = _norm_strongs(tok)
-        if int(n[1:]) < 9000 and n not in all_norm:
+        if int(n[1:]) < _FIRST_AFFIX and n not in all_norm:
             all_norm.append(n)
     strongs_all = ' '.join(all_norm)
+    if strongs not in all_norm:
+        strongs = ''
     if not strongs and strongs_all:
         strongs = strongs_all.split(' ')[0]
 
@@ -321,7 +401,7 @@ def parse_line_hebrew(line: str) -> Optional[ParsedRow]:
     variant = fields[6].strip() if len(fields) > 6 else ''
 
     return ParsedRow(
-        book=book, chapter=int(chapter), verse=int(verse), pos=int(pos),
+        book=book, chapter=chapter, verse=verse, pos=pos,
         wtype=wtype, surface=surface, translit=translit, gloss=gloss,
         strongs=strongs, strongs_all=strongs_all, strongs_ext=chain,
         morph=morph, lemma=lemma, lemma_gloss=lemma_gloss,
@@ -348,6 +428,7 @@ _MODULES: dict[str, dict] = {
         'db': os.path.join(paths.open_data_dir(), 'interlinear_greek.sqlite'),
         'urls': [_tagnt('Mat-Jhn'), _tagnt('Act-Rev')],
         'parse': parse_line,
+        'books': list(_GREEK_BOOKS.values()),
         'min_words': 100_000,
     },
     HEBREW: {
@@ -355,6 +436,7 @@ _MODULES: dict[str, dict] = {
         'urls': [_tahot('Gen-Deu'), _tahot('Jos-Est'),
                  _tahot('Job-Sng'), _tahot('Isa-Mal')],
         'parse': parse_line_hebrew,
+        'books': list(_HEBREW_BOOKS.values()),
         'min_words': 250_000,
     },
 }
@@ -370,6 +452,13 @@ def is_interlinear_module(name: str) -> bool:
 
 def is_hebrew(name: str) -> bool:
     return name == HEBREW
+
+
+def module_for(book: str) -> Optional[str]:
+    """The interlinear that covers `book`, installed or not; None for a book
+    outside both, such as Sirach."""
+    return next((n for n, spec in _MODULES.items() if book in spec['books']),
+                None)
 
 
 def is_installed(name: str) -> bool:
@@ -428,10 +517,13 @@ def download_and_build(
         totals = _content_lengths(spec['urls']) if on_progress else []
         total_bytes = sum(totals) if totals and all(totals) else 0
         batch: list[tuple[object, ...]] = []
+        seen: dict[tuple[str, int, int], int] = {}
 
         def push(row: ParsedRow) -> None:
+            verse = (row.book, row.chapter, row.verse)
+            seen[verse] = seen.get(verse, 0) + 1
             batch.append((
-                row.book, row.chapter, row.verse, row.pos,
+                *verse, seen[verse],
                 row.wtype, int(row.rendered),
                 row.surface, row.translit, row.gloss,
                 row.strongs, row.strongs_all, row.strongs_ext,
@@ -451,6 +543,8 @@ def download_and_build(
                 gz = (resp.headers.get('Content-Encoding') or '') == 'gzip'
                 decomp = zlib.decompressobj(16 + zlib.MAX_WBITS) if gz \
                     else None
+                expected = int(resp.headers.get('Content-Length') or 0)
+                received = 0
                 buf = b''
                 while True:
                     chunk = resp.read(256 * 1024)
@@ -458,6 +552,7 @@ def download_and_build(
                         if decomp is not None:
                             buf += decomp.flush()
                         break
+                    received += len(chunk)
                     done_bytes += len(chunk)   # wire bytes — matches totals
                     buf += decomp.decompress(chunk) if decomp else chunk
                     *lines, buf = buf.split(b'\n')
@@ -467,7 +562,7 @@ def download_and_build(
                             push(row)
                     if len(batch) >= 2000:
                         conn.executemany(
-                            'INSERT OR REPLACE INTO words VALUES '
+                            'INSERT INTO words VALUES '
                             '(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', batch)
                         batch.clear()
                     if on_progress:
@@ -478,9 +573,14 @@ def download_and_build(
                 row = parse(buf.decode('utf-8', 'replace'))
                 if row is not None:
                     push(row)
+                # A connection that drops ends the stream like the end of
+                # the file, and a book or two would be missing in silence.
+                if ((expected and received < expected)
+                        or (decomp is not None and not decomp.eof)):
+                    raise ValueError(f'{name} download ended early: {url}')
         if batch:
             conn.executemany(
-                'INSERT OR REPLACE INTO words VALUES '
+                'INSERT INTO words VALUES '
                 '(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', batch)
         # Guard against a truncated or wrong-file download building an
         # empty shell that is_installed() would then report as ready.
@@ -488,6 +588,9 @@ def download_and_build(
         if count < spec['min_words']:
             raise ValueError(
                 f'{name} parse produced only {count} words; refusing install')
+        missing = set(spec['books']) - {book for book, _c, _v in seen}
+        if missing:
+            raise ValueError(f'{name} has no {sorted(missing)}; refusing install')
         conn.commit()
     except BaseException:
         conn.close()
@@ -637,6 +740,13 @@ def _migrate(conn: sqlite3.Connection, name: str) -> None:
                     "surface, '¶', ''), '¬', '')) "
                     "WHERE surface LIKE '%¶%' OR surface LIKE '%¬%'")
                 conn.commit()
+        elif conn.execute("SELECT 1 FROM words WHERE strongs GLOB "
+                          "'H9[0-9][0-9][0-9]' LIMIT 1").fetchone():
+            # The source's own numbers for prefixes and suffixes, once kept
+            # as Strong's: a press on one opened an empty entry.
+            conn.execute("UPDATE words SET strongs = '' WHERE strongs GLOB "
+                         "'H9[0-9][0-9][0-9]'")
+            conn.commit()
         _migrated.add(name)
 
 
@@ -807,6 +917,12 @@ def parse_reading(raw: str) -> Optional[Reading]:
                    eds.strip(), mark.islower())
 
 
+def parse_readings(raw: str) -> list[Reading]:
+    """Every reading of a variants column: `¦` stands between two."""
+    found = (parse_reading(part.strip()) for part in raw.split('¦'))
+    return [r for r in found if r is not None]
+
+
 class HebrewReading(NamedTuple):
     """One entry of a TAHOT variants column: `K=` is the Ketiv, the
     others (A, B, S…) manuscripts and editions the chip does not show."""
@@ -825,7 +941,7 @@ class Ketiv(NamedTuple):
 
 
 _HEB_VARIANT_RE = re.compile(
-    r'^([A-Za-z]+)=\s*(\S+)\s*\(([^)]*)\)\s*"([^"]*)"\s*\([^)]*\)\s*$')
+    r'^([A-Za-z]+)=\s*(\S+)\s*\(([^)]*)\)\s*"([^"]*)"\s*\(([^)]*)\)\s*$')
 
 
 def parse_hebrew_variants(raw: str) -> list[HebrewReading]:
@@ -837,11 +953,11 @@ def parse_hebrew_variants(raw: str) -> list[HebrewReading]:
         m = _HEB_VARIANT_RE.match(entry.strip())
         if not m:
             continue
-        source, translit, surface, gloss = m.groups()
+        source, translit, surface, gloss, tags = m.groups()
         out.append(HebrewReading(
             source, surface.replace('\\', '').replace('/', '').strip(),
             translit.replace('/', '').strip(),
-            ' '.join(gloss.replace('/', ' ').split())))
+            _join_gloss(gloss, tags.partition('=')[2])))
     return out
 
 
@@ -860,6 +976,9 @@ def ketiv(word: Word) -> Optional[Ketiv]:
 
 def ketiv_note(word: Word, k: Ketiv) -> str:
     """The tooltip sentence for a Qere word."""
+    if not word.surface:
+        return _('Written (Ketiv) {written} “{written_gloss}”, and not read '
+                 'aloud.').format(written=k.written, written_gloss=k.gloss)
     return _('Written (Ketiv) {written} “{written_gloss}”; '
              'read (Qere) {read} “{read_gloss}”.').format(
         written=k.written, written_gloss=k.gloss,
@@ -879,12 +998,12 @@ def apparatus(word: VariantWord) -> Apparatus:
     The `editions` line is a bare list (`Tyn TR Byz`) for a word the
     reading stream leaves out, and a subtracted one (`− TR Byz`) for a word
     it carries that some of the eight lack. The `reading` line is the other
-    tradition's word with its gloss. The note is the source's own sentence
-    when it wrote one about a different reading; otherwise a sentence built
-    from the same facts. A `^` note only lists the added words, which the
+    tradition's word with its gloss, a line to each where there are two. The
+    note is the source's own sentence when it wrote one about a single
+    different reading; otherwise a sentence built from the same facts. A `^` note only lists the added words, which the
     cells already show in place, so it is not repeated."""
     present = editions_of(word.editions)
-    reading = parse_reading(word.variant) if word.variant else None
+    readings = parse_readings(word.variant) if word.variant else []
     if word.in_stream:
         missing = [e for e in EDITION_ORDER if e not in present]
         editions = ('− ' + ' '.join(missing)) if missing else ''
@@ -892,20 +1011,28 @@ def apparatus(word: VariantWord) -> Apparatus:
             editions=_named(missing, C_('edition list', 'or'))) if missing else ''
     else:
         editions = ' '.join(present)
-        note = _('In {editions}; not in the Nestle-Aland text.').format(
-            editions=_named(present, C_('edition list', 'and')))
-    reading_line = ''
-    if reading is not None:
-        who = editions_of(reading.editions)
+        who = _named(present, C_('edition list', 'and'))
+        # Some of these are in the 28th edition: TAGNT's text is the 27th.
+        note = (_('In {editions}; not in the text shown here.')
+                if {'NA27', 'NA28'} & set(present) else
+                _('In {editions}; not in the Nestle-Aland text.')).format(
+            editions=who)
+    lines, notes = [], []
+    for reading in readings:
+        names = editions_of(reading.editions)
         # `<the>` marks a word English supplies; in a quoted gloss the
         # brackets would read as markup.
         gloss = reading.gloss.replace('<', '').replace('>', '')
-        reading_line = '{who}: {surface} “{gloss}”'.format(
-            who=' '.join(who), surface=reading.surface, gloss=gloss)
-        note = _('{editions} read {surface} “{gloss}”.').format(
-            editions=_named(who, C_('edition list', 'and')), surface=reading.surface,
-            gloss=gloss)
-    if word.note.startswith('v '):
+        lines.append('{who}: {surface} “{gloss}”'.format(
+            who=' '.join(names), surface=reading.surface, gloss=gloss))
+        notes.append(_('{editions} read {surface} “{gloss}”.').format(
+            editions=_named(names, C_('edition list', 'and')),
+            surface=reading.surface, gloss=gloss))
+    reading_line = '\n'.join(lines)
+    if notes:
+        note = ' '.join(notes)
+    # The source's note on two readings runs them together, codes and all.
+    if word.note.startswith('v ') and '¦' not in word.note:
         note = word.note[2:]
     if not editions and not reading_line:
         return Apparatus('', '', '')

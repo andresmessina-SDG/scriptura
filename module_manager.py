@@ -1154,12 +1154,10 @@ class ModuleManagerWindow(Adw.Window):
                   'Tyndale House data (CC BY)') if hebrew else
                 _('Every NT word with gloss, parsing, and Strong’s — '
                   'Tyndale House data (CC BY)'))
-        # A database from before the apparatus columns: the same download,
-        # written through a temp file and renamed over the old one, fills
-        # them.
+        # A database from an older build: the same download, written through
+        # a temp file and renamed over the old one, brings it up to date.
         update = installed is not None and interlinear_data.needs_rebuild(
-            name) and (_('A newer build adds the Ketiv readings') if hebrew
-                       else _('A newer build adds the textual variants'))
+            name) and _('A newer build restores missing words and verses')
         return self._pack_row(
             'pack:interlinear:' + name,
             _('Interlinear — Hebrew OT') if hebrew
@@ -1522,13 +1520,9 @@ class ModuleManagerWindow(Adw.Window):
             return (_('Scripture in Art'), _('A newer pack is available'),
                     self._on_imagery_download)
         name = key.removeprefix('pack:interlinear:')
-        title, news = (
-            (_('Interlinear — Hebrew OT'),
-             _('A newer build adds the Ketiv readings'))
-            if interlinear_data.is_hebrew(name) else
-            (_('Interlinear — Greek NT'),
-             _('A newer build adds the textual variants')))
-        return title, news, lambda b: self._on_interlinear_download(b, name)
+        return (interlinear_data.display_name(name),
+                _('A newer build restores missing words and verses'),
+                lambda b: self._on_interlinear_download(b, name))
 
     def _update_every(self, starts, size):
         """Start each update, having asked about a metered connection once

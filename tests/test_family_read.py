@@ -430,9 +430,6 @@ def test_every_verse_is_read_against_its_neighbour(monkeypatch):
 
 
 def test_the_object_marker_leaves_the_gloss_line(monkeypatch):
-    assert fr.gloss_text('and <obj.>') == ('and', True)
-    assert fr.gloss_text('<obj.>') == ('', True)
-    assert fr.gloss_text('<the>') == ('<the>', False)
     read = _read(monkeypatch)
     fr.settings.put('family_read_original', True)
     words = [types.SimpleNamespace(verse=1, surface='אֵת', gloss='<obj.>')]

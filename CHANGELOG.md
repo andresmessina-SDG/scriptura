@@ -10,12 +10,21 @@ semver-ish — 0.x was the pre-Flathub testing track.
 - **The app opens sooner**, by about a fifth on a warm start: its fonts are read once and remembered, not at every start.
 - Slides are made faster, most of all with two Bibles side by side or a verse to a slide.
 - The Module Manager puts a tab's updates at the top, above the curated packs, and gives each licence in short and in the app's language; a module's details now give its full terms.
+- **Interlinear:** the words of a line stand level however much hangs under each, a verse number stays with its verse, and a psalm's title has its own line.
+- Hebrew endings are joined to their word ("sisters-my"), and what English leaves out is no longer printed in angle brackets.
+- A right click or a long press on an interlinear word opens a menu: look up each of its Strong's numbers, find it elsewhere, copy the word or the verse. The arrow keys walk the words, and a press on a verse number chooses the verse.
+- In the other Testament, an interlinear offers to open or download the one that covers it. Aramaic is named as such.
 
 ### Fixed
 - The window no longer stalls for a second or more at the first start after the cross-references are downloaded.
 - Gospel Harmony's previous and next buttons now have names a screen reader can speak.
 - Packs with an update are listed under the Module Manager's updates, where only the count on the tab had included them, and Update All takes them too.
 - The lists of Bibles and screens in the Order of Service show each name whole.
+- **The interlinears had 355 words missing**, whole verses among them, where the source counts verses in another way: Romans 16:25–27, 2 Corinthians 13:14 and Psalm titles are back. Update them in the Module Manager.
+- Mark 16:9–20 and John 7:53–8:11 show in the Greek interlinear without the Variants chip, in the double brackets Nestle-Aland prints. A verse only other editions have says so.
+- An interlinear download that stops short is refused; it used to install with books missing.
+- Turning a line on or off, or resizing the window, keeps the place on the page, and the lexicon no longer opens over the word pressed.
+- Hebrew words such as "to him" no longer open an empty lexicon entry, and two other readings of one Greek word are shown apart.
 
 ## [1.19.0] — 2026-12-29
 

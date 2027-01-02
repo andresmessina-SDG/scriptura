@@ -333,7 +333,8 @@ _CONSULTED = (
     ('.interlinear-editions', 0.648, 'rem'),
     ('.interlinear-reading', 0.75, 'rem'),
     ('.interlinear-parse', 0.648, 'rem'),
-    ('.interlinear-vnum', 0.818, 'rem'),
+    ('.interlinear-vnum', 0.955, 'rem'),
+    ('button.interlinear-absent', 0.818, 'rem'),
 )
 
 
