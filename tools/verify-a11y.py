@@ -296,7 +296,7 @@ def run_driver() -> int:
         has_relation('find_entry_described_by_counter',
                      search._entry, Rel.DESCRIBED_BY)
         has_relation('find_prev_controls_view', search._prev_btn, Rel.CONTROLS)
-        find_bar = search._status.get_parent()
+        find_bar = search._entry.get_parent()
         has_role('find_bar_is_toolbar', find_bar, R.TOOLBAR)
         has_label('find_bar_named', find_bar)
 
